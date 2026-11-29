@@ -108,3 +108,9 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
  .admin-report thead th,.admin-report tfoot th,.monthly-report thead th,.monthly-report tfoot th{position:static}
  .report-bundle>.admin-report{break-before:auto}
 }
+
+.debt-ledger{margin:18px 0}.debt-ledger table{min-width:520px}.debt-ledger tfoot th{font-size:11px;text-align:right}.debt-ledger tfoot th:first-child{text-align:left}
+@media screen{.debt-ledger .table-wrap{max-height:60vh}.debt-ledger thead th{position:sticky;top:0;z-index:2}.debt-ledger tfoot th{position:sticky;bottom:0;z-index:1;background:#dff0e9}}
+@media print{.debt-ledger .table-wrap{max-height:none;overflow:visible}.debt-ledger thead{display:table-header-group}.debt-ledger th{position:static!important}}
+
+.owner-identity{display:flex;align-items:center;gap:10px}.portrait-thumb{flex-shrink:0;object-fit:cover}.portrait-placeholder{display:inline-flex;align-items:center;justify-content:center;width:45px;min-height:60px;border-radius:6px;background:var(--pale);color:var(--muted);text-align:center}.hero .portrait-thumb{width:60px;height:80px;margin-bottom:8px}.profile-current-photo{margin-bottom:12px}

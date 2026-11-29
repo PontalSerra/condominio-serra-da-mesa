@@ -1,4 +1,4 @@
--- Pontal da Serra 0.3.10: atualização completa sem dados reais.
+-- Pontal da Serra 0.3.12: atualização completa sem dados reais.
 -- Uma transação, reaplicável no projeto existente.
 BEGIN;
 -- Pontal da Serra Web | Esquema inicial para Supabase Postgres
@@ -1776,6 +1776,321 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  t.starts_on<=(now() AT TIME ZONE 'America/Sao_Paulo')::date AND t.ends_on>(now() AT TIME ZONE 'America/Sao_Paulo')::date);
 $$;
 
+
+
+
+
+ALTER TABLE public.owners ADD COLUMN IF NOT EXISTS opening_breakdown jsonb NOT NULL DEFAULT '[]';
+ALTER TABLE public.owners ADD COLUMN IF NOT EXISTS opening_breakdown_note text;
+
+CREATE TABLE IF NOT EXISTS public.pontal_balance_reset_log (
+ id text PRIMARY KEY, request text NOT NULL, previous_values jsonb NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.pontal_balance_reset_log ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.pontal_balance_reset_log FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.pontal_balance_reset_log TO authenticated;
+DROP POLICY IF EXISTS balance_reset_admin ON public.pontal_balance_reset_log;
+CREATE POLICY balance_reset_admin ON public.pontal_balance_reset_log FOR SELECT TO authenticated USING(public.is_admin());
+
+CREATE TABLE IF NOT EXISTS public.payment_adjustments (
+ id uuid PRIMARY KEY,
+ payment_id uuid NOT NULL REFERENCES public.payments(id) ON DELETE RESTRICT,
+ owner_id uuid NOT NULL REFERENCES public.owners(id) ON DELETE RESTRICT,
+ kind text NOT NULL CHECK(kind IN('cancel','refund')),
+ amount numeric(13,2) NOT NULL CHECK(amount>0),
+ effective_on date NOT NULL,
+ reason text NOT NULL CHECK(length(trim(reason))>0),
+ reference text,
+ created_by uuid NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS payment_adjustments_payment ON public.payment_adjustments(payment_id);
+CREATE INDEX IF NOT EXISTS payment_adjustments_owner ON public.payment_adjustments(owner_id);
+ALTER TABLE public.payment_adjustments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.payment_adjustments FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.payment_adjustments TO authenticated;
+DROP POLICY IF EXISTS payment_adjustments_read ON public.payment_adjustments;
+CREATE POLICY payment_adjustments_read ON public.payment_adjustments FOR SELECT TO authenticated
+ USING(public.is_admin() OR public.can_view_owner(owner_id));
+
+CREATE OR REPLACE FUNCTION public.pontal_preserve_payment_history() RETURNS trigger
+LANGUAGE plpgsql SET search_path='' AS $$
+BEGIN RAISE EXCEPTION 'Histórico preservado: registre cancelamento ou devolução com justificativa'; END $$;
+DROP TRIGGER IF EXISTS pontal_payment_immutable ON public.payments;
+CREATE TRIGGER pontal_payment_immutable BEFORE UPDATE OR DELETE ON public.payments
+ FOR EACH ROW EXECUTE FUNCTION public.pontal_preserve_payment_history();
+DROP TRIGGER IF EXISTS pontal_adjustment_immutable ON public.payment_adjustments;
+CREATE TRIGGER pontal_adjustment_immutable BEFORE UPDATE OR DELETE ON public.payment_adjustments
+ FOR EACH ROW EXECUTE FUNCTION public.pontal_preserve_payment_history();
+DROP TRIGGER IF EXISTS pontal_audit_change ON public.payment_adjustments;
+CREATE TRIGGER pontal_audit_change AFTER INSERT ON public.payment_adjustments
+ FOR EACH ROW EXECUTE FUNCTION public.pontal_audit();
+DROP TRIGGER IF EXISTS pontal_clear_explanations ON public.payment_adjustments;
+CREATE TRIGGER pontal_clear_explanations AFTER INSERT ON public.payment_adjustments
+ FOR EACH STATEMENT EXECUTE FUNCTION public.pontal_clear_explanations();
+
+CREATE OR REPLACE FUNCTION public.pontal_adjust_payment(p_id uuid,p_payment uuid,p_kind text,p_amount numeric,p_date date,p_reason text,p_reference text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE original public.payments; prior public.payment_adjustments; remaining numeric;today date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
+BEGIN
+ IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acesso administrativo necessário'; END IF;
+ PERFORM pg_advisory_xact_lock(175471,31);
+ SELECT * INTO prior FROM public.payment_adjustments WHERE id=p_id;
+ IF FOUND THEN
+  IF prior.payment_id=p_payment AND prior.kind=p_kind AND prior.amount=p_amount AND prior.effective_on=p_date
+   AND prior.reason=trim(p_reason) AND coalesce(prior.reference,'')=coalesce(trim(p_reference),'') THEN RETURN to_jsonb(prior); END IF;
+  RAISE EXCEPTION 'Identificador já utilizado em outro ajuste';
+ END IF;
+ SELECT * INTO original FROM public.payments WHERE id=p_payment FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Pagamento não encontrado';END IF;
+ IF p_id IS NULL OR p_kind IS NULL OR p_kind NOT IN('cancel','refund') OR p_amount IS NULL OR p_amount<=0 OR round(p_amount,2)<>p_amount
+  OR coalesce(length(trim(p_reason)),0)=0 THEN RAISE EXCEPTION 'Informe natureza, valor e justificativa obrigatória';END IF;
+ IF p_date IS NULL OR p_date<original.paid_at OR p_date>today THEN RAISE EXCEPTION 'Data deve estar entre o pagamento e hoje';END IF;
+ IF p_kind='refund' AND coalesce(length(trim(p_reference)),0)=0 THEN RAISE EXCEPTION 'Informe a referência ou comprovante da devolução efetiva';END IF;
+ SELECT original.amount-coalesce(sum(amount),0) INTO remaining FROM public.payment_adjustments WHERE payment_id=p_payment;
+ IF p_amount>remaining THEN RAISE EXCEPTION 'Ajuste excede o valor líquido do pagamento';END IF;
+ IF p_kind='cancel' AND p_amount<>remaining THEN RAISE EXCEPTION 'Cancelamento deve estornar todo o saldo deste pagamento';END IF;
+ IF EXISTS(SELECT 1 FROM public.payment_adjustments WHERE payment_id=p_payment AND effective_on>p_date) THEN RAISE EXCEPTION 'Existe ajuste posterior: confira a ordem das datas';END IF;
+ INSERT INTO public.payment_adjustments(id,payment_id,owner_id,kind,amount,effective_on,reason,reference,created_by)
+ VALUES(p_id,p_payment,original.owner_id,p_kind,p_amount,p_date,trim(p_reason),nullif(trim(p_reference),''),auth.uid()) RETURNING * INTO prior;
+ RETURN to_jsonb(prior);
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_adjust_payment(uuid,uuid,text,numeric,date,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_adjust_payment(uuid,uuid,text,numeric,date,text,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_set_opening_breakdown(p_owner uuid,p_parts jsonb,p_reason text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE o public.owners;part jsonb;value numeric:=0;periods text[]:='{}';first_period text;
+BEGIN
+ IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acesso administrativo necessário';END IF;
+ PERFORM pg_advisory_xact_lock(175471,31);
+ SELECT * INTO o FROM public.owners WHERE id=p_owner FOR UPDATE;
+ IF NOT FOUND OR o.opening_balance<=0 THEN RAISE EXCEPTION 'Saldo inicial positivo não encontrado';END IF;
+ IF jsonb_typeof(p_parts) IS DISTINCT FROM 'array' OR jsonb_array_length(p_parts)=0 OR coalesce(length(trim(p_reason)),0)=0 THEN RAISE EXCEPTION 'Informe as competências e a origem da conferência';END IF;
+ SELECT min(period_id) INTO first_period FROM public.invoices WHERE owner_id=p_owner;
+ FOR part IN SELECT * FROM jsonb_array_elements(p_parts) LOOP
+  IF coalesce(part->>'period','')!~'^\d{4}-(0[1-9]|1[0-2])$' OR (part->>'period')=ANY(periods)
+   OR (first_period IS NOT NULL AND part->>'period'>=first_period) OR coalesce((part->>'amount')::numeric,0)<=0
+   OR round((part->>'amount')::numeric,2)<>(part->>'amount')::numeric THEN RAISE EXCEPTION 'Confira mês, valor e duplicidades do saldo inicial';END IF;
+  value:=value+(part->>'amount')::numeric;periods:=array_append(periods,part->>'period');
+ END LOOP;
+ IF value<>o.opening_balance THEN RAISE EXCEPTION 'A composição deve somar exatamente o saldo inicial (%)',o.opening_balance;END IF;
+ UPDATE public.owners SET opening_breakdown=(SELECT jsonb_agg(x ORDER BY x->>'period') FROM jsonb_array_elements(p_parts) x),opening_breakdown_note=trim(p_reason) WHERE id=p_owner;
+ RETURN jsonb_build_object('ok',true);
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_set_opening_breakdown(uuid,jsonb,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_set_opening_breakdown(uuid,jsonb,text) TO authenticated;
+
+-- Inclui os ajustes na fotografia usada para impedir emissão com fontes desatualizadas.
+DO $$DECLARE definition text;BEGIN
+ SELECT pg_get_functiondef('public.pontal_source_snapshot()'::regprocedure) INTO definition;
+ IF definition NOT LIKE '%payment_adjustments%' THEN
+  definition:=replace(definition,'''payments'',''expenses''','''payments'',''payment_adjustments'',''expenses''');
+  EXECUTE definition;
+ END IF;
+END $$;
+-- Mantém idêntica a fotografia interna usada nas aprovações do Conselho.
+DO $$DECLARE definition text;BEGIN
+ SELECT pg_get_functiondef('public.pontal_financial_source()'::regprocedure) INTO definition;
+ IF definition NOT LIKE '%payment_adjustments%' THEN
+  definition:=replace(definition,'''payments'',''expenses''','''payments'',''payment_adjustments'',''expenses''');
+  EXECUTE definition;
+ END IF;
+END $$;
+-- A mesma conta administrativa recebe somente os ajustes de seus vínculos pessoais.
+DO $$BEGIN
+ IF to_regprocedure('public.pontal_my_area_v0311()') IS NULL THEN ALTER FUNCTION public.pontal_my_area() RENAME TO pontal_my_area_v0311;END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_my_area_v0311() FROM PUBLIC,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.pontal_my_area() RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE payload jsonb;BEGIN
+ payload:=public.pontal_my_area_v0311();
+ RETURN payload||jsonb_build_object('payment_adjustments',coalesce((SELECT jsonb_agg(to_jsonb(a)) FROM public.payment_adjustments a
+  WHERE EXISTS(SELECT 1 FROM jsonb_array_elements(coalesce(payload->'owners','[]')) o WHERE o->>'id'=a.owner_id::text)),'[]'::jsonb));
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_my_area() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_my_area() TO authenticated;
+
+-- Novas consultas utilizam o texto revisado. Votos e hashes anteriores permanecem intactos.
+DO $$DECLARE definition text;BEGIN
+ SELECT pg_get_functiondef('public.pontal_open_deliberation(jsonb)'::regprocedure) INTO definition;
+ IF position('db1efb753544b894538b3325622b5e7d9c9904ac4accaf0cd6ab5ec9f8a073ef' in definition)=0 AND position('267b68a70db4dba2c04983d680f9a32569e171cf1c1bd9dbf1b8f3a01588af4a' in definition)=0 THEN RAISE EXCEPTION 'Revisão do Estatuto não reconhecida: preservar a consulta existente';END IF;
+ definition:=replace(definition,'db1efb753544b894538b3325622b5e7d9c9904ac4accaf0cd6ab5ec9f8a073ef','267b68a70db4dba2c04983d680f9a32569e171cf1c1bd9dbf1b8f3a01588af4a');
+ definition:=replace(definition,'revisão de 29/11/2026 com ajuste de custeio solar','revisão de 29/11/2026 com quitação dos lotes vazios');
+ EXECUTE definition;
+END $$;
+-- O Conselho recebe os ajustes financeiros necessários à conciliação, sem contatos.
+DO $$DECLARE definition text;BEGIN
+ SELECT pg_get_functiondef('public.pontal_council_audit_source(jsonb,text)'::regprocedure) INTO definition;
+ IF definition NOT LIKE '%payment_adjustments%' THEN
+  definition:=replace(definition,'(''payments'', ARRAY[''owner_id'',''paid_at'',''amount''])',
+   '(''payments'', ARRAY[''id'',''owner_id'',''paid_at'',''amount'']),(''payment_adjustments'', ARRAY[''id'',''payment_id'',''owner_id'',''kind'',''amount'',''effective_on''])');
+  EXECUTE definition;
+ END IF;
+END $$;
+NOTIFY pgrst, 'reload schema';
+
+
+
+-- Mandatos independentes. O término interno é exclusivo (1º de janeiro seguinte).
+
+ALTER TABLE public.pontal_management_terms ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'legacy';
+ALTER TABLE public.pontal_management_terms ALTER COLUMN syndic DROP NOT NULL;
+DO $$DECLARE c record;BEGIN
+ FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='public.pontal_management_terms'::regclass
+  AND contype='c' AND (pg_get_constraintdef(oid) LIKE '%cardinality(council)%' OR pg_get_constraintdef(oid) LIKE '%cardinality(council_accounts)%')
+ LOOP EXECUTE format('ALTER TABLE public.pontal_management_terms DROP CONSTRAINT %I',c.conname);END LOOP;
+END $$;
+ALTER TABLE public.pontal_management_terms DROP CONSTRAINT IF EXISTS pontal_term_kind;
+ALTER TABLE public.pontal_management_terms ADD CONSTRAINT pontal_term_kind CHECK (
+ (kind='legacy' AND cardinality(council)=3 AND cardinality(council_accounts)=3) OR
+ (kind='syndic' AND syndic IS NOT NULL AND cardinality(council)=0 AND cardinality(council_accounts)=0) OR
+ (kind='council' AND syndic IS NULL AND syndic_lot_id IS NULL AND syndic_account_id IS NULL
+  AND cardinality(council)=3 AND cardinality(council_accounts)=3 AND approval_required IS NOT NULL)
+);
+ALTER TABLE public.pontal_management_terms DROP CONSTRAINT IF EXISTS pontal_term_calendar;
+ALTER TABLE public.pontal_management_terms ADD CONSTRAINT pontal_term_calendar CHECK (
+ kind='legacy' OR (extract(month FROM starts_on)=1 AND extract(day FROM starts_on)=1
+  AND ends_on=(starts_on+interval '2 years')::date)
+);
+CREATE OR REPLACE FUNCTION public.pontal_record_term(p_data jsonb) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE entry uuid; starts date:=(p_data->>'starts_on')::date; ends date:=(p_data->>'ends_on')::date;
+ v_kind text:=p_data->>'kind'; names text[]:='{}';accounts uuid[]:='{}';
+ lot_id uuid;account_id uuid;lot_number text;syndic_name text;required integer;
+BEGIN
+ IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acesso administrativo necessário';END IF;
+ IF v_kind IS NULL OR v_kind NOT IN('syndic','council') THEN RAISE EXCEPTION 'Escolha síndico ou Conselho Fiscal';END IF;
+ IF starts IS NULL OR ends IS NULL OR extract(month FROM starts)<>1 OR extract(day FROM starts)<>1
+  OR ends<>(starts+interval '2 years')::date THEN RAISE EXCEPTION 'Posse em 1º de janeiro, com mandato de dois anos';END IF;
+ IF coalesce(length(trim(p_data->>'minutes_ref')),0) NOT BETWEEN 1 AND 500 THEN RAISE EXCEPTION 'Informe a ata de eleição';END IF;
+ PERFORM pg_advisory_xact_lock(175471,38);
+ IF EXISTS(SELECT 1 FROM public.pontal_management_terms t WHERE t.kind=v_kind AND t.starts_on<ends AND t.ends_on>starts) THEN
+  RAISE EXCEPTION 'Já existe mandato desse órgão nesse intervalo';END IF;
+ IF EXISTS(SELECT 1 FROM public.pontal_management_terms t WHERE t.kind IN('syndic','council')
+  AND (mod(extract(year FROM t.starts_on)::integer-extract(year FROM starts)::integer,2)=0)<>(t.kind=v_kind)) THEN
+  RAISE EXCEPTION 'Síndico e Conselho Fiscal devem tomar posse em anos alternados';END IF;
+ IF v_kind='council' THEN
+  names:=ARRAY[trim(p_data->>'member_1'),trim(p_data->>'member_2'),trim(p_data->>'member_3')];
+  accounts:=ARRAY[nullif(p_data->>'account_1','')::uuid,nullif(p_data->>'account_2','')::uuid,nullif(p_data->>'account_3','')::uuid];
+  required:=nullif(p_data->>'approval_required','')::integer;
+  IF required IS NULL OR required NOT BETWEEN 1 AND 3 THEN RAISE EXCEPTION 'Informe o mínimo de aprovações do Conselho';END IF;
+  IF (SELECT count(DISTINCT lower(n)) FROM unnest(names) n WHERE char_length(n) BETWEEN 1 AND 160)<>3 THEN RAISE EXCEPTION 'Informe três conselheiros distintos';END IF;
+  IF (SELECT count(u)-count(DISTINCT u) FROM unnest(accounts) u)<>0 OR EXISTS(
+   SELECT 1 FROM unnest(accounts) u WHERE u IS NOT NULL AND NOT EXISTS(SELECT 1 FROM auth.users a WHERE a.id=u)
+  ) THEN RAISE EXCEPTION 'Confira as contas dos conselheiros';END IF;
+ ELSE
+  lot_id:=nullif(p_data->>'syndic_lot_id','')::uuid;account_id:=nullif(p_data->>'syndic_account_id','')::uuid;
+  syndic_name:=trim(p_data->>'syndic');
+  IF coalesce(length(syndic_name),0) NOT BETWEEN 1 AND 160 THEN RAISE EXCEPTION 'Informe o nome do síndico';END IF;
+  LOCK TABLE public.owners,public.lots,public.lot_access,public.financial_links,public.owner_members IN SHARE MODE;
+  SELECT l.number INTO lot_number FROM public.lots l WHERE l.id=lot_id AND EXISTS(
+   SELECT 1 FROM auth.users u WHERE u.id=account_id AND u.email_confirmed_at IS NOT NULL AND EXISTS(
+    SELECT 1 FROM public.owners o WHERE o.active
+     AND(o.login_user_id=u.id OR EXISTS(SELECT 1 FROM public.owner_members m WHERE m.owner_id=o.id AND m.user_id=u.id))
+     AND(l.owner_id=o.id OR EXISTS(SELECT 1 FROM public.lot_access a WHERE a.lot_id=l.id AND a.owner_id=o.id)
+      OR EXISTS(SELECT 1 FROM public.financial_links f WHERE f.lot_id=l.id AND f.owner_id=o.id))));
+  IF NOT FOUND THEN RAISE EXCEPTION 'Selecione uma conta confirmada vinculada ao lote do síndico';END IF;
+ END IF;
+ INSERT INTO public.pontal_management_terms(kind,starts_on,ends_on,syndic,syndic_lot_id,syndic_account_id,syndic_lot_number,
+  council,council_accounts,approval_required,minutes_ref,created_by)
+ VALUES(v_kind,starts,ends,syndic_name,lot_id,account_id,lot_number,names,accounts,required,trim(p_data->>'minutes_ref'),auth.uid()) RETURNING id INTO entry;
+ RETURN entry;
+END $$;
+
+-- Os registros legados permanecem intactos; novas decisões usam somente o Conselho independente.
+DO $$DECLARE definition text;BEGIN
+ SELECT pg_get_functiondef('public.pontal_submit_council_review(text,jsonb,jsonb)'::regprocedure) INTO definition;
+ definition:=replace(definition,'WHERE starts_on<=today AND ends_on>today','WHERE kind=''council'' AND starts_on<=today AND ends_on>today');
+ EXECUTE definition;
+END $$;
+
+-- Impede que o síndico ganhe a ferramenta de conferência por ser também conselheiro.
+CREATE OR REPLACE FUNCTION public.pontal_can_audit_council_review(p_term uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT auth.uid() IS NOT NULL AND (
+  EXISTS(SELECT 1 FROM public.pontal_technical_admins a WHERE a.user_id=auth.uid()) OR (
+   EXISTS(SELECT 1 FROM public.pontal_management_terms t WHERE t.id=p_term AND t.kind='council'
+    AND t.starts_on<=(now() AT TIME ZONE 'America/Sao_Paulo')::date AND t.ends_on>(now() AT TIME ZONE 'America/Sao_Paulo')::date
+    AND auth.uid()=ANY(t.council_accounts))
+   AND NOT EXISTS(SELECT 1 FROM public.pontal_management_terms t WHERE t.kind IN('syndic','legacy')
+    AND t.starts_on<=(now() AT TIME ZONE 'America/Sao_Paulo')::date AND t.ends_on>(now() AT TIME ZONE 'America/Sao_Paulo')::date
+    AND t.syndic_account_id=auth.uid())
+  )
+ );
+$$;
+
+
+
+
+CREATE OR REPLACE FUNCTION public.pontal_save_profile(p_owner uuid,p_name text,p_cpf text,p_phone text,p_photo text DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE uid uuid:=auth.uid(); nome text:=regexp_replace(trim(coalesce(p_name,'')),'[[:space:]]+',' ','g');
+ cpf_value text:=regexp_replace(coalesce(p_cpf,''),'[^0-9]','','g');
+ phone_value text:=regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');
+ digit_index integer; position_index integer; total integer; profile public.pontal_personal_profiles;
+ main_account boolean; photo text;
+BEGIN
+ IF uid IS NULL OR NOT EXISTS(SELECT 1 FROM public.owners o WHERE o.active AND o.id=p_owner AND public.can_view_owner(o.id)) THEN
+  RAISE EXCEPTION 'Sua conta precisa estar vinculada ao cadastro do condomínio'; END IF;
+ SELECT o.login_user_id IS NOT DISTINCT FROM uid INTO main_account FROM public.owners o WHERE o.id=p_owner;
+ SELECT p.photo_path INTO photo FROM public.pontal_personal_profiles p WHERE p.user_id=uid;
+ IF p_photo IS NOT NULL THEN
+  IF p_photo !~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.jpg$'
+     OR split_part(p_photo,'/',1)<>uid::text
+     OR NOT EXISTS(SELECT 1 FROM storage.objects z WHERE z.bucket_id='pontal-responsible-portraits' AND z.name=p_photo) THEN
+   RAISE EXCEPTION 'Envie uma foto do seu próprio cadastro'; END IF;
+  photo:=p_photo;
+ END IF;
+ IF photo IS NULL THEN RAISE EXCEPTION 'Tire ou selecione uma foto 3×4'; END IF;
+ IF char_length(nome) NOT BETWEEN 3 AND 160 OR nome !~ '[[:alpha:]].*[[:space:]]+[[:alpha:]]' THEN RAISE EXCEPTION 'Informe seu nome completo'; END IF;
+ IF cpf_value !~ '^[0-9]{11}$' OR cpf_value=repeat(left(cpf_value,1),11) THEN RAISE EXCEPTION 'Confira o CPF informado'; END IF;
+ FOR digit_index IN 10..11 LOOP
+  total:=0;
+  FOR position_index IN 1..digit_index-1 LOOP
+   total:=total+substring(cpf_value from position_index for 1)::integer*(digit_index+1-position_index);
+  END LOOP;
+  IF (total*10 % 11) % 10 <> substring(cpf_value from digit_index for 1)::integer THEN RAISE EXCEPTION 'Confira o CPF informado'; END IF;
+ END LOOP;
+ IF char_length(phone_value) IN (12,13) AND left(phone_value,2)='55' THEN phone_value:=substring(phone_value from 3); END IF;
+ IF phone_value !~ '^[0-9]{10,11}$' THEN RAISE EXCEPTION 'Informe um telefone com DDD'; END IF;
+ BEGIN
+  INSERT INTO public.pontal_personal_profiles(user_id,full_name,cpf,phone,photo_path) VALUES(uid,nome,cpf_value,phone_value,photo)
+  ON CONFLICT(user_id) DO UPDATE SET full_name=excluded.full_name,cpf=excluded.cpf,phone=excluded.phone,photo_path=excluded.photo_path,updated_at=now()
+  RETURNING * INTO profile;
+ EXCEPTION WHEN unique_violation THEN
+  RAISE EXCEPTION 'Esse CPF já consta em outro cadastro. Fale com a administração.';
+ END;
+ -- O cadastro do lote só muda de nome quando a própria conta principal o corrige.
+ UPDATE public.owners SET name=nome,whatsapp=phone_value
+ WHERE id=p_owner AND login_user_id=uid AND (name IS DISTINCT FROM nome OR whatsapp IS DISTINCT FROM phone_value);
+ RETURN to_jsonb(profile)-'user_id';
+END $$;
+
+
+CREATE OR REPLACE FUNCTION public.pontal_admin_portraits() RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acesso administrativo necessário' USING ERRCODE='42501';END IF;
+ RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('user_id',p.user_id,'full_name',p.full_name,'photo_path',p.photo_path))
+ FROM public.pontal_personal_profiles p WHERE EXISTS(SELECT 1 FROM public.owners o WHERE o.active
+  AND (o.login_user_id=p.user_id OR EXISTS(SELECT 1 FROM public.owner_members m WHERE m.owner_id=o.id AND m.user_id=p.user_id)))),'[]'::jsonb);
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_admin_portraits() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_admin_portraits() TO authenticated;
+CREATE OR REPLACE FUNCTION public.pontal_portrait_permission(p_path text,p_action text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT auth.uid() IS NOT NULL AND CASE p_action
+ WHEN 'read' THEN EXISTS(SELECT 1 FROM public.pontal_personal_profiles p WHERE p.photo_path=p_path
+  AND (p.user_id=auth.uid() OR (public.is_admin() AND EXISTS(SELECT 1 FROM public.owners o WHERE o.active
+   AND (o.login_user_id=p.user_id OR EXISTS(SELECT 1 FROM public.owner_members m WHERE m.owner_id=o.id AND m.user_id=p.user_id))))))
+ WHEN 'upload' THEN split_part(p_path,'/',1)=auth.uid()::text AND p_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.jpg$'
+  AND EXISTS(SELECT 1 FROM public.owners o WHERE o.active AND public.can_view_owner(o.id))
+ WHEN 'delete' THEN split_part(p_path,'/',1)=auth.uid()::text AND NOT EXISTS(SELECT 1 FROM public.pontal_personal_profiles p WHERE p.photo_path=p_path)
+ ELSE false END;
+$$;
 
 
 COMMIT;

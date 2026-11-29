@@ -40,7 +40,7 @@ A renderização ajusta somente a rolagem interna do menu para manter a opção 
 
 ## Simplicidade e flexibilidade
 
-Adotar fluxos curtos, reutilizar recursos existentes e oferecer padrões editáveis quando couber. Exemplos: dia 10 como vencimento padrão, ajustável antes da emissão, e uma cota solar por responsável financeiro participante, com vínculo aos lotes correspondentes.
+Adotar fluxos curtos, reutilizar recursos existentes e oferecer padrões editáveis quando couber. Exemplos: dia 20 do mês seguinte à competência como vencimento padrão, ajustável antes da emissão, e uma cota solar por responsável financeiro participante, com vínculo aos lotes correspondentes.
 
 ## Relatórios de conferência — 0.3.11
 
@@ -49,3 +49,22 @@ Adotar fluxos curtos, reutilizar recursos existentes e oferecer padrões editáv
 A água e a energia do caseiro permanecem na rubrica conjunta original. A separação no relatório é uma memória pelas cotas gravadas, acompanhada da diferença entre as duas parcelas e a cobrança conjunta, inclusive os centavos. Um ajuste total diferente de zero deve ser investigado. Totais separam movimentos internos das cobranças finais.
 
 Exportação mantém a API dos relatórios existentes e acrescenta seções, com abas adicionais no Excel. Telas usam contêiner de rolagem com cabeçalho e total fixos; impressão elimina o limite de altura e repete o cabeçalho por página. Não há modificação de esquema ou permissões.
+
+## Saldos e Estatuto — 0.3.12
+
+saldos.js centraliza movimentos assinados e alocação em centavos pelo mês mais antigo. A tabela payment_adjustments mantém eventos imutáveis ligados ao depósito original. A RPC bloqueia falta de justificativa, excesso de devolução, duplicidade, alterações retroativas na ordem de ajustes e acesso não administrativo. SELECT respeita os vínculos do responsável.
+
+As fotografias das fontes financeiras incluem os ajustes, tanto na emissão quanto no Conselho. A área pessoal administrativa recebe apenas os ajustes de seus vínculos. Alterações de saldos continuam auditadas e as faturas antigas não são reescritas.
+
+O Estatuto, seu PDF e a identificação da revisão são gerados a partir do mesmo HTML. Novas consultas usam o novo identificador; registros de votação anteriores não são alterados. Art. 39-A é procedimento condicionado à legislação aplicável, sem veto discricionário à alienação nem coerção ilícita por serviço essencial. Referências: Lei 4.591/1964, art. 4º; Lei 7.433/1985, art. 2º, §2º; TJDFT, Acórdão 1031975 (serviço essencial e cobrança condominial).
+
+
+## Complementos da 0.3.12 — mandatos, competência e fotos
+
+A tabela histórica de mandatos passa a identificar `syndic`, `council` e registros `legacy`. Os novos registros usam intervalos [1º/1, 1º/1 de dois anos depois), mostrados ao usuário até 31/12. RPC transacional serializa o cadastro e verifica alternância e sobreposição por órgão. A revisão mensal usa exclusivamente o mandato independente do Conselho; a conferência exclui a conta do síndico vigente, preservada a habilitação técnica expressa.
+
+Correção pontual separada do instalador: origem em rascunho, destino ausente e ausência de documentos posteriores são pré-condições. Leituras e regras com início em novembro passam a outubro. Comparação do antes/depois exige igualdade dos valores e da planilha fora de competência/vencimento. Registro privado permite conferir e planejar reversão. Repetição não altera dados. Não reimportar dados antigos nem desfazer a competência já corrigida ao reinstalar a estrutura.
+
+Etapa de cadastro completo na interface depende de consulta autenticada ao perfil a cada entrada; bloqueio vale também à conta administrativa que possui cadastro próprio. CPF e nome são validados antes do upload e no banco. Cada foto é JPEG compactada, vinculada ao usuário, com leitura própria ou administrativa autorizada; listagem de fotos para a administração não inclui CPF/telefone. O primeiro uso de uma conta ainda sem convite continua direcionado ao vínculo. As regras de autorização do banco continuam valendo para cada cadastro.
+
+Rollback: conservar o commit e a estrutura anterior. Não retornar apenas a interface 0.3.11 após cadastrar mandatos independentes ou usar estornos, pois essas funções dependem da interface atual. Reversão de dados exige inspeção do arquivo privado da operação e ausência de novos fatos; não executar desfazimento genérico.

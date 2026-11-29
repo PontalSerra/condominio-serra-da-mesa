@@ -1,3 +1,17 @@
+# 0.3.12 — 29/11/2026 — publicação autorizada
+
+- Mandatos independentes de síndico e Conselho, posse em janeiro e alternância anual, sem alterar datas históricas.
+- Competência pelo mês do consumo, vencimento no dia 20 seguinte e lembrete previsto no dia 19.
+- Correção pontual aplicada de novembro para outubro/2026, vencimento 20/11/2026, sem duplicar a planilha.
+- Cadastro completo obrigatório no primeiro uso e para contas com pendências: nome completo, CPF, telefone e selfie.
+- Fotos privadas na área pessoal, no cadastro de condôminos e em Acessos da administração, mantendo limite de 40 KB.
+
+- Art. 39-A sobre quitação dos lotes vazios; PDF, texto, identificação da revisão e votação consistentes.
+- Saldo por competência, abatimento cronológico, crédito remanescente e discriminação do saldo na emissão.
+- Cancelamento justificado e devolução integral/parcial com registro original preservado.
+- Campo de saldo anterior manual. Operação pontual para retirar os saldos importados, com arquivo privado e idempotência.
+- Relatório administrativo de saldos por competência e atualização dos relatórios de recebimentos/saldos para considerar estornos.
+
 # 0.3.11 — 29/11/2026 — publicação autorizada
 
 - Quatro relatórios: conferência de totais, energia/iluminação, água e caseiro.

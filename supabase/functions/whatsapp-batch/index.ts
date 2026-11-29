@@ -26,7 +26,7 @@ Deno.serve(async(req)=>{
   const localDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   if(kind==='reminder'&&!period_id){const year=Number(localDate.slice(0,4)),month=Number(localDate.slice(5,7));const prev=new Date(Date.UTC(year,month-2,1));period_id=prev.toISOString().slice(0,7)}
   if(!['invoice','reminder'].includes(kind)||!/^\d{4}-\d{2}$/.test(String(period_id)))return json({error:'Dados inválidos'},400);
-  if(kind==='reminder'&&!localDate.endsWith('-09'))return json({error:'Lembretes automáticos só podem ser enviados no dia 9, em horário de Brasília.'},400);
+  if(kind==='reminder'&&!localDate.endsWith('-19'))return json({error:'Lembretes automáticos só podem ser enviados no dia 19, em horário de Brasília.'},400);
   const {data:invoices,error:ie}=await db.from('invoices').select('id,period_id,owner_id,due_date,current_amount').eq('period_id',period_id);
   if(ie)throw ie;if(!invoices?.length)return json({error:'Nenhuma fatura emitida neste período'},400);
   const ids=[...new Set(invoices.map(i=>i.owner_id))];const {data:owners,error:oe}=await db.from('owners').select('id,name,whatsapp,whatsapp_opt_in,opening_balance').in('id',ids);if(oe)throw oe;

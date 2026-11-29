@@ -49,3 +49,23 @@ Nenhuma publicação, emissão, alteração de dados financeiros ou fechamento d
 
 
 Limite de validação visual: a prévia offline foi gerada, mas a execução visual automatizada não pôde ser concluída porque o navegador local não está instalado e o download foi bloqueado. Cabeçalhos fixos e formatação de impressão devem ser conferidos visualmente antes da publicação.
+
+## 0.3.12 — testes locais da atualização integrada
+
+`npm run check` aprovado e `npm test` com 94 testes aprovados. Cobertura: saldos discriminados por competência, pagamentos parciais, prioridade do mês mais antigo, crédito, devolução parcial, cancelamento, datas de corte, composição inicial, preservação de centavos, RLS, limites e idempotência. A retirada dos saldos tem teste de preservação do arquivo privado, manutenção de créditos e não reaplicação sobre saldo manual posterior.
+
+A correção de competência foi executada contra PostgreSQL local (PGlite) com o instalador completo e dados fictícios: 31 leituras e 31 regras transferidas para outubro, valores preservados, vencimento 20/11, destino existente bloqueado, repetição segura e reinstalação estrutural sem desfazer a correção. Nenhuma fatura gerada.
+
+Mandatos: datas válidas de janeiro, duração de dois anos, sobreposição por órgão e coincidência de anos bloqueadas no banco e interface; permissões do Conselho independem do intervalo do síndico e a conta técnica mantém habilitação expressa. Datas históricas não são alteradas automaticamente.
+
+Cadastro: foto exigida em todas as contas vinculadas, CPF válido, nome com sobrenome, telefone com DDD, preservação dos lotes, leitura própria e administrativa e recusa a outros usuários. RPC de miniaturas não expõe CPF/telefone. Reaplicação das migrações preserva os cadastros.
+
+Chromium local com respostas de servidor simuladas e dados fictícios: primeiro acesso em tela móvel, impedimento de seguir sem foto, seleção/compressão e gravação do cadastro, exibição da foto na área própria e no Meu cadastro, cadastro obrigatório da conta administrativa vinculada, miniaturas em Cadastros e Acessos, formulário independente do Conselho e prévia de outubro com aviso de vencimento dia 20. Sem erros JavaScript. Inspeção visual das telas móvel/administrativa concluída.
+
+PDF gerado do mesmo HTML identificado pelo hash da revisão; extração verificou Art. 39-A, mandatos em anos alternados e vencimento dia 20. Páginas dos mandatos e vencimento inspecionadas visualmente. Texto e identificador da nova votação estão alinhados no código e migração, sem transferência de votos antigos.
+
+Limites: nenhum teste de login, câmera ou upload foi feito em iPhone/Android físico nesta entrega. O teste visual simula o servidor; o teste SQL usa banco local. Banco real só foi consultado: novembro em rascunho, 31 leituras/regras, sem mandatos, faturas, pagamentos ou votos. Migrações, operações pontuais e publicação 0.3.12 permanecem pendentes de implantação autorizada.
+
+## Implantação autorizada — 29/11/2026
+
+Backup privado de 35 tabelas e definições das funções, com reconstituição dos registros conferida no banco antes da alteração. Migrações de saldos, mandatos e perfis aplicadas. Correção para outubro com 31 leituras/regras preservadas e vencimento 20/11/2026. Retirada de 30 saldos positivos importados com autorização específica e arquivo privado dos valores originais. Cadastros, lotes e valores de consumos preservados; nenhuma fatura ou pagamento criado. Não foram feitos testes com câmera em aparelho físico ou login de terceiros.

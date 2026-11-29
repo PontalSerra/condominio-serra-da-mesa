@@ -5,7 +5,7 @@ let db;
 async function asUser(id,fn){await db.exec('SET ROLE authenticated');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[id]);try{return await fn();}finally{await db.exec('RESET ROLE');}}
 const settings=()=>Object.fromEntries(['caretaker','lighting','provision','extra'].map(key=>[key,{mode:'include',shares:1}]));
 test.before(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb NOT NULL DEFAULT '{}');CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;GRANT USAGE ON SCHEMA auth TO authenticated;GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;CREATE SCHEMA storage;CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(),bucket_id text,name text);ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;`);
- for(const file of ['schema.sql','migracao_v0_2.sql','migracao_v0_3_1.sql','importacao_privada.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql']){const sql=(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8')).replace('create extension if not exists pgcrypto;','');await db.exec(sql);}
+ for(const file of ['schema.sql','migracao_v0_2.sql','migracao_v0_3_1.sql','importacao_privada.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql']){const sql=(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8')).replace('create extension if not exists pgcrypto;','');await db.exec(sql);}
  await db.exec('GRANT SELECT ON public.app_admins TO authenticated');
  for(const id of [admin,userA,userB])await db.query('INSERT INTO auth.users(id,email,email_confirmed_at)VALUES($1,$2,now())',[id,id+'@example.invalid']);
  await db.query('INSERT INTO public.app_admins(user_id)VALUES($1)',[admin]);
@@ -13,7 +13,7 @@ test.before(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROL
  await db.query('INSERT INTO public.lots(id,number,owner_id,built)VALUES($1,$2,$3,true),($4,$5,$6,false)',['20000000-0000-4000-8000-000000000001','1',ownerA,'20000000-0000-4000-8000-000000000002','2',ownerB]);
 });
 test.after(async()=>{await db.close();});
-test('migração reaplicada sem perda de cadastros',async()=>{for(const file of ['migracao_v0_3_1.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql'])await db.exec(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.owners')).rows[0].n,2);});
+test('migração reaplicada sem perda de cadastros',async()=>{for(const file of ['migracao_v0_3_1.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql'])await db.exec(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.owners')).rows[0].n,2);});
 test('convite vincula somente o cadastro autorizado e não eleva permissão',async()=>{const token='a'.repeat(64),hash=createHash('sha256').update(token).digest('hex');await asUser(admin,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerA,hash]));const result=await asUser(userA,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(result.rows[0].result.ok,true);const visible=await asUser(userA,()=>db.query('SELECT id FROM public.owners'));assert.deepEqual(visible.rows.map(r=>r.id),[ownerA]);const admins=await asUser(userA,()=>db.query('SELECT * FROM public.app_admins'));assert.equal(admins.rows.length,0);const replay=await asUser(userB,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(replay.rows[0].result.ok,false);const other=await asUser(userB,()=>db.query('SELECT id FROM public.owners'));assert.equal(other.rows.length,0);const pix=await asUser(userB,()=>db.query('SELECT * FROM public.payment_config'));assert.equal(pix.rows.length,0);const notices=await asUser(userB,()=>db.query('SELECT * FROM public.announcements'));assert.equal(notices.rows.length,0);});
 test('condômino não acessa fatura alheia nem regras administrativas',async()=>{const result=await asUser(userA,()=>db.query('SELECT * FROM public.allocation_rules'));assert.equal(result.rows.length,0);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerB,'b'.repeat(64)])),/administrativo/);await assert.rejects(()=>asUser(userA,()=>db.query('INSERT INTO public.owners(name)VALUES($1)',['Intrusão'])),/row-level security/);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_source_snapshot()')),/administrativo/);});
 test('regra com cotas inválidas é rejeitada no banco',async()=>{const s=settings();s.lighting.shares=0;await assert.rejects(()=>asUser(admin,()=>db.query('INSERT INTO public.allocation_rules(owner_id,start_period,settings,reason)VALUES($1,$2,$3,$4)',[ownerB,'2026-11',s,'Teste'])),/cotas inválido/);});
@@ -67,7 +67,7 @@ test('reabrir arquiva faturas, preserva leituras, exige administrador e permite 
  await asUser(admin,()=>db.query('SELECT public.pontal_close_month($1,$2,$3,$4)',['2026-11',invoices,{energyDifference:0},source]));assert.equal((await db.query("SELECT sum(current_amount)::numeric AS total FROM public.invoices WHERE period_id='2026-11'")).rows[0].total,'110.00');
 });
 test('reabertura bloqueia pagamentos, mês posterior, baixas de reserva e envio registrado',async()=>{
- await db.query("INSERT INTO public.payments(owner_id,paid_at,amount)VALUES($1,current_date,10)",[ownerA]);await assert.rejects(()=>asUser(admin,()=>db.query("SELECT public.pontal_reopen_month('2026-11','Revisão com pagamentos')")),/pagamentos/);await db.exec('DELETE FROM public.payments');
+ await db.query("INSERT INTO public.payments(owner_id,paid_at,amount)VALUES($1,current_date,10)",[ownerA]);await assert.rejects(()=>asUser(admin,()=>db.query("SELECT public.pontal_reopen_month('2026-11','Revisão com pagamentos')")),/pagamentos/);await db.exec('TRUNCATE public.payments CASCADE');
  await db.exec("UPDATE public.periods SET status='closed',closed_at=now() WHERE id='2027-02'");await assert.rejects(()=>asUser(admin,()=>db.query("SELECT public.pontal_reopen_month('2026-11','Revisão com mês posterior')")),/posterior/);await asUser(admin,()=>db.query("SELECT public.pontal_reopen_month('2027-02','Reabrir competência posterior de teste')"));
  await db.exec("INSERT INTO public.employee_payouts(type,amount,paid_at,period_id)VALUES('13',10,current_date,'2026-11')");await assert.rejects(()=>asUser(admin,()=>db.query("SELECT public.pontal_reopen_month('2026-11','Revisão com reserva paga')")),/reservas/);await db.exec('DELETE FROM public.employee_payouts');
  await db.query("INSERT INTO public.whatsapp_log(owner_id,period_id,kind)VALUES($1,'2026-11','invoice')",[ownerA]);await assert.rejects(()=>asUser(admin,()=>db.query("SELECT public.pontal_reopen_month('2026-11','Revisão com fatura enviada')")),/envio/);
@@ -192,10 +192,11 @@ test('voto, Estatuto, gestão, demonstrativo e Minha área respeitam identidade 
  assert.equal((await read(admin)).deliberations.find(d=>d.id===statute).statute_objections.find(o=>o.reason==='Justificativa de teste').reason,'Justificativa de teste');
  await assert.rejects(()=>asUser(userA,()=>db.query('SELECT reason FROM public.pontal_ballots')),/permission denied/);
 
- const starts=(await db.query('SELECT (current_date-7)::text AS day')).rows[0].day;
- const ends=(await db.query('SELECT (current_date+45)::text AS day')).rows[0].day;
+ const year=Number((await db.query('SELECT extract(year FROM current_date)::integer AS y')).rows[0].y);
+ const starts=(year-1)+'-01-01';
+ const ends=(year+1)+'-01-01';
  const lotA='20000000-0000-4000-8000-000000000001',lotB='20000000-0000-4000-8000-000000000002';
- const term={starts_on:starts,ends_on:ends,syndic:'Síndico Exemplo',syndic_lot_id:lotB,syndic_account_id:admin,member_1:'Conselheiro A',member_2:'Conselheiro B',member_3:'Conselheiro C',account_1:userA,approval_required:1,minutes_ref:'Ata de eleição fictícia'};
+ const term={kind:'syndic',starts_on:starts,ends_on:ends,syndic:'Síndico Exemplo',syndic_lot_id:lotB,syndic_account_id:admin,member_1:'Conselheiro A',member_2:'Conselheiro B',member_3:'Conselheiro C',account_1:userA,approval_required:1,minutes_ref:'Ata de eleição fictícia'};
  const registerTerm=data=>asUser(admin,()=>db.query('SELECT public.pontal_record_term($1)',[data]));
  await assert.rejects(()=>registerTerm({...term,syndic_account_id:null}),/conta confirmada vinculada/);
  await assert.rejects(()=>registerTerm({...term,syndic_account_id:userA}),/conta confirmada vinculada/);
@@ -203,15 +204,19 @@ test('voto, Estatuto, gestão, demonstrativo e Minha área respeitam identidade 
  await registerTerm(term);
  await assert.rejects(()=>registerTerm(term),/intervalo/);
  const residentView=(await read(userA)).terms[0];
- assert.equal(residentView.council.length,3);
+ assert.equal(residentView.council.length,0);
  assert.equal(residentView.syndic_lot_number,'2');
  assert.equal(residentView.my_syndic_term,false);
  for(const privateId of [userA,admin,lotB])assert.ok(!JSON.stringify(residentView).includes(privateId));
  assert.equal((await read(admin)).terms[0].my_syndic_term,true);
- const nextEnd=(await db.query("SELECT ($1::date + interval '1 year')::date::text AS day",[ends])).rows[0].day;
+ const nextEnd=(await db.query("SELECT ($1::date + interval '2 years')::date::text AS day",[ends])).rows[0].day;
  await registerTerm({...term,starts_on:ends,ends_on:nextEnd,syndic:'Nova gestão',syndic_lot_id:lotA,syndic_account_id:userA});
  const termHistory=(await read(userA)).terms;
  assert.deepEqual(termHistory.map(t=>[t.syndic_lot_number,t.my_syndic_term]),[['1',true],['2',false]]);
+ await assert.rejects(()=>registerTerm({...term,kind:'council'}),/alternados/);
+ await assert.rejects(()=>registerTerm({...term,starts_on:(year+5)+'-02-01',ends_on:(year+7)+'-02-01'}),/janeiro/);
+ await assert.rejects(()=>registerTerm({...term,kind:'council',starts_on:year+'-01-01',ends_on:(year+1)+'-01-01'}),/dois anos/);
+ await registerTerm({...term,kind:'council',starts_on:year+'-01-01',ends_on:(year+2)+'-01-01'});
  assert.equal((await asUser(userA,()=>db.query('SELECT public.is_admin() AS allowed'))).rows[0].allowed,false);
  const cash={period_id:'2026-11',opening:100,receipts:75,paid:50,notes:'Comprovantes com a secretaria'};
  await asUser(admin,()=>db.query('SELECT public.pontal_publish_cash_report($1)',[cash]));
@@ -246,10 +251,10 @@ test('voto, Estatuto, gestão, demonstrativo e Minha área respeitam identidade 
  assert.equal((await councilList(technician))[0].can_review,false);
  assert.equal((await councilList(admin))[0].can_audit,false);
  const reviewTerm=(await db.query('SELECT term_id FROM public.pontal_council_reviews WHERE id=$1',[review])).rows[0].term_id;
- await db.query("UPDATE public.pontal_management_terms SET starts_on=starts_on-interval '1 year',ends_on=ends_on-interval '1 year' WHERE id=$1",[reviewTerm]);
+ await db.query("UPDATE public.pontal_management_terms SET starts_on=starts_on-interval '4 years',ends_on=ends_on-interval '4 years' WHERE id=$1",[reviewTerm]);
  await assert.rejects(()=>audit(userA),/indisponível/);
  assert.deepEqual(await audit(technician),firstAudit);
- await db.query('UPDATE public.pontal_management_terms SET starts_on=$2,ends_on=$3 WHERE id=$1',[reviewTerm,starts,ends]);
+ await db.query('UPDATE public.pontal_management_terms SET starts_on=$2,ends_on=$3 WHERE id=$1',[reviewTerm,year+'-01-01',(year+2)+'-01-01']);
  await db.query("UPDATE public.periods SET general_invoice=20 WHERE id='2090-01'");
  assert.deepEqual(await audit(userA),firstAudit);
  await db.query("UPDATE public.periods SET general_invoice=0 WHERE id='2090-01'");
@@ -280,10 +285,10 @@ test('voto, Estatuto, gestão, demonstrativo e Minha área respeitam identidade 
  await assert.rejects(()=>db.query("UPDATE public.periods SET status='closed' WHERE id='2090-02'"),/aprovação do Conselho/);
 });
 
-test('cadastro pessoal exige foto só do responsável, mantém lotes e protege CPF',async()=>{
+test('cadastro pessoal completo exige foto em cada conta, mantém lotes e protege CPF',async()=>{
  const path=userA+'/60000000-0000-4000-8000-000000000001.jpg';
  const portrait=()=>asUser(userA,()=>db.query("SELECT public.pontal_portrait_permission($1,'upload') AS allowed",[path])).then(r=>r.rows[0].allowed);
- assert.equal(await portrait(),false);
+ assert.equal(await portrait(),true);
  await asUser(admin,()=>db.query('SELECT public.pontal_set_primary_account($1,$2)',[ownerA,userA]));
  assert.equal(await portrait(),true);
  const profile=(actor,owner,name,cpf,phone,photo=null)=>asUser(actor,()=>db.query('SELECT public.pontal_save_profile($1,$2,$3,$4,$5) AS data',[owner,name,cpf,phone,photo])).then(r=>r.rows[0].data);
@@ -295,8 +300,17 @@ test('cadastro pessoal exige foto só do responsável, mantém lotes e protege C
  assert.equal(stored.photo_path,path);
  assert.equal((await profile(userA,ownerA,'Nome Completo Corrigido','52998224725','61999999999')).photo_path,path);
  assert.deepEqual((await db.query('SELECT number FROM public.lots WHERE owner_id=$1',[ownerA])).rows.map(r=>r.number),['1']);
- const guest=await profile(userB,ownerB,'Familiar de Exemplo','11144477735','61988888888');
- assert.equal(guest.photo_path,null);
+ await assert.rejects(()=>profile(userB,ownerB,'Familiar de Exemplo','11144477735','61988888888'),/foto 3×4/);
+ const guestPath=userB+'/60000000-0000-4000-8000-000000000002.jpg';
+ await db.query("INSERT INTO storage.objects(bucket_id,name) VALUES('pontal-responsible-portraits',$1)",[guestPath]);
+ const guest=await profile(userB,ownerB,'Familiar de Exemplo','11144477735','61988888888',guestPath);
+ assert.equal(guest.photo_path,guestPath);
+ await assert.rejects(()=>profile(userB,ownerB,'Nome','11144477735','61988888888'),/nome completo/);
+ const portraits=await asUser(admin,()=>db.query('SELECT public.pontal_admin_portraits() AS p'));
+ assert.ok(portraits.rows[0].p.some(p=>p.user_id===userA&&p.photo_path===path));
+ assert.ok(!JSON.stringify(portraits.rows[0].p).includes('cpf'));
+ await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_admin_portraits()')),/administrativo/);
+ assert.equal((await asUser(admin,()=>db.query("SELECT public.pontal_portrait_permission($1,'read') AS allowed",[guestPath]))).rows[0].allowed,true);
  await assert.rejects(()=>profile(userB,ownerB,'Familiar de Exemplo','11144477735','61988888888',path),/próprio cadastro/);
  await assert.rejects(()=>asUser(userB,()=>db.query('SELECT public.pontal_owner_profile($1,$2)',[ownerA,userA])),/administrativo/);
  await assert.rejects(()=>asUser(userB,()=>db.query('SELECT cpf FROM public.pontal_personal_profiles')),/permission denied/);
@@ -306,4 +320,36 @@ test('cadastro pessoal exige foto só do responsável, mantém lotes e protege C
  await assert.rejects(()=>asUser(userB,()=>db.query('SELECT public.pontal_issue_household_invite($1,$2,$3)',[ownerB,makeHash,'Outro Familiar'])),/conta principal/);
  const invite=(await asUser(userA,()=>db.query('SELECT public.pontal_issue_household_invite($1,$2,$3) AS id',[ownerA,makeHash,'Outro Familiar']))).rows[0];
  assert.ok(invite.id);
+});
+
+test('cancelamentos e devoluções preservam depósito, validam limites, identidade e repetição',async()=>{
+ const payment='a0000000-0000-4000-8000-000000000001',event='b0000000-0000-4000-8000-000000000001';
+ const day=(await db.query("select (now() AT TIME ZONE 'America/Sao_Paulo')::date::text as d")).rows[0].d;
+ await asUser(admin,()=>db.query('insert into public.payments(id,owner_id,paid_at,amount)values($1,$2,$3,1000)',[payment,ownerA,day]));
+ const adjust=(who,id,kind,amount,reason='Conferência documentada',ref='Comprovante de teste')=>asUser(who,()=>db.query('select public.pontal_adjust_payment($1,$2,$3,$4,$5,$6,$7) as r',[id,payment,kind,amount,day,reason,ref]));
+ await assert.rejects(()=>adjust(userA,event,'refund',100),/administrativo/);
+ await assert.rejects(()=>adjust(admin,event,'refund',100,''),/justificativa/);
+ await assert.rejects(()=>adjust(admin,event,'refund',100,'Motivo',''),/referência/);
+ await adjust(admin,event,'refund',100);await adjust(admin,event,'refund',100);
+ assert.equal((await db.query('select count(*)::int as n from public.payment_adjustments where payment_id=$1',[payment])).rows[0].n,1);
+ assert.equal(Number((await db.query('select amount from public.payments where id=$1',[payment])).rows[0].amount),1000);
+ await assert.rejects(()=>adjust(admin,'b0000000-0000-4000-8000-000000000002','refund',901),/excede/);
+ await assert.rejects(()=>adjust(admin,'b0000000-0000-4000-8000-000000000003','cancel',100),/todo o saldo/);
+ await adjust(admin,'b0000000-0000-4000-8000-000000000004','cancel',900);
+ await assert.rejects(()=>adjust(admin,'b0000000-0000-4000-8000-000000000005','refund',1),/excede/);
+ await assert.rejects(()=>asUser(admin,()=>db.query('delete from public.payments where id=$1',[payment])),/Histórico preservado/);
+ assert.equal((await asUser(userA,()=>db.query('select * from public.payment_adjustments where payment_id=$1',[payment]))).rows.length,2);
+ assert.equal((await asUser(userB,()=>db.query('select * from public.payment_adjustments where payment_id=$1',[payment]))).rows.length,0);
+ await assert.rejects(()=>asUser(userA,()=>db.query('delete from public.payment_adjustments where payment_id=$1',[payment])),/permission denied/);
+ const source=(await asUser(admin,()=>db.query('select public.pontal_source_snapshot() as s'))).rows[0].s;
+ assert.equal(source.payment_adjustments.filter(e=>e.payment_id===payment).length,2);
+ const fin=(await db.query('select public.pontal_financial_source() as s')).rows[0].s;assert.deepEqual(source,fin);
+});
+test('saldo inicial só recebe competências documentadas que conciliam com o valor cadastrado',async()=>{
+ const own='c0000000-0000-4000-8000-000000000001';await db.query("insert into public.owners(id,name,opening_balance)values($1,'Saldo inicial de teste',50)",[own]);
+ const set=(parts,reason='Planilha conferida')=>asUser(admin,()=>db.query('select public.pontal_set_opening_breakdown($1,$2,$3)',[own,parts,reason]));
+ await assert.rejects(()=>set([{period:'2025-01',amount:49}]),/somar exatamente/);
+ await assert.rejects(()=>set([{period:'2025-01',amount:25},{period:'2025-01',amount:25}]),/duplicidades/);
+ await set([{period:'2025-01',amount:20},{period:'2025-02',amount:30}]);
+ assert.equal((await db.query('select opening_breakdown from public.owners where id=$1',[own])).rows[0].opening_breakdown.length,2);
 });

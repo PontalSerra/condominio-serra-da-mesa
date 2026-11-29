@@ -4,17 +4,18 @@ const TARGET_BYTES = 24 * 1024;
 
 export function profileForm(profile, { h, lots, principal, demo, defaultName = '', defaultPhone = '' }) {
   return `<form id="personal-profile-form">
+    <div class="profile-current-photo"></div>
     <p><strong>Lotes vinculados</strong> · ${h(lots.join(', ') || 'Em conferência')}</p>
     <p class="mini muted">Se faltar um lote ou algum número estiver incorreto, fale com a administração.</p>
     ${demo ? '<p class="note">Demonstração. Use apenas dados fictícios.</p>' : ''}
     <div class="field"><label for="profile-name">Nome completo</label>
-      <input id="profile-name" name="full_name" autocomplete="name" required minlength="3" maxlength="160" value="${h(profile.full_name || defaultName)}"></div>
+      <input id="profile-name" name="full_name" autocomplete="name" required minlength="3" pattern=".*\\s+.*" maxlength="160" value="${h(profile.full_name || defaultName)}"></div>
     <div class="field"><label for="profile-cpf">CPF</label>
       <input id="profile-cpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="18" value="${h(profile.cpf)}" required></div>
     <div class="field"><label for="profile-phone">Telefone com DDD</label>
       <input id="profile-phone" name="phone" type="tel" autocomplete="tel" maxlength="24" value="${h(profile.phone || defaultPhone)}" required></div>
-    ${principal ? `<fieldset class="profile-photo">
-      <legend>Foto 3×4 do responsável</legend>
+    ${`<fieldset class="profile-photo">
+      <legend>Sua foto 3×4</legend>
       <p id="profile-photo-help" class="mini muted">Tire a selfie de frente, sem chapéu ou boné, com o rosto inteiro visível e bem iluminado.</p>
       <div class="actions">
         <button id="profile-take-photo" class="btn outline" type="button" aria-describedby="profile-photo-help">Tirar selfie</button>
@@ -22,8 +23,8 @@ export function profileForm(profile, { h, lots, principal, demo, defaultName = '
       </div>
       <input id="profile-camera" name="camera_photo" type="file" accept="image/*" capture="user" hidden>
       <input id="profile-gallery" name="gallery_photo" type="file" accept="image/*" hidden>
-      <small id="profile-photo-status" role="status">${profile.photo_path ? 'Foto cadastrada. Se quiser, você pode trocar.' : 'A foto é obrigatória para concluir o cadastro do responsável.'}</small>
-    </fieldset>` : '<p class="mini muted">Sua conta está vinculada como familiar. A foto é solicitada apenas à conta marcada como responsável pelo cadastro. Se você for o responsável, peça à administração para conferir seu vínculo.</p>'}
+      <small id="profile-photo-status" role="status">${profile.photo_path ? 'Foto cadastrada. Se quiser, você pode trocar.' : 'A foto é obrigatória para concluir seu cadastro.'}</small>
+    </fieldset>`}
     <button class="btn primary" type="submit">Salvar meus dados</button>
   </form>`;
 }
@@ -40,6 +41,11 @@ export function bindPortrait(form) {
       if (!input.files.length) return;
       other.value = '';
       status.textContent = 'Foto selecionada. Salve seus dados para concluir.';
+      const preview = document.createElement('img');
+      const localUrl = URL.createObjectURL(input.files[0]);
+      preview.className = 'profile-portrait';preview.width = 90;preview.height = 120;preview.alt = 'Prévia da sua foto';
+      preview.onload = preview.onerror = () => URL.revokeObjectURL(localUrl);preview.src = localUrl;
+      form.querySelector('.profile-current-photo')?.replaceChildren(preview);
     });
   }
 }
@@ -72,4 +78,26 @@ export async function compressPortrait(file) {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+export function profileComplete(profile) {
+  return !!(profile && profile.full_name?.trim().split(/\s+/).length >= 2 && validCPF(profile.cpf)
+    && /^\d{10,11}$/.test(profile.phone || '') && profile.photo_path);
+}
+export function validCPF(value) {
+  const cpf = String(value || '').replace(/\D/g, '');
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
+  for (let n = 9; n <= 10; n++) {
+    const sum = [...cpf.slice(0, n)].reduce((total, digit, i) => total + Number(digit) * (n + 1 - i), 0);
+    if ((sum * 10 % 11) % 10 !== Number(cpf[n])) return false;
+  }
+  return true;
+}
+export function profileErrors({ full_name, cpf, phone }) {
+  const errors = [];
+  if (!full_name?.trim() || full_name.trim().split(/\s+/).length < 2) errors.push('Informe seu nome completo, com sobrenome.');
+  if (!validCPF(cpf)) errors.push('Confira o CPF informado.');
+  const number = String(phone || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  if (!/^\d{10,11}$/.test(number)) errors.push('Informe um telefone com DDD.');
+  return errors;
 }

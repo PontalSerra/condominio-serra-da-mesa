@@ -1,3 +1,21 @@
+# Versão 0.3.12 — publicação autorizada em 29/11/2026
+
+Novas solicitações de 29/11: síndico e Conselho Fiscal com registros independentes e mandatos de dois anos, de 1º/1 a 31/12 do segundo ano, em anos alternados. O ano inicial é informado conforme a ata; não foi inventada uma data da gestão real. O Conselho continua fiscalizando durante a troca de síndico.
+
+Competência corresponde ao mês do consumo; vencimento padrão em 20 do mês seguinte. A planilha atualmente identificada como novembro é outubro/2026, vencimento 20/11/2026. Operação pontual preparada em `operations/corrigir_competencia_outubro_20261129.sql`: preserva leituras e valores das regras, arquiva o antes/depois e bloqueia duplicidade ou documentos posteriores. Aplicada no banco em 29/11/2026, com conferência dos valores e da preservação das 31 leituras e regras.
+
+Cada conta de condômino vinculada completa nome com sobrenome, CPF válido, telefone com DDD e foto antes de usar a interface. Contas existentes incompletas também passam pela etapa. A solicitação atual torna a foto obrigatória também para contas familiares vinculadas. O cadastro pessoal preserva os lotes. Foto compactada continua privada, visível na área própria e nos cadastros e acessos administrativos por URLs temporárias.
+
+Publicação 0.3.12 autorizada expressamente por Fábio em 29/11/2026, inclusive as alterações financeiras. Supabase atualizado: saldos, mandatos e perfis; competência outubro/2026 com vencimento 20/11/2026. Saldos positivos anteriores retirados com arquivo privado. Backup integral privado das 35 tabelas anteriores e definições das funções preservado e verificado antes da migração. A confirmação da interface deve ser feita no GitHub Pages e no marcador de versão do aplicativo. Não foram emitidas faturas nem inseridos pagamentos.
+
+Estatuto revisado com Art. 39-A: quitação dos débitos vencidos dos lotes vazios antes da primeira ligação aos sistemas coletivos e antes de venda, cessão ou transferência. A cláusula explicita o procedimento de conferência, a quitação integral e os limites legais. O art. 41 e o anexo de cobrança foram harmonizados com a vedação de corte coercitivo de serviços essenciais. Nova revisão e hash não reaproveitam votos; nenhuma votação existia no banco durante a conferência.
+
+Saldos por competência na área individual e na fatura. Abatimentos começam pelo débito mais antigo. Pagamentos originais são imutáveis; devoluções totais/parciais e cancelamentos são eventos vinculados com justificativa, autoria e data. O saldo líquido usa os movimentos e conserva as parcelas efetivamente retidas. As faturas novas guardam a composição do saldo anterior na emissão.
+
+Por solicitação expressa de Fábio, retirar os saldos anteriores importados antes da primeira emissão. A operação específica em operations/zerar_saldos_anteriores_20261129.sql foi aplicada com a autorização específica de Fábio: arquiva a origem de forma privada, zera apenas saldos positivos e não reaplica sobre valores manuais posteriores. O campo de saldo anterior fica disponível para preenchimento manual pelo síndico. Não confundir esse script pontual com o instalador de estrutura.
+
+Migração 0.3.12 prepara ajustes, auditoria, composição manual e revisão do Estatuto. Nenhum pagamento real é inserido pelos testes.
+
 # Versão 0.3.11 — relatórios de conferência
 
 Relatórios de conferência com totais apurados, valores distribuídos e diferenças. Energia detalha medidores, tarifa, bomba, caseiro, residual de iluminação e parcelas por responsável. Água mostra o rateio da bomba incluindo o caseiro e o repasse da parcela dele. Despesas do caseiro mostram a composição da rubrica conjunta e ajustes de centavos, preservando as cobranças existentes.

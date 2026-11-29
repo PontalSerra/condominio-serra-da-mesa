@@ -19,3 +19,16 @@ Fechamento exige conferência individual, fontes atuais, água com unidade confe
 O custo da bomba é dividido pela proporção dos consumos de todos os hidrômetros, incluindo o da casa do caseiro. A parcela do caseiro é então repassada ao grupo de participantes das despesas dele, conforme as cotas vigentes. Converter todas as leituras por um mesmo fator não altera as proporções; escalas diferentes ou leituras incompletas exigem conferência.
 
 A rubrica financeira existente reúne água e energia do caseiro. As novas colunas de memória recompõem os dois custos pelas cotas e mostram o ajuste conjunto de centavos. A rubrica original é preservada. Não somar as etapas internas outra vez no total da competência.
+
+## Saldos e pagamentos — 0.3.12
+
+Pagamentos e créditos quitam primeiro o débito mais antigo. A composição mensal usa valores originais de cada competência, sem somar novamente saldos transportados em faturas. O excedente fica como crédito. Os vínculos de abatimento são reconstituídos deterministicamente a partir das cobranças e dos movimentos imutáveis; as novas faturas guardam a composição utilizada na emissão.
+
+Cancelamentos e devoluções preservam o depósito original e registram eventos vinculados com valor, natureza, justificativa, data, autoria e referência. Devolução parcial conserva o valor líquido retido; a operação no aplicativo não efetua transferência bancária. O efeito do estorno nos saldos respeita a prioridade dos débitos antigos.
+
+Fábio determinou retirar os débitos de abertura importados e reservar seu eventual cadastramento ao síndico. Saldos documentados poderão ser informados manualmente e discriminados por mês. A operação pontual preserva créditos e arquiva os valores retirados em tabela privada; não altera faturas emitidas.
+
+
+## Competência e vencimento — atualização de 29/11/2026
+
+Competência é o mês de consumo/despesa, sem mudança pelo mês de apresentação. Vencimento padrão dia 20 do mês seguinte; outubro/2026 vence em 20/11/2026. Eventual lembrete prévio é previsto no dia 19, sem integração ativada nesta entrega. A correção de competência não refaz nem altera valores de consumo ou rateio e não emite cobranças.

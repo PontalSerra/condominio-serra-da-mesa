@@ -1,3 +1,4 @@
+import {paymentMovements} from './saldos.js';
 /* Cálculos determinísticos. Não acessa navegador, rede ou banco. */
 import {effectiveRule,calculateAllocations,allocationDetail} from "./rateios.js";
 export const validNumber = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
@@ -42,7 +43,7 @@ export function fee(data, owner, ym) {
 export function balance(data, ownerId, upTo = null, until = null) {
   const owner = data.owners.find(o => o.id === ownerId);
   const charges = total(data.invoices.filter(i => i.owner_id === ownerId && (!upTo || i.period_id <= upTo)).map(i => i.current_amount));
-  const payments = total(data.payments.filter(p => p.owner_id === ownerId && (!until || p.paid_at <= until)).map(p => p.amount));
+  const payments = total(paymentMovements(data).filter(p => p.owner_id === ownerId && (!until || p.paid_at <= until)).map(p => p.amount));
   return money(Number(owner?.opening_balance || 0) + charges - payments);
 }
 export function expenseValue(expense, ym) {
