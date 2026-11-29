@@ -1,3 +1,13 @@
+# 0.3.11 — 29/11/2026 — publicação autorizada
+
+- Quatro relatórios: conferência de totais, energia/iluminação, água e caseiro.
+- Totais das etapas e diferenças visíveis; água do caseiro no primeiro rateio e repasse ao grupo caseiro.
+- Decomposição demonstrativa da rubrica conjunta de energia/água, com ajuste de centavos explícito; não altera faturas.
+- Memórias de meses fechados e leituras das faturas preservadas. Sem memória histórica, não inventa recálculo.
+- Cabeçalhos e totais fixos na tela; todas as seções no PDF, CSV e em abas do Excel.
+- Formatação do Estatuto: parágrafos justificados, títulos e tabelas à esquerda. Texto e hash intactos.
+- Administração / Minha área: recurso já implementado, mantido sem mudança.
+
 # 0.3.10 — Conferência do Conselho Fiscal
 
 Recálculo da planilha enviada, confronto com as regras gerais e apontamentos nas fontes de cobrança. A ferramenta fica disponível para os conselheiros do mandato vigente e para a conta habilitada como administrador técnico. O banco guarda os dados financeiros necessários da versão enviada e o Conselho mantém o fluxo de aprovação existente.

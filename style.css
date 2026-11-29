@@ -83,3 +83,28 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .profile-photo legend{padding:0 6px;font-weight:700}
 .profile-photo p{margin:0 0 8px}
 .profile-photo small{display:block;margin-top:8px}
+
+/* Cabeçalhos e totais acompanham a rolagem em todos os relatórios. */
+@media screen {
+ .admin-report .table-wrap,.monthly-report .table-wrap,.council-audit .table-wrap {
+  max-height:65vh;overflow:auto;isolation:isolate;
+ }
+ .admin-report table,.monthly-report table,.council-audit table {border-collapse:separate;border-spacing:0}
+ .admin-report thead th,.monthly-report thead th,.council-audit thead th {
+  position:sticky;top:0;z-index:2;background:#edf2f2;box-shadow:0 1px 0 var(--line);
+ }
+ .admin-report tfoot th,.monthly-report tfoot th,.council-audit tfoot th {
+  position:sticky;bottom:0;z-index:1;background:#dff0e9;border-top:2px solid #9ebdb2;
+ }
+}
+.report-bundle>.admin-report+.admin-report{margin-top:24px}
+.statute-panel .statute-text{margin-inline:0;max-width:90ch;text-align:left}
+.statute-panel .statute-text p{text-align:justify;hyphens:auto;line-height:1.7;margin-block:0 1em}
+.statute-panel .statute-text h3,.statute-panel .statute-text th,.statute-panel .statute-text td{text-align:left}
+@media print {
+ .admin-report .table-wrap,.monthly-report .table-wrap,.council-audit .table-wrap{max-height:none!important;overflow:visible!important}
+ .admin-report thead,.monthly-report thead,.council-audit thead{display:table-header-group}
+ .admin-report tfoot,.monthly-report tfoot,.council-audit tfoot{display:table-row-group}
+ .admin-report thead th,.admin-report tfoot th,.monthly-report thead th,.monthly-report tfoot th{position:static}
+ .report-bundle>.admin-report{break-before:auto}
+}

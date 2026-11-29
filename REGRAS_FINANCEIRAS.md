@@ -13,3 +13,9 @@ Salário pode estar incluído na taxa ordinária ou ser cobrado separadamente. A
 Investimento solar tem razão separada e uma participação por responsabilidade financeira, incluindo vários lotes da mesma pessoa. Responsabilidades independentes no mesmo lote podem ter participações diferentes. Marcação PAGO sem valores suficientes não gera quitação presumida.
 
 Fechamento exige conferência individual, fontes atuais, água com unidade conferida, energia conciliada e ausência de pendências. Os valores são preservados em faturas. Recebimentos são lançamentos próprios; gerar Pix não confirma pagamento.
+
+## Conferência dos rateios — 0.3.11
+
+O custo da bomba é dividido pela proporção dos consumos de todos os hidrômetros, incluindo o da casa do caseiro. A parcela do caseiro é então repassada ao grupo de participantes das despesas dele, conforme as cotas vigentes. Converter todas as leituras por um mesmo fator não altera as proporções; escalas diferentes ou leituras incompletas exigem conferência.
+
+A rubrica financeira existente reúne água e energia do caseiro. As novas colunas de memória recompõem os dois custos pelas cotas e mostram o ajuste conjunto de centavos. A rubrica original é preservada. Não somar as etapas internas outra vez no total da competência.

@@ -1,3 +1,13 @@
+# Versão 0.3.11 — relatórios de conferência
+
+Relatórios de conferência com totais apurados, valores distribuídos e diferenças. Energia detalha medidores, tarifa, bomba, caseiro, residual de iluminação e parcelas por responsável. Água mostra o rateio da bomba incluindo o caseiro e o repasse da parcela dele. Despesas do caseiro mostram a composição da rubrica conjunta e ajustes de centavos, preservando as cobranças existentes.
+
+Cabeçalhos e rodapés de totais ficam fixos na rolagem das tabelas dos relatórios. PDF e Excel incluem todas as seções. O Estatuto usa parágrafos justificados e títulos/tabelas alinhados à esquerda, sem alteração do texto ou identificador da votação.
+
+A alternância Administração / Minha área já existe na 0.3.10 e foi preservada. Depende de vínculo da conta autenticada ao cadastro pessoal. Não foi substituída pela prévia administrativa.
+
+Não há migração de banco ou mudança nas regras financeiras. Nenhum dado real, fatura ou mês fechado foi alterado. Publicação da interface autorizada por Fábio em 29/11/2026. Não requer atualização do banco. A confirmação do deploy deve ser feita no GitHub Pages e no marcador de versão do site.
+
 # Versão 0.3.10 — Homologação
 
 Conferência da planilha do Conselho Fiscal com recálculo dos valores registrados, comparação da taxa e dos rateios pelas regras gerais e verificação das leituras, tarifas, despesas, provisões e saldos. A migração autoriza a conferência por mandato e prevê a habilitação expressa da conta técnica. A prévia mensal continua sendo invalidada por competência, conforme a correção já aplicada em produção.

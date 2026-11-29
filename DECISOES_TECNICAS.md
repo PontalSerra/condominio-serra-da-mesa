@@ -41,3 +41,11 @@ A renderização ajusta somente a rolagem interna do menu para manter a opção 
 ## Simplicidade e flexibilidade
 
 Adotar fluxos curtos, reutilizar recursos existentes e oferecer padrões editáveis quando couber. Exemplos: dia 10 como vencimento padrão, ajustável antes da emissão, e uma cota solar por responsável financeiro participante, com vínculo aos lotes correspondentes.
+
+## Relatórios de conferência — 0.3.11
+
+`conferencia-totais.js` usa `calculate` em rascunhos e `financial_snapshot.transparency` com as faturas emitidas em meses fechados. Não recorre ao cadastro corrente para substituir leituras ou cotas históricas ausentes. As ausências ficam explícitas.
+
+A água e a energia do caseiro permanecem na rubrica conjunta original. A separação no relatório é uma memória pelas cotas gravadas, acompanhada da diferença entre as duas parcelas e a cobrança conjunta, inclusive os centavos. Um ajuste total diferente de zero deve ser investigado. Totais separam movimentos internos das cobranças finais.
+
+Exportação mantém a API dos relatórios existentes e acrescenta seções, com abas adicionais no Excel. Telas usam contêiner de rolagem com cabeçalho e total fixos; impressão elimina o limite de altura e repete o cabeçalho por página. Não há modificação de esquema ou permissões.

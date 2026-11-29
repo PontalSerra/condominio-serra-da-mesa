@@ -1,10 +1,12 @@
 /* Relatórios administrativos com finalidade e período explícitos. */
 import {balance,money,expenseValue,solarBalance,calculate} from './finance.js';
+import {CHECK_REPORTS,checkReport} from './conferencia-totais.js';
 const previousMonth=ym=>{const [y,m]=ym.split('-').map(Number);return (m===1?y-1:y)+'-'+String(m===1?12:m-1).padStart(2,'0');};
 const localDate=value=>String(value||'').includes('T')?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value)):String(value||'').slice(0,10);
 const sum=values=>money(values.reduce((s,x)=>s+Number(x||0),0));
-export const REPORTS={worksheet:'Planilha geral mensal — todas as rubricas',collective:'Resumo coletivo do mês',billing:'Cobranças e saldos por responsável',overdue:'Saldos vencidos e a vencer',readings:'Leituras de água e energia',receipts:'Recebimentos registrados no mês',provisions:'Provisões e baixas do caseiro',expenses:'Despesas extraordinárias previstas',solar:'Conferência do investimento solar',statement:'Extrato individual do responsável'};
+export const REPORTS={...CHECK_REPORTS,worksheet:'Planilha geral mensal — todas as rubricas',collective:'Resumo coletivo do mês',billing:'Cobranças e saldos por responsável',overdue:'Saldos vencidos e a vencer',readings:'Leituras de água e energia',receipts:'Recebimentos registrados no mês',provisions:'Provisões e baixas do caseiro',expenses:'Despesas extraordinárias previstas',solar:'Conferência do investimento solar',statement:'Extrato individual do responsável'};
 export function adminReport(data,kind,ym,today,ownerId=null){
+ if(Object.hasOwn(CHECK_REPORTS,kind))return checkReport(data,kind,ym,today);
  const invoices=data.invoices||[],payments=(data.payments||[]).filter(p=>p.paid_at<=today),owners=data.owners||[],period=(data.periods||[]).find(p=>p.id===ym);
  const name=id=>owners.find(o=>o.id===id)?.name||'Cadastro não localizado';
  const lots=id=>(data.lots||[]).filter(l=>l.owner_id===id||(data.financial_links||[]).some(f=>f.owner_id===id&&f.lot_id===l.id)).map(l=>l.number).join(' / ');
@@ -72,10 +74,10 @@ export function adminReport(data,kind,ym,today,ownerId=null){
  if(totalColumns&&base.rows.length){base.totalRow=base.headers.map((_,index)=>index===0?'TOTAL':totalColumns.includes(index)?sum(base.rows.map(row=>typeof row[index]==='number'?row[index]:0)):'');if(kind==='provisions'){base.totalRow[5]=base.rows.at(-1)[5];base.totalRow[6]=base.rows.at(-1)[6];}}
  return base;
 }
-export function reportCSV(report){const escape=value=>{let text=typeof value==='number'?value.toLocaleString('pt-BR',{maximumFractionDigits:10,useGrouping:false}):String(value??'');if(typeof value==='string'&&/^[=+\-@\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};return '\uFEFF'+[[report.title,report.period],[report.privacy],...report.notes.map(n=>[n]),report.headers,...report.rows,...(report.totalRow?[report.totalRow]:[])].map(row=>row.map(escape).join(';')).join('\r\n');}
-export function adminReportHtml(report,{h,brl}){return `<article class="admin-report ${report.moneyColumns?'report-wide':''}"><p class="eyebrow">Pontal da Serra • ${h(report.privacy)}</p><h2>${h(report.title)}</h2><p>Competência selecionada: ${h(report.period)} • Valores monetários em reais (R$).</p>${report.notes.map(n=>`<p class="note">${h(n)}</p>`).join('')}<div class="table-wrap"><table><thead><tr>${report.headers.map(s=>`<th>${h(s)}</th>`).join('')}</tr></thead><tbody>${report.rows.map(row=>`<tr>${row.map(v=>`<td>${h(v===null?'—':typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:6}):v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${report.headers.length}" class="empty">${report.blocked?'Relatório bloqueado para revisão dos saldos.':'Sem registros neste período.'}</td></tr>`}</tbody>${report.totalRow?`<tfoot><tr>${report.totalRow.map(v=>`<th>${h(typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:2}):v)}</th>`).join('')}</tr></tfoot>`:''}</table></div>${!report.blocked?'<div class="actions no-print"><button data-action="print" class="btn primary">Imprimir / salvar PDF</button><button data-action="reportxlsx" class="btn light">Exportar para Excel (.xlsx)</button><button data-action="reportcsv" class="btn light">Baixar CSV deste relatório</button></div>':''}</article>`;}
+function singleReportCSV(report){const escape=value=>{let text=typeof value==='number'?value.toLocaleString('pt-BR',{maximumFractionDigits:10,useGrouping:false}):String(value??'');if(typeof value==='string'&&/^[=+\-@\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};return '\uFEFF'+[[report.title,report.period],[report.privacy],...report.notes.map(n=>[n]),report.headers,...report.rows,...(report.totalRow?[report.totalRow]:[])].map(row=>row.map(escape).join(';')).join('\r\n');}
+function singleReportHtml(report,{h,brl}){const format=(value,index)=>value===null?'—':typeof value==='number'?value.toLocaleString('pt-BR',(report.moneyColumns||[]).includes(index)?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:6}):value;return `<article class="admin-report ${report.moneyColumns?'report-wide':''}"><p class="eyebrow">Pontal da Serra • ${h(report.privacy)}</p><h2>${h(report.title)}</h2><p>Competência selecionada: ${h(report.period)} • Valores monetários em reais (R$).</p>${report.notes.map(n=>`<p class="note">${h(n)}</p>`).join('')}<div class="table-wrap"><table><thead><tr>${report.headers.map(s=>`<th>${h(s)}</th>`).join('')}</tr></thead><tbody>${report.rows.map(row=>`<tr>${row.map((v,index)=>`<td>${h(format(v,index))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${report.headers.length}" class="empty">${report.blocked?'Relatório bloqueado: confira as pendências descritas acima.':'Sem registros neste período.'}</td></tr>`}</tbody>${report.totalRow?`<tfoot><tr>${report.totalRow.map((v,index)=>`<th>${h(format(v,index))}</th>`).join('')}</tr></tfoot>`:''}</table></div>${!report.blocked?'<div class="actions no-print"><button data-action="print" class="btn primary">Imprimir / salvar PDF</button><button data-action="reportxlsx" class="btn light">Exportar para Excel (.xlsx)</button><button data-action="reportcsv" class="btn light">Baixar CSV deste relatório</button></div>':''}</article>`;}
 
-export function reportWorkbook(report,XLSX){
+function singleReportWorkbook(report,XLSX){
  if(report.blocked)throw Error('Este relatório está bloqueado para conferência.');
  const intro=[[report.title,report.period],[report.privacy],...report.notes.map(n=>[n]),[]],headerIndex=intro.length;
  const rows=[...intro,report.headers,...report.rows,...(report.totalRow?[report.totalRow]:[])],sheet=XLSX.utils.aoa_to_sheet(rows);
@@ -83,4 +85,22 @@ export function reportWorkbook(report,XLSX){
  sheet['!autofilter']={ref:XLSX.utils.encode_range({r:headerIndex,c:0},{r:headerIndex+report.rows.length,c:report.headers.length-1})};
  for(let r=headerIndex+1;r<rows.length;r++)for(let c=0;c<report.headers.length;c++){const cell=sheet[XLSX.utils.encode_cell({r,c})];if(cell?.t==='n')cell.z=(report.moneyColumns||[]).includes(c)||/R\$|Valor|Saldo|Débito|Crédito|Cota|Pagamento|Provisão|Reserva|Baixa/i.test(report.headers[c])?'#,##0.00;[Red]-#,##0.00':'0.###';}
  const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'Relatorio');book.Props={Title:report.title,Subject:'Pontal da Serra - '+report.period,Author:'Administração do condomínio'};return book;
+}
+
+export function adminReportHtml(report,ui){
+ const primary=singleReportHtml(report,ui);
+ const actions=primary.match(/<div class="actions no-print">[\s\S]*?<\/div>/)?.[0]||'';
+ const strip=html=>html.replace(/<div class="actions no-print">[\s\S]*?<\/div>/,'');
+ return '<div class="report-bundle">'+strip(primary)+(report.sections||[]).map(section=>strip(singleReportHtml({...report,...section,notes:section.notes||[],sections:[]},ui))).join('')+actions+'</div>';
+}
+export function reportCSV(report){
+ return [report,...(report.sections||[]).map(section=>({...report,...section,notes:section.notes||[],sections:[]}))].map((part,index)=>singleReportCSV(part).replace(index?/^\uFEFF/:/^$/, '')).join('\r\n\r\n');
+}
+export function reportWorkbook(report,XLSX){
+ const book=singleReportWorkbook(report,XLSX);
+ for(const [index,section] of (report.sections||[]).entries()){
+  const extra=singleReportWorkbook({...report,...section,notes:section.notes||[],sections:[]},XLSX);
+  XLSX.utils.book_append_sheet(book,extra.Sheets.Relatorio,'Conferencia '+(index+1));
+ }
+ return book;
 }

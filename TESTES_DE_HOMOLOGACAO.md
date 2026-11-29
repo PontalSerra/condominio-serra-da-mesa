@@ -40,3 +40,12 @@ Fontes ambientais são acessadas por links externos oficiais, sem dados de clima
 - Banco local com dados fictícios: dois mandatos sucessivos com lotes e contas distintos, preservação do histórico, bloqueio de vínculo incorreto e ausência de concessão automática de permissão administrativa.
 - Chromium com tela móvel: cadastro de dois mandatos, seleção de selfie e galeria, foto obrigatória para o responsável, orientação para conta familiar e compressão JPEG 3×4 abaixo de 40 KB. A abertura da câmera em iPhone físico ainda precisa ser testada.
 - Conselho Fiscal na 0.3.10. Testes cobrem taxa de R$ 50 diante de R$ 75, titular com dois lotes, regras individuais, saldos e divergências da planilha, leituras e tarifas. O banco testa o conselheiro do mandato, o técnico explicitamente cadastrado, o síndico, o condômino comum e o prazo do mandato. A cópia usada no recálculo continua igual após alterações posteriores no rascunho.
+
+## 0.3.11 — validação local
+
+`npm run check` e `npm test`: 77 testes aprovados, incluindo 9 novos testes de conferência. Casos: rateio da bomba incluindo caseiro, repasse em duas etapas sem duplicidade, proporções invariantes por conversão comum, totais de energia/iluminação, leituras ausentes, memória histórica imutável, divergência em fatura, cotas históricas ausentes, centavos e exportação das seções no Excel/CSV/HTML.
+
+Nenhuma publicação, emissão, alteração de dados financeiros ou fechamento de mês foi executado. A verificação das fontes reais de novembro e das leituras pendentes continua necessária.
+
+
+Limite de validação visual: a prévia offline foi gerada, mas a execução visual automatizada não pôde ser concluída porque o navegador local não está instalado e o download foi bloqueado. Cabeçalhos fixos e formatação de impressão devem ser conferidos visualmente antes da publicação.
