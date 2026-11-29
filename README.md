@@ -1,6 +1,6 @@
-# Pontal da Serra Web 0.3.8
+# Pontal da Serra Web 0.3.10
 
-A versão inclui Estatuto com leitura no aplicativo, voto pela conta conectada e Meu cadastro com convites familiares e retrato reduzido do responsável. Consulte [LEIA_PRIMEIRO.md](LEIA_PRIMEIRO.md) para abrir a demonstração, testar as permissões e identificar a migração correspondente.
+A versão inclui **Conferir cálculos** para conselheiros do mandato e o administrador técnico. O painel cruza a planilha enviada com os dados daquele envio e aponta diferenças para a regra geral. Consulte [LEIA_PRIMEIRO.md](LEIA_PRIMEIRO.md) para abrir a demonstração, testar as permissões e identificar as migrações correspondentes.
 
 ## Versão anterior 0.3.6 — 24/11/2026
 

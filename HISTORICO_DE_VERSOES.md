@@ -1,3 +1,11 @@
+# 0.3.10 — Conferência do Conselho Fiscal
+
+Recálculo da planilha enviada, confronto com as regras gerais e apontamentos nas fontes de cobrança. A ferramenta fica disponível para os conselheiros do mandato vigente e para a conta habilitada como administrador técnico. O banco guarda os dados financeiros necessários da versão enviada e o Conselho mantém o fluxo de aprovação existente.
+
+# 0.3.9 — Mandato do síndico e selfie
+
+Cada novo mandato registra o lote e a conta confirmada do síndico. Novas eleições podem usar outra conta ou outro lote, com o número registrado preservado nos mandatos anteriores. Meu cadastro agora tem os botões **Tirar selfie** e **Escolher foto** para o responsável e informa aos familiares quem deve enviar a foto.
+
 # 0.3.8 — Estatuto
 
 Leitura integral no aplicativo, impressão opcional e voto a partir da conta conectada, com justificativa apenas para voto contrário. Dois terços dos titulares habilitados para aprovação. Cadastros compartilhados usam uma conta principal para o voto. Dados pessoais editáveis com lotes para consulta, convites familiares e foto 3×4 compactada do responsável.

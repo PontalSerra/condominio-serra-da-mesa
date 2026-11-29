@@ -106,7 +106,9 @@ export function governanceView(view, data, opts) {
       ${terms.length ? terms.map(term => `<article class="community-item">
       <h3>${term.starts_on <= today && today < term.ends_on ? 'Mandato vigente' : 'Mandato'}</h3>
       <p>${h(fmtDate(term.starts_on))} a ${h(fmtDate(term.ends_on))}</p>
-      <p><strong>Síndico</strong> · ${h(term.syndic)}</p><p><strong>Conselho Fiscal</strong></p>
+      <p><strong>Síndico</strong> · ${h(term.syndic)}${term.syndic_lot_number ? ' · Lote ' + h(term.syndic_lot_number) : ''}</p>
+      ${term.my_syndic_term ? '<p class="mini">Sua conta está vinculada a este mandato como síndico.</p>' : ''}
+      <p><strong>Conselho Fiscal</strong></p>
       <ul>${term.council.map(name => `<li>${h(name)}</li>`).join('')}</ul>
       <p>Ata de eleição: ${h(term.minutes_ref)}</p></article>`).join('') : '<p>Nenhum mandato cadastrado.</p>'}
       </section>
@@ -122,11 +124,13 @@ export function governanceView(view, data, opts) {
       </section>
       <section class="card"><div class="sect"><h2>Conferência da planilha de cobrança</h2>
       ${admin && data.available ? button('govreviewsubmit','Enviar mês selecionado ao Conselho') : ''}</div>
+      ${demo && admin ? button('govauditdemo','Testar conferência com dados fictícios') : ''}
       ${(data.reviews || []).slice(0,20).map(review => `<article class="community-item">
        <h3>${h(review.period_id.split('-').reverse().join('/'))} · ${h(fmtDate(review.created_at))}</h3>
        <p>${review.decisions.filter(d => d.decision === 'approve').length} de ${h(review.required)} aprovações.</p>
        <ul>${review.decisions.map(d => `<li>${h(d.name)} · ${d.decision === 'approve' ? 'Aprovou' : 'Devolveu para ajuste'} ${h(d.note)}</li>`).join('')}</ul>
        <div class="actions">${button('govreview', 'Consultar planilha', h(review.id))}
+        ${review.can_audit ? button('govaudit', 'Conferir cálculos', h(review.id)) : ''}
         ${review.can_review ? button('govreviewdecision', 'Registrar decisão', h(review.id)) : ''}</div></article>`).join('') ||
        '<p>As planilhas enviadas aparecem para as contas autorizadas.</p>'}
       </section>`;
@@ -144,7 +148,7 @@ export function governanceView(view, data, opts) {
     ${sections.map(([title, items]) => `<h3>${title}</h3>${items.length ? items.map(item => deliberationCard(item, opts)).join('') : '<p class="muted">Nenhum registro.</p>'}`).join('')}</section>`;
 }
 
-export function governanceForm(action, subject, { h, accounts = [] }) {
+export function governanceForm(action, subject, { h, accounts = [], syndicLots = [] }) {
   if (action === 'govopen') {
     const statute = subject === 'statute', poll = subject === 'poll';
     return `<form id="governance-form" data-operation="open">
@@ -162,8 +166,12 @@ export function governanceForm(action, subject, { h, accounts = [] }) {
   if (action === 'govterm') {
     const options = '<option value="">Sem conta vinculada</option>' + accounts
       .map(user => `<option value="${h(user.id)}">${h(user.label)}</option>`).join('');
+    const syndicOptions = syndicLots.map(lot => `<optgroup label="Lote ${h(lot.number)}">${lot.accounts
+      .map(user => `<option value="${h(lot.id)}:${h(user.id)}">Lote ${h(lot.number)} · ${h(user.label)}</option>`).join('')}</optgroup>`).join('');
     return `<form id="governance-form" data-operation="term">
       ${field('Nome do síndico', '<input name="syndic" required maxlength="160">')}
+      ${field('Lote e conta do síndico', `<select name="syndic_link" required><option value="">Escolha o lote e a conta</option>${syndicOptions}</select>`)}
+      <p class="mini muted">O lote e a conta são registrados para este mandato. Se a conta ainda não aparecer, confira o vínculo em Cadastros › Acessos.</p>
       ${[1, 2, 3].map(n => field(`Nome do ${n}º conselheiro`, `<input name="member_${n}" required maxlength="160">`) +
         field('Conta do conselheiro no aplicativo', `<select name="account_${n}">${options}</select>`)).join('')}
       ${field('Início do mandato', '<input name="starts_on" type="date" required>')}

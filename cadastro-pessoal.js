@@ -13,11 +13,35 @@ export function profileForm(profile, { h, lots, principal, demo, defaultName = '
       <input id="profile-cpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="18" value="${h(profile.cpf)}" required></div>
     <div class="field"><label for="profile-phone">Telefone com DDD</label>
       <input id="profile-phone" name="phone" type="tel" autocomplete="tel" maxlength="24" value="${h(profile.phone || defaultPhone)}" required></div>
-    ${principal ? `<div class="field"><label for="profile-photo">Foto 3×4 do responsável</label>
-      <input id="profile-photo" name="photo" type="file" accept="image/*" capture="user" ${profile.photo_path ? '' : 'required'}>
-      <small>${profile.photo_path ? 'Foto cadastrada. Escolha outra se quiser trocar.' : 'Tire a selfie de frente, sem chapéu ou boné, com o rosto inteiro visível e bem iluminado.'}</small></div>` : ''}
+    ${principal ? `<fieldset class="profile-photo">
+      <legend>Foto 3×4 do responsável</legend>
+      <p id="profile-photo-help" class="mini muted">Tire a selfie de frente, sem chapéu ou boné, com o rosto inteiro visível e bem iluminado.</p>
+      <div class="actions">
+        <button id="profile-take-photo" class="btn outline" type="button" aria-describedby="profile-photo-help">Tirar selfie</button>
+        <button id="profile-choose-photo" class="btn light" type="button">Escolher foto</button>
+      </div>
+      <input id="profile-camera" name="camera_photo" type="file" accept="image/*" capture="user" hidden>
+      <input id="profile-gallery" name="gallery_photo" type="file" accept="image/*" hidden>
+      <small id="profile-photo-status" role="status">${profile.photo_path ? 'Foto cadastrada. Se quiser, você pode trocar.' : 'A foto é obrigatória para concluir o cadastro do responsável.'}</small>
+    </fieldset>` : '<p class="mini muted">Sua conta está vinculada como familiar. A foto é solicitada apenas à conta marcada como responsável pelo cadastro. Se você for o responsável, peça à administração para conferir seu vínculo.</p>'}
     <button class="btn primary" type="submit">Salvar meus dados</button>
   </form>`;
+}
+
+export function bindPortrait(form) {
+  const camera = form.elements.camera_photo;
+  if (!camera) return;
+  const gallery = form.elements.gallery_photo;
+  const status = form.querySelector('#profile-photo-status');
+  form.querySelector('#profile-take-photo').addEventListener('click', () => camera.click());
+  form.querySelector('#profile-choose-photo').addEventListener('click', () => gallery.click());
+  for (const [input, other] of [[camera, gallery], [gallery, camera]]) {
+    input.addEventListener('change', () => {
+      if (!input.files.length) return;
+      other.value = '';
+      status.textContent = 'Foto selecionada. Salve seus dados para concluir.';
+    });
+  }
 }
 
 export async function compressPortrait(file) {

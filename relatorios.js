@@ -23,7 +23,9 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   if(pending)base.notes.push('Há saldos de abertura a conferir. Os saldos e totais correspondentes são provisórios.');
   if(calculation?.errors.length)base.notes.push('Pendências do cálculo: '+calculation.errors.join(' '));
   const targets=closed?current.map(i=>({owner:owners.find(o=>o.id===i.owner_id)||{id:i.owner_id,name:i.snapshot?.owner_name||'Cadastro histórico'},invoice:i,items:i.items||[],total:Number(i.current_amount),lots:(i.snapshot?.lot_numbers||[]).join(' / ')||lots(i.owner_id)})):preview.filter(r=>r.lots.length||r.total>0).map(r=>({...r,lots:r.lots.map(l=>l.number).join(' / ')}));
-  base.rows=targets.sort((a,b)=>a.owner.name.localeCompare(b.owner.name,'pt-BR')).map(r=>{const o=r.owner,previous=r.invoice?Number(r.invoice.previous_balance_at_issue):balance(data,o.id,previousMonth(ym),today);
+  targets.sort((a,b)=>a.owner.name.localeCompare(b.owner.name,'pt-BR'));
+  base.audit={asOf:today,ownerIds:targets.map(r=>r.owner.id)};
+  base.rows=targets.map(r=>{const o=r.owner,previous=r.invoice?Number(r.invoice.previous_balance_at_issue):balance(data,o.id,previousMonth(ym),today);
    const currentBalance=balance(data,o.id,null,today),paid=sum(payments.filter(p=>p.owner_id===o.id).map(p=>p.amount));
    return [r.invoice?.snapshot?.owner_name||o.name,r.lots,...codes.map(([code])=>sum(r.items.filter(i=>code==='__other'?!known.has(i.code):i.code===code).map(i=>i.amount))),r.total,previous,money(r.total+previous),paid,currentBalance,o.opening_balance_reviewed===false?'Saldo inicial pendente':closed?'Emitido':'Prévia'];
   });

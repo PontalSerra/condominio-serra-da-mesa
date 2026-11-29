@@ -35,3 +35,8 @@ Guia do morador gerado da fonte HTML distribuída e revisado visualmente em trê
 Aplicar o SQL cumulativo e a correção privada; atualizar a interface; conferir 0.3.5. Testar conta real não administrativa, acesso do síndico, entrega de e-mails, confirmação/recuperação de senha e upload/download efetivo dos documentos. Ativar passkeys no Supabase e testar iPhone/Safari e Android/Chrome antes de divulgar a função como pronta para todos.
 
 Fontes ambientais são acessadas por links externos oficiais, sem dados de clima, lua ou pesca inventados. Documentos do estatuto, atas, contas e fotos precisam ser anexados pelo síndico.
+# Versão 0.3.9
+
+- Banco local com dados fictícios: dois mandatos sucessivos com lotes e contas distintos, preservação do histórico, bloqueio de vínculo incorreto e ausência de concessão automática de permissão administrativa.
+- Chromium com tela móvel: cadastro de dois mandatos, seleção de selfie e galeria, foto obrigatória para o responsável, orientação para conta familiar e compressão JPEG 3×4 abaixo de 40 KB. A abertura da câmera em iPhone físico ainda precisa ser testada.
+- Conselho Fiscal na 0.3.10. Testes cobrem taxa de R$ 50 diante de R$ 75, titular com dois lotes, regras individuais, saldos e divergências da planilha, leituras e tarifas. O banco testa o conselheiro do mandato, o técnico explicitamente cadastrado, o síndico, o condômino comum e o prazo do mandato. A cópia usada no recálculo continua igual após alterações posteriores no rascunho.
