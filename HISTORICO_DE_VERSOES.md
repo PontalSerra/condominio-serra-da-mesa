@@ -1,3 +1,7 @@
+# 0.3.8 — Estatuto
+
+Leitura integral no aplicativo, impressão opcional e voto a partir da conta conectada, com justificativa apenas para voto contrário. Dois terços dos titulares habilitados para aprovação. Cadastros compartilhados usam uma conta principal para o voto. Dados pessoais editáveis com lotes para consulta, convites familiares e foto 3×4 compactada do responsável.
+
 # 0.3.7 — 29/11/2026
 
 Estatuto revisado e registro de aceitação integral, projetos e enquetes com apuração, histórico de mandatos, conferência da planilha pelo Conselho Fiscal, demonstrativo mensal de caixa e alternância Administração / Minha área. Migração incremental aditiva e atualização do cache. Preparada em homologação local.

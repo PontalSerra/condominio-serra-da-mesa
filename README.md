@@ -1,6 +1,6 @@
-# Pontal da Serra Web 0.3.7
+# Pontal da Serra Web 0.3.8
 
-A atualização inclui Estatuto, Gestão, Projetos, demonstrativo mensal e a alternância entre Administração e Minha área. Consulte [LEIA_PRIMEIRO.md](LEIA_PRIMEIRO.md) para abrir a demonstração, testar as permissões e identificar a migração correspondente.
+A versão inclui Estatuto com leitura no aplicativo, voto pela conta conectada e Meu cadastro com convites familiares e retrato reduzido do responsável. Consulte [LEIA_PRIMEIRO.md](LEIA_PRIMEIRO.md) para abrir a demonstração, testar as permissões e identificar a migração correspondente.
 
 ## Versão anterior 0.3.6 — 24/11/2026
 

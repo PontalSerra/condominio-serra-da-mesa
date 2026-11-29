@@ -1,9 +1,10 @@
-import {governanceView,governanceForm,demoGovernance} from './governanca.js';
+import {profileForm,compressPortrait,PORTRAITS_BUCKET} from './cadastro-pessoal.js';
+import {governanceView,governanceForm,demoGovernance,statuteSeat} from './governanca.js';
 import {NOTE_STATUS,noteErrors,noteText,notesHtml} from './melhorias.js';
 import {supportsPasskeys,signInPasskey,registerPasskey,listPasskeys,removePasskey} from './seguranca.js';
 import {reopeningBlockers,simulationHtml} from './fechamento.js';
 import {COMMUNITY_CATEGORIES,DOCUMENT_KINDS,communityErrors,communityView,monthlyDocumentsHtml,investmentDocumentsHtml} from './vida-pontal.js';
-/* Pontal da Serra Web v0.3.7 — integração consolidada, sem publicação automática. */
+/* Pontal da Serra Web v0.3.8 — integração consolidada, sem publicação automática. */
 import {accountIds,accountBadge,inviteStatus,invitationText} from './gestao-acessos.js';
 import {monthlyReport,reportHtml} from './transparencia.js';
 import {REPORTS,adminReport,adminReportHtml,reportCSV,reportWorkbook} from './relatorios.js';
@@ -42,7 +43,7 @@ let sb=null,role='admin',active='dashboard',periodId='2026-11',currentOwnerId=nu
 let governance={}, councilReviews=[], individualMode=false, accountIsAdmin=false, hasOwnArea=false;
 let accessOverview=[],accessLoadedAt='',accessLoading=false;
 let collectiveReports=[],reportLoadError='',openedReport=null;
-const updates=watchUpdates({version:'0.3.7',notify:t=>message(t)});
+const updates=watchUpdates({version:'0.3.8',notify:t=>message(t)});
 let missingFeatures=[], approvedInvoices=new Map(), pendingImport=null;
 const TABLES=['owners','lots','periods','meter_readings','invoices','payments','announcements','lot_access','owner_members','payment_config','whatsapp_log','expenses','employee_payouts','financial_links','fee_rules','solar_participants','solar_transactions','allocation_rules','import_batches','community_items','month_reopen_events','improvement_notes','month_explanations'];
 const adminAllowed=()=>role==='admin' && !previewAsOwner;
@@ -175,16 +176,17 @@ function render(){
  const navHtml=mode=>`<nav class="nav ${mode}">${nav.map(([id,ico,title])=>`<button data-action="nav" data-id="${id}" class="${active===id?'active':''}"><span class="ico">${ico}</span>${h(title)}</button>`).join('')}</nav>`;
  const ap=activePeriod();
  $('#app').innerHTML=`<div class="shell"><aside class="sidebar"><div class="brand"><div class="mark">🌊</div><div><strong>PONTAL DA SERRA</strong><small>Serra da Mesa • GO</small></div></div>${navHtml('')}
-  <div class="sidefoot"><span class="tag">${DEMO?'DEMONSTRAÇÃO LOCAL':'ACESSO ONLINE'}</span><div>${role==='admin'?'Gestão do síndico':'Espaço do condômino'} • 0.3.7</div><div>${previewAsOwner?'Simulação administrativa — não é um login real de condômino':DEMO?'Dados fictícios de teste':h(remoteUser?.email||'')}</div>${previewAsOwner?'<button data-action="previewexit">Voltar à administração</button>':DEMO?'<button data-action="toggle">Alternar visão de teste</button>':'<button data-action="logout">Sair da conta</button>'}</div></aside>
+  <div class="sidefoot"><span class="tag">${DEMO?'DEMONSTRAÇÃO LOCAL':'ACESSO ONLINE'}</span><div>${role==='admin'?'Gestão do síndico':'Espaço do condômino'} • 0.3.8</div><div>${previewAsOwner?'Simulação administrativa — não é um login real de condômino':DEMO?'Dados fictícios de teste':h(remoteUser?.email||'')}</div>${previewAsOwner?'<button data-action="previewexit">Voltar à administração</button>':DEMO?'<button data-action="toggle">Alternar visão de teste</button>':'<button data-action="logout">Sair da conta</button>'}</div></aside>
   <div class="main"><div class="top"><div><div class="eyebrow">Condomínio Pontal da Serra</div><h1>${h(titleOf(active))}</h1></div>
   <div class="top-actions">${previewAsOwner?'<span class="chip warn">⚠️ Prévia do síndico, não login individual</span>':DEMO?'<span class="chip warn">⚠️ Testes — sem nuvem</span>':`<span class="chip">${role==='admin'?'Síndico':'Acesso individual'}</span>`}
     ${!previewAsOwner&&accountIsAdmin&&hasOwnArea?`<button class="btn outline" data-action="myarea">${individualMode?'Administração':'Minha área'}</button>`:''}
     ${role==='admin'?'<button class="btn primary" data-action="notes">✎ Anotar melhoria</button><button class="btn light" data-action="previewselect">👁 Prévia do condômino</button>':previewAsOwner?'<button class="btn light" data-action="previewselect">Trocar condômino</button>':''}
+    ${role==='owner'&&currentOwnerId&&!previewAsOwner?'<button class="btn outline" data-action="personalprofile">Meu cadastro</button>':''}
     ${role==='admin'?`<select id="period-select" class="btn outline">${store.periods.slice().sort((a,b)=>b.id.localeCompare(a.id)).map(x=>`<option value="${x.id}" ${x.id===periodId?'selected':''}>${labelMonth(x.id)}</option>`).join('')}</select>`:''}
   </div></div>
   ${previewAsOwner?'<div class="note alert no-print" style="margin-bottom:16px">PRÉVIA ADMINISTRATIVA. Você continua conectado como administrador e pode apenas conferir a aparência da área individual. Isto NÃO testa as permissões do banco. Não compartilhe esta tela se estiver exibindo dados reais.</div>':DEMO?'<div class="note alert no-print" style="margin-bottom:16px">Este é um protótipo de teste, com dados fictícios salvos apenas neste navegador. NÃO insira dados pessoais reais até configurar o Supabase e os acessos protegidos.</div>':''}
   ${missingFeatures.length&&role==='admin'?'<div class="note alert">Atualização do banco pendente: consulta disponível; gravações bloqueadas até aplicar e homologar a migração preparada.</div>':''}${ownerSelector()}${role==='admin'?renderAdminView(ap):renderOwnerView()}
-  <footer class="app-help no-print">${adminAllowed()?'<button class="btn primary" data-action="notes">✎ Anotar melhoria</button>':''}<a href="instalar.html" target="_blank" rel="noopener">Instalação e primeiro acesso</a><button class="btn sm light" data-action="installapp">Instalar aplicativo</button><button class="btn sm light" data-action="security">Digital / Face ID</button><button class="btn sm light" data-action="checkupdate">Verificar atualização</button><span class="mini muted">Versão 0.3.7</span></footer></div>${navHtml('mobile')}</div><div id="modal-root"></div>`;
+  <footer class="app-help no-print">${adminAllowed()?'<button class="btn primary" data-action="notes">✎ Anotar melhoria</button>':''}<a href="instalar.html" target="_blank" rel="noopener">Instalação e primeiro acesso</a><button class="btn sm light" data-action="installapp">Instalar aplicativo</button><button class="btn sm light" data-action="security">Digital / Face ID</button><button class="btn sm light" data-action="checkupdate">Verificar atualização</button><span class="mini muted">Versão 0.3.8</span></footer></div>${navHtml('mobile')}</div><div id="modal-root"></div>`;
  const mobileNav=$('.nav.mobile'),selected=mobileNav?.querySelector('.active');if(selected&&matchMedia('(max-width:760px)').matches)mobileNav.scrollLeft=selected.offsetLeft-(mobileNav.clientWidth-selected.offsetWidth)/2;
  const sideNav=$('.sidebar>.nav'),sideSelected=sideNav?.querySelector('.active');
  if(sideSelected&&matchMedia('(min-width:761px)').matches){const n=sideNav.getBoundingClientRect(),a=sideSelected.getBoundingClientRect();if(a.top<n.top)sideNav.scrollTop-=n.top-a.top;else if(a.bottom>n.bottom)sideNav.scrollTop+=a.bottom-n.bottom;}
@@ -312,7 +314,7 @@ function showLotForm(id){const l=store.lots.find(x=>x.id===id)||{id:uuid(),numbe
 function showNewMonth(){const recommended=store.periods.length?nextYm([...store.periods].sort((a,b)=>b.id.localeCompare(a.id))[0].id):monthToday();showModal('Abrir novo mês',`<form id="newmonth-form"><div class="field"><label>Competência do novo mês</label><input type="month" required name="id" value="${recommended}"></div>
  <p class="note" style="margin-top:14px">O aplicativo preparará o mês com vencimento no dia 10 do mês seguinte. As leituras anteriores serão preenchidas com as últimas leituras atuais disponíveis. Nenhum mês anterior será apagado.</p><button type="submit" class="btn primary" style="margin-top:18px">Criar novo mês</button></form>`)}
 function showMembers(id){const o=store.owners.find(x=>x.id===id);if(!o)return;const overview=accessOverview.find(a=>a.owner_id===id),ids=accountIds(o,store.owner_members);const users=overview?.users||ids.map(user_id=>({user_id,email:'Identificação indisponível nesta consulta',name:'Conta vinculada',is_admin:false}));
- showModal('Acessos de '+o.name,`<p class="note">Cada pessoa usa conta e senha próprias para consultar a mesma cobrança. A identificação do proprietário como síndico não concede gestão aos familiares. O perfil de cada conta é mostrado abaixo.</p>${o.is_syndic?'<p><span class="pill green">Proprietário indicado como síndico</span></p>':''}<h3>Contas vinculadas (${ids.length})</h3><div class="table-wrap"><table><thead><tr><th>Pessoa / e-mail</th><th>Permissão da conta</th><th></th></tr></thead><tbody>${users.map(u=>`<tr><td><strong>${h(u.name||'Nome não informado')}</strong><div>${h(u.email)}</div><small>${u.confirmed?'E-mail confirmado':'Confirmação pendente ou indisponível'}</small></td><td>${u.is_admin?'Gestão administrativa':'Consulta desta cobrança'}</td><td>${!u.is_admin&&store.owner_members.some(m=>m.owner_id===id&&m.user_id===u.user_id)?`<button class="btn sm red" data-action="removemember" data-owner="${id}" data-id="${u.user_id}">Retirar vínculo</button>`:''}</td></tr>`).join('')||'<tr><td colspan="3">Nenhuma conta vinculada. Criar uma conta, por si só, não conclui o vínculo.</td></tr>'}</tbody></table></div><h3 style="margin-top:20px">Convites</h3><div class="table-wrap"><table><thead><tr><th>Destinatário</th><th>Situação</th><th>Validade</th><th></th></tr></thead><tbody>${(overview?.invites||[]).map(i=>`<tr><td>${h(i.recipient_label||'Convite anterior sem nome do destinatário')}</td><td>${h(inviteStatus(i))}</td><td>${fmtDate(i.expires_at)}</td><td>${inviteStatus(i)==='Aguardando vínculo'?`<button class="btn sm red" data-action="revokeinvite" data-id="${i.id}">Revogar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="4">Nenhum convite registrado nesta consulta.</td></tr>'}</tbody></table></div><div class="actions" style="margin-top:16px"><button class="btn primary" data-action="accessinvite" data-id="${id}">Gerar convite para uma pessoa</button><button class="btn light" data-action="refreshaccess" data-owner="${id}">Atualizar acessos</button></div><p class="mini muted">${accessLoadedAt?'Última consulta: '+fmtDate(accessLoadedAt):'Consulta demonstrativa'}. Atualizar confere os vínculos no servidor.</p><details><summary>Vínculo técnico por identificador</summary><p class="mini muted">Uso administrativo avançado. Prefira o convite individual.</p><form id="member-form"><input type="hidden" name="owner_id" value="${id}"><div class="field"><label>UID do usuário adicional</label><input name="user_id" required></div><button class="btn light" type="submit">Autorizar este usuário</button></form></details>`,true);
+ showModal('Acessos de '+o.name,`<p class="note">Cada pessoa usa conta e senha próprias para consultar a mesma cobrança. A identificação do proprietário como síndico não concede gestão aos familiares. O perfil de cada conta é mostrado abaixo.</p>${o.is_syndic?'<p><span class="pill green">Proprietário indicado como síndico</span></p>':''}<h3>Contas vinculadas (${ids.length})</h3><div class="table-wrap"><table><thead><tr><th>Pessoa / e-mail</th><th>Permissão da conta</th><th></th></tr></thead><tbody>${users.map(u=>`<tr><td><strong>${h(u.name||'Nome não informado')}</strong><div>${h(u.email)}</div><small>${u.confirmed?'E-mail confirmado':'Confirmação pendente ou indisponível'}</small></td><td>${u.is_admin?'Gestão administrativa':'Consulta desta cobrança'}</td><td>${!DEMO?`<button class="btn sm light" data-action="profiledata" data-owner="${id}" data-id="${u.user_id}">Dados cadastrais</button>`:''}${!DEMO&&!o.login_user_id&&u.confirmed?`<button class="btn sm outline" data-action="setprimary" data-owner="${id}" data-id="${u.user_id}">Definir como responsável</button>`:''}${!u.is_admin&&store.owner_members.some(m=>m.owner_id===id&&m.user_id===u.user_id)?`<button class="btn sm red" data-action="removemember" data-owner="${id}" data-id="${u.user_id}">Retirar vínculo</button>`:''}</td></tr>`).join('')||'<tr><td colspan="3">Nenhuma conta vinculada. Criar uma conta, por si só, não conclui o vínculo.</td></tr>'}</tbody></table></div><h3 style="margin-top:20px">Convites</h3><div class="table-wrap"><table><thead><tr><th>Destinatário</th><th>Situação</th><th>Validade</th><th></th></tr></thead><tbody>${(overview?.invites||[]).map(i=>`<tr><td>${h(i.recipient_label||'Convite anterior sem nome do destinatário')}</td><td>${h(inviteStatus(i))}</td><td>${fmtDate(i.expires_at)}</td><td>${inviteStatus(i)==='Aguardando vínculo'?`<button class="btn sm red" data-action="revokeinvite" data-id="${i.id}">Revogar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="4">Nenhum convite registrado nesta consulta.</td></tr>'}</tbody></table></div><div class="actions" style="margin-top:16px"><button class="btn primary" data-action="accessinvite" data-id="${id}">Gerar convite para uma pessoa</button><button class="btn light" data-action="refreshaccess" data-owner="${id}">Atualizar acessos</button></div><p class="mini muted">${accessLoadedAt?'Última consulta: '+fmtDate(accessLoadedAt):'Consulta demonstrativa'}. Atualizar confere os vínculos no servidor.</p><details><summary>Vínculo técnico por identificador</summary><p class="mini muted">Uso administrativo avançado. Prefira o convite individual.</p><form id="member-form"><input type="hidden" name="owner_id" value="${id}"><div class="field"><label>UID do usuário adicional</label><input name="user_id" required></div><button class="btn light" type="submit">Autorizar este usuário</button></form></details>`,true);
 }
 function showLotAccess(id){const l=store.lots.find(x=>x.id===id);if(!l)return;const other=(store.lot_access||[]).filter(x=>x.lot_id===id);
  showModal('Coproprietários do lote '+l.number,`<p class="note">Um lote tem um responsável financeiro principal. Outros condôminos autorizados podem consultar a identificação do lote, mas não veem cobranças de terceiros.</p>
@@ -425,7 +427,7 @@ async function closeMonth(){assertAdmin();const p=activePeriod();if(!p||p.status
  if(store.invoices.some(i=>i.period_id>=periodId))throw Error('Existem faturas neste mês ou em mês posterior. Recarregue e confira o histórico.');
  if(!confirm('Fechar '+labelMonth(periodId)+' e emitir as faturas conferidas?'))return;
  const issued=new Date().toISOString(), rows=targets.map(r=>({id:uuid(),period_id:periodId,owner_id:r.owner.id,due_date:p.due_date,items:r.items,current_amount:r.total,previous_balance_at_issue:ownerBalance(r.owner.id),issued_at:issued,snapshot:{readings:store.meter_readings.find(x=>x.owner_id===r.owner.id&&x.period_id===periodId)||null,owner_name:r.owner.name,lot_numbers:r.lots.map(l=>l.number),provisions:c.provisions,allocation_rules:Object.fromEntries(Object.entries(c.allocationGroups).map(([key,group])=>[key,{weight:group.weights[r.owner.id]||0,quotas:group.quotas,count:group.count,decision:group.decisions[r.owner.id]}])),approved_by:remoteUser?.id||'DEMO'}}));
- const snapshot={transparency:monthlyReport({...p,status:'closed',closed_at:issued},c),allocations:c.allocationSnapshot,provisions:c.provisions,lightingCost:c.lightingCost,energyDifference:c.energyDifference,rate:c.rate,water_divisor:p.water_divisor,version:'0.3.7'};
+ const snapshot={transparency:monthlyReport({...p,status:'closed',closed_at:issued},c),allocations:c.allocationSnapshot,provisions:c.provisions,lightingCost:c.lightingCost,energyDifference:c.energyDifference,rate:c.rate,water_divisor:p.water_divisor,version:'0.3.8'};
  if(DEMO){store.invoices.push(...rows);Object.assign(p,{status:'closed',closed_at:issued,financial_snapshot:snapshot});saveDemo()}
  else{const {error}=await sb.rpc(governance.available?'pontal_close_reviewed_month':'pontal_close_month',{p_period:periodId,p_invoices:rows,p_summary:snapshot,p_source:sourceSnapshot()});if(error)throw Error(error.message)}
  await refresh();message('Mês fechado e faturas emitidas. O envio é feito na tela Comunicação.');
@@ -444,6 +446,8 @@ async function saveReadings(form){assertAdmin();const p=activePeriod();if(p?.sta
 }
 async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))return;
  e.preventDefault();const button=form.querySelector('[type=submit]');if(form.dataset.saving)return;form.dataset.saving='1';if(button)button.disabled=true;try{
+ if(form.id==='personal-profile-form'){await savePersonalProfile(form);return;}
+ if(form.id==='household-invite-form'){await issueHouseholdInvite(form);return;}
  if(form.getAttribute('id')==='governance-form'){await saveGovernance(form);return;}
  assertAdmin();switch(form.getAttribute('id')){
   case 'note-form':await saveNote(form);break;
@@ -515,6 +519,12 @@ function previewChooseOwner(){
 }
 async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el)return;const action=el.dataset.action,id=el.dataset.id;
  if(el.dataset.busy)return;el.dataset.busy='1';const oldDisabled=el.disabled;if('disabled' in el)el.disabled=true;try{
+ if(action==='personalprofile'){await showPersonalProfile();return;}
+ if(action==='householdinvite'){showHouseholdInvite();return;}
+ if(action==='profiledata'){await showOwnerProfile(el.dataset.owner,id);return;}
+ if(action==='setprimary'){await setPrimaryAccount(el.dataset.owner,id);return;}
+ if(action==='govprintstatute'){window.print();return;}
+ if(action==='govstatuteapprove'){await recordStatuteVote(id,'yes');return;}
  if(action.startsWith('gov')){await showGovernanceForm(action,id);return;}
  if(action==='myarea'){await switchMyArea();return;}
  const readActions=['nav','closemodal','invoice','print','copy','previewselect','previewowner','previewexit','toggle','logout','ownerchoose','solarstatement','signupview','loginview','checkupdate','installapp','monthlyreport','printreport','paymentreceipt','adminreport','reportcsv','reportxlsx','passkeylogin','security','passkeyregister','passkeyremove','communitydocument'];if(!readActions.includes(action))assertAdmin();switch(action){case 'notes':showNotes();break;case 'notenew':showNoteForm();break;case 'noteedit':showNoteForm(id);break;case 'notecopy':{const n=ownNotes().find(n=>n.id===id);if(!n)throw Error('Anotação não encontrada.');await copyText(noteText(n));break;}case 'notedelete':if(confirm('Excluir esta anotação?')){if(!ownNotes().some(n=>n.id===id))throw Error('Anotação não encontrada.');await deleteRow('improvement_notes',id);await refresh();showNotes();}break;case 'viewarchive':showArchive(id);break;case 'security':await showSecurity();break;case 'passkeylogin':await passkeyLogin();break;case 'passkeyregister':await activatePasskey();break;case 'passkeyremove':if(confirm('Remover esta chave? Você continuará podendo entrar com sua senha.')){await removePasskey(sb,id);await showSecurity();}break;case 'solardocument':showCommunityForm(null,null,'solar');break;case 'monthdocument':showCommunityForm(null,el.dataset.month);break;case 'communitynew':showCommunityForm();break;case 'communityedit':showCommunityForm(id);break;case 'communitydocument':await openCommunityDocument(id);break;case 'publishexplanation':await publishExplanations();break;
@@ -532,8 +542,113 @@ function authLayout(content){$('#app').innerHTML=`<div class="login"><div class=
 function renderLogin(error=''){authLayout(`<div class="eyebrow">Acesso reservado</div><h2>Entre na sua conta</h2><p class="muted">Use seu e-mail e sua senha.</p>${error?`<div class="note alert">${h(error)}</div>`:''}<form id="login-form"><div class="field"><label>E-mail</label><input type="email" name="email" required autocomplete="username"></div><div class="field"><label>Senha</label><input type="password" name="password" required autocomplete="current-password"></div><button class="btn primary" type="submit">Entrar</button></form>${supportsPasskeys()?'<p><button class="btn outline" data-action="passkeylogin">Entrar com chave de acesso</button><small>Digital, Face ID ou PIN do aparelho, se já ativado para sua conta.</small></p>':''}<p><button class="btn light" data-action="signupview">Primeiro acesso — criar minha conta</button></p><p><a href="recuperar-acesso.html">Recuperar minha senha</a></p>`);}
 function renderSignup(){authLayout(signupHtml());}
 async function login(e){e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;try{const {error}=await sb.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value});if(error)throw Error('Confira e-mail e senha. Se acabou de criar a conta, confirme seu e-mail antes de entrar.');await refresh();}catch(error){renderLogin(error.message);}finally{b.disabled=false;}}
-async function signup(e){e.preventDefault();const form=e.target,button=form.querySelector('[type=submit]');button.disabled=true;try{const result=await createAccount(sb,form,new URL('index.html',location.href).href);if(result.session){await redeem(sb,result.code);await refresh();}else{authLayout('<h2>Confira seu e-mail</h2><p>Se o cadastro foi aceito, você receberá uma mensagem para confirmar o e-mail. Depois entre com sua senha e informe o mesmo convite para vincular seus dados.</p><p>Se já possui conta, use Entrar ou Recuperar minha senha.</p><button class="btn primary" data-action="loginview">Voltar para entrar</button>');}}catch(error){message(error.message);}finally{button.disabled=false;}}
-async function redeemInvite(form){const button=form.querySelector('[type=submit]');if(form.dataset.saving)return;form.dataset.saving='1';button.disabled=true;try{await redeem(sb,form.elements.invite.value);await refresh();message('Acesso vinculado. Bem-vindo ao Pontal da Serra.');}finally{delete form.dataset.saving;button.disabled=false;}}
+async function signup(e){e.preventDefault();const form=e.target,button=form.querySelector('[type=submit]');button.disabled=true;try{const result=await createAccount(sb,form,new URL('index.html',location.href).href);if(result.session){await redeem(sb,result.code);await openProfileAfterInvite();}else{authLayout('<h2>Confira seu e-mail</h2><p>Se o cadastro foi aceito, você receberá uma mensagem para confirmar o e-mail. Depois entre com sua senha e informe o mesmo convite para vincular seus dados.</p><p>Se já possui conta, use Entrar ou Recuperar minha senha.</p><button class="btn primary" data-action="loginview">Voltar para entrar</button>');}}catch(error){message(error.message);}finally{button.disabled=false;}}
+async function redeemInvite(form){const button=form.querySelector('[type=submit]');if(form.dataset.saving)return;form.dataset.saving='1';button.disabled=true;try{await redeem(sb,form.elements.invite.value);await openProfileAfterInvite();}finally{delete form.dataset.saving;button.disabled=false;}}
+function profileOwner(){
+ if(role!=='owner'||previewAsOwner)throw Error('Abra Minha área para editar seu cadastro.');
+ const owner=accessibleOwners().find(o=>o.id===currentOwnerId);
+ if(!owner)throw Error('Vincule o convite ao seu cadastro primeiro.');
+ return owner;
+}
+
+async function showPersonalProfile(){
+ const owner=profileOwner();
+ const principal=DEMO||owner.login_user_id===remoteUser?.id;
+ const result=DEMO?{data:{}}:await sb.rpc('pontal_my_profile');
+ if(result.error)throw Error('A atualização do cadastro ainda não está disponível.');
+ const profile=result.data||{};
+ const form=profileForm(profile,{h,principal,demo:DEMO,lots:permittedLots(owner.id).map(l=>l.number),
+   defaultName:principal?owner.name:'',defaultPhone:principal?owner.whatsapp:''});
+ const invite=principal&&!DEMO?'<p class="actions"><button class="btn outline" data-action="householdinvite">Convidar familiar</button></p>':'';
+ showModal('Meu cadastro',form+invite);
+ const opened=$('#personal-profile-form');
+ opened.dataset.owner=owner.id;
+ if(profile.photo_path)opened.dataset.currentPhoto=profile.photo_path;
+}
+
+async function openProfileAfterInvite(){
+ active='inicio';
+ await refresh();
+ try{await showPersonalProfile();}catch(error){message(error.message);}
+}
+
+async function savePersonalProfile(form){
+ const owner=profileOwner();
+ if(form.dataset.owner!==owner.id)throw Error('Abra o cadastro novamente.');
+ if(DEMO){hideModal();message('Demonstração concluída. Dados pessoais não foram gravados.');return;}
+ const d=getForm(form),oldPhoto=form.dataset.currentPhoto;
+ let newPhoto=null;
+ const bucket=sb.storage.from(PORTRAITS_BUCKET);
+ if(d.photo?.size){
+   const picture=await compressPortrait(d.photo);
+   const path=remoteUser.id+'/'+uuid()+'.jpg';
+   const {error}=await bucket.upload(path,picture,{contentType:'image/jpeg',upsert:false});
+   if(error)throw Error('Não consegui enviar a foto. Tente novamente.');
+   newPhoto=path;
+ }
+ const {error}=await sb.rpc('pontal_save_profile',{
+   p_owner:owner.id,p_name:d.full_name,p_cpf:d.cpf,p_phone:d.phone,p_photo:newPhoto
+ });
+ if(error){
+   if(newPhoto)await bucket.remove([newPhoto]).catch(()=>{});
+   throw Error(error.message);
+ }
+ if(newPhoto&&oldPhoto)await bucket.remove([oldPhoto]).catch(()=>{});
+ hideModal();await refresh();message('Cadastro atualizado.');
+}
+
+function showHouseholdInvite(){
+ const owner=profileOwner();
+ if(DEMO||owner.login_user_id!==remoteUser?.id)throw Error('A conta principal do lote pode gerar convites.');
+ showModal('Convidar familiar',`<form id="household-invite-form">
+   <p>A pessoa terá uma conta própria para acompanhar os dados deste cadastro.</p>
+   <div class="field"><label for="invite-full-name">Nome completo do familiar</label>
+    <input id="invite-full-name" name="full_name" autocomplete="off" required minlength="3" maxlength="100"></div>
+   <div class="field"><label for="invite-phone">Telefone com DDD</label>
+    <input id="invite-phone" name="phone" type="tel" autocomplete="off" maxlength="24" required></div>
+   <button class="btn primary" type="submit">Gerar convite</button></form>`);
+}
+
+async function issueHouseholdInvite(form){
+ const owner=profileOwner(),d=getForm(form);
+ if(DEMO||owner.login_user_id!==remoteUser?.id)throw Error('A conta principal do lote pode gerar convites.');
+ const phone=d.phone.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+ if(!/^\d{10,11}$/.test(phone))throw Error('Informe um telefone com DDD.');
+ const token=newInvite(),hash=await inviteHash(token),name=d.full_name.trim();
+ const {error}=await sb.rpc('pontal_issue_household_invite',{p_owner:owner.id,p_token_hash:hash,p_recipient_label:name});
+ if(error)throw Error(error.message);
+ const formatted=token.match(/.{1,8}/g).join('-');
+ const invite=invitationText(owner.name,name,new URL('index.html',location.href).href,new URL('instalar.html',location.href).href,formatted);
+ const destination='https://wa.me/55'+phone+'?text='+encodeURIComponent(invite);
+ showModal('Convite para '+name,`<p>Compartilhe o convite em particular. Ele vale por 7 dias.</p><div class="actions">
+   <a class="btn primary" href="${h(destination)}" target="_blank" rel="noopener">Abrir WhatsApp</a>
+   <button class="btn outline" data-action="copy" data-text="${h(invite)}">Copiar convite</button></div>`);
+}
+
+async function showOwnerProfile(ownerId,userId){
+ assertAdmin();
+ if(DEMO)throw Error('Dados pessoais não são gravados na demonstração.');
+ const {data,error}=await sb.rpc('pontal_owner_profile',{p_owner:ownerId,p_user:userId});
+ if(error)throw Error(error.message);
+ const profile=data||{};
+ let photo='';
+ if(profile.photo_path){
+   const {data:link}=await sb.storage.from(PORTRAITS_BUCKET).createSignedUrl(profile.photo_path,60);
+   if(link?.signedUrl)photo=`<img class="profile-portrait" src="${h(link.signedUrl)}" alt="Foto 3×4 do responsável" width="120" height="160">`;
+ }
+ showModal('Dados cadastrais',profile.full_name?`<p><strong>${h(profile.full_name)}</strong></p>
+   <p>CPF ${h(profile.cpf)}</p><p>Telefone ${h(profile.phone)}</p>${photo}`:'<p>Esta pessoa ainda não preencheu o cadastro.</p>');
+}
+
+async function setPrimaryAccount(ownerId,userId){
+ assertAdmin();
+ if(DEMO)throw Error('Use uma conta confirmada no aplicativo online.');
+ if(!confirm('Confirmar esta pessoa como responsável pelo cadastro?'))return;
+ const {error}=await sb.rpc('pontal_set_primary_account',{p_owner:ownerId,p_user:userId});
+ if(error)throw Error(error.message);
+ await refresh();showMembers(ownerId);message('Conta do responsável definida.');
+}
+
 function accessSettingsView(){return `<section class="card"><h2>Acesso dos condôminos</h2><p>Gere um convite individual e entregue à pessoa certa. Ela cria a própria conta com e-mail e senha; o convite vincula a conta ao cadastro financeiro.</p><div class="table-wrap"><table><thead><tr><th>Responsável</th><th>Lotes</th><th></th></tr></thead><tbody>${orderedOwners().filter(o=>o.active!==false).map(o=>`<tr><td>${h(o.name)}</td><td>${h(ownLots(o.id).map(l=>l.number).join(' / '))}</td><td><button class="btn sm outline" data-action="accessinvite" data-id="${o.id}">Gerar convite individual</button></td></tr>`).join('')}</tbody></table></div></section>`;}
 function showAccessInviteForm(ownerId){assertAdmin();const o=store.owners.find(o=>o.id===ownerId);if(!o)throw Error('Cadastro não encontrado');showModal('Convite individual — '+o.name,`<form id="access-invite-form"><input type="hidden" name="owner_id" value="${o.id}"><div class="field"><label>Nome da pessoa que receberá o convite</label><input name="recipient_label" maxlength="100" required placeholder="Ex.: nome do proprietário ou de um familiar"></div><p class="note">Cada pessoa recebe um convite próprio. O novo convite não cancela o de outra pessoa da mesma casa. O texto contém os passos de cadastro e instalação no iPhone e Android.</p><button class="btn primary" type="submit">Gerar convite com instruções</button></form>`);}
 async function issueAccessInvite(ownerId,recipientLabel=''){assertAdmin();if(DEMO)throw Error('Convites reais são criados após conectar o banco.');const owner=store.owners.find(o=>o.id===ownerId);if(!owner)throw Error('Responsável não encontrado');const token=newInvite(),hash=await inviteHash(token);const {error}=await sb.rpc('pontal_issue_personal_invite',{p_owner:ownerId,p_token_hash:hash,p_recipient_label:recipientLabel.trim()});if(error)throw Error(error.message);const formatted=token.match(/.{1,8}/g).join('-'),text=invitationText(owner.name,recipientLabel,new URL('index.html',location.href).href,new URL('instalar.html',location.href).href,formatted);showModal('Convite para '+recipientLabel,`<p>Copie e entregue somente à pessoa indicada. Guarde o código antes de fechar esta janela.</p><textarea readonly rows="17" class="invite-copy">${h(text)}</textarea><button class="btn primary" data-action="copy" data-text="${h(text)}">Copiar convite e instruções</button>`,true);await reloadAccessData(false);}
@@ -593,7 +708,7 @@ async function showGovernanceForm(action,id){
    showModal('Planilha enviada ao Conselho',adminReportHtml(review.worksheet,{h,brl}),true);
    return;
  }
- if(!['govvote','govreviewdecision'].includes(action))assertAdmin();
+ if(!['govvote','govreviewdecision','govstatutedecline'].includes(action))assertAdmin();
  if(action==='govreviewsubmit'){
    if(DEMO)throw Error('O envio ao Conselho exige contas autenticadas no banco de homologação.');
    const period=activePeriod();
@@ -608,7 +723,7 @@ async function showGovernanceForm(action,id){
    return;
  }
  const titles={govopen:id==='statute'?'Aceitação do Estatuto':id==='poll'?'Publicar enquete':'Apresentar projeto',
-   govterm:'Cadastrar mandato',govvote:'Registrar manifestação',govassisted:'Registrar manifestação de outro meio',govclose:'Apurar resultado',govcash:'Demonstrativo mensal',govreviewdecision:'Decisão do Conselho'};
+   govterm:'Cadastrar mandato',govstatutedecline:'Não aprovo o Estatuto',govvote:'Registrar manifestação',govassisted:'Registrar manifestação de outro meio',govclose:'Apurar resultado',govcash:'Demonstrativo mensal',govreviewdecision:'Decisão do Conselho'};
  if(!titles[action])return;
  let subject=id;
  if(action==='govcash'){
@@ -635,9 +750,34 @@ async function reloadCouncilReviews(){
  councilReviews=data||[];
 }
 
+let statuteVotePending=false;
+async function recordStatuteVote(entry,vote,reason=''){
+ if(previewAsOwner||!governance.available)throw Error('Votação indisponível nesta área.');
+ if(statuteVotePending)return;
+ const item=governance.deliberations?.find(d=>d.id===entry&&d.kind==='statute'&&!d.closed_at);
+ const seat=statuteSeat(item,DEMO);
+ if(!seat||seat.receipt||Date.parse(item.ends_at)<=Date.now())throw Error('Votação indisponível para sua conta.');
+ if(vote==='no'&&!reason.trim())throw Error('Escreva a justificativa do voto contrário.');
+ statuteVotePending=true;
+ try{
+   if(DEMO){
+     demoGovernance(governance,[], 'ballot',{entry,owner:seat.owner_id,vote,reason});
+     saveDemo();
+   }else{
+     const {data:receipt,error}=await sb.rpc('pontal_record_ballot',{
+       p_entry:entry,p_owner:seat.owner_id,p_vote:vote,p_reason:reason,p_evidence:null
+     });
+     if(error)throw Error(error.message);
+     Object.assign(seat,{receipt,vote});
+   }
+   hideModal();render();message('Voto registrado.');
+ }finally{statuteVotePending=false;}
+}
+
 async function saveGovernance(form){
  if(previewAsOwner||!governance.available)throw Error('Registro indisponível nesta área.');
  const operation=form.dataset.operation, d=getForm(form);
+ if(operation==='statute-decline'){await recordStatuteVote(d.entry,'no',d.reason);return;}
  if(!['ballot','review'].includes(operation)||d.evidence)assertAdmin();
  const item=governance.deliberations?.find(e=>e.id===d.entry);
  if(operation==='ballot'&&item?.kind==='statute'&&d.vote==='no'&&!d.reason.trim())throw Error('Escreva a justificativa para não aceitar o Estatuto.');
@@ -786,7 +926,7 @@ boot();
 
 function ownNotes(){return (store.improvement_notes||[]).filter(n=>n.user_id===(remoteUser?.id||'DEMO'));}
 function showNotes(){assertAdmin();showModal('Anotar melhoria',notesHtml(ownNotes(),{h,fmtDate}),true);}
-function showNoteForm(id){assertAdmin();const n=id?ownNotes().find(n=>n.id===id):{status:'pending',app_version:'0.3.7',context:titleOf(active)};if(!n)throw Error('Anotação não encontrada.');showModal(id?'Editar melhoria':'Nova melhoria',`<form id="note-form" data-entry-id="${h(n.id||uuid())}"><div class="field"><label>Título</label><input name="title" required maxlength="160" value="${h(n.title)}"></div><div class="field"><label>Problema encontrado</label><textarea name="problem" rows="4" required maxlength="6000">${h(n.problem)}</textarea></div><div class="field"><label>Alteração desejada / objetivo</label><textarea name="suggestion" rows="4" maxlength="6000">${h(n.suggestion)}</textarea></div><div class="form-grid"><div class="field"><label>Situação</label><select name="status">${Object.entries(NOTE_STATUS).map(([v,l])=>`<option value="${v}" ${n.status===v?'selected':''}>${h(l)}</option>`).join('')}</select></div>${field('context','Tela em que ocorreu',n.context||'')}${field('app_version','Versão em uso no registro',n.app_version||'0.3.7')}${field('resolved_version','Versão da conclusão, se concluída',n.resolved_version||'')}</div><div class="field"><label>Resultado / motivo de não ser viável</label><textarea name="resolution" maxlength="6000">${h(n.resolution)}</textarea></div><p class="note">O status é atualizado nesta lista mediante conferência. Não será marcado como concluído automaticamente por instalar uma nova versão.</p><div class="actions"><button class="btn primary" type="submit">Salvar melhoria</button><button class="btn light" type="button" data-action="notes">Voltar às minhas melhorias</button></div></form>`,true);}
+function showNoteForm(id){assertAdmin();const n=id?ownNotes().find(n=>n.id===id):{status:'pending',app_version:'0.3.8',context:titleOf(active)};if(!n)throw Error('Anotação não encontrada.');showModal(id?'Editar melhoria':'Nova melhoria',`<form id="note-form" data-entry-id="${h(n.id||uuid())}"><div class="field"><label>Título</label><input name="title" required maxlength="160" value="${h(n.title)}"></div><div class="field"><label>Problema encontrado</label><textarea name="problem" rows="4" required maxlength="6000">${h(n.problem)}</textarea></div><div class="field"><label>Alteração desejada / objetivo</label><textarea name="suggestion" rows="4" maxlength="6000">${h(n.suggestion)}</textarea></div><div class="form-grid"><div class="field"><label>Situação</label><select name="status">${Object.entries(NOTE_STATUS).map(([v,l])=>`<option value="${v}" ${n.status===v?'selected':''}>${h(l)}</option>`).join('')}</select></div>${field('context','Tela em que ocorreu',n.context||'')}${field('app_version','Versão em uso no registro',n.app_version||'0.3.8')}${field('resolved_version','Versão da conclusão, se concluída',n.resolved_version||'')}</div><div class="field"><label>Resultado / motivo de não ser viável</label><textarea name="resolution" maxlength="6000">${h(n.resolution)}</textarea></div><p class="note">O status é atualizado nesta lista mediante conferência. Não será marcado como concluído automaticamente por instalar uma nova versão.</p><div class="actions"><button class="btn primary" type="submit">Salvar melhoria</button><button class="btn light" type="button" data-action="notes">Voltar às minhas melhorias</button></div></form>`,true);}
 async function saveNote(form){assertAdmin();const row={id:form.dataset.entryId,user_id:remoteUser?.id||'DEMO',...getForm(form),updated_at:new Date().toISOString()};for(const key of ['title','problem','suggestion','resolution','resolved_version','context','app_version'])row[key]=(row[key]||'').trim();const errors=noteErrors(row);if(errors.length)throw Error(errors.join(' '));await saveRow('improvement_notes',row);hideModal();await refresh();showNotes();message('Melhoria salva na sua conta.');}
 
 async function publishExplanations(){

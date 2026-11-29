@@ -5,7 +5,7 @@ let db;
 async function asUser(id,fn){await db.exec('SET ROLE authenticated');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[id]);try{return await fn();}finally{await db.exec('RESET ROLE');}}
 const settings=()=>Object.fromEntries(['caretaker','lighting','provision','extra'].map(key=>[key,{mode:'include',shares:1}]));
 test.before(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb NOT NULL DEFAULT '{}');CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;GRANT USAGE ON SCHEMA auth TO authenticated;GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;CREATE SCHEMA storage;CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(),bucket_id text,name text);ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;`);
- for(const file of ['schema.sql','migracao_v0_2.sql','migracao_v0_3_1.sql','importacao_privada.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql']){const sql=(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8')).replace('create extension if not exists pgcrypto;','');await db.exec(sql);}
+ for(const file of ['schema.sql','migracao_v0_2.sql','migracao_v0_3_1.sql','importacao_privada.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql']){const sql=(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8')).replace('create extension if not exists pgcrypto;','');await db.exec(sql);}
  await db.exec('GRANT SELECT ON public.app_admins TO authenticated');
  for(const id of [admin,userA,userB])await db.query('INSERT INTO auth.users(id,email,email_confirmed_at)VALUES($1,$2,now())',[id,id+'@example.invalid']);
  await db.query('INSERT INTO public.app_admins(user_id)VALUES($1)',[admin]);
@@ -13,7 +13,7 @@ test.before(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROL
  await db.query('INSERT INTO public.lots(id,number,owner_id,built)VALUES($1,$2,$3,true),($4,$5,$6,false)',['20000000-0000-4000-8000-000000000001','1',ownerA,'20000000-0000-4000-8000-000000000002','2',ownerB]);
 });
 test.after(async()=>{await db.close();});
-test('migração reaplicada sem perda de cadastros',async()=>{for(const file of ['migracao_v0_3_1.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql'])await db.exec(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.owners')).rows[0].n,2);});
+test('migração reaplicada sem perda de cadastros',async()=>{for(const file of ['migracao_v0_3_1.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql'])await db.exec(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.owners')).rows[0].n,2);});
 test('convite vincula somente o cadastro autorizado e não eleva permissão',async()=>{const token='a'.repeat(64),hash=createHash('sha256').update(token).digest('hex');await asUser(admin,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerA,hash]));const result=await asUser(userA,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(result.rows[0].result.ok,true);const visible=await asUser(userA,()=>db.query('SELECT id FROM public.owners'));assert.deepEqual(visible.rows.map(r=>r.id),[ownerA]);const admins=await asUser(userA,()=>db.query('SELECT * FROM public.app_admins'));assert.equal(admins.rows.length,0);const replay=await asUser(userB,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(replay.rows[0].result.ok,false);const other=await asUser(userB,()=>db.query('SELECT id FROM public.owners'));assert.equal(other.rows.length,0);const pix=await asUser(userB,()=>db.query('SELECT * FROM public.payment_config'));assert.equal(pix.rows.length,0);const notices=await asUser(userB,()=>db.query('SELECT * FROM public.announcements'));assert.equal(notices.rows.length,0);});
 test('condômino não acessa fatura alheia nem regras administrativas',async()=>{const result=await asUser(userA,()=>db.query('SELECT * FROM public.allocation_rules'));assert.equal(result.rows.length,0);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerB,'b'.repeat(64)])),/administrativo/);await assert.rejects(()=>asUser(userA,()=>db.query('INSERT INTO public.owners(name)VALUES($1)',['Intrusão'])),/row-level security/);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_source_snapshot()')),/administrativo/);});
 test('regra com cotas inválidas é rejeitada no banco',async()=>{const s=settings();s.lighting.shares=0;await assert.rejects(()=>asUser(admin,()=>db.query('INSERT INTO public.allocation_rules(owner_id,start_period,settings,reason)VALUES($1,$2,$3,$4)',[ownerB,'2026-11',s,'Teste'])),/cotas inválido/);});
@@ -172,15 +172,24 @@ test('voto, Estatuto, gestão, demonstrativo e Minha área respeitam identidade 
  assert.deepEqual(await close(project),final);
  assert.equal((await read(userA)).deliberations.find(d=>d.id===project).assisted_seats.length,0);
 
+ await db.query('UPDATE public.owners SET login_user_id=NULL WHERE id=$1',[ownerA]);
+ await db.query('DELETE FROM public.owner_members WHERE owner_id=$1 AND user_id<>$2',[ownerA,userA]);
+ await db.query('INSERT INTO public.owner_members(owner_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[ownerA,userA]);
+ await db.query('INSERT INTO public.owner_members(owner_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[ownerB,userB]);
  const statute=await open({...data,kind:'statute',electorate_checked:'on'});
+ const statuteSnapshot=(await read(userA)).deliberations.find(d=>d.id===statute);
+ assert.equal(statuteSnapshot.minimum_yes,Math.ceil(statuteSnapshot.eligible*2/3));
+ assert.deepEqual(statuteSnapshot.my_seats.map(s=>s.owner_id),[ownerA]);
+ assert.ok(!(await read(userB)).deliberations.find(d=>d.id===statute).my_seats.some(s=>s.owner_id===ownerB));
+ await assert.rejects(()=>ballot(userB,statute,ownerB,'yes'),/sem direito/);
  await assert.rejects(()=>ballot(userA,statute,ownerA,'no','  '),/justificativa/);
  await ballot(userA,statute,ownerA,'no','Justificativa de teste');
  for(const seat of (await read(admin)).deliberations.find(d=>d.id===statute).assisted_seats) {
-  await ballot(admin,statute,seat.owner_id,'yes',null,'Manifestação escrita de teste');
+  await ballot(admin,statute,seat.owner_id,'no','Outra justificativa','Manifestação escrita de teste');
  }
  assert.equal((await close(statute)).status,'rejected');
  assert.deepEqual((await read(userA)).deliberations.find(d=>d.id===statute).statute_objections,[]);
- assert.equal((await read(admin)).deliberations.find(d=>d.id===statute).statute_objections[0].reason,'Justificativa de teste');
+ assert.equal((await read(admin)).deliberations.find(d=>d.id===statute).statute_objections.find(o=>o.reason==='Justificativa de teste').reason,'Justificativa de teste');
  await assert.rejects(()=>asUser(userA,()=>db.query('SELECT reason FROM public.pontal_ballots')),/permission denied/);
 
  const starts=(await db.query('SELECT (current_date-7)::text AS day')).rows[0].day;
@@ -209,10 +218,14 @@ test('voto, Estatuto, gestão, demonstrativo e Minha área respeitam identidade 
  assert.equal(course.find(r=>r.id===revised).decisions[0].decision,'approve');
  assert.deepEqual((await asUser(userB,()=>db.query('SELECT public.pontal_council_review_list() AS reviews'))).rows[0].reviews,[]);
  const validStatute=await open({...data,kind:'statute',electorate_checked:'on'});
- for(const seat of (await read(admin)).deliberations.find(d=>d.id===validStatute).assisted_seats) {
-  await ballot(admin,validStatute,seat.owner_id,'yes',null,'Manifestação escrita de teste');
+ const validSnapshot=(await read(admin)).deliberations.find(d=>d.id===validStatute);
+ for(const [idx,seat] of validSnapshot.assisted_seats.entries()) {
+  const vote=idx<validSnapshot.minimum_yes?'yes':'no';
+  await ballot(admin,validStatute,seat.owner_id,vote,vote==='no'?'Justificativa escrita':null,'Manifestação escrita de teste');
  }
- assert.equal((await close(validStatute,starts)).status,'approved');
+ const approved=await close(validStatute,starts);
+ assert.equal(approved.status,'approved');
+ assert.equal(approved.yes,validSnapshot.minimum_yes);
  const targets=(await db.query("SELECT o.id FROM public.owners o WHERE o.active AND (EXISTS(SELECT 1 FROM public.lots l WHERE l.owner_id=o.id) OR EXISTS(SELECT 1 FROM public.financial_links f WHERE f.owner_id=o.id)) ORDER BY o.id")).rows;
  const bills=targets.map((o,i)=>({id:'90000000-0000-4000-8000-'+String(i+100).padStart(12,'0'),period_id:'2090-01',owner_id:o.id,items:[{label:'Taxa',amount:75}],current_amount:75,previous_balance_at_issue:0,snapshot:{}}));
  const snapshot=await source();
@@ -220,4 +233,32 @@ test('voto, Estatuto, gestão, demonstrativo e Minha área respeitam identidade 
  assert.equal(issued.rows[0].r.invoices,targets.length);
  await db.query("INSERT INTO public.periods(id,due_date) VALUES('2090-02','2090-03-10')");
  await assert.rejects(()=>db.query("UPDATE public.periods SET status='closed' WHERE id='2090-02'"),/aprovação do Conselho/);
+});
+
+test('cadastro pessoal exige foto só do responsável, mantém lotes e protege CPF',async()=>{
+ const path=userA+'/60000000-0000-4000-8000-000000000001.jpg';
+ const portrait=()=>asUser(userA,()=>db.query("SELECT public.pontal_portrait_permission($1,'upload') AS allowed",[path])).then(r=>r.rows[0].allowed);
+ assert.equal(await portrait(),false);
+ await asUser(admin,()=>db.query('SELECT public.pontal_set_primary_account($1,$2)',[ownerA,userA]));
+ assert.equal(await portrait(),true);
+ const profile=(actor,owner,name,cpf,phone,photo=null)=>asUser(actor,()=>db.query('SELECT public.pontal_save_profile($1,$2,$3,$4,$5) AS data',[owner,name,cpf,phone,photo])).then(r=>r.rows[0].data);
+ await assert.rejects(()=>profile(userA,ownerA,'Nome Completo de Teste','52998224725','61999999999'),/foto 3×4/);
+ await assert.rejects(()=>profile(userA,ownerB,'Nome Completo de Teste','52998224725','61999999999'),/vinculada/);
+ await db.query("INSERT INTO storage.objects(bucket_id,name) VALUES('pontal-responsible-portraits',$1)",[path]);
+ await assert.rejects(()=>profile(userA,ownerA,'Nome Completo de Teste','00000000000','61999999999',path),/CPF/);
+ const stored=await profile(userA,ownerA,'Nome Completo de Teste','529.982.247-25','(61) 99999-9999',path);
+ assert.equal(stored.photo_path,path);
+ assert.equal((await profile(userA,ownerA,'Nome Completo Corrigido','52998224725','61999999999')).photo_path,path);
+ assert.deepEqual((await db.query('SELECT number FROM public.lots WHERE owner_id=$1',[ownerA])).rows.map(r=>r.number),['1']);
+ const guest=await profile(userB,ownerB,'Familiar de Exemplo','11144477735','61988888888');
+ assert.equal(guest.photo_path,null);
+ await assert.rejects(()=>profile(userB,ownerB,'Familiar de Exemplo','11144477735','61988888888',path),/próprio cadastro/);
+ await assert.rejects(()=>asUser(userB,()=>db.query('SELECT public.pontal_owner_profile($1,$2)',[ownerA,userA])),/administrativo/);
+ await assert.rejects(()=>asUser(userB,()=>db.query('SELECT cpf FROM public.pontal_personal_profiles')),/permission denied/);
+ const permissions=(await asUser(userB,()=>db.query("SELECT public.pontal_portrait_permission($1,'read') AS view",[path]))).rows[0];
+ assert.equal(permissions.view,false);
+ const makeHash='f'.repeat(63)+'0';
+ await assert.rejects(()=>asUser(userB,()=>db.query('SELECT public.pontal_issue_household_invite($1,$2,$3)',[ownerB,makeHash,'Outro Familiar'])),/conta principal/);
+ const invite=(await asUser(userA,()=>db.query('SELECT public.pontal_issue_household_invite($1,$2,$3) AS id',[ownerA,makeHash,'Outro Familiar']))).rows[0];
+ assert.ok(invite.id);
 });

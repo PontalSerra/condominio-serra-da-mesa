@@ -1,3 +1,5 @@
+import { STATUTE_HASH, STATUTE_TEXT } from './estatuto-texto.js';
+
 export const STATUTE_PDF = './assets/Estatuto_Pontal_da_Serra.pdf';
 
 const results = {
@@ -6,6 +8,7 @@ const results = {
   no_quorum: 'Quórum insuficiente',
   consulted: 'Consulta encerrada',
 };
+const statuteVoteLabels = { yes: 'Aprovo integralmente', no: 'Não aprovo' };
 const voteLabels = { yes: 'A favor', no: 'Contra', abstain: 'Abstenção' };
 const field = (label, markup) => `<label class="field"><span>${label}</span>${markup}</label>`;
 const button = (action, label, id = '') => `<button type="button" class="btn outline" data-action="${action}" data-id="${id}">${label}</button>`;
@@ -25,7 +28,7 @@ function resultText(item, h) {
   return `${results[totals.status]} · ${h(totals.yes)} a favor · ${h(totals.no)} contra · ${h(totals.abstain)} abstenções · ${h(totals.present)} de ${h(totals.eligible)} participantes`;
 }
 
-function deliberationCard(item, { h, fmtDate, admin }) {
+function deliberationCard(item, { h, fmtDate, admin, hideOwnVote = false }) {
   const id = h(item.id);
   const open = openNow(item);
   const title = item.kind === 'poll' ? 'Enquete consultiva' : item.title;
@@ -39,7 +42,7 @@ function deliberationCard(item, { h, fmtDate, admin }) {
     <p><strong>${resultText(item, h)}</strong></p>
     ${item.minutes_ref ? `<p>Ata: ${h(item.minutes_ref)}</p>` : ''}
     ${item.effective_on ? `<p>Vigência registrada: ${h(fmtDate(item.effective_on))}</p>` : ''}
-    ${item.my_seats.map(seat => seat.receipt
+    ${hideOwnVote ? '' : item.my_seats.map(seat => seat.receipt
       ? `<p>${h(seat.name)} · ${h(voteLabels[seat.vote])} · Comprovante <code>${h(seat.receipt)}</code></p>`
       : open ? button('govvote', `Registrar manifestação — ${h(seat.name)}`, id + ':' + h(seat.owner_id)) : '').join('')}
     ${admin && item.statute_objections?.length ? `<details><summary>Justificativas registradas · área administrativa</summary>
@@ -51,18 +54,50 @@ function deliberationCard(item, { h, fmtDate, admin }) {
   </article>`;
 }
 
+export function statuteSeat(item, demo = false) {
+  if (!item || (!demo && item.document_hash !== STATUTE_HASH) || item.my_seats.length !== 1) return null;
+  return item.my_seats[0];
+}
+
+function statuteView(items, available, { h, fmtDate, admin, demo, today }) {
+  const current = items.find(item => !item.closed_at);
+  const approved = items.find(item => item.result?.status === 'approved');
+  const open = current && openNow(current);
+  const seat = statuteSeat(current || items[0], demo);
+  const status = open ? 'Votação aberta'
+    : current ? 'Prazo encerrado. Aguardando apuração.'
+    : approved && approved.effective_on <= today ? 'Estatuto em vigor'
+    : approved ? 'Estatuto aprovado · aguardando vigência'
+    : 'Aguardando abertura da votação';
+  const action = !available ? '<p class="note">A votação depende da atualização do banco.</p>'
+    : seat?.receipt ? `<p role="status">Voto registrado. <strong>${statuteVoteLabels[seat.vote]}</strong></p>
+      <p class="mini">Comprovante <code>${h(seat.receipt)}</code></p>`
+    : open && seat ? `<div class="actions">
+      <button type="button" class="btn primary" data-action="govstatuteapprove" data-id="${h(current.id)}">Aprovo integralmente</button>
+      ${button('govstatutedecline', 'Não aprovo', h(current.id))}
+      </div>`
+    : open ? '<p class="note">A votação está disponível para a conta habilitada de cada titular.</p>' : '';
+  return `<section class="card statute-panel">
+    <div class="sect no-print"><div><h2>Estatuto do Pontal da Serra</h2><p>${status}</p></div>
+      ${button('govprintstatute', 'Imprimir / salvar em PDF')}</div>
+    <article class="statute-text" aria-label="Texto integral do Estatuto">${STATUTE_TEXT}</article>
+    <div class="statute-actions no-print">
+      ${open ? `<p>Aprovação com ${h(current.minimum_yes)} de ${h(current.eligible)} votos habilitados.</p>` : ''}
+      ${action}
+      ${admin && available ? `<details><summary>Gerenciar votação</summary>
+        ${!approved && !current ? button('govopen', 'Abrir votação', 'statute') : ''}
+        ${items.map(item => deliberationCard(item, { h, fmtDate, admin, hideOwnVote: true })).join('')}
+      </details>` : ''}
+    </div>
+  </section>`;
+}
+
 export function governanceView(view, data, opts) {
   const { h, fmtDate, admin, demo, today, brl } = opts;
   const entries = data.deliberations || [];
   const notice = !data.available ? '<p class="note">Os registros dependem da atualização do banco.</p>' : '';
   if (view === 'estatuto') {
-    const statute = entries.filter(item => item.kind === 'statute');
-    const approved = statute.find(item => item.result?.status === 'approved');
-    const status = approved && approved.effective_on <= today ? 'Estatuto em vigor'
-      : approved ? 'Estatuto aceito · aguardando vigência' : 'Aguardando a aceitação do texto integral';
-    return `<section class="card"><h2>Estatuto do Pontal da Serra</h2><p>${status}</p>
-      <div class="actions">${statuteLink()}${admin && data.available && !approved && !statute.some(item => !item.closed_at) ? button('govopen', 'Abrir registro de aceitação', 'statute') : ''}</div>
-      ${notice}${statute.map(item => deliberationCard(item, opts)).join('')}</section>`;
+    return statuteView(entries.filter(item => item.kind === 'statute'), data.available, opts);
   }
   if (view === 'gestao') {
     const terms = data.terms || [];
@@ -114,7 +149,7 @@ export function governanceForm(action, subject, { h, accounts = [] }) {
     const statute = subject === 'statute', poll = subject === 'poll';
     return `<form id="governance-form" data-operation="open">
       <input name="kind" type="hidden" value="${h(subject)}">
-      ${statute ? `<p>O registro abrange o texto integral. A aceitação exige a concordância de todos os titulares habilitados.</p>${statuteLink()}` :
+      ${statute ? `<p>O registro abrange o texto integral. A aprovação exige o voto favorável de pelo menos dois terços dos titulares habilitados.</p>${statuteLink()}` :
         field('Título', '<input name="title" required maxlength="160">') +
         field(poll ? 'Pergunta e contexto' : 'Descrição, valor, custeio e prazo, quando aplicáveis', '<textarea name="body" required maxlength="12000" rows="4"></textarea>')}
       ${field('Convocação, pauta, local ou link e meio alternativo', '<textarea name="notice" required maxlength="4000" rows="3"></textarea>')}
@@ -153,13 +188,19 @@ export function governanceForm(action, subject, { h, accounts = [] }) {
       ${field('Observação, obrigatória na devolução', '<textarea name="note" maxlength="1500"></textarea>')}
       ${submit('Registrar decisão')}</form>`;
   }
+  if (action === 'govstatutedecline') {
+    return `<form id="governance-form" data-operation="statute-decline">
+      <input type="hidden" name="entry" value="${h(subject)}">
+      ${field('Justificativa', '<textarea name="reason" maxlength="2000" rows="4" required></textarea>')}
+      ${submit('Registrar meu voto contrário')}</form>`;
+  }
   const { item, owner } = subject;
   const statute = item.kind === 'statute';
   const hiddenId = `<input type="hidden" name="entry" value="${h(item.id)}">`;
   if (action === 'govclose') {
     return `<form id="governance-form" data-operation="close">${hiddenId}
       <p>${h(item.title)}</p>${field('Referência à ata', `<input name="minutes" maxlength="500" ${item.kind === 'poll' ? '' : 'required'}>`)}
-      ${statute ? field('Data de vigência registrada em ata, se houver aceitação de todos', '<input name="effective" type="date">') : ''}
+      ${statute ? field('Data de vigência registrada em ata, se o Estatuto for aprovado', '<input name="effective" type="date">') : ''}
       ${submit('Apurar e guardar resultado')}</form>`;
   }
   const assisted = action === 'govassisted';
@@ -195,14 +236,14 @@ export function demoGovernance(data, owners, operation, input) {
     const seats = owners.map(o => ({ owner_id: o.id, name: o.name }));
     const statute = input.kind === 'statute';
     const poll = input.kind === 'poll';
-    const minYes = statute ? seats.length : poll ? 1 : Number(input.minimum_yes);
-    const minPresent = statute ? seats.length : poll ? 1 : Number(input.minimum_present);
+    const minYes = statute ? Math.ceil(2 * seats.length / 3) : poll ? 1 : Number(input.minimum_yes);
+    const minPresent = statute ? minYes : poll ? 1 : Number(input.minimum_present);
     if (!seats.length || minYes < 1 || minYes > seats.length || minPresent < 1 || minPresent > seats.length) throw Error('Confira os mínimos em relação aos titulares cadastrados.');
     if (Date.parse(input.ends_at) <= Date.now()) throw Error('Informe um encerramento futuro.');
     entries.unshift({ ...input, id: crypto.randomUUID(), eligible: seats.length, minimum_yes: minYes, minimum_present: minPresent,
       title: statute ? 'Estatuto do Pontal da Serra' : input.title,
       body: statute ? 'Aceitação do texto integral do Estatuto.' : input.body,
-      assisted_seats: seats, my_seats: [], ballots: [] });
+      assisted_seats: seats, my_seats: statute ? seats.slice(0, 1).map(seat => ({...seat})) : [], ballots: [] });
     return;
   }
   const item = entries.find(d => d.id === input.entry);
@@ -211,6 +252,8 @@ export function demoGovernance(data, owners, operation, input) {
     if (!openNow(item) || !item.assisted_seats.some(s => s.owner_id === input.owner)) throw Error('Manifestação indisponível.');
     if (item.kind === 'statute' && input.vote === 'no' && !input.reason.trim()) throw Error('Informe a justificativa por escrito.');
     item.ballots.push(input.vote);
+    const personal = item.my_seats.find(seat => seat.owner_id === input.owner);
+    if (personal) Object.assign(personal, {vote:input.vote, receipt:crypto.randomUUID()});
     item.assisted_seats = item.assisted_seats.filter(s => s.owner_id !== input.owner);
     return;
   }

@@ -57,3 +57,22 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
  .sect .btn{white-space:normal}
  #modal-root .modal:has(#governance-form){max-width:100vw}
 }
+
+.statute-text{max-width:78ch;margin:0 auto;line-height:1.65;overflow-wrap:anywhere}
+.statute-text h3{margin-top:1.75em}
+.statute-table{overflow-x:auto;margin:1rem 0}
+.statute-table table{min-width:0;white-space:normal;width:100%}
+.statute-table th,.statute-table td{white-space:normal;vertical-align:top}
+.statute-actions{max-width:78ch;margin:1.5rem auto 0;border-top:1px solid var(--line);padding-top:1rem}
+.statute-actions details{margin-top:1rem}
+@media print{
+ body:has(#app .statute-panel) #app .main>*:not(.statute-panel),
+ body:has(#app .statute-panel) #app .sidebar,body:has(#app .statute-panel) #app .nav{display:none!important}
+ body:has(#app .statute-panel) .statute-panel{border:0;padding:0}
+ body:has(#app .statute-panel) .statute-text{max-width:none;font-size:11pt;color:black}
+ body:has(#app .statute-panel) .statute-table{overflow:visible}
+ body:has(#app .statute-panel) .statute-text h3{break-after:avoid}
+ body:has(#app .statute-panel) .statute-text tr{break-inside:avoid}
+}
+
+.profile-portrait{object-fit:cover;border-radius:8px}
