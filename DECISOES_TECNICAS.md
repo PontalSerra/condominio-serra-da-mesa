@@ -37,3 +37,7 @@ Planilha geral usa uma linha por responsabilidade financeira, com lotes agrupado
 Rodapé em position:absolute pode interceptar links quando o conteúdo da navegação excede a altura disponível. A barra lateral agora ocupa a altura dinâmica da janela, em fluxo flexível. A marca e a identificação têm espaço reservado; somente a lista de menus rola. O rodapé usa position:static. A alteração é limitada à apresentação em tela de computador. Banco, permissões e regras financeiras mantidos; a verificação de capacidades aceita o banco 0.3.2. Cache com identificador v033 permite atualizar as instalações existentes.
 
 A renderização ajusta somente a rolagem interna do menu para manter a opção ativa visível; não desloca a página.
+
+## Simplicidade e flexibilidade
+
+Adotar fluxos curtos, reutilizar recursos existentes e oferecer padrões editáveis quando couber. Exemplos: dia 10 como vencimento padrão, ajustável antes da emissão, e uma cota solar por responsável financeiro participante, com vínculo aos lotes correspondentes.

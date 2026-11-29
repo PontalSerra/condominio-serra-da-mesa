@@ -1,29 +1,17 @@
-# Pontal da Serra Web 0.3.6 — 24/11/2026
+# Pontal da Serra Web 0.3.7
 
-Correção da versão 0.3.5. Código da atualização 0.3.6, testado localmente. Banco atualizado no projeto existente; a publicação é acompanhada pelo GitHub Pages.
+Versão 0.3.7 com demonstração local. Abra `PREVIA_OFFLINE.html` após extrair todo o ZIP para testar com dados fictícios. O PDF do Estatuto fica na pasta `assets`. A prévia salva registros apenas no navegador. O acesso individual real e as decisões do Conselho exigem um banco de homologação e contas de teste.
 
-## Correções desta entrega
+- **Estatuto**. Texto integral de 29/11/2026, incluindo o art. 15 atualizado e a cota solar por responsável financeiro participante. A administração abre o registro depois de conferir os proprietários cadastrados. Exige justificativa escrita para uma manifestação contrária. A vigência da versão depende da aceitação de todos e da data registrada na ata.
+- **Gestão**. Nomes e mandatos do síndico e dos três conselheiros. A administração pode publicar um demonstrativo mensal de caixa e orientar a consulta externa aos comprovantes. O valor recebido é sugerido a partir dos relatórios e deve ser conciliado. O saldo inicial e os pagamentos efetivos são informados após conferência.
+- **Conselho Fiscal**. Selecione o mês em rascunho e abra **Gestão > Enviar mês selecionado ao Conselho**. Informe o mínimo de aprovações definido pelo condomínio no cadastro do mandato e vincule as contas dos conselheiros. Eles consultam a versão enviada, aprovam ou devolvem com observação. A exigência para emissão começa na vigência registrada do Estatuto.
+- **Projetos**. A administração apresenta projetos, abre a votação, registra manifestações recebidas por outro meio com referência escrita e arquiva resultados e atas. A opção **Nova enquete** registra consultas sem deliberação. As votações no aplicativo são nominais.
+- **Minha área**. A alternância aparece quando a conta administrativa também está vinculada ao cadastro de um condômino. O banco retorna os dados individuais desse vínculo.
 
-- **Anotar melhoria** no topo e no rodapé do perfil administrativo. Anotações privadas por conta, com problema, sugestão, situação, motivo da solução e versão. Salvas no banco; persistem ao trocar de aparelho. Copiar o texto permite encaminhá-lo para manutenção. Registrar não envia nem implementa automaticamente. Só marcar concluída após conferir a alteração, informando versão e resultado; inviável exige motivo.
-- **Explicação detalhada do mês:** conta geral e tarifa, bomba, água e conversão, caseiro, salário, provisões, participantes e cotas dos rateios, despesas extraordinárias, total coletivo e parcela própria. Inclui as leituras individuais e a memória do consumo. Não divulga nomes, leituras, pagamentos ou saldos individuais de outras famílias.
-- **Prévia antes do fechamento:** em Fechamento, salvar os dados e clicar em **Disponibilizar explicação provisória**. Condôminos consultam em **Explicação do mês**. Não gera faturas e não autoriza pagamento. Pendências permanecem e são sinalizadas. Qualquer alteração nas fontes de cálculo retira as prévias de circulação; é necessário publicar novamente. Após fechar, vale a explicação preservada com a fatura. Documentos publicados continuam disponíveis separadamente.
-- **Teste de Homologação:** a migração tenta excluir somente o UUID fictício conhecido e o lote TESTE-01, se inativos, sem saldo, conta vinculada ou dependências. O identificador e o nome precisam conferir exatamente. Se houver vínculo, nada é apagado e aparece o botão **Excluir teste de homologação** em Cadastros para conferir o resultado. Nenhuma conta de autenticação é excluída. Exclusão administrativa auditada; cadastros reais permanecem.
+## Homologação e instalação
 
-## Instalar, uma etapa de cada vez
+1. Para testar com autenticação e perfis distintos, use um projeto de homologação com dados fictícios. Para uma base já instalada em 0.3.6, a migração incremental é `supabase/migracao_v0_3_7.sql`. Para uma instalação limpa de homologação, use `supabase/INSTALAR_OU_ATUALIZAR.sql`.
+2. Configure uma cópia do site com a URL e a chave pública do ambiente de teste. Teste o acesso de um proprietário, um conselheiro e um administrador com vínculo próprio. Confirme a lista de titulares, a convocação, as regras de votação e os vínculos das contas antes de abrir a primeira deliberação.
+3. A promoção para produção depende de autorização e da conferência no ambiente real. Na base 0.3.6, use a migração incremental e publique os arquivos da interface no endereço existente após a migração. Se for necessário reverter o front-end, mantenha a 0.3.7 disponível para o fechamento enquanto a exigência do Conselho estiver em vigor. A migração protege esse fechamento também contra chamadas da versão antiga.
 
-1. No SQL Editor do mesmo Supabase, executar **supabase/migracao_v0_3_6.sql** (no ZIP de entrega, a mesma migração está em **02_ATUALIZAR_BANCO.sql**; para quem já instalou 0.3.5). A estrutura é reaplicável. O comando contém exclusão controlada do cadastro fictício pedido pelo responsável.
-2. No GitHub, enviar o conteúdo de **01_SITE_PUBLICAR**, preservando as pastas, e confirmar o commit. Esperar o GitHub Pages ficar verde.
-3. Abrir o aplicativo, aplicar a atualização e conferir **0.3.6**. Não reimportar dados reais nem reaplicar a correção solar que já foi concluída.
-4. Conferir o botão **Anotar melhoria**. Em Cadastros, verificar a ausência do teste; se ainda existir, o botão de exclusão informa o vínculo que impediu a remoção. Em Fechamento, disponibilizar a explicação provisória quando desejar mostrá-la aos moradores.
-
-O instalador cumulativo continua em `supabase/INSTALAR_OU_ATUALIZAR.sql` (no ZIP, dentro de `01_SITE_PUBLICAR`) para instalações anteriores. Quem já está em 0.3.5 pode usar o arquivo incremental acima. Esta entrega não fecha o mês, não altera leituras, não regulariza pendências nem emite cobranças.
-
-## Pendências que não são apresentadas como concluídas
-
-- Chaves de acesso/Face ID: dependem da ativação no Supabase e de teste físico nos aparelhos.
-- Piracema, fases da Lua, clima e reservatório: são consultas por links externos; ainda não há atualização automática dentro do app.
-- WhatsApp automático e lembrete do dia 9: dependem de integração/configuração; não foram ativados.
-- Conciliação bancária, abertura automática do banco, solicitações com acompanhamento e lembretes de agenda: não implementados.
-- Valores de novembro continuam provisórios enquanto faltarem conferências de leituras, unidade da água, salário, participantes e saldos.
-
-A configuração pública existente foi preservada. A entrega não contém dados reais, senhas nem pacote privado de importação.
+Continuam pendentes a automação de juros e multas, a cobrança formal aos 90 dias e o registro de infrações. A ativação do WhatsApp, o teste de biometria e a conferência do mês de novembro dependem do ambiente ou dos documentos reais.

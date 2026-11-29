@@ -1,4 +1,8 @@
-# Pontal da Serra Web 0.3.6 — 24/11/2026
+# Pontal da Serra Web 0.3.7
+
+A atualização inclui Estatuto, Gestão, Projetos, demonstrativo mensal e a alternância entre Administração e Minha área. Consulte [LEIA_PRIMEIRO.md](LEIA_PRIMEIRO.md) para abrir a demonstração, testar as permissões e identificar a migração correspondente.
+
+## Versão anterior 0.3.6 — 24/11/2026
 
 Correção da versão 0.3.5. Código da atualização 0.3.6, testado localmente. Banco atualizado no projeto existente; a publicação é acompanhada pelo GitHub Pages.
 

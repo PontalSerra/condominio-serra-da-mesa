@@ -1,3 +1,7 @@
+# 0.3.7 — 29/11/2026
+
+Estatuto revisado e registro de aceitação integral, projetos e enquetes com apuração, histórico de mandatos, conferência da planilha pelo Conselho Fiscal, demonstrativo mensal de caixa e alternância Administração / Minha área. Migração incremental aditiva e atualização do cache. Preparada em homologação local.
+
 # 0.3.6 — 24/11/2026
 
 Notas privadas de melhorias, detalhamento das leituras próprias na explicação mensal, prévia individual publicada antes do fechamento, invalidação automática após mudanças e exclusão controlada do teste fictício. Entrega local, não publicada automaticamente.
