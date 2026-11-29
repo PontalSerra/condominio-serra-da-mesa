@@ -16,6 +16,18 @@ A implementação deverá registrar os vínculos entre cada pagamento e as compe
 
 Enquanto não houver discriminação documental por mês, apresentar 'Saldo anterior importado — composição pendente de conferência'. Não inventar a origem mensal nem atribuir pagamentos a competências históricas por suposição. Registrar a composição e conferir a conciliação antes de apresentar o histórico como validado. O saldo importado deve participar do controle cronológico sem ser cobrado novamente como fatura adicional.
 
+## Cancelamento excepcional e devolução de pagamento
+
+Decisão de Fábio: o síndico poderá, excepcionalmente, cancelar um registro de pagamento mediante justificativa obrigatória, inclusive quando houver devolução de depósito ao condômino.
+
+- Ação restrita ao síndico e aos perfis já autorizados para essa operação, com confirmação clara do impacto nos saldos.
+- Preservar o lançamento original e registrar o cancelamento/estorno vinculado, com motivo, autor, data e hora; o histórico deve continuar disponível para conferência.
+- Distinguir correção de registro lançado por engano de devolução efetiva de dinheiro. Na devolução, registrar o valor devolvido, a data e a referência/comprovante; o cancelamento no aplicativo é um registro administrativo e não executa transferência bancária.
+- Suportar devolução parcial: preservar o depósito original, registrar a saída parcial e considerar como pagamento líquido somente o valor efetivamente retido. Cancelar integralmente o pagamento não deve apagar a parte que permaneceu paga.
+- Recalcular os saldos por competência e os abatimentos afetados, preservando a regra de quitar os débitos mais antigos primeiro. Mostrar ao condômino o efeito do cancelamento ou da devolução, com a discriminação por mês.
+- Evitar cancelamento ou devolução em duplicidade. Estornos de faturas e fotografias de emissão permanecem auditáveis, sem reescrever silenciosamente documentos históricos.
+- Testar cancelamento por erro, devolução integral, devolução parcial do excedente, crédito remanescente e reversão de pagamento distribuído em várias competências.
+
 ## Critérios de aceitação
 
 - Condômino confere quanto deve de cada mês e quanto foi abatido em cada competência.
