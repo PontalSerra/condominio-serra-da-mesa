@@ -23,7 +23,7 @@ test('carteirinha mostra CPF integral formatado, foto e lotes sem duplicatas',()
  const html=memberCardHtml({full_name:'EXEMPLO <script>',cpf:'52998224725',number:'PDS-EXEMPLO',lots:[{number:'18-B'},{number:'2'},{number:'18-A'},{number:'2'}],issued_on:'2026-11-30',relationship:'linked'},{h,photoURL:'https://example.invalid/foto?a=1&b=2'});
  assert.equal(formatCPF('52998224725'),'529.982.247-25');
  assert.match(html,/529\.982\.247-25/);assert.match(html,/EXEMPLO &lt;script&gt;/);assert.match(html,/a=1&amp;b=2/);
- assert.match(html,/Pessoa vinculada ao cadastro/);assert.match(html,/30\/11\/2026/);
+ assert.match(html,/AUTORIZADO/);assert.match(html,/30\/11\/2026/);
  assert.equal((html.match(/member-card-lot">2</g)||[]).length,1);
  assert.ok(html.indexOf('member-card-lot">2<')<html.indexOf('member-card-lot">18-A<'));
 });
@@ -32,3 +32,5 @@ test('consulta pública não renderiza dados pessoais, mesmo se recebidos por en
  assert.match(html,/REGISTRO ATIVO/);assert.match(html,/PDS-EXEMPLO/);assert.doesNotMatch(html,/NOME SECRETO|52998224725|foto-privada|LOTE SECRETO/);
  assert.doesNotMatch(verificationHtml({valid:false,message:'Sem conexão'},{h}),/REGISTRO ATIVO|Carteirinha confirmada/);
 });
+
+test('QR da carteirinha tem identificador interpolado para tela comum e tela inteira',()=>{const card={lots:[],full_name:'Pessoa Exemplo',cpf:'52998224725'};const html=memberCardHtml(card,{h,qrId:'full-qr'});assert.match(html,/id="full-qr"/);assert.match(html,/id="full-qr-status"/);assert.doesNotMatch(html,/\$\{h/);});

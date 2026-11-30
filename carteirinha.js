@@ -14,16 +14,16 @@ export function verificationToken(hash) {
  return TOKEN.test(value)?value:null;
 }
 const date=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value))?value.split('-').reverse().join('/'):'—';
-export function memberCardHtml(card,{h,photoURL='',demo=false}={}) {
+export function memberCardHtml(card,{h,photoURL='',demo=false,qrId='member-card-qrcode'}={}) {
  const lots=[...new Set((card.lots||[]).map(l=>l.number))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
- return `<article class="member-card" aria-label="Carteirinha digital pessoal">
-  <header class="member-card-header"><img class="member-card-mark" src="assets/icon-192.png" alt="" width="48" height="48"><div><div class="member-card-brand">PONTAL DA SERRA</div><div>CARTEIRA DIGITAL DO ASSOCIADO</div></div></header>
+ return `<article class="member-card vintage-card" aria-label="Carteirinha digital pessoal">
+  <header class="member-card-header"><img class="member-card-mark" src="assets/icon-192.png" alt="" width="48" height="48"><div><div class="member-card-brand">PONTAL DA SERRA</div><div>CARTEIRA DE IDENTIFICAÇÃO</div></div></header>
   <div class="member-card-identity">
    ${photoURL?`<img class="member-card-photo" src="${h(photoURL)}" alt="Sua foto cadastrada" width="90" height="120" referrerpolicy="no-referrer">`:'<div class="member-card-photo member-card-photo-placeholder">Foto indisponível</div>'}
    <div class="member-card-details"><small>NOME COMPLETO</small><h2>${h(card.full_name)}</h2><small>CPF</small><p class="member-card-cpf">${h(formatCPF(card.cpf))}</p><small>LOTE(S) VINCULADO(S)</small><p>${lots.map(n=>`<span class="member-card-lot">${h(n)}</span>`).join('')}</p></div>
   </div>
-  <div class="member-card-footer"><div><small>IDENTIFICAÇÃO CADASTRAL</small><strong>${h(card.number)}</strong><span>${card.relationship==='responsible'?'Responsável pelo cadastro':'Pessoa vinculada ao cadastro'}</span><span>Emitida em ${h(date(card.issued_on))}</span></div>
-   <div class="member-card-qr">${demo?'<span>DEMONSTRAÇÃO</span>':'<canvas id="member-card-qrcode" aria-label="QR Code de autenticidade"></canvas><span id="member-card-qr-status" role="status">Verificar autenticidade</span>'}</div>
+  <div class="member-card-footer"><div><small>IDENTIFICAÇÃO CADASTRAL</small><strong>${h(card.number)}</strong><span>${({owner:'PROPRIETÁRIO',responsible:'PROPRIETÁRIO',co_owner:'COPROPRIETÁRIO',authorized:'AUTORIZADO',linked:'AUTORIZADO'})[card.relationship]||'AUTORIZADO'}</span><span>Emitida em ${h(date(card.issued_on))}</span></div>
+   <div class="member-card-qr">${demo?'<span>DEMONSTRAÇÃO</span>':`<canvas id="${h(qrId)}" data-member-qr aria-label="QR Code de autenticidade"></canvas><span id="${h(qrId)}-status" class="member-card-qr-status" role="status">Verificar autenticidade</span>`}</div>
   </div>
   ${demo?'<p class="member-card-demo">DADOS FICTÍCIOS · SEM VALIDADE CADASTRAL</p>':''}
  </article>`;

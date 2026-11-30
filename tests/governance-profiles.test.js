@@ -15,12 +15,12 @@ test('mandatos bienais alternam os órgãos e exibem 31/12 como último dia',()=
  const view=governanceView('gestao',{terms:[{...council,council:['Nome A','Nome B','Nome C']}],available:true},{h,fmtDate:s=>s,today:'2027-11-01',brl:String});assert.ok(view.includes('2028-12-31'));
 });
 test('cadastro incompleto não libera o primeiro acesso; foto é exigida em cada conta',()=>{
- const profile={full_name:'Nome Completo',cpf:'52998224725',phone:'61999999999',photo_path:'fake/portrait.jpg'};
+ const profile={full_name:'Nome Completo',cpf:'52998224725',phone:'61999999999',photo_path:'fake/portrait.jpg',birth_date:'1980-01-01',address:{cep:'70000000',street:'Rua fictícia',number:'1',district:'Bairro fictício',city:'Cidade fictícia',uf:'DF'}};
  assert.equal(profileComplete(profile),true);
  for(const field of ['full_name','cpf','phone','photo_path'])assert.equal(profileComplete({...profile,[field]:''}),false);
  assert.equal(profileComplete({...profile,full_name:'Nome'}),false);
  assert.equal(profileComplete({...profile,cpf:'11111111111'}),false);
- assert.deepEqual(profileErrors({full_name:'Nome Completo',cpf:'529.982.247-25',phone:'+55 (61) 99999-9999'}),[]);
+ assert.deepEqual(profileErrors({full_name:'Nome Completo',cpf:'529.982.247-25',phone:'+55 (61) 99999-9999',birth_date:profile.birth_date,address:profile.address}),[]);
  const form=profileForm({}, {h,lots:['4','5'],principal:false,demo:false});
  assert.ok(form.includes('Tirar selfie'));assert.ok(form.includes('name="cpf"'));assert.ok(form.includes('name="phone"'));assert.ok(form.includes('name="full_name"'));assert.ok(form.includes('4, 5'));
 });

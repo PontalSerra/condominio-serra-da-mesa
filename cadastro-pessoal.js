@@ -1,8 +1,9 @@
+import {addressForm,addressFromForm,addressErrors} from './endereco.js';
 export const PORTRAITS_BUCKET = 'pontal-responsible-portraits';
 export const PORTRAIT_MAX_BYTES = 40 * 1024;
 const TARGET_BYTES = 24 * 1024;
 
-export function profileForm(profile, { h, lots, principal, demo, defaultName = '', defaultPhone = '' }) {
+export function profileForm(profile, { h, lots, principal, demo, defaultName = '', defaultPhone = '',ownership = null }) {
   return `<form id="personal-profile-form">
     <div class="profile-current-photo"></div>
     <p><strong>Lotes vinculados</strong> · ${h(lots.join(', ') || 'Em conferência')}</p>
@@ -14,6 +15,8 @@ export function profileForm(profile, { h, lots, principal, demo, defaultName = '
       <input id="profile-cpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="18" value="${h(profile.cpf)}" required></div>
     <div class="field"><label for="profile-phone">Telefone com DDD</label>
       <input id="profile-phone" name="phone" type="tel" autocomplete="tel" maxlength="24" value="${h(profile.phone || defaultPhone)}" required></div>
+    ${addressForm(profile,{h})}
+    ${principal?ownershipForm(ownership,{h}):''}
     ${`<fieldset class="profile-photo">
       <legend>Sua foto 3×4</legend>
       <p id="profile-photo-help" class="mini muted">Tire a selfie de frente, sem chapéu ou boné, com o rosto inteiro visível e bem iluminado.</p>
@@ -82,7 +85,7 @@ export async function compressPortrait(file) {
 
 export function profileComplete(profile) {
   return !!(profile && profile.full_name?.trim().split(/\s+/).length >= 2 && validCPF(profile.cpf)
-    && /^\d{10,11}$/.test(profile.phone || '') && profile.photo_path);
+    && /^\d{10,11}$/.test(profile.phone || '') && profile.photo_path && !addressErrors(profile.address,profile.birth_date).length);
 }
 export function validCPF(value) {
   const cpf = String(value || '').replace(/\D/g, '');
@@ -93,11 +96,17 @@ export function validCPF(value) {
   }
   return true;
 }
-export function profileErrors({ full_name, cpf, phone }) {
+export function profileErrors(data) {
+  const {full_name,cpf,phone}=data;
   const errors = [];
   if (!full_name?.trim() || full_name.trim().split(/\s+/).length < 2) errors.push('Informe seu nome completo, com sobrenome.');
   if (!validCPF(cpf)) errors.push('Confira o CPF informado.');
   const number = String(phone || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
   if (!/^\d{10,11}$/.test(number)) errors.push('Informe um telefone com DDD.');
-  return errors;
+  return [...errors,...addressErrors(data.address||addressFromForm(data),data.birth_date)];
+}
+
+export function ownershipForm(ownership,{h}){
+ const o=ownership||{},contacts=(o.contacts||[]).filter(c=>c.relationship==='co_owner'),users=o.users||[];
+ return `<fieldset class="profile-ownership"><legend>Proprietários e contatos do cadastro</legend><div class="field"><label>Há mais de um proprietário?</label><select name="has_coowners" required><option value="">Selecione</option><option value="no" ${o.has_coowners===false?'selected':''}>Não</option><option value="yes" ${o.has_coowners===true?'selected':''}>Sim</option></select></div>${contacts.length?'<p>Coproprietários já informados: '+contacts.map(c=>h(c.full_name)).join(', ')+'</p>':''}<div class="coowner-entry" ${o.has_coowners!==true?'hidden':''}><p>Informe nome e celular do coproprietário. Ele completará os próprios dados ao entrar.</p><div class="form-grid"><div class="field"><label>Nome do coproprietário${contacts.length?' adicional':''}</label><input name="coowner_name" maxlength="160"></div><div class="field"><label>Celular com DDD</label><input name="coowner_phone" type="tel" maxlength="24"></div></div></div>${['billing','voting'].map(kind=>`<div class="field"><label>${kind==='billing'?'Contato para cobranças':'Representante para votação'}</label><select name="${kind}_user_id"><option value="">Conta principal do cadastro</option>${users.map(u=>`<option value="${h(u.user_id)}" ${o[kind+'_user_id']===u.user_id?'selected':''}>${h(u.full_name||u.email||'Conta vinculada')}</option>`).join('')}</select></div>`).join('')}<p class="mini muted">As funções podem ficar com pessoas diferentes. A escolha do contato de cobrança não transfere a responsabilidade pelo pagamento. A representação para votação vale para novas consultas.</p></fieldset>`;
 }

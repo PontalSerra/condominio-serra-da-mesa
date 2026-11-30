@@ -1,3 +1,4 @@
+import {dueHtml} from './cobrancas-individuais.js';
 /* Razão reproduzível: valores em centavos; pagamentos originais e estornos imutáveis. */
 const cents=v=>Math.round((Number(v||0)+Number.EPSILON)*100);
 export function paymentMovements(data){
@@ -13,25 +14,36 @@ export function paymentNet(data,payment,until='9999-12-31'){
 }
 export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
  const owner=(data.owners||[]).find(o=>o.id===ownerId)||{},opening=cents(owner.opening_balance),entries=[],allocations=[];
+ const historicalLinks=new Set((data.historical_payment_links||[]).map(l=>l.payment_id));
+ for(const i of data.historical_invoices||[]){
+  if(i.owner_id!==ownerId||(upTo&&i.period_id>upTo))continue;
+  const original=cents(i.original_amount),remaining=cents(i.remaining_amount);
+  entries.push({id:'history:'+i.id,period:i.period_id,label:i.period_id,due_date:i.due_date,originalCents:original,paidCents:original-remaining,opening:false,historical:true,paid_date:i.paid_date||null});
+ }
  const parts=owner.opening_breakdown||[];
  const validParts=opening>0&&parts.length&&parts.every(p=>/^\d{4}-(0[1-9]|1[0-2])$/.test(p.period)&&cents(p.amount)>0)&&new Set(parts.map(p=>p.period)).size===parts.length&&parts.reduce((n,p)=>n+cents(p.amount),0)===opening;
  if(opening>0){
   if(validParts)for(const p of parts)entries.push({id:'opening:'+p.period,period:p.period,label:p.period+' — saldo inicial discriminado',originalCents:cents(p.amount),paidCents:0,opening:true});
-  else entries.push({id:'opening:unknown',period:null,label:'Saldo anterior importado — composição pendente de conferência',originalCents:opening,paidCents:0,opening:true,pending:true});
+  else {const historical=String(owner.opening_balance_source||'').startsWith('Histórico consolidado');entries.push({id:'opening:unknown',period:null,label:historical?'Débito anterior ao histórico individualizado':'Saldo anterior importado — composição pendente de conferência',originalCents:opening,paidCents:0,opening:true,pending:!historical});}
  }
  const seen=new Set();
  for(const i of data.invoices||[]){
   if(i.owner_id!==ownerId||seen.has(i.id)||(upTo&&i.period_id>upTo)||(i.issued_at&&new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(i.issued_at))>until))continue;
-  seen.add(i.id);entries.push({id:i.id,period:i.period_id,label:i.period_id,originalCents:cents(i.current_amount),paidCents:0,opening:false});
+  seen.add(i.id);entries.push({id:i.id,period:i.period_id,label:i.period_id,due_date:i.due_date,originalCents:cents(i.current_amount),paidCents:0,opening:false});
  }
- entries.sort((a,b)=>Number(b.pending===true)-Number(a.pending===true)||String(a.period).localeCompare(String(b.period))||Number(b.opening)-Number(a.opening)||a.id.localeCompare(b.id));
- const sources=[...(opening<0?[{id:'opening-credit',amount:-opening}]:[]),...(data.payments||[]).filter(p=>!p.adjustment_id&&p.owner_id===ownerId&&p.paid_at<=until).sort((a,b)=>a.paid_at.localeCompare(b.paid_at)||a.id.localeCompare(b.id)).map(p=>({id:p.id,amount:cents(paymentNet(data,p,until))}))];
+ entries.sort((a,b)=>Number(b.opening&&b.period===null)-Number(a.opening&&a.period===null)||String(a.period).localeCompare(String(b.period))||Number(b.opening)-Number(a.opening)||a.id.localeCompare(b.id));
+ for(const link of data.historical_payment_links||[]){
+  const payment=(data.payments||[]).find(p=>p.id===link.payment_id&&p.owner_id===ownerId);if(!payment)continue;
+  let restore=cents(payment.amount)-cents(paymentNet(data,payment,until));
+  for(const allocation of [...(link.allocations||[])].reverse()){const entry=entries.find(e=>e.id===allocation.debt_id);if(!entry)continue;const amount=Math.min(restore,entry.paidCents,cents(allocation.amount));entry.paidCents-=amount;restore-=amount;if(restore<=0)break;}
+ }
+ const sources=[...(opening<0?[{id:'opening-credit',amount:-opening}]:[]),...(data.payments||[]).filter(p=>!p.adjustment_id&&!historicalLinks.has(p.id)&&p.owner_id===ownerId&&p.paid_at<=until).sort((a,b)=>a.paid_at.localeCompare(b.paid_at)||a.id.localeCompare(b.id)).map(p=>({id:p.id,amount:cents(paymentNet(data,p,until)),targets:p.debt_targets||[]}))];
  let creditCents=0;
- for(const source of sources){let left=source.amount;for(const entry of entries){const take=Math.min(left,Math.max(0,entry.originalCents-entry.paidCents));if(take>0){entry.paidCents+=take;left-=take;allocations.push({payment_id:source.id,debt_id:entry.id,period:entry.period,amount:take/100});}if(left<=0)break;}creditCents+=left;}
- const rows=entries.map(e=>({id:e.id,period:e.period,label:e.label,opening:e.opening,pending:!!e.pending,original:e.originalCents/100,paid:e.paidCents/100,remaining:(e.originalCents-e.paidCents)/100}));
+ for(const source of sources){let left=source.amount;const targets=source.targets?.length?source.targets.map(id=>entries.find(e=>e.id===id)).filter(Boolean):entries;for(const entry of targets){const take=Math.min(left,Math.max(0,entry.originalCents-entry.paidCents));if(take>0){entry.paidCents+=take;left-=take;allocations.push({payment_id:source.id,debt_id:entry.id,period:entry.period,amount:take/100});}if(left<=0)break;}creditCents+=left;}
+ const rows=entries.map(e=>({id:e.id,period:e.period,label:e.label,due_date:e.due_date||null,opening:e.opening,historical:!!e.historical,paid_date:e.paid_date||null,pending:!!e.pending,original:e.originalCents/100,paid:e.paidCents/100,remaining:(e.originalCents-e.paidCents)/100}));
  const total=key=>rows.reduce((n,r)=>n+cents(r[key]),0)/100;
  return {owner_id:ownerId,as_of:until,rows,allocations,original:total('original'),paid:total('paid'),outstanding:total('remaining'),credit:creditCents/100,balance:(rows.reduce((n,r)=>n+cents(r.remaining),0)-creditCents)/100,pending:rows.some(r=>r.pending)};
 }
 export function ledgerHtml(ledger,{h,brl},title='Saldos por mês — débitos mais antigos primeiro'){
- return `<section class="debt-ledger"><h3>${h(title)}</h3><p>Pagamentos e créditos abatem primeiro os débitos mais antigos. Valores em reais (R$).</p><div class="table-wrap"><table><thead><tr><th>Mês / origem</th><th>Cobrado</th><th>Abatido</th><th>Saldo pendente</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${h(r.label)}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td></tr>`).join('')||'<tr><td colspan="4">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo importado é anterior às faturas deste sistema, mas seus meses ainda precisam ser conferidos. Nenhuma competência foi presumida.</p>':''}</section>`;
+ return `<section class="debt-ledger"><h3>${h(title)}</h3><p>Faturas permanecem separadas. Pagamentos com indicação de fatura abatem a seleção; sem indicação, os débitos mais antigos. Valores em reais (R$).</p><div class="table-wrap"><table><thead><tr><th>Vencimento / origem</th><th>Cobrado</th><th>Abatido</th><th>Saldo pendente</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?dueHtml(r.due_date,{h})+'<small class="invoice-competence">Competência: '+h(r.period)+'</small>':h(r.label)}${r.historical?'<small>Histórico importado</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td></tr>`).join('')||'<tr><td colspan="4">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
 }

@@ -33,3 +33,5 @@ A página pública é `convite.html`. O convite individual continua com código 
 As imagens de aplicação foram preparadas com a ferramenta de edição de imagem integrada. Orientação usada: extrair o quadro central, remover margem clara e sombra externa, completar os cantos com o fundo existente e preservar os elementos da identidade, sem texto adicional. Os tamanhos técnicos são conversões dessas artes. Os anexos originais permanecem preservados.
 
 Ao publicar substituições, atualize também a versão/cache do service worker. Em aparelhos com ícone antigo fixado pelo sistema, pode ser necessário recriar o atalho para refletir a nova arte.
+
+Na versão 0.3.14, o manifesto e o apple-touch-icon usam cópias com o sufixo `-v0314` (por exemplo, `assets/icon-512-v0314.png` e `assets/apple-touch-icon-v0314.png`). Os nomes antigos continuam disponíveis. Isso renova a referência do ícone sem mudar a identidade/endereço do aplicativo instalado. A atualização de um ícone já instalado depende do navegador; consulte o guia em `instalar.html`.

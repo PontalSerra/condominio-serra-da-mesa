@@ -1,4 +1,4 @@
--- Pontal da Serra 0.3.13: atualização completa sem dados reais.
+-- Pontal da Serra 0.3.14: atualização completa sem dados reais.
 -- Uma transação, reaplicável no projeto existente.
 BEGIN;
 -- Pontal da Serra Web | Esquema inicial para Supabase Postgres
@@ -2183,6 +2183,404 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.pontal_verify_member_card(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.pontal_verify_member_card(text) TO anon,authenticated;
+NOTIFY pgrst,'reload schema';
+
+
+
+
+CREATE TABLE IF NOT EXISTS public.historical_invoices(
+ id uuid PRIMARY KEY,owner_id uuid NOT NULL REFERENCES public.owners(id) ON DELETE RESTRICT,
+ period_id text NOT NULL CHECK(period_id ~ '^\d{4}-(0[1-9]|1[0-2])$'),due_date date NOT NULL,
+ original_amount numeric(13,2) NOT NULL CHECK(original_amount>=0),
+ remaining_amount numeric(13,2) NOT NULL CHECK(remaining_amount>=0 AND remaining_amount<=original_amount),
+ paid_date date,source_name text NOT NULL,source_key text NOT NULL UNIQUE,source_payload jsonb NOT NULL,
+ items jsonb NOT NULL DEFAULT '[]',batch_id text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(owner_id,period_id)
+);
+CREATE TABLE IF NOT EXISTS public.historical_payment_links(
+ payment_id uuid PRIMARY KEY REFERENCES public.payments(id) ON DELETE RESTRICT,
+ id uuid GENERATED ALWAYS AS (payment_id) STORED,
+ owner_id uuid NOT NULL REFERENCES public.owners(id),debt_targets text[] NOT NULL,
+ source_key text NOT NULL,allocations jsonb NOT NULL DEFAULT '[]',batch_id text NOT NULL,created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS public.pontal_history_batches(
+ id text PRIMARY KEY,source_hash text NOT NULL,payload_hash text NOT NULL,summary jsonb NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS public.payment_requests(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),owner_id uuid NOT NULL REFERENCES public.owners(id),
+ code text NOT NULL UNIQUE DEFAULT ('PDS'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,20))),
+ debt_targets text[] NOT NULL,amount numeric(13,2) NOT NULL CHECK(amount>0),lines jsonb NOT NULL,
+ created_by uuid NOT NULL REFERENCES auth.users(id),created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS debt_targets text[] NOT NULL DEFAULT '{}';
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS payment_request_id uuid REFERENCES public.payment_requests(id);
+DO $$DECLARE t text;BEGIN
+ FOREACH t IN ARRAY ARRAY['historical_invoices','historical_payment_links','payment_requests'] LOOP
+  EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
+  EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC,anon,authenticated',t);
+  EXECUTE format('GRANT SELECT ON public.%I TO authenticated',t);
+  EXECUTE format('DROP POLICY IF EXISTS own_history_read ON public.%I',t);
+  EXECUTE format('CREATE POLICY own_history_read ON public.%I FOR SELECT TO authenticated USING(public.is_admin() OR public.can_view_owner(owner_id))',t);
+ END LOOP;
+END $$;
+ALTER TABLE public.pontal_history_batches ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.pontal_history_batches FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_check_debt_targets(p_owner uuid,p_targets text[]) RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE target text;o public.owners;
+BEGIN
+ SELECT * INTO o FROM public.owners WHERE id=p_owner;
+ IF NOT FOUND OR cardinality(p_targets)>120 OR cardinality(p_targets)<>(SELECT count(DISTINCT x) FROM unnest(p_targets) x) THEN RETURN false;END IF;
+ FOREACH target IN ARRAY p_targets LOOP
+  IF target='opening:unknown' THEN IF o.opening_balance<=0 THEN RETURN false;END IF;
+  ELSIF target LIKE 'opening:%' THEN IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(o.opening_breakdown) x WHERE 'opening:'||(x->>'period')=target) THEN RETURN false;END IF;
+  ELSIF target LIKE 'history:%' THEN IF NOT EXISTS(SELECT 1 FROM public.historical_invoices i WHERE 'history:'||i.id::text=target AND i.owner_id=p_owner) THEN RETURN false;END IF;
+  ELSIF NOT EXISTS(SELECT 1 FROM public.invoices i WHERE i.id::text=target AND i.owner_id=p_owner) THEN RETURN false;
+  END IF;
+ END LOOP;
+ RETURN true;
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_check_debt_targets(uuid,text[]) FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_create_payment_request(p_owner uuid,p_targets text[],p_amount numeric,p_lines jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE request public.payment_requests;
+BEGIN
+ IF auth.uid() IS NULL OR NOT(public.is_admin() OR public.can_view_owner(p_owner)) THEN RAISE EXCEPTION 'Acesso não autorizado' USING ERRCODE='42501';END IF;
+ IF p_targets IS NULL OR cardinality(p_targets)=0 OR NOT public.pontal_check_debt_targets(p_owner,p_targets)
+  OR p_amount IS NULL OR p_amount<=0 OR p_amount<>round(p_amount,2) OR jsonb_typeof(p_lines) IS DISTINCT FROM 'array'
+  OR jsonb_array_length(p_lines)<>cardinality(p_targets) THEN RAISE EXCEPTION 'Confira as faturas selecionadas';END IF;
+ IF (SELECT sum((x->>'amount')::numeric) FROM jsonb_array_elements(p_lines) x) IS DISTINCT FROM p_amount
+  OR EXISTS(SELECT 1 FROM jsonb_array_elements(p_lines) x WHERE (x->>'amount')::numeric<=0 OR NOT(x->>'id'=ANY(p_targets)))
+  OR (SELECT count(DISTINCT x->>'id') FROM jsonb_array_elements(p_lines) x)<>cardinality(p_targets) THEN RAISE EXCEPTION 'Seleção inconsistente';END IF;
+ INSERT INTO public.payment_requests(owner_id,debt_targets,amount,lines,created_by) VALUES(p_owner,p_targets,p_amount,p_lines,auth.uid()) RETURNING * INTO request;
+ RETURN to_jsonb(request);
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_create_payment_request(uuid,text[],numeric,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_create_payment_request(uuid,text[],numeric,jsonb) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_validate_payment_target() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF NOT public.pontal_check_debt_targets(NEW.owner_id,NEW.debt_targets) THEN RAISE EXCEPTION 'Fatura de outro cadastro ou indicação inválida';END IF;
+ IF NEW.payment_request_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.payment_requests r WHERE r.id=NEW.payment_request_id AND r.owner_id=NEW.owner_id AND r.debt_targets=NEW.debt_targets) THEN RAISE EXCEPTION 'Solicitação de pagamento incompatível';END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS pontal_validate_payment_target ON public.payments;
+CREATE TRIGGER pontal_validate_payment_target BEFORE INSERT ON public.payments FOR EACH ROW EXECUTE FUNCTION public.pontal_validate_payment_target();
+
+CREATE OR REPLACE FUNCTION public.pontal_record_payment(p_id uuid,p_owner uuid,p_date date,p_amount numeric,p_method text,p_reference text,p_targets text[] DEFAULT '{}',p_request uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE prior public.payments;request public.payment_requests;targets text[]:=coalesce(p_targets,'{}');
+BEGIN
+ IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acesso administrativo necessário' USING ERRCODE='42501';END IF;
+ PERFORM pg_advisory_xact_lock(175471,31);
+ IF p_date IS NULL OR p_date>(now() AT TIME ZONE 'America/Sao_Paulo')::date OR p_amount IS NULL OR p_amount<=0 OR p_amount<>round(p_amount,2) THEN RAISE EXCEPTION 'Confira data e valor recebidos';END IF;
+ IF p_request IS NOT NULL THEN
+  SELECT * INTO request FROM public.payment_requests WHERE id=p_request AND owner_id=p_owner;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Solicitação não encontrada para este cadastro';END IF;
+  targets:=request.debt_targets;
+ END IF;
+ SELECT * INTO prior FROM public.payments WHERE id=p_id;
+ IF FOUND THEN
+  IF prior.owner_id=p_owner AND prior.amount=p_amount AND prior.paid_at=p_date AND prior.method=p_method
+   AND coalesce(prior.reference,'')=coalesce(p_reference,'') AND prior.debt_targets=targets AND prior.payment_request_id IS NOT DISTINCT FROM p_request THEN RETURN jsonb_build_object('ok',true,'already_recorded',true);END IF;
+  RAISE EXCEPTION 'Identificador já utilizado com outros dados';
+ END IF;
+ INSERT INTO public.payments(id,owner_id,paid_at,amount,method,reference,debt_targets,payment_request_id)
+ VALUES(p_id,p_owner,p_date,p_amount,p_method,p_reference,targets,p_request);
+ RETURN jsonb_build_object('ok',true);
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_record_payment(uuid,uuid,date,numeric,text,text,text[],uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_record_payment(uuid,uuid,date,numeric,text,text,text[],uuid) TO authenticated;
+
+DO $$BEGIN
+ IF to_regprocedure('public.pontal_my_area_v0313()') IS NULL THEN ALTER FUNCTION public.pontal_my_area() RENAME TO pontal_my_area_v0313;END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_my_area_v0313() FROM PUBLIC,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.pontal_my_area() RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE payload jsonb;BEGIN
+ payload:=public.pontal_my_area_v0313();
+ RETURN payload||jsonb_build_object(
+ 'historical_invoices',coalesce((SELECT jsonb_agg(to_jsonb(i)) FROM public.historical_invoices i WHERE EXISTS(SELECT 1 FROM jsonb_array_elements(payload->'owners') o WHERE o->>'id'=i.owner_id::text)),'[]'::jsonb),
+ 'historical_payment_links',coalesce((SELECT jsonb_agg(to_jsonb(i)) FROM public.historical_payment_links i WHERE EXISTS(SELECT 1 FROM jsonb_array_elements(payload->'owners') o WHERE o->>'id'=i.owner_id::text)),'[]'::jsonb),
+ 'payment_requests',coalesce((SELECT jsonb_agg(to_jsonb(i)) FROM public.payment_requests i WHERE EXISTS(SELECT 1 FROM jsonb_array_elements(payload->'owners') o WHERE o->>'id'=i.owner_id::text)),'[]'::jsonb));
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_my_area() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_my_area() TO authenticated;
+NOTIFY pgrst,'reload schema';
+DO $$DECLARE definition text;name text;BEGIN
+ FOREACH name IN ARRAY ARRAY['pontal_source_snapshot','pontal_financial_source'] LOOP
+  SELECT pg_get_functiondef(('public.'||name||'()')::regprocedure) INTO definition;
+  IF definition NOT LIKE '%historical_invoices%' THEN
+   definition:=replace(definition,'''payment_adjustments''','''payment_adjustments'',''historical_invoices'',''historical_payment_links''');EXECUTE definition;
+  END IF;
+ END LOOP;
+END $$;
+CREATE OR REPLACE FUNCTION public.pontal_invoice_without_rollover() RETURNS trigger
+LANGUAGE plpgsql SET search_path='' AS $$BEGIN NEW.previous_balance_at_issue:=0;RETURN NEW;END $$;
+DROP TRIGGER IF EXISTS pontal_invoice_without_rollover ON public.invoices;
+CREATE TRIGGER pontal_invoice_without_rollover BEFORE INSERT ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.pontal_invoice_without_rollover();
+DO $$DECLARE definition text;BEGIN
+ SELECT pg_get_functiondef('public.pontal_council_audit_source(jsonb,text)'::regprocedure) INTO definition;
+ IF definition NOT LIKE '%historical_invoices%' THEN
+  definition:=replace(definition,'(''payments'', ARRAY[''id'',''owner_id'',''paid_at'',''amount''])',
+   '(''payments'', ARRAY[''id'',''owner_id'',''paid_at'',''amount'',''debt_targets'',''payment_request_id'']),(''historical_invoices'', ARRAY[''id'',''owner_id'',''period_id'',''due_date'',''original_amount'',''remaining_amount'',''paid_date'']),(''historical_payment_links'', ARRAY[''id'',''payment_id'',''owner_id'',''debt_targets'',''allocations''])');
+  definition:=replace(definition,'(''invoices'', ARRAY[''owner_id'',''period_id'',''current_amount''])','(''invoices'', ARRAY[''id'',''owner_id'',''period_id'',''due_date'',''current_amount''])');
+  definition:=replace(definition,'''opening_balance'',''opening_balance_reviewed'']','''opening_balance'',''opening_balance_reviewed'',''opening_breakdown'',''opening_balance_source'']');
+  EXECUTE definition;
+ END IF;
+END $$;
+
+
+
+
+ALTER TABLE public.pontal_personal_profiles ADD COLUMN IF NOT EXISTS birth_date date;
+ALTER TABLE public.pontal_personal_profiles ADD COLUMN IF NOT EXISTS address jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE public.owners ADD COLUMN IF NOT EXISTS has_coowners boolean;
+ALTER TABLE public.owners ADD COLUMN IF NOT EXISTS billing_contact_user_id uuid REFERENCES auth.users(id);
+ALTER TABLE public.owners ADD COLUMN IF NOT EXISTS voting_contact_user_id uuid REFERENCES auth.users(id);
+ALTER TABLE public.owner_members ADD COLUMN IF NOT EXISTS relationship text NOT NULL DEFAULT 'authorized' CHECK(relationship IN('co_owner','authorized'));
+ALTER TABLE public.access_invites ADD COLUMN IF NOT EXISTS relationship text NOT NULL DEFAULT 'authorized' CHECK(relationship IN('co_owner','authorized'));
+ALTER TABLE public.access_invites ADD COLUMN IF NOT EXISTS recipient_phone text;
+CREATE TABLE IF NOT EXISTS public.pontal_owner_contacts(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),owner_id uuid NOT NULL REFERENCES public.owners(id),
+ full_name text NOT NULL,phone text NOT NULL CHECK(phone ~ '^\d{10,11}$'),
+ relationship text NOT NULL CHECK(relationship IN('co_owner','authorized')),linked_user_id uuid REFERENCES auth.users(id),
+ created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(owner_id,phone)
+);
+ALTER TABLE public.pontal_owner_contacts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.pontal_owner_contacts FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_manage_ownership(p_owner uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT auth.uid() IS NOT NULL AND (public.is_admin() OR EXISTS(SELECT 1 FROM public.owners o WHERE o.id=p_owner AND o.active AND
+ (o.login_user_id=auth.uid() OR EXISTS(SELECT 1 FROM public.owner_members m WHERE m.owner_id=o.id AND m.user_id=auth.uid() AND m.relationship='co_owner'))))
+$$;
+REVOKE ALL ON FUNCTION public.pontal_manage_ownership(uuid) FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_my_ownerships() RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Entre na sua conta' USING ERRCODE='42501';END IF;
+ RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('owner_id',o.id,'has_coowners',o.has_coowners,
+  'can_manage',public.pontal_manage_ownership(o.id),'billing_user_id',o.billing_contact_user_id,'voting_user_id',o.voting_contact_user_id,
+  'contacts',CASE WHEN public.pontal_manage_ownership(o.id) THEN coalesce((SELECT jsonb_agg(jsonb_build_object('full_name',c.full_name,'phone',c.phone,'relationship',c.relationship,'user_id',c.linked_user_id)) FROM public.pontal_owner_contacts c WHERE c.owner_id=o.id),'[]'::jsonb) ELSE '[]'::jsonb END,
+  'users',coalesce((SELECT jsonb_agg(jsonb_build_object('user_id',u.id,'full_name',coalesce(p.full_name,u.raw_user_meta_data->>'full_name',u.email),'phone',p.phone,
+   'relationship',CASE WHEN EXISTS(SELECT 1 FROM public.owner_members m WHERE m.owner_id=o.id AND m.user_id=u.id AND m.relationship='co_owner') THEN 'co_owner' WHEN u.id=o.login_user_id THEN 'owner' ELSE 'authorized' END))
+   FROM auth.users u LEFT JOIN public.pontal_personal_profiles p ON p.user_id=u.id
+   WHERE u.email_confirmed_at IS NOT NULL AND (u.id=o.login_user_id OR EXISTS(SELECT 1 FROM public.owner_members m WHERE m.owner_id=o.id AND m.user_id=u.id))),'[]'::jsonb)) ORDER BY o.name)
+  FROM public.owners o WHERE o.active AND (public.is_admin() OR o.login_user_id=auth.uid() OR EXISTS(SELECT 1 FROM public.owner_members m WHERE m.owner_id=o.id AND m.user_id=auth.uid()))),'[]'::jsonb);
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_my_ownerships() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_my_ownerships() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_set_owner_roles(p_owner uuid,p_billing uuid,p_voting uuid) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE person uuid;
+BEGIN
+ IF NOT public.pontal_manage_ownership(p_owner) THEN RAISE EXCEPTION 'Somente proprietário ou administração pode definir representantes' USING ERRCODE='42501';END IF;
+ PERFORM pg_advisory_xact_lock(175471,34);
+ FOREACH person IN ARRAY ARRAY[p_billing,p_voting] LOOP
+  IF person IS NOT NULL AND NOT EXISTS(SELECT 1 FROM auth.users u JOIN public.owners o ON o.id=p_owner
+   WHERE u.id=person AND u.email_confirmed_at IS NOT NULL AND (o.login_user_id=person OR EXISTS(SELECT 1 FROM public.owner_members m WHERE m.owner_id=o.id AND m.user_id=person))) THEN RAISE EXCEPTION 'Escolha contas confirmadas deste cadastro';END IF;
+ END LOOP;
+ UPDATE public.owners SET billing_contact_user_id=p_billing,voting_contact_user_id=p_voting WHERE id=p_owner;
+ RETURN jsonb_build_object('ok',true);
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_set_owner_roles(uuid,uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_set_owner_roles(uuid,uuid,uuid) TO authenticated;
+
+DO $$BEGIN
+ IF to_regprocedure('public.pontal_save_profile_v0313(uuid,text,text,text,text)') IS NULL THEN ALTER FUNCTION public.pontal_save_profile(uuid,text,text,text,text) RENAME TO pontal_save_profile_v0313;END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_save_profile_v0313(uuid,text,text,text,text) FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_save_profile_full(p_owner uuid,p_name text,p_cpf text,p_phone text,p_photo text,p_birth_date date,p_address jsonb,p_ownership jsonb DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE result jsonb;a jsonb;primary_account boolean;contact jsonb;phone text;has_co boolean;
+BEGIN
+ IF p_birth_date IS NULL OR p_birth_date<'1900-01-01' OR p_birth_date>(now() AT TIME ZONE 'America/Sao_Paulo')::date THEN RAISE EXCEPTION 'Informe a data de nascimento';END IF;
+ a:=jsonb_build_object('cep',regexp_replace(coalesce(p_address->>'cep',''),'[^0-9]','','g'),
+ 'street',trim(coalesce(p_address->>'street','')),'number',trim(coalesce(p_address->>'number','')),
+ 'complement',trim(coalesce(p_address->>'complement','')),'district',trim(coalesce(p_address->>'district','')),
+ 'city',trim(coalesce(p_address->>'city','')),'uf',upper(trim(coalesce(p_address->>'uf',''))));
+ IF a->>'cep'!~'^\d{8}$' OR a->>'uf' NOT IN('AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO')
+ OR EXISTS(SELECT 1 FROM unnest(ARRAY['street','number','district','city']) k WHERE coalesce(length(a->>k),0)=0 OR length(a->>k)>200)
+ OR length(a->>'complement')>120 THEN RAISE EXCEPTION 'Complete o endereço residencial, número, bairro, cidade, UF e CEP';END IF;
+ SELECT login_user_id=auth.uid() INTO primary_account FROM public.owners WHERE id=p_owner;
+ IF primary_account THEN
+  IF jsonb_typeof(p_ownership->'has_coowners') IS DISTINCT FROM 'boolean' THEN RAISE EXCEPTION 'Informe se há coproprietários';END IF;
+  has_co:=(p_ownership->>'has_coowners')::boolean;
+  IF NOT has_co AND (EXISTS(SELECT 1 FROM public.owner_members WHERE owner_id=p_owner AND relationship='co_owner') OR EXISTS(SELECT 1 FROM public.pontal_owner_contacts WHERE owner_id=p_owner AND relationship='co_owner')) THEN RAISE EXCEPTION 'Há coproprietário vinculado. Confira com a administração antes de alterar essa informação';END IF;
+  IF has_co AND NOT EXISTS(SELECT 1 FROM public.pontal_owner_contacts WHERE owner_id=p_owner AND relationship='co_owner') AND NOT EXISTS(SELECT 1 FROM public.owner_members WHERE owner_id=p_owner AND relationship='co_owner') AND jsonb_array_length(coalesce(p_ownership->'coowners','[]'))=0 THEN RAISE EXCEPTION 'Informe nome e celular de pelo menos um coproprietário';END IF;
+  FOR contact IN SELECT * FROM jsonb_array_elements(coalesce(p_ownership->'coowners','[]')) LOOP
+   phone:=regexp_replace(coalesce(contact->>'phone',''),'[^0-9]','','g');IF length(phone) IN(12,13) AND left(phone,2)='55' THEN phone:=substring(phone from 3);END IF;
+   IF length(trim(coalesce(contact->>'name',''))) NOT BETWEEN 3 AND 160 OR phone!~'^\d{10,11}$' THEN RAISE EXCEPTION 'Confira nome e celular do coproprietário';END IF;
+   INSERT INTO public.pontal_owner_contacts(owner_id,full_name,phone,relationship) VALUES(p_owner,trim(contact->>'name'),phone,'co_owner')
+    ON CONFLICT ON CONSTRAINT pontal_owner_contacts_owner_id_phone_key DO UPDATE SET full_name=excluded.full_name,relationship='co_owner';
+  END LOOP;
+ END IF;
+ result:=public.pontal_save_profile_v0313(p_owner,p_name,p_cpf,p_phone,p_photo);
+ UPDATE public.pontal_personal_profiles SET birth_date=p_birth_date,address=a WHERE user_id=auth.uid();
+ IF primary_account THEN
+  UPDATE public.owners SET has_coowners=has_co WHERE id=p_owner;
+  PERFORM public.pontal_set_owner_roles(p_owner,nullif(p_ownership->>'billing_user_id','')::uuid,nullif(p_ownership->>'voting_user_id','')::uuid);
+ END IF;
+ RETURN result||jsonb_build_object('birth_date',p_birth_date,'address',a);
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_save_profile_full(uuid,text,text,text,text,date,jsonb,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_save_profile_full(uuid,text,text,text,text,date,jsonb,jsonb) TO authenticated;
+CREATE OR REPLACE FUNCTION public.pontal_save_profile(p_owner uuid,p_name text,p_cpf text,p_phone text,p_photo text DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE p public.pontal_personal_profiles;
+BEGIN
+ SELECT * INTO p FROM public.pontal_personal_profiles WHERE user_id=auth.uid();
+ IF p.birth_date IS NULL OR p.address='{}'::jsonb THEN RAISE EXCEPTION 'Atualize o aplicativo e complete nascimento e endereço';END IF;
+ RETURN public.pontal_save_profile_full(p_owner,p_name,p_cpf,p_phone,p_photo,p.birth_date,p.address,jsonb_build_object('has_coowners',(SELECT coalesce(has_coowners,false) FROM public.owners WHERE id=p_owner),'coowners','[]'::jsonb,'billing_user_id',(SELECT billing_contact_user_id FROM public.owners WHERE id=p_owner),'voting_user_id',(SELECT voting_contact_user_id FROM public.owners WHERE id=p_owner)));
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_save_profile(uuid,text,text,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_save_profile(uuid,text,text,text,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_issue_link_invite(p_owner uuid,p_token_hash text,p_recipient_label text,p_phone text,p_relationship text DEFAULT 'authorized') RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE phone text:=regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');result uuid;
+BEGIN
+ IF NOT public.pontal_manage_ownership(p_owner) THEN RAISE EXCEPTION 'Somente proprietário ou administração pode gerar convites' USING ERRCODE='42501';END IF;
+ IF length(phone) IN(12,13) AND left(phone,2)='55' THEN phone:=substring(phone from 3);END IF;
+ IF phone!~'^\d{10,11}$' OR length(trim(p_recipient_label)) NOT BETWEEN 3 AND 100 OR p_token_hash!~'^[a-f0-9]{64}$' OR p_relationship NOT IN('co_owner','authorized') THEN RAISE EXCEPTION 'Confira nome, celular e vínculo';END IF;
+ INSERT INTO public.pontal_owner_contacts(owner_id,full_name,phone,relationship) VALUES(p_owner,trim(p_recipient_label),phone,p_relationship)
+ ON CONFLICT ON CONSTRAINT pontal_owner_contacts_owner_id_phone_key DO UPDATE SET full_name=excluded.full_name,relationship=excluded.relationship;
+ INSERT INTO public.access_invites(owner_id,token_hash,expires_at,created_by,recipient_label,recipient_phone,relationship)
+ VALUES(p_owner,p_token_hash,now()+interval '30 days',auth.uid(),trim(p_recipient_label),phone,p_relationship) RETURNING id INTO result;
+ IF p_relationship='co_owner' THEN UPDATE public.owners SET has_coowners=true WHERE id=p_owner;END IF;
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_issue_link_invite(uuid,text,text,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_issue_link_invite(uuid,text,text,text,text) TO authenticated;
+
+DO $$BEGIN
+ IF to_regprocedure('public.pontal_redeem_invite_v0313(text)') IS NULL THEN ALTER FUNCTION public.pontal_redeem_invite(text) RENAME TO pontal_redeem_invite_v0313;END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_redeem_invite_v0313(text) FROM PUBLIC,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.pontal_redeem_invite(p_code text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE result jsonb;i public.access_invites;
+BEGIN
+ result:=public.pontal_redeem_invite_v0313(p_code);
+ IF result->>'ok'='true' THEN
+  SELECT * INTO i FROM public.access_invites WHERE token_hash=encode(sha256(convert_to(p_code,'UTF8')),'hex') AND redeemed_by=auth.uid();
+  UPDATE public.owner_members SET relationship=i.relationship WHERE owner_id=i.owner_id AND user_id=auth.uid();
+  UPDATE public.pontal_owner_contacts SET linked_user_id=auth.uid() WHERE owner_id=i.owner_id AND phone=i.recipient_phone;
+ END IF;
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_redeem_invite(text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_redeem_invite(text) TO authenticated;
+
+DO $$DECLARE definition text;BEGIN
+ SELECT pg_get_functiondef('public.pontal_member_card_identity(uuid)'::regprocedure) INTO definition;
+ IF definition NOT LIKE '%profile.birth_date%' THEN
+  definition:=replace(definition,'IF NOT FOUND OR profile.full_name','IF NOT FOUND OR profile.birth_date IS NULL OR coalesce(profile.address->>''cep'','''') !~ ''^\d{8}$'' OR coalesce(profile.address->>''street'','''')='''' OR coalesce(profile.address->>''number'','''')='''' OR coalesce(profile.address->>''district'','''')='''' OR coalesce(profile.address->>''city'','''')='''' OR coalesce(profile.address->>''uf'','''')='''' OR profile.full_name');
+  definition:=replace(definition,'CASE WHEN is_primary THEN ''responsible'' ELSE ''linked'' END','CASE WHEN EXISTS(SELECT 1 FROM public.owner_members m JOIN public.owners o ON o.id=m.owner_id WHERE o.active AND m.user_id=p_user AND m.relationship=''co_owner'') THEN ''co_owner'' WHEN is_primary THEN ''owner'' ELSE ''authorized'' END');
+  EXECUTE definition;
+ END IF;
+ SELECT pg_get_functiondef('public.pontal_open_deliberation(jsonb)'::regprocedure) INTO definition;
+ IF definition NOT LIKE '%o.voting_contact_user_id%' THEN
+  definition:=replace(definition,'coalesce(o.login_user_id,(','coalesce(o.voting_contact_user_id,o.login_user_id,(');
+  definition:=replace(definition,'ELSE o.login_user_id END AS voter','ELSE coalesce(o.voting_contact_user_id,o.login_user_id) END AS voter');
+  EXECUTE definition;
+ END IF;
+END $$;
+NOTIFY pgrst,'reload schema';
+
+
+
+
+ALTER TABLE public.owners ADD COLUMN IF NOT EXISTS historical_notes jsonb NOT NULL DEFAULT '[]';
+CREATE OR REPLACE FUNCTION public.pontal_history_input_state() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT jsonb_build_object(
+ 'owners',coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'opening_balance',opening_balance) ORDER BY id) FROM public.owners),'[]'::jsonb),
+ 'invoices',coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'owner_id',owner_id,'period_id',period_id,'due_date',due_date,'current_amount',current_amount) ORDER BY id) FROM public.invoices),'[]'::jsonb),
+ 'payments',coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'owner_id',owner_id,'paid_at',paid_at,'amount',amount) ORDER BY id) FROM public.payments),'[]'::jsonb),
+ 'adjustments',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.id) FROM public.payment_adjustments a),'[]'::jsonb))
+$$;
+REVOKE ALL ON FUNCTION public.pontal_history_input_state() FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.pontal_import_historical(p_payload jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE batch text:=p_payload->>'batch_id';fingerprint text;prior public.pontal_history_batches;
+ item jsonb;record public.historical_invoices;before_owners jsonb;summary jsonb;target_period text;
+BEGIN
+ IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acesso administrativo necessário' USING ERRCODE='42501';END IF;
+ IF coalesce(batch,'')='' OR coalesce(p_payload->>'source_hash','')!~'^[a-f0-9]{64}$' THEN RAISE EXCEPTION 'Identificação da origem inválida';END IF;
+ PERFORM pg_advisory_xact_lock(175471,31);
+ fingerprint:=encode(sha256(convert_to((p_payload-'expected_state_hash')::text,'UTF8')),'hex');
+ SELECT * INTO prior FROM public.pontal_history_batches WHERE id=batch;
+ IF FOUND THEN
+  IF prior.payload_hash=fingerprint THEN RETURN jsonb_build_object('ok',true,'already_imported',true);END IF;
+  RAISE EXCEPTION 'Lote de importação já utilizado com outros dados';
+ END IF;
+ IF encode(sha256(convert_to(public.pontal_history_input_state()::text,'UTF8')),'hex') IS DISTINCT FROM p_payload->>'expected_state_hash' THEN RAISE EXCEPTION 'Os saldos ou pagamentos mudaram. Atualize a prévia antes de importar';END IF;
+ IF jsonb_typeof(p_payload->'invoices') IS DISTINCT FROM 'array' OR jsonb_typeof(p_payload->'owners') IS DISTINCT FROM 'array'
+ OR jsonb_typeof(p_payload->'payment_links') IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Dados de importação incompletos';END IF;
+ IF (SELECT count(DISTINCT x->>'owner_id') FROM jsonb_array_elements(p_payload->'owners') x)<>jsonb_array_length(p_payload->'owners') THEN RAISE EXCEPTION 'Cadastro duplicado na importação';END IF;
+ SELECT jsonb_agg(to_jsonb(o) ORDER BY o.id) INTO before_owners FROM public.owners o WHERE o.id::text IN(SELECT x->>'owner_id' FROM jsonb_array_elements(p_payload->'owners') x);
+ FOR item IN SELECT * FROM jsonb_array_elements(p_payload->'invoices') LOOP
+  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(p_payload->'owners') o WHERE o->>'owner_id'=item->>'owner_id') THEN RAISE EXCEPTION 'Fatura sem ajuste correspondente do cadastro';END IF;
+  target_period:=item->>'period_id';
+  IF target_period!~'^\d{4}-(0[1-9]|1[0-2])$' OR (item->>'due_date')::date<>((target_period||'-01')::date+interval '1 month 19 days')::date
+   OR EXISTS(SELECT 1 FROM public.invoices i WHERE i.owner_id=(item->>'owner_id')::uuid AND i.period_id=target_period) THEN RAISE EXCEPTION 'Competência já emitida ou vencimento histórico inconsistente';END IF;
+  IF round((item->>'original_amount')::numeric,2)<>(item->>'original_amount')::numeric
+   OR round((item->>'remaining_amount')::numeric,2)<>(item->>'remaining_amount')::numeric THEN RAISE EXCEPTION 'Use valores históricos em centavos';END IF;
+  INSERT INTO public.historical_invoices(id,owner_id,period_id,due_date,original_amount,remaining_amount,paid_date,source_name,source_key,source_payload,items,batch_id)
+  VALUES((item->>'id')::uuid,(item->>'owner_id')::uuid,target_period,(item->>'due_date')::date,(item->>'original_amount')::numeric,(item->>'remaining_amount')::numeric,nullif(item->>'paid_date','')::date,
+    item->>'source_name',item->>'source_key',item->'source_payload',coalesce(item->'items','[]'),batch);
+ END LOOP;
+ FOR item IN SELECT * FROM jsonb_array_elements(p_payload->'payment_links') LOOP
+  IF jsonb_typeof(item->'allocations') IS DISTINCT FROM 'array' OR jsonb_array_length(item->'allocations')=0
+   OR ARRAY(SELECT x->>'debt_id' FROM jsonb_array_elements(item->'allocations') x) IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(item->'debt_targets'))
+   OR (SELECT sum((x->>'amount')::numeric) FROM jsonb_array_elements(item->'allocations') x) IS DISTINCT FROM (item->>'amount')::numeric
+   OR EXISTS(SELECT 1 FROM jsonb_array_elements(item->'allocations') x WHERE (x->>'amount')::numeric<=0 OR NOT EXISTS(SELECT 1 FROM public.historical_invoices h WHERE 'history:'||h.id::text=x->>'debt_id' AND h.owner_id=(item->>'owner_id')::uuid AND h.original_amount-h.remaining_amount>=(x->>'amount')::numeric)) THEN RAISE EXCEPTION 'Pagamento não está integralmente reconhecido nas faturas históricas indicadas';END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.payments p WHERE p.id=(item->>'payment_id')::uuid AND p.owner_id=(item->>'owner_id')::uuid AND p.amount=(item->>'amount')::numeric AND p.paid_at=(item->>'paid_at')::date) THEN RAISE EXCEPTION 'Pagamento existente não corresponde à origem';END IF;
+  IF NOT public.pontal_check_debt_targets((item->>'owner_id')::uuid,ARRAY(SELECT jsonb_array_elements_text(item->'debt_targets'))) THEN RAISE EXCEPTION 'Vínculo de pagamento histórico inválido';END IF;
+  INSERT INTO public.historical_payment_links(payment_id,owner_id,debt_targets,source_key,allocations,batch_id)
+  VALUES((item->>'payment_id')::uuid,(item->>'owner_id')::uuid,ARRAY(SELECT jsonb_array_elements_text(item->'debt_targets')),item->>'source_key',item->'allocations',batch);
+ END LOOP;
+ IF EXISTS(SELECT 1 FROM public.historical_payment_links l CROSS JOIN LATERAL jsonb_array_elements(l.allocations) x JOIN public.historical_invoices h ON 'history:'||h.id::text=x->>'debt_id' GROUP BY h.id,h.original_amount,h.remaining_amount HAVING sum((x->>'amount')::numeric)>h.original_amount-h.remaining_amount) THEN RAISE EXCEPTION 'Recebimentos históricos duplicados para a mesma quitação';END IF;
+ PERFORM set_config('pontal.history_import',txid_current()::text,true);
+ FOR item IN SELECT * FROM jsonb_array_elements(p_payload->'owners') LOOP
+  IF (item->>'residual') IS NULL OR round((item->>'residual')::numeric,2)<>(item->>'residual')::numeric THEN RAISE EXCEPTION 'Confira o saldo residual em centavos';END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.owners WHERE id=(item->>'owner_id')::uuid) THEN RAISE EXCEPTION 'Cadastro não encontrado';END IF;
+  UPDATE public.owners SET opening_balance=(item->>'residual')::numeric,opening_breakdown='[]',opening_breakdown_note='Saldo residual anterior não individualizado; histórico transcrito sem recalcular cobranças',
+   opening_balance_source='Histórico consolidado — lote '||batch,opening_balance_reviewed=true,historical_notes=coalesce(item->'notes','[]') WHERE id=(item->>'owner_id')::uuid;
+ END LOOP;
+ PERFORM set_config('pontal.history_import','',true);
+ summary:=jsonb_build_object('invoices',jsonb_array_length(p_payload->'invoices'),'linked_payments',jsonb_array_length(p_payload->'payment_links'),'before_owners',before_owners,'source_policy',p_payload->'policy');
+ INSERT INTO public.pontal_history_batches(id,source_hash,payload_hash,summary) VALUES(batch,p_payload->>'source_hash',fingerprint,summary);
+ RETURN jsonb_build_object('ok',true,'invoices',jsonb_array_length(p_payload->'invoices'),'linked_payments',jsonb_array_length(p_payload->'payment_links'));
+END $$;
+REVOKE ALL ON FUNCTION public.pontal_import_historical(jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.pontal_import_historical(jsonb) TO authenticated;
+
+DO $$DECLARE definition text;BEGIN
+ SELECT pg_get_functiondef('public.pontal_guard_financial_history()'::regprocedure) INTO definition;
+ IF definition NOT LIKE '%pontal.history_import%' THEN
+  definition:=replace(definition,'IF NEW.opening_balance IS DISTINCT FROM OLD.opening_balance AND EXISTS(SELECT 1 FROM public.invoices WHERE owner_id=OLD.id) THEN',
+   'IF NEW.opening_balance IS DISTINCT FROM OLD.opening_balance AND EXISTS(SELECT 1 FROM public.invoices WHERE owner_id=OLD.id) AND NOT (coalesce(current_setting(''pontal.history_import'',true),'''')=txid_current()::text AND current_user=(SELECT pg_catalog.pg_get_userbyid(p.proowner) FROM pg_catalog.pg_proc p WHERE p.oid=''public.pontal_import_historical(jsonb)''::pg_catalog.regprocedure)) THEN');
+  EXECUTE definition;
+ END IF;
+END $$;
+DO $$DECLARE t text;BEGIN
+ FOREACH t IN ARRAY ARRAY['historical_invoices','historical_payment_links'] LOOP
+  EXECUTE format('DROP TRIGGER IF EXISTS preserve_imported_history ON public.%I',t);
+  EXECUTE format('CREATE TRIGGER preserve_imported_history BEFORE UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.pontal_preserve_payment_history()',t);
+ END LOOP;
+END $$;
 NOTIFY pgrst,'reload schema';
 
 

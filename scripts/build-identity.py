@@ -38,3 +38,8 @@ for name, width in (('lago', 1024), ('canoa', 720)):
 print('Identidade preparada: favicon, iPhone, PWA, atalho Windows e imagens WebP.')
 
 masters['canoa'].resize((720, 720), Image.Resampling.LANCZOS).save(identity / 'pontal-canoa.jpg', quality=85, optimize=True)
+
+# Nomes novos permitem renovar o cache dos ícones já publicados.
+for name in ('favicon-16.png','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','Pontal_da_Serra.ico'):
+    source = assets / name
+    (assets / (source.stem + '-v0314' + source.suffix)).write_bytes(source.read_bytes())

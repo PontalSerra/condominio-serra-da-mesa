@@ -14,9 +14,9 @@ export function adminReport(data,kind,ym,today,ownerId=null){
  const pending=owners.some(o=>o.active!==false&&o.opening_balance_reviewed===false);
  const base={title:REPORTS[kind]||'Relatório',period:ym,privacy:kind==='collective'?'Coletivo sem identificação de devedores':'Administrativo privado',notes:[],headers:[],rows:[]};
  if(kind==='debts'){
-  base.headers=['Responsável','Lotes','Competência / origem','Valor cobrado (R$)','Valor abatido (R$)','Saldo pendente (R$)','Crédito disponível do responsável (R$)'];base.moneyColumns=[3,4,5,6];
-  base.notes=['Posição em '+today+'. Abatimentos aplicados do débito mais antigo para o mais recente. O saldo inicial sem composição permanece identificado como pendente. Crédito aparece uma única vez por responsável.'];
-  base.rows=owners.flatMap(o=>{const ledger=ownerLedger(data,o.id,today),rows=ledger.rows.map((r,i)=>[o.name,lots(o.id),r.label,r.original,r.paid,r.remaining,i===0?ledger.credit:0]);if(!rows.length&&ledger.credit)rows.push([o.name,lots(o.id),'Crédito',0,0,0,ledger.credit]);return rows;});
+  base.headers=['Responsável','Lotes','Vencimento / competência / origem','Valor cobrado (R$)','Valor abatido (R$)','Saldo pendente (R$)','Crédito disponível do responsável (R$)'];base.moneyColumns=[3,4,5,6];
+  base.notes=['Posição em '+today+'. Pagamentos indicados abatem as faturas escolhidas; os demais abatem as mais antigas. O débito anterior ao histórico permanece em conta própria, sem competência presumida. Crédito aparece uma única vez por responsável.'];
+  base.rows=owners.flatMap(o=>{const ledger=ownerLedger(data,o.id,today),rows=ledger.rows.map((r,i)=>[o.name,lots(o.id),r.due_date?'Vencimento: '+r.due_date+' — Competência: '+r.period:r.label,r.original,r.paid,r.remaining,i===0?ledger.credit:0]);if(!rows.length&&ledger.credit)rows.push([o.name,lots(o.id),'Crédito',0,0,0,ledger.credit]);return rows;});
   base.totalRow=['TOTAL','','',...([3,4,5,6].map(col=>sum(base.rows.map(r=>r[col]))))];
  }else if(kind==='worksheet'){
   const closed=period?.status==='closed',calculation=period&&!closed?calculate(data,period):null;
@@ -33,9 +33,9 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   const targets=closed?current.map(i=>({owner:owners.find(o=>o.id===i.owner_id)||{id:i.owner_id,name:i.snapshot?.owner_name||'Cadastro histórico'},invoice:i,items:i.items||[],total:Number(i.current_amount),lots:(i.snapshot?.lot_numbers||[]).join(' / ')||lots(i.owner_id)})):preview.filter(r=>r.lots.length||r.total>0).map(r=>({...r,lots:r.lots.map(l=>l.number).join(' / ')}));
   targets.sort((a,b)=>a.owner.name.localeCompare(b.owner.name,'pt-BR'));
   base.audit={asOf:today,ownerIds:targets.map(r=>r.owner.id)};
-  base.rows=targets.map(r=>{const o=r.owner,previous=r.invoice?Number(r.invoice.previous_balance_at_issue):balance(data,o.id,previousMonth(ym),today);
+  base.rows=targets.map(r=>{const o=r.owner,previous=r.invoice?Number(r.invoice.previous_balance_at_issue):0;
    const currentBalance=balance(data,o.id,null,today),paid=sum(payments.filter(p=>p.owner_id===o.id).map(p=>p.amount));
-   return [r.invoice?.snapshot?.owner_name||o.name,r.lots,...codes.map(([code])=>sum(r.items.filter(i=>code==='__other'?!known.has(i.code):i.code===code).map(i=>i.amount))),r.total,previous,money(r.total+previous),paid,currentBalance,o.opening_balance_reviewed===false?'Saldo inicial pendente':closed?'Emitido':'Prévia'];
+   return [r.invoice?.snapshot?.owner_name||o.name,r.lots,...codes.map(([code])=>sum(r.items.filter(i=>code==='__other'?!known.has(i.code):i.code===code).map(i=>i.amount))),r.total,previous,r.invoice?money(r.total+previous):r.total,paid,currentBalance,o.opening_balance_reviewed===false?'Saldo inicial pendente':closed?'Emitido':'Prévia'];
   });
   base.totalRow=['TOTAL','',...base.headers.slice(2,-1).map((_,index)=>sum(base.rows.map(row=>row[index+2]))),''];
  }else if(kind==='collective'){
@@ -48,8 +48,9 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   base.notes=['Posição em '+today+'. Pagamentos abatem o saldo mais antigo para estimar a parcela vencida; a discriminação dos abatimentos está no relatório Saldos por competência. Créditos são mostrados como saldo negativo.'];
   base.rows=owners.filter(o=>o.active!==false||invoices.some(i=>i.owner_id===o.id)).map(o=>{
    const paid=sum(payments.filter(p=>p.owner_id===o.id).map(p=>p.amount)),bal=balance({...data,payments},o.id,null,today);
-   const matured=sum(invoices.filter(i=>i.owner_id===o.id&&i.due_date<today).map(i=>i.current_amount));
-   const overdue=Math.max(0,Math.min(Math.max(0,bal),money(Number(o.opening_balance||0)+matured-paid)));
+   const ledger=ownerLedger(data,o.id,today),allInvoices=[...(data.invoices||[]),...(data.historical_invoices||[]).map(i=>({...i,id:'history:'+i.id}))];
+   const matured=sum(ledger.rows.filter(r=>r.opening||allInvoices.some(i=>i.id===r.id&&i.due_date<today)).map(r=>r.remaining));
+   const overdue=Math.max(0,Math.min(Math.max(0,bal),money(matured-ledger.credit)));
    return [o.name,lots(o.id),sum(invoices.filter(i=>i.owner_id===o.id&&i.period_id===ym).map(i=>i.current_amount)),Number(o.opening_balance||0),paid,bal,o.opening_balance_reviewed===false?'A conferir':overdue,o.opening_balance_reviewed===false?'A conferir':Math.max(0,money(bal-overdue)),o.opening_balance_reviewed===false?'Saldo inicial pendente':'Conferido'];
   }).filter(row=>kind!=='overdue'||row[6]==='A conferir'||Number(row[5])>0);
  }else if(kind==='readings'){
@@ -72,6 +73,11 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   const owner=owners.find(o=>o.id===ownerId);base.headers=['Data / competência','Descrição','Débito','Crédito','Saldo acumulado'];
   if(!owner){base.notes=['Selecione um responsável para abrir o extrato.'];return base;}
   base.title+=' — '+owner.name;base.notes=[owner.opening_balance_reviewed===false?'SALDO INICIAL EM CONFERÊNCIA. Este extrato é provisório.':'Posição em '+today+'. O saldo inicial pode conter créditos e débitos anteriores.','Pagamentos são lançamentos identificados; não se presume quitação integral de uma competência específica.'];
+  if((data.historical_invoices||[]).some(i=>i.owner_id===ownerId)){
+   const ledger=ownerLedger(data,ownerId,today);base.headers=['Vencimento / origem','Competência','Valor original','Abatimentos reconhecidos','Saldo em aberto'];base.moneyColumns=[2,3,4];
+   base.rows=ledger.rows.map(r=>[r.due_date||r.label,r.period||'Anterior ao histórico',r.original,r.paid,r.remaining]);
+   base.totalRow=['TOTAL','',ledger.original,ledger.paid,ledger.outstanding];base.notes.push('Os abatimentos do histórico não são novos recebimentos bancários. Data de pagamento ausente permanece não informada. Crédito disponível: '+ledger.credit+'. Saldo líquido: '+ledger.balance+'.');return base;
+  }
   let running=Number(owner.opening_balance||0);base.rows=[['Abertura','Saldo anterior cadastrado',Math.max(0,running),Math.max(0,-running),running]];
   const events=[...invoices.filter(i=>i.owner_id===ownerId&&localDate(i.issued_at)<=today).map(i=>({date:localDate(i.issued_at),label:'Fatura '+i.period_id,debit:Number(i.current_amount),credit:0,key:i.id})),...payments.filter(p=>p.owner_id===ownerId).map(p=>({date:p.paid_at,label:(p.adjustment_id?'Estorno / devolução — ':'Recebimento — ')+(p.reference||p.method),debit:0,credit:Number(p.amount),key:p.id}))].sort((a,b)=>a.date.localeCompare(b.date)||Number(b.debit>0)-Number(a.debit>0)||a.key.localeCompare(b.key));
   for(const e of events){running=money(running+e.debit-e.credit);base.rows.push([e.date,e.label,e.debit,e.credit,running]);}

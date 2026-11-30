@@ -1,27 +1,22 @@
-# Pontal da Serra Web 0.3.13 — carteirinha e identidade visual
+# Pontal da Serra Web 0.3.14
 
-Esta versão acrescenta a carteirinha e a verificação pública por código aleatório, com as três artes integradas. Os arquivos corretos já estão na pasta: consulte `assets/identidade/README.md`. Banco atualizado em 30/11; publicação da interface acompanhada no GitHub Pages.
+As faturas ficam abertas na própria competência. O vencimento recebe destaque, com o mês em maiúsculas; a competência continua visível. Em Faturas, o associado escolhe uma cobrança ou várias para gerar um Pix. Gerar o código não confirma recebimento: a administração confere o extrato e registra a baixa nas faturas indicadas.
 
-## Carteirinha no aplicativo
+O histórico é transcrito de planilhas consolidadas, sem passar pelo cálculo mensal. Datas de pagamento ausentes são exibidas como não informadas. O débito anterior não individualizado permanece em conta própria. Recebimentos já reconhecidos na origem são vinculados, sem duplicação do caixa. Arquivos e operações com dados reais permanecem privados.
 
-Depois de salvar nome completo, CPF, telefone e foto, a conta vinculada ao lote abre **Minha carteirinha**. O acesso também fica no menu e na página inicial da área pessoal. Contas já completas recebem a carteirinha ao voltar ao aplicativo. O botão **Copiar CPF** copia o número integral formatado. Administradores com vínculo próprio abrem a carteirinha em **Minha área**. A prévia administrativa não mostra CPF ou carteirinha de outra conta.
+Cadastro obrigatório para contas novas e existentes: nome completo, CPF, telefone, foto, nascimento e endereço residencial com CEP, endereço, número (ou s/n), bairro, cidade e UF. Complemento é opcional. A busca de CEP usa ViaCEP, com preenchimento manual disponível. Coproprietários podem ser informados inicialmente por nome e celular; cada conta completa seus próprios dados. Contatos de cobrança e votação podem ser diferentes. A escolha não altera a responsabilidade financeira; consultas já abertas conservam os representantes anteriores.
 
-A foto usa o mesmo arquivo privado do cadastro. O QR leva a uma página sem sessão de usuário, que consulta somente autenticidade, número e data de emissão. Não inclui nome, CPF, foto ou lotes. Falhas de conexão não confirmam validade. Mudanças cadastrais ou de lotes geram novo QR; o número da carteirinha permanece estável.
+A carteirinha tem formato de clube antigo e abre na horizontal, ocupando a tela. Exibe foto, CPF, nome, lotes e vínculo. O QR público confirma autenticidade sem revelar os dados pessoais. O acesso fica em Minha carteirinha; administradores usam Minha área.
 
-## Implantação da 0.3.13
+A ordenação por nome ou lote fica no topo da gestão e nos relatórios; as exportações mantêm a escolha. Formulários com alterações precisam ser salvos antes de trocar a ordenação.
 
-1. Guardar backup privado atual e referência da versão 0.3.12, considerando os documentos financeiros existentes. Não reaplicar operações de retirada de saldo nem de mudança de competência.
-2. Aplicar somente `supabase/migracao_v0_3_13.sql` ao projeto existente. O instalador cumulativo é destinado à instalação de estrutura e está atualizado, sem dados pessoais.
-3. Publicar a interface completa e conferir o GitHub Pages, a versão 0.3.13, os ícones e a atualização do service worker.
-4. Conferir com contas reais próprias: cadastro completo, foto, Copiar CPF, leitura do QR em outro aparelho e isolamento de dados. Os testes locais usam dados fictícios.
+## Implantação
 
-## Recursos preservados
+1. Preservar cópia privada do estado atual e a referência do código publicado.
+2. Em instalações na 0.3.13, aplicar, nesta ordem: `supabase/migracao_v0_3_14.sql`, `supabase/migracao_v0_3_14_perfis.sql` e `supabase/migracao_v0_3_14_historico.sql`. O instalador cumulativo contém apenas estrutura, sem dados pessoais.
+3. A importação histórica exige uma operação administrativa separada, validada e idempotente; o instalador não importa nem modifica cobranças reais por conta própria.
+4. Publicar o conjunto completo, conferir o deploy e o cache `pontal-serra-app-v0314`. Testar cadastro e acesso com a própria conta.
 
-- Nome completo, CPF válido, telefone com DDD e foto são exigidos no cadastro inicial. Os lotes vinculados são consultados e não são editados pela própria pessoa.
-- A administração consulta fotos e cadastros somente pelas permissões previstas. Contas adicionais usam dados e credenciais próprios.
-- Mandatos de síndico e Conselho são registrados separadamente, com alternância e histórico. Registrar mandato não concede acesso administrativo.
-- A competência corresponde ao consumo; novos meses usam vencimento padrão no dia 20 seguinte. Documentos fechados são preservados.
-- Débitos são discriminados por competência. Ajustes de pagamentos exigem justificativa e preservam os lançamentos originais.
-- A conferência do Conselho e os relatórios existentes permanecem disponíveis às contas autorizadas.
+## Ícone já instalado
 
-Não repetir operações pontuais de alteração de competência ou retirada de saldos ao instalar a carteirinha. Backups e diagnósticos reais permanecem privados.
+Os arquivos referenciados pelo manifesto e pelo iPhone têm novos nomes com `-v0314`, mantendo o endereço e a identidade do app. No iPhone, adicione novamente pelo Safari e confira o novo ícone antes de retirar o atalho antigo. No Chrome para Windows, feche/reabra e procure a revisão de atualização do app no menu; se indisponível, reinstale pelo navegador. Atalhos comuns do Windows precisam receber o novo `.ico` em Propriedades → Alterar ícone. Consulte `instalar.html`. Os arquivos de identidade já estão incluídos; não é preciso reenviá-los.
