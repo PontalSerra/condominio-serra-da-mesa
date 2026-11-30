@@ -1,4 +1,6 @@
-# Pontal da Serra Web 0.3.15
+# Pontal da Serra Web 0.3.16
+
+Em Cadastros, a administração pode buscar pessoas por nome ou lote e abrir a ficha pessoal completa. A atualização da interface usa os serviços do Supabase já instalados na versão 0.3.15.
 
 A versão 0.3.15 distingue o mês dos recebimentos da competência das faturas no painel e no relatório. O mês de recebimentos abre no mês atual, permite seleção independente e identifica cancelamentos e devoluções.
 

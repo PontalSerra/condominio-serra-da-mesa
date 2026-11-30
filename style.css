@@ -179,3 +179,20 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .member-card-lot-join{display:inline-block;padding:0 5px;font-size:12px;font-weight:500;vertical-align:middle;color:inherit}.model2-card .member-card-photo-frame>span{max-width:130px;white-space:normal;line-height:1.4}.model2-card .model2-title{max-width:78%;font-size:16px}.model2-card .member-card-details .member-card-lot{margin-right:0}
 .brand-splash .splash-community-address{max-width:650px;padding:0 20px;font-size:10px;line-height:1.6;letter-spacing:.2px;font-weight:400}
 .model2-card .member-card-seal{display:none}.model2-card .member-card-photo{width:86px!important;height:114px!important}@media(max-height:350px) and (orientation:landscape),(max-width:350px) and (orientation:portrait){.model2-card .member-card-photo{width:66px!important;height:88px!important}.model2-card .model2-title{font-size:12px}}
+
+.directory-table{max-height:23rem}
+.directory-table table{min-width:0}
+.directory-table th{position:sticky;top:0}
+.directory-table td{overflow-wrap:anywhere}
+.directory-table td small{display:block;margin-top:4px;color:var(--muted)}
+.directory-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0 0 20px}
+.directory-fields>div{min-width:0;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.directory-fields dt{font-weight:700}
+.directory-fields dd{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.directory-fields .directory-fields{margin:0}
+.directory-fields ul{margin:0;padding-left:18px}
+.directory-profile>.profile-portrait{display:block;margin-bottom:16px}
+@media(max-width:520px){
+ .directory-table th,.directory-table td{padding:8px 6px;white-space:normal}
+ .directory-table td .btn{min-height:38px;padding:5px 8px;white-space:normal}
+}

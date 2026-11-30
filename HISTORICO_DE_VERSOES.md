@@ -1,3 +1,9 @@
+# 0.3.16 — cadastro geral de condôminos
+
+- Consulta administrativa por nome ou lote, com uma ficha por conta vinculada e identificação dos contatos informados que ainda não têm conta.
+- A ficha mostra nome, CPF, telefone, e-mail, nascimento, endereço residencial, foto e vínculos. Campos futuros retornados pelo perfil pessoal também aparecem na consulta.
+- A interface usa os dados e permissões existentes no Supabase.
+
 # 0.3.13 — 30/11/2026 — carteirinha e identidade visual
 
 - Carteirinha pessoal gerada a partir do cadastro completo: foto, nome, CPF integral, lotes e número estável. Botão Copiar CPF na área autenticada.
