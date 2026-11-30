@@ -1,11 +1,13 @@
-# Pontal da Serra Web 0.3.12
+# Pontal da Serra Web 0.3.13
 
-Atualização integrada com publicação autorizada: mandatos alternados de síndico e Conselho Fiscal, competência pelo mês de consumo com vencimento no dia 20 seguinte, cadastro completo obrigatório e fotos privadas na área própria e nos cadastros administrativos. Preserva os ajustes de saldos por mês, cancelamentos/devoluções e a revisão do Estatuto.
+Aplicativo de gestão condominial com acesso individual, faturas, consumo, pagamentos, comunicação e governança.
 
-Leia [LEIA_PRIMEIRO.md](LEIA_PRIMEIRO.md) para uso e implantação. Estado e limites de validação em [ESTADO_DO_PROJETO.md](ESTADO_DO_PROJETO.md) e [TESTES_DE_HOMOLOGACAO.md](TESTES_DE_HOMOLOGACAO.md).
+Esta versão acrescenta a carteirinha pessoal com foto, nome, CPF integral, lotes e Copiar CPF. A verificação pública do QR retorna somente autenticidade, número cadastral e data de emissão. Os dados pessoais permanecem na área autenticada.
 
-A planilha atualmente chamada novembro corresponde a outubro/2026; a operação pontual aplicada preservou as leituras e os valores das regras e ajustou o vencimento para 20/11/2026. Operações de dados ficam separadas das migrações de estrutura. Supabase atualizado em 29/11/2026, inclusive com a retirada dos saldos anteriores mediante autorização específica. A conclusão da publicação da interface é verificada pelo GitHub Pages.
+Identidade visual integrada: Tucunaré nos ícones e atalhos, lago na abertura/entrada/cabeçalho e canoa no convite público e primeiro acesso. Arquivos e atualização dos tamanhos em [assets/identidade/README.md](assets/identidade/README.md).
 
-Código destinado ao repositório existente e ao mesmo projeto Supabase. Não publicar senhas, tokens administrativos ou dados reais. WhatsApp automático e biometria permanecem sujeitos a configuração/validação externa.
+Uso e implantação: [LEIA_PRIMEIRO.md](LEIA_PRIMEIRO.md). Validação: [TESTES_DE_HOMOLOGACAO.md](TESTES_DE_HOMOLOGACAO.md). Decisões técnicas: [DECISOES_TECNICAS.md](DECISOES_TECNICAS.md).
 
-Validação local: `npm run check`, `npm test`, `npm run build:installer` e `npm run build:preview`.
+A migração é aditiva e mantém os documentos existentes. Aplicar somente a migração incremental em instalações atualizadas; não repetir operações pontuais de dados. Diagnósticos operacionais e backups permanecem privados.
+
+Validação local: `npm run check`, `npm test` e `npm run build`. O build dos ícones requer Python 3 e Pillow. Chaves de acesso dependem do cadastro no aparelho; WhatsApp automático depende de integração externa.

@@ -1,4 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';import fs from 'node:fs/promises';import vm from 'node:vm';import {newInvite,inviteHash,normalizeInvite,signupErrors} from '../acesso.js';
+test('pacote contém todos os arquivos que a instalação PWA e os ícones anunciam',async()=>{
+ const script=await fs.readFile(new URL('../sw.js',import.meta.url),'utf8'),paths=JSON.parse(script.match(/const STATIC=(\[[^\]]+\])/)[1].replaceAll("'",'"'));
+ for(const path of paths)assert.ok((await fs.stat(new URL('../'+(path==='./'?'index.html':path),import.meta.url))).isFile(),path);
+ const manifest=JSON.parse(await fs.readFile(new URL('../manifest.webmanifest',import.meta.url),'utf8'));
+ for(const icon of manifest.icons){const png=await fs.readFile(new URL('../'+icon.src,import.meta.url));assert.equal(png.subarray(1,4).toString(),'PNG');assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),icon.sizes);}
+ const ico=await fs.readFile(new URL('../assets/Pontal_da_Serra.ico',import.meta.url));assert.equal(ico.readUInt16LE(2),1);assert.ok(ico.readUInt16LE(4)>=3);
+});
 test('convite do navegador usa o mesmo hash validado pelo banco',async()=>{const code=newInvite();assert.match(code,/^[a-f0-9]{64}$/);const formatted=code.toUpperCase().match(/.{1,8}/g).join('-');assert.equal(normalizeInvite(formatted),code);assert.equal(await inviteHash(formatted),createHash('sha256').update(code).digest('hex'));assert.ok(signupErrors('invalido','curta','outra',code).length);assert.deepEqual(signupErrors('exemplo@example.invalid','Senha de exemplo123','Senha de exemplo123',code),[]);});
 test('cache entrega a mesma versão, ignora dados e só ativa atualização por mensagem',async()=>{
  const callbacks={},deleted=[],network=[];let claimed=0,skipped=0;const cached={version:'0.3.2'},cache={addAll:async()=>{},match:async request=>request.url.endsWith('app.js')?cached:undefined};

@@ -1,5 +1,7 @@
 # Ativar chave de acesso — digital, Face ID ou PIN
 
+Configuração do projeto já ativada em 29/11/2026. Este guia permanece como referência de manutenção; cada pessoa cadastra a própria chave no aparelho.
+
 A interface 0.3.5 implementa o cadastro e a entrada com chaves de acesso da própria conta. A autenticação é validada pelo Supabase, mantendo as mesmas permissões e vínculos. Não há reconhecimento facial feito pela câmera do aplicativo nem armazenamento de digital.
 
 ## Configuração no Supabase (uma vez)

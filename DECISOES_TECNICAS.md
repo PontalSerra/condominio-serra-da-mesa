@@ -1,3 +1,13 @@
+# Carteirinha e identidade visual — 0.3.13
+
+O servidor emite a carteirinha exclusivamente para auth.uid(), sem aceitar uma identidade-alvo. A tabela e a função interna não concedem acesso direto a anon/authenticated. Cadastro completo e arquivos privados existentes são pré-condições; lotes vêm dos vínculos ativos atuais. Nome, CPF, foto, lotes e tipo de vínculo compõem uma impressão SHA-256. Mudanças invalidam imediatamente o código público antigo; a próxima emissão mantém o número e troca o token UUID. Não há dependência de débitos ou pagamentos.
+
+Consulta pública recebe somente o token aleatório e retorna validade, número, emissão e momento da consulta. A página não reutiliza sessão de usuário, não persiste dados, retira o fragmento da URL e evita cache das consultas. Falha ou perda de conexão não confirmam validade. A prévia administrativa não renderiza carteirinha nem CPF.
+
+As três artes de aplicação têm PNG mestre com nome estável. O build converte formatos e tamanhos com Pillow, preservando as artes; o ícone maskable tem espaço interno próprio e fundo até a borda. A abertura e o cabeçalho usam WebP otimizado; a canoa aparece na página pública de boas-vindas e no cadastro inicial. O código do convite não é colocado na URL pública. A prévia offline incorpora os arquivos necessários, sem depender de imagens externas.
+
+Rollback da interface: voltar ao commit 0.3.12 e trocar o cache da PWA. A migração é aditiva e pode permanecer sem uso; não apagar faturas, perfis ou histórico para reverter a interface. O backup privado `antes_0_3_13_20261130` preserva o estado anterior. Se carteirinhas já tiverem sido emitidas, conservar seus registros e invalidar a consulta conforme a decisão administrativa.
+
 # Revisão 0.3.6
 
 Anotações usam RLS por auth.uid + is_admin, sem auditoria compartilhada que exponha o conteúdo privado. Conclusão exige versão e motivo. Prévias são projeções do mesmo calculate/monthlyReport usado no fechamento, publicadas via RPC administrativa com validação da fotografia de origem e bloqueio de tabelas. RLS limita own_calculation à família vinculada e ativa. Nenhuma tabela-fonte privada é liberada ao condômino. Gatilhos removem prévias ao mudar a origem; o RPC não emite fatura. Exclusão usa identidade exata do teste, integridade referencial, saldo zero, ausência de dependências e auditoria. O migrador não apaga histórico financeiro para contornar vínculos.
