@@ -1,3 +1,4 @@
+import {receiptSummary} from './recebimentos.js';
 import {paymentMovements,ownerLedger} from './saldos.js';
 /* Relatórios administrativos com finalidade e período explícitos. */
 import {balance,money,expenseValue,solarBalance,calculate} from './finance.js';
@@ -42,7 +43,7 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   base.headers=['Indicador','Valor'];base.blocked=pending;
   base.notes=['Cobranças são competências emitidas; recebimentos são entradas registradas pela data do pagamento. Estes valores não representam saldo bancário nem comprovam pagamento de todas as despesas.'];
   if(pending){base.notes.push('Revise os saldos de abertura antes de divulgar o relatório coletivo.');return base;}
-  base.rows=[['Competência',ym],['Situação',period?.status==='closed'?'Encerrado':'Rascunho — valores ainda não emitidos'],['Faturas emitidas no mês',invoices.filter(i=>i.period_id===ym).length],['Valor das faturas emitidas',sum(invoices.filter(i=>i.period_id===ym).map(i=>i.current_amount))],['Recebimentos registrados neste mês',sum(payments.filter(p=>p.paid_at.slice(0,7)===ym).map(p=>p.amount))]];
+  base.rows=[['Competência',ym],['Situação',period?.status==='closed'?'Encerrado':'Rascunho — valores ainda não emitidos'],['Faturas emitidas no mês',invoices.filter(i=>i.period_id===ym).length],['Valor das faturas emitidas',sum(invoices.filter(i=>i.period_id===ym).map(i=>i.current_amount))],['Recebimentos registrados neste mês',receiptSummary(data,ym,today).received]];
  }else if(kind==='billing'||kind==='overdue'){
   base.headers=['Responsável','Lotes','Mês emitido','Saldo anterior cadastrado','Pagamentos até a data','Saldo total atual','Parcela vencida estimada','A vencer','Conferência'];
   base.notes=['Posição em '+today+'. Pagamentos abatem o saldo mais antigo para estimar a parcela vencida; a discriminação dos abatimentos está no relatório Saldos por competência. Créditos são mostrados como saldo negativo.'];
@@ -58,7 +59,10 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   const delta=(a,b)=>a==null||b==null?null:Number(b)-Number(a);
   base.rows=(data.meter_readings||[]).filter(r=>r.period_id===ym).map(r=>{const w=delta(r.water_prev,r.water_curr);return[name(r.owner_id),lots(r.owner_id),r.energy_prev,r.energy_curr,delta(r.energy_prev,r.energy_curr),r.water_prev,r.water_curr,w,period?.water_divisor??null,w===null||!period?.water_unit_confirmed?null:w/Number(period.water_divisor)];});
  }else if(kind==='receipts'){
-  base.headers=['Data','Responsável','Meio','Referência','Valor','Identificador'];base.rows=payments.filter(p=>p.paid_at.slice(0,7)===ym).sort((a,b)=>a.paid_at.localeCompare(b.paid_at)).map(p=>[p.paid_at,name(p.owner_id),p.method,p.reference||'',Number(p.amount),p.id]);base.notes=['Registros da administração. Não substituem a conferência com o extrato bancário. Cancelamentos e devoluções aparecem com valor negativo e descrição própria. Os abatimentos por mês são conferidos em Saldos por competência.'];
+  const receipts=receiptSummary(data,ym,today);base.title+=' — '+ym;
+  base.headers=['Data','Responsável','Meio','Referência','Valor','Identificador'];base.rows=receipts.rows.map(p=>[p.paid_at,name(p.owner_id),p.method,p.reference||'',Number(p.amount),p.id]);
+  base.notes=['Mês de recebimento: '+ym+'. Filtrado pela data do pagamento, independente da competência quitada. Posição consultada em '+today+'.','Registros cancelados são excluídos do depósito original. Devoluções efetivas são descontadas na data da saída. O histórico de alterações permanece em Pagamentos. Registros administrativos não substituem a conferência bancária.'];
+  if(receipts.priorCorrections)base.notes.push('Correções de registros de meses anteriores neste mês: R$ '+receipts.priorCorrections.toFixed(2)+'. Não são novas saídas bancárias e não reduzem os depósitos deste mês.');
  }else if(kind==='expenses'){
   base.headers=['Despesa','Natureza','Modalidade','Início','Fim','Critério','Valor nesta competência','Comprovante cadastrado'];base.rows=(data.expenses||[]).filter(e=>e.start_period<=ym&&e.end_period>=ym).map(e=>[e.title,e.kind,e.mode,e.start_period,e.end_period,e.scope,expenseValue(e,ym),e.receipt_name?'Sim':'Não']);base.notes=['Valores previstos para cobrança; não comprovam saída bancária ou quitação da despesa. Os anexos ficam na administração.'];
  }else if(kind==='provisions'){

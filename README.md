@@ -1,8 +1,10 @@
-# Pontal da Serra Web 0.3.14
+# Pontal da Serra Web 0.3.15
+
+A versão 0.3.15 distingue o mês dos recebimentos da competência das faturas no painel e no relatório. O mês de recebimentos abre no mês atual, permite seleção independente e identifica cancelamentos e devoluções.
 
 Aplicativo de gestão condominial com acesso individual, faturas, consumo, pagamentos, comunicação e governança.
 
-Esta versão mantém faturas e histórico separados, permite selecionar cobranças para Pix, destaca o vencimento, amplia o cadastro obrigatório e oferece ordenação por nome ou lote. A carteirinha pessoal tem estilo vintage e abre na horizontal, com foto, nome, CPF integral, lotes e Copiar CPF. A verificação pública do QR retorna somente autenticidade, número cadastral e data de emissão. Os dados pessoais permanecem na área autenticada.
+Esta versão mantém faturas e histórico separados, permite selecionar cobranças para Pix, destaca o vencimento, amplia o cadastro obrigatório e oferece ordenação por nome ou lote. A carteirinha pessoal usa o modelo moderno aprovado, identifica titulares e parentesco e abre na horizontal, com foto, nome, CPF integral, lotes e Copiar CPF. A verificação pública do QR retorna somente autenticidade, número cadastral e data de emissão. Os dados pessoais permanecem na área autenticada.
 
 Identidade visual integrada: Tucunaré nos ícones e atalhos, lago na abertura/entrada/cabeçalho e canoa no convite público e primeiro acesso. Arquivos e atualização dos tamanhos em [assets/identidade/README.md](assets/identidade/README.md).
 
