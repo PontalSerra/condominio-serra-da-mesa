@@ -1,3 +1,12 @@
+# 0.3.16 — Faturas, melhorias, cadastro e convites
+
+- Faturas pagas em verde e em aberto em vermelho, com a data da quitação por fatura. A consulta solar também destaca o saldo de cada participação.
+- Arredondamento das novas faturas mensais para o real inteiro imediatamente superior quando houver centavos. O valor acrescentado entra como desconto na próxima fatura do mesmo responsável.
+- Melhorias numeradas, com cópia conjunta das pendências e atualização de resultado, versão e data quando uma entrega inclui aquele registro.
+- Cadastro inicial completo para todas as contas vinculadas, inclusive familiares e outros convidados. Cada conta informa nome, CPF, telefone, nascimento, endereço e selfie 3×4.
+- Após a conclusão, mudanças cadastrais pelo morador exigem autorização administrativa para um salvamento. O histórico preserva os dados anteriores e o cadastro de representantes é controlado pela administração.
+- Limite de quatro vagas de convite por cadastro compartilhado pelos proprietários. Contas adicionais vinculadas e convites em validade ocupam vagas. Vencimento sem uso ou revogação libera a vaga.
+
 # 0.3.13 — 30/11/2026 — carteirinha e identidade visual
 
 - Carteirinha pessoal gerada a partir do cadastro completo: foto, nome, CPF integral, lotes e número estável. Botão Copiar CPF na área autenticada.

@@ -62,7 +62,11 @@ export function checkReport(data, kind, ym, today) {
     ['Extra do período', expected(g.extra?.amount), amount('legacyExtra')],
     ['Solar mensal legado', expected(snapshot.totals.solar), amount('solar')],
   ];
-  const known = new Set(['energy','water','lighting','fee','salary','caretakerUtilities','provision13','vacation','legacyExtra','solar',...expenseCodes]);
+  const roundingCodes={rounding_discount:'Desconto do arredondamento anterior',rounding:'Arredondamento do mês',rounding_carry:'Crédito de arredondamento a utilizar'};
+  for(const [code,label] of Object.entries(roundingCodes)){
+    if(amount(code)||snapshot.totals[code])entries.push([label,expected(snapshot.totals[code]),amount(code)]);
+  }
+  const known = new Set(['energy','water','lighting','fee','salary','caretakerUtilities','provision13','vacation','legacyExtra','solar',...Object.keys(roundingCodes),...expenseCodes]);
   const other = sum(targets.flatMap(r => r.items).filter(i => !known.has(i.code)).map(i => i.amount));
   if (other) entries.push(['Outras rubricas históricas — conferir origem',expected(snapshot.totals.other),other]);
   const summary = controls('Totais por despesa — sem duplicar os repasses internos',entries);

@@ -148,6 +148,21 @@ export function calculate(data, p) {
       ...extraShares.map(({expense:e,weights:w,shares})=>item('expense:'+e.id,e.title,shares[o.id],`${e.mode==='installments'?'Parcela do total':'Valor mensal'}; ${e.start_period} a ${e.end_period}; critério ${e.scope}; ${w[o.id]||0} de ${total(Object.values(w))} cota(s); ${Object.values(w).filter(x=>x>0).length} participante(s)`)),
       item('legacyExtra','Despesa extraordinária do período',legacyExtra[o.id],`Critério ${p.extra_scope}`),
       item('solar','Energia solar — cobrança mensal legada',solar,'Uma cota por responsável participante, independentemente do número de lotes')];
+    if(data.roundMonthlyInvoices && lots[o.id].length){
+      const previous=(data.invoices||[]).filter(i=>i.owner_id===o.id&&i.period_id<p.id)
+        .sort((a,b)=>b.period_id.localeCompare(a.period_id))[0];
+      const previousCredit=(previous?.items||[]).filter(i=>i.code==='rounding'||i.code==='rounding_carry')
+        .reduce((sum,i)=>sum+cents(i.amount),0);
+      const base=items.reduce((sum,i)=>sum+cents(i.amount),0);
+      if(base>=0){
+        const net=Math.max(0,base-previousCredit);
+        const addition=Math.ceil(net/100)*100-net;
+        const carried=Math.max(0,previousCredit-base);
+        if(previousCredit)items.push(item('rounding_discount','Desconto do arredondamento anterior',-previousCredit/100));
+        if(addition)items.push(item('rounding','Arredondamento do mês',addition/100,'Deduzido na próxima fatura mensal'));
+        if(carried)items.push(item('rounding_carry','Crédito de arredondamento a utilizar',carried/100,'Saldo do crédito para a próxima fatura'));
+      }
+    }
     return {owner:o,lots:lots[o.id],row,energyKwh:energies[o.id],waterM3:waters[o.id],items,total:money(total(items.map(i=>i.amount))),missing:missing.includes(o.id)};
   });
   return {result,rate,pumpCost,waterRate:waterTotal>0?pumpCost/waterTotal:0,waterTotal,bCount:groups.lighting.count,allocationGroups:groups,allocationSnapshot:allocations.snapshot,caretakerEnergy,caretakerWater,caretakerEnergyCost,caretakerWaterCost,energyKwh,pumpKwh,individualKwh,lightingKwh,lightingCost,provisions:provision,expenses,extraGroups:extraShares,missing:result.filter(r=>r.missing),unallocated:pumpCost>0&&waterTotal<=0,lightingError:lightingKwh<0,unallocatedLighting:lightingCost>0&&!groups.lighting.count,expectedEnergy,energyDifference,errors:[...new Set(errors)]};

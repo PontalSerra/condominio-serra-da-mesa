@@ -12,3 +12,23 @@ test('crédito inicial e pagamentos de outro titular mantêm isolamento',()=>{co
 test('filtro de meses anteriores preserva a fotografia do saldo antes da nova fatura',()=>{const d=data();d.payments=[{id:'p',owner_id:'a',paid_at:'2026-11-01',amount:150}];const l=ownerLedger(d,'a','2026-11-29','2026-10');assert.equal(l.balance,70);assert.equal(l.rows.length,2);});
 test('centavos fecham e ajustes não são duplicados quando os movimentos já foram projetados',()=>{const d=data();d.payments=[{id:'p',owner_id:'a',paid_at:'2026-11-01',amount:100.01}];d.payment_adjustments=[{id:'r',payment_id:'p',owner_id:'a',amount:0.01,effective_on:'2026-11-20'}];d.payments=paymentMovements(d);assert.equal(paymentMovements(d).length,2);assert.equal(balance(d,'a'),250);});
 test('fatura emitida na madrugada UTC pertence ao dia de Brasília',()=>{const d=data();d.invoices=[{id:'i',owner_id:'a',period_id:'2026-11',current_amount:10,issued_at:'2026-11-30T01:00:00Z'}];assert.equal(ownerLedger(d,'a','2026-11-29').balance,10);});
+
+test('um recebimento conjunto informa a mesma data em cada fatura quitada e estorno desfaz a última quitação',()=>{
+ const d=data();
+ d.historical_invoices=[{id:'old',owner_id:'a',period_id:'2026-08',original_amount:15,remaining_amount:15}];
+ d.payments=[{id:'p',owner_id:'a',paid_at:'2026-11-25',amount:235,debt_targets:['history:old','set','out']}];
+ assert.deepEqual(ownerLedger(d,'a').rows.map(r=>r.paid_date),['2026-11-25','2026-11-25','2026-11-25',null]);
+ d.payment_adjustments=[{id:'r',payment_id:'p',owner_id:'a',amount:20,effective_on:'2026-11-26'}];
+ assert.deepEqual(ownerLedger(d,'a').rows.map(r=>r.paid_date),['2026-11-25','2026-11-25',null,null]);
+});
+
+test('histórico com recebimento integral vinculado recupera a data e preserva ausências',()=>{
+ const d=data();
+ d.historical_invoices=[
+  {id:'known',owner_id:'a',period_id:'2026-06',original_amount:15,remaining_amount:0},
+  {id:'unknown',owner_id:'a',period_id:'2026-07',original_amount:20,remaining_amount:0},
+ ];
+ d.payments=[{id:'linked',owner_id:'a',paid_at:'2026-08-01',amount:25}];
+ d.historical_payment_links=[{payment_id:'linked',allocations:[{debt_id:'history:known',amount:15},{debt_id:'history:unknown',amount:10}]}];
+ assert.deepEqual(ownerLedger(d,'a').rows.slice(0,2).map(r=>r.paid_date),['2026-08-01',null]);
+});

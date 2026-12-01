@@ -25,6 +25,8 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   const codes=[['energy','Energia (R$)'],['water','Água (R$)'],['lighting','Iluminação (R$)'],['salary','Salário separado (R$)'],['caretakerUtilities','Energia/água caseiro (R$)'],['provision13','13º (R$)'],['vacation','Férias + 1/3 (R$)'],['fee','Taxa condomínio (R$)']];
   const allItems=closed?current.flatMap(i=>i.items||[]):preview.flatMap(r=>r.items),extras=[...new Map(allItems.filter(i=>i.code?.startsWith('expense:')).map(i=>[i.code,i.label])).entries()];
   codes.push(...extras.map(([code,label])=>[code,label+' (R$)']),['legacyExtra','Extra do período (R$)'],['solar','Solar mensal legado (R$)']);
+  const roundingColumns=[['rounding_discount','Desconto do arredondamento anterior (R$)'],['rounding','Arredondamento do mês (R$)'],['rounding_carry','Crédito de arredondamento a utilizar (R$)']];
+  codes.push(...roundingColumns.filter(([code])=>allItems.some(i=>i.code===code)));
   const known=new Set(codes.map(([k])=>k));if(allItems.some(i=>!known.has(i.code)))codes.push(['__other','Outras rubricas (R$)']);
   base.headers=['Responsável','Lotes',...codes.map(([,label])=>label),'Total do mês (R$)','Saldo anterior na emissão / prévia (R$)','Total na emissão / prévia (R$)','Pagamentos até hoje — todos os meses (R$)','Saldo atual — todos os meses (R$)','Conferência'];
   base.moneyColumns=Array.from({length:codes.length+5},(_,i)=>i+2);
@@ -78,9 +80,9 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   if(!owner){base.notes=['Selecione um responsável para abrir o extrato.'];return base;}
   base.title+=' — '+owner.name;base.notes=[owner.opening_balance_reviewed===false?'SALDO INICIAL EM CONFERÊNCIA. Este extrato é provisório.':'Posição em '+today+'. O saldo inicial pode conter créditos e débitos anteriores.','Pagamentos são lançamentos identificados; não se presume quitação integral de uma competência específica.'];
   if((data.historical_invoices||[]).some(i=>i.owner_id===ownerId)){
-   const ledger=ownerLedger(data,ownerId,today);base.headers=['Vencimento / origem','Competência','Valor original','Abatimentos reconhecidos','Saldo em aberto'];base.moneyColumns=[2,3,4];
-   base.rows=ledger.rows.map(r=>[r.due_date||r.label,r.period||'Anterior ao histórico',r.original,r.paid,r.remaining]);
-   base.totalRow=['TOTAL','',ledger.original,ledger.paid,ledger.outstanding];base.notes.push('Os abatimentos do histórico não são novos recebimentos bancários. Data de pagamento ausente permanece não informada. Crédito disponível: '+ledger.credit+'. Saldo líquido: '+ledger.balance+'.');return base;
+   const ledger=ownerLedger(data,ownerId,today);base.headers=['Vencimento / origem','Competência','Valor original','Abatimentos reconhecidos','Saldo em aberto','Data da quitação'];base.moneyColumns=[2,3,4];
+   base.rows=ledger.rows.map(r=>[r.due_date||r.label,r.period||'Anterior ao histórico',r.original,r.paid,r.remaining,r.paid_date||(r.remaining>0||r.original===0?'—':'Não informada')]);
+   base.totalRow=['TOTAL','',ledger.original,ledger.paid,ledger.outstanding,''];base.notes.push('Os abatimentos do histórico não são novos recebimentos bancários. Data de pagamento ausente permanece não informada. Crédito disponível: '+ledger.credit+'. Saldo líquido: '+ledger.balance+'.');return base;
   }
   let running=Number(owner.opening_balance||0);base.rows=[['Abertura','Saldo anterior cadastrado',Math.max(0,running),Math.max(0,-running),running]];
   const events=[...invoices.filter(i=>i.owner_id===ownerId&&localDate(i.issued_at)<=today).map(i=>({date:localDate(i.issued_at),label:'Fatura '+i.period_id,debit:Number(i.current_amount),credit:0,key:i.id})),...payments.filter(p=>p.owner_id===ownerId).map(p=>({date:p.paid_at,label:(p.adjustment_id?'Estorno / devolução — ':'Recebimento — ')+(p.reference||p.method),debit:0,credit:Number(p.amount),key:p.id}))].sort((a,b)=>a.date.localeCompare(b.date)||Number(b.debit>0)-Number(a.debit>0)||a.key.localeCompare(b.key));

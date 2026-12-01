@@ -1,5 +1,18 @@
 export const NOTE_STATUS={pending:'Pendente',in_progress:'Em andamento',done:'Concluída',not_possible:'Não viável'};
-export function noteErrors(note){const errors=[];
+const NOTE_COLORS={pending:'yellow',in_progress:'blue',done:'green',not_possible:'red'};
+
+// O texto copiado contém o ID para as próximas versões vincularem a entrega à anotação certa.
+const releaseResults=[
+ {version:'0.3.16',date:'2026-11-30',recorded:'0.3.15',context:'Energia solar',title:'Faturas pagas',resolution:'Faturas pagas em verde e em aberto em vermelho, com destaque também na consulta do investimento solar.'},
+ {version:'0.3.16',date:'2026-11-30',recorded:'0.3.15',context:'Energia solar',title:'Controle de novas melhorias',resolution:'Incluídos o identificador por melhoria, a cópia conjunta das pendências e o registro de conclusão por versão, data e resultado.'},
+ {version:'0.3.16',date:'2026-11-30',recorded:'0.3.15',context:'Visão geral',title:'Arredondamento das faturas',resolution:'As novas faturas mensais são arredondadas para cima e levam a diferença como desconto para a próxima fatura.'},
+ {version:'0.3.16',date:'2026-11-30',recorded:'0.3.15',context:'Proprietários e lotes',title:'Bloqueio de alteração cadastral',resolution:'Cadastro completo exige autorização administrativa para uma nova edição. Os dados anteriores ficam disponíveis no histórico.'},
+ {version:'0.3.16',date:'2026-11-30',recorded:'0.3.15',context:'Visão geral',title:'Data do pagamento',resolution:'A data efetiva do pagamento aparece em cada fatura que ele quitou, inclusive em pagamentos conjuntos.'},
+ {version:'0.3.16',date:'2026-11-30',title:'Cadastro de convidados e limite de convites',resolution:'Familiares e demais convidados preenchem o cadastro pessoal completo com selfie 3×4. Cada cadastro tem quatro vagas de convite.'},
+];
+
+export function noteErrors(note){
+ const errors=[];
  if(!note.title?.trim()||note.title.length>160)errors.push('Informe um título de até 160 caracteres.');
  if(!note.problem?.trim()||note.problem.length>6000)errors.push('Descreva o problema em até 6.000 caracteres.');
  if(!Object.hasOwn(NOTE_STATUS,note.status))errors.push('Situação inválida.');
@@ -8,5 +21,35 @@ export function noteErrors(note){const errors=[];
  if(note.status==='done'&&!note.resolved_version?.trim())errors.push('Informe a versão em que a melhoria foi concluída.');
  return errors;
 }
-export function noteText(n){return `Melhoria: ${n.title}\nSituação: ${NOTE_STATUS[n.status]}\nVersão registrada: ${n.app_version||'Não informada'}\nTela: ${n.context||'Não informada'}\n\nProblema:\n${n.problem}\n\nAlteração desejada:\n${n.suggestion||'Não informada'}\n\nResultado / motivo:\n${n.resolution||'Ainda não registrado'}\nVersão da conclusão: ${n.resolved_version||'Não informada'}`;}
-export function notesHtml(notes,{h,fmtDate}){return `<h3>Minhas melhorias</h3><p>Registros privados desta conta administrativa, salvos no condomínio. Anotar não implementa nem envia a sugestão automaticamente. Use Copiar para encaminhar a solicitação.</p><button class="btn primary" data-action="notenew">＋ Anotar melhoria</button>${notes.length?notes.slice().sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||'')).map(n=>`<article class="community-item"><span class="pill">${h(NOTE_STATUS[n.status])}</span><h3>${h(n.title)}</h3><p class="community-text">${h(n.problem)}</p><p class="mini muted">${h(n.app_version)} • ${h(n.context)} • ${h(fmtDate(n.updated_at))}</p>${n.status==='done'?`<p>Concluída na versão ${h(n.resolved_version)}</p>`:''}<div class="actions"><button class="btn sm outline" data-action="noteedit" data-id="${h(n.id)}">Abrir / editar</button><button class="btn sm light" data-action="notecopy" data-id="${h(n.id)}">Copiar solicitação</button><button class="btn sm outline" data-action="notedelete" data-id="${h(n.id)}">Excluir</button></div></article>`).join(''):'<p class="note">Nenhuma melhoria anotada nesta conta.</p>'}`;}
+
+const pending=n=>n.status==='pending'||n.status==='in_progress';
+const recentFirst=(a,b)=>(b.updated_at||'').localeCompare(a.updated_at||'');
+export function noteText(n){
+ return `Melhoria: ${n.title}\nNúmero da melhoria: ${n.note_number||'Não informado'}\nID da melhoria: ${n.id||'Não informado'}\nSituação: ${NOTE_STATUS[n.status]}\nVersão registrada: ${n.app_version||'Não informada'}\nTela: ${n.context||'Não informada'}\n\nProblema:\n${n.problem}\n\nAlteração desejada:\n${n.suggestion||'Não informada'}\n\nResultado / motivo:\n${n.resolution||'Ainda não registrado'}\nVersão da conclusão: ${n.resolved_version||'Não informada'}\nData da conclusão: ${n.resolved_at?.slice(0,10)||'Não informada'}`;
+}
+export function pendingNotesText(notes){
+ return notes.filter(pending).sort(recentFirst).map(noteText).join('\n\n---\n\n');
+}
+export function noteReleaseUpdates(notes){
+ const updates=[];
+ for(const result of releaseResults){
+  if(!result.id&&!result.recorded)continue;
+  const matches=notes.filter(n=>result.id?n.id===result.id:n.title.trim()===result.title&&n.context===result.context&&n.app_version===result.recorded);
+  if(matches.length!==1||!pending(matches[0])||matches[0].resolved_version===result.version)continue;
+  const note=matches[0];
+  updates.push({note,changes:{status:'done',resolution:result.resolution,resolved_version:result.version,resolved_at:result.date+'T12:00:00-03:00'}});
+ }
+ return updates;
+}
+export function notesHtml(notes,{h,fmtDate}){
+ const canCopy=notes.some(pending);
+ const versions=[...new Set(releaseResults.map(result=>result.version))];
+ const releases=versions.map(version=>{
+  const results=releaseResults.filter(result=>result.version===version);
+  const date=fmtDate(results[0].date);
+  return `<details class="community-item"><summary><strong>Entregas da versão ${h(version)}</strong> · ${h(date)}</summary><ul>${results.map(result=>`<li><strong>${h(result.title)}</strong><p>${h(result.resolution)}</p></li>`).join('')}</ul></details>`;
+ }).join('');
+
+ const cards=notes.slice().sort(recentFirst).map(n=>`<article class="community-item improvement-item status-${NOTE_COLORS[n.status]||'yellow'}"><span class="pill ${NOTE_COLORS[n.status]||'yellow'}">${h(NOTE_STATUS[n.status])}</span><h3>${n.note_number?'Nº '+h(n.note_number)+' · ':''}${h(n.title)}</h3><p class="community-text">${h(n.problem)}</p><p class="mini muted">${h(n.app_version)} • ${h(n.context)} • Registro em ${h(fmtDate(n.created_at||n.updated_at))}</p>${n.status==='done'?`<p><strong>Versão ${h(n.resolved_version)}</strong> · ${h(fmtDate(n.resolved_at||n.updated_at))}</p>`:''}<p class="community-text">${h(n.resolution||(pending(n)?'Aguardando implementação.':'Motivo ainda não registrado.'))}</p><div class="actions"><button class="btn sm outline" data-action="noteedit" data-id="${h(n.id)}">Abrir / editar</button><button class="btn sm light" data-action="notecopy" data-id="${h(n.id)}">Copiar solicitação</button><button class="btn sm outline" data-action="notedelete" data-id="${h(n.id)}">Excluir</button></div></article>`).join('');
+ return `<h3>Minhas melhorias</h3><p>Anote sugestões e acompanhe o motivo da pendência ou o resultado da implementação.</p><div class="actions"><button class="btn primary" data-action="notenew">＋ Anotar melhoria</button><button class="btn outline" data-action="notecopyall" ${canCopy?'':'disabled'}>Copiar pendentes para o ChatGPT</button></div>${cards||'<p class="note">Nenhuma melhoria anotada nesta conta.</p>'}${releases}`;
+}

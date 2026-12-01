@@ -32,3 +32,8 @@ Fábio determinou retirar os débitos de abertura importados e reservar seu even
 ## Competência e vencimento — atualização de 29/11/2026
 
 Competência é o mês de consumo/despesa, sem mudança pelo mês de apresentação. Vencimento padrão dia 20 do mês seguinte; outubro/2026 vence em 20/11/2026. Eventual lembrete prévio é previsto no dia 19, sem integração ativada nesta entrega. A correção de competência não refaz nem altera valores de consumo ou rateio e não emite cobranças.
+
+
+## Arredondamento mensal de faturas emitidas a partir da versão 0.3.16
+
+Calcule os itens da competência, deduza o crédito de arredondamento da última fatura emitida para o mesmo responsável e arredonde para cima somente se o resultado positivo tiver centavos. Exemplo de primeira fatura: R$ 142,37 + R$ 0,63 = R$ 143,00. Na próxima, um total de R$ 150,20 recebe o desconto de R$ 0,63 e um novo ajuste de R$ 0,43, totalizando R$ 150,00. O crédito novo é R$ 0,43. Se o desconto superar toda a cobrança do mês, a fatura fica em zero e o saldo do desconto segue para a próxima. A regra acompanha a emissão, inclusive quando uma fatura anterior segue em aberto.

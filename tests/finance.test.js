@@ -10,3 +10,19 @@ test('saldo e revisão pendentes impedem considerar cobrança conferida',()=>{co
 test('diferença financeira e leitura inválida são bloqueadas',()=>{const d=fixture();d.meter_readings[0].energy_curr=-1;const c=calculate(d,{...period(),general_invoice:400});assert.match(c.errors.join(' '),/inválida/);assert.match(c.errors.join(' '),/não conciliam/);});
 test('apenas lote vazio pode ser incluído e receber o mesmo grupo',()=>{const d=fixture(),settings=defaultSettings();for(const k of Object.keys(settings))settings[k].mode='include';d.allocation_rules=[{id:'r',owner_id:'c',start_period:'2026-11',end_period:null,settings,fee_override:35,reason:'Participa mesmo com lote vazio'}];const c=calculate(d,period());assert.equal(c.allocationGroups.lighting.count,3);assert.equal(c.result.find(r=>r.owner.id==='c').items.find(i=>i.code==='fee').amount,35);assert.ok(c.result.find(r=>r.owner.id==='c').items.find(i=>i.code==='lighting').amount>0);});
 test('duas casas independentes no mesmo lote têm responsabilidades e cotas próprias',()=>{const d=fixture();d.lots=d.lots.filter(l=>l.owner_id!=='b');d.financial_links=[{id:'link',lot_id:'1',owner_id:'b',built:true,monthly_fee:75}];const c=calculate(d,period());assert.deepEqual(c.errors,[]);assert.equal(c.allocationGroups.lighting.count,2);assert.equal(c.allocationGroups.lighting.weights.a,1);assert.equal(c.allocationGroups.lighting.weights.b,1);assert.equal(c.result.find(r=>r.owner.id==='b').items.find(i=>i.code==='fee').amount,75);assert.equal(c.result.reduce((s,r)=>s+Math.round(r.total*100),0),50444);});
+
+test('arredondamento mensal usa centavos e desconta o crédito da última fatura do mesmo titular',()=>{
+ const d=fixture(),p=period();
+ d.roundMonthlyInvoices=true;
+ d.lots.find(l=>l.owner_id==='c').monthly_fee=35.27;
+ const row=()=>calculate(d,p).result.find(r=>r.owner.id==='c');
+ assert.equal(row().total,36);
+ assert.equal(row().items.find(i=>i.code==='rounding').amount,0.73);
+ d.invoices=[{owner_id:'c',period_id:'2026-09',items:row().items},{owner_id:'a',period_id:'2026-10',items:[{code:'rounding',amount:0.23}]}];
+ assert.equal(row().items.find(i=>i.code==='rounding_discount').amount,-0.73);
+ assert.equal(row().items.find(i=>i.code==='rounding').amount,0.46);
+ assert.equal(row().total,35);
+ d.lots.find(l=>l.owner_id==='c').monthly_fee=0.2;
+ assert.equal(row().total,0);
+ assert.equal(row().items.find(i=>i.code==='rounding_carry').amount,0.53);
+});

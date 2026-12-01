@@ -1,4 +1,6 @@
-# Pontal da Serra Web 0.3.15
+# Pontal da Serra Web 0.3.16
+
+A versão 0.3.16 inclui situação e data de quitação por fatura, arredondamento mensal com desconto, acompanhamento numerado das melhorias, autorização de alterações cadastrais e quatro vagas de convite por cadastro. A atualização usa a migração incremental de mesmo número e a interface correspondente.
 
 A versão 0.3.15 distingue o mês dos recebimentos da competência das faturas no painel e no relatório. O mês de recebimentos abre no mês atual, permite seleção independente e identifica cancelamentos e devoluções.
 

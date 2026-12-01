@@ -179,3 +179,15 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .member-card-lot-join{display:inline-block;padding:0 5px;font-size:12px;font-weight:500;vertical-align:middle;color:inherit}.model2-card .member-card-photo-frame>span{max-width:130px;white-space:normal;line-height:1.4}.model2-card .model2-title{max-width:78%;font-size:16px}.model2-card .member-card-details .member-card-lot{margin-right:0}
 .brand-splash .splash-community-address{max-width:650px;padding:0 20px;font-size:10px;line-height:1.6;letter-spacing:.2px;font-weight:400}
 .model2-card .member-card-seal{display:none}.model2-card .member-card-photo{width:86px!important;height:114px!important}@media(max-height:350px) and (orientation:landscape),(max-width:350px) and (orientation:portrait){.model2-card .member-card-photo{width:66px!important;height:88px!important}.model2-card .model2-title{font-size:12px}}
+
+/* Situação das faturas e melhorias */
+.invoice-status { display: grid; justify-items: start; gap: .3rem; margin-block: .45rem; }
+.invoice-status small { display: block; }
+.history-invoice.invoice-open, .open-invoice { border-inline-start: 4px solid #b42318; }
+.history-invoice.invoice-paid { border-inline-start: 4px solid #237347; }
+.open-invoice .open-invoice-amount { color: #a32119; }
+.pill.blue { background: #dbeafe; color: #174b82; }
+.improvement-item { border-inline-start: 4px solid #a46413; }
+.improvement-item.status-blue { border-inline-start-color: #2866a3; }
+.improvement-item.status-green { border-inline-start-color: #237347; }
+.improvement-item.status-red { border-inline-start-color: #b42318; }
