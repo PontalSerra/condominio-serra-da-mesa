@@ -3,6 +3,7 @@
 - Consulta administrativa por nome ou lote, com uma ficha por conta vinculada e identificação dos contatos informados que ainda não têm conta.
 - A ficha mostra nome, CPF, telefone, e-mail, nascimento, endereço residencial, foto e vínculos. Campos futuros retornados pelo perfil pessoal também aparecem na consulta.
 - A interface usa os dados e permissões existentes no Supabase.
+- O resumo administrativo mostra o custo calculado da bomba, o saldo de energia ainda sujeito a conferência no rascunho e o salário que já está nas taxas.
 
 # 0.3.13 — 30/11/2026 — carteirinha e identidade visual
 
