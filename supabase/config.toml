@@ -1,2 +1,5 @@
 [functions.whatsapp-batch]
 verify_jwt = false
+
+[functions.ronda-expirar]
+verify_jwt = false

@@ -191,3 +191,75 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .improvement-item.status-blue { border-inline-start-color: #2866a3; }
 .improvement-item.status-green { border-inline-start-color: #237347; }
 .improvement-item.status-red { border-inline-start-color: #b42318; }
+
+/* Datas de vencimento e indicadores na área individual. */
+.home-metrics{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.35fr)}
+.home-metrics>.metric,.balance-row>div{min-width:0}
+.home-metrics .metric .num{font-size:clamp(1.05rem,2.4vw,1.65rem);overflow-wrap:anywhere}
+.invoice-due{font-size:1rem;line-height:1.35;overflow-wrap:anywhere}
+.invoice-due strong{font-size:1em;font-weight:800;letter-spacing:.015em}
+.home-latest-invoice .invoice-due{font-size:.9rem}
+.area-switch{min-height:44px}
+@media(max-width:600px){
+ .home-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .home-latest-invoice{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:4px 10px;align-items:center}
+ .home-latest-invoice>.num{grid-column:1;grid-row:2}
+ .home-latest-invoice>.invoice-due{grid-column:2;grid-row:1/3;margin:0;text-align:right}
+ .home-latest-invoice>.invoice-competence{grid-column:1/-1;margin:0}
+ .invoice-due{font-size:.95rem}
+}
+
+@media screen{
+ :root{--surface:#fff;--soft:#e9f0f0;--head:#eaf0f0;--paid-bg:#e5f4eb;--paid-ink:#215b47}
+ :root[data-theme="dark"]{color-scheme:dark;--dark:#0a202b;--dark2:#234a55;--bg:#14252c;--surface:#1d333d;--soft:#284450;--head:#304c58;--ink:#eef7fa;--muted:#b8cdd4;--line:#43606c;--gold:#e7bd83;--paid-bg:#234c41;--paid-ink:#ccf4df;--shadow:none}
+ :root[data-theme="sun"]{--dark:#623d32;--dark2:#834d29;--bg:#fbf2e3;--surface:#fffaf3;--soft:#f8e6cd;--head:#f9e7cf;--ink:#3f2b25;--muted:#69534a;--line:#dec9af;--gold:#eebf72}
+ :root[data-theme="garden"]{--dark:#513663;--dark2:#704b7e;--bg:#f6f0f8;--surface:#fffbff;--soft:#eee1f3;--head:#f0e4f2;--ink:#382642;--muted:#68516f;--line:#dccee3;--gold:#dfb8c8}
+ :root[data-theme="fishing"]{--dark:#164344;--dark2:#2d6462;--bg:#ebf3ef;--surface:#fafffa;--soft:#deeee7;--head:#dcece6;--ink:#193a32;--muted:#48675b;--line:#bed6cc;--gold:#ddbc7c}
+ .card,.metric,.modal,.login-box,.table-wrap,.history-invoice,.open-invoice,.bill-body,.ronda-dialog{background-color:var(--surface);color:var(--ink)}
+ table th,.report-scroll tfoot :is(th,td){background:var(--head);color:var(--ink)}
+ .field :is(input,select,textarea),.theme-menu select{color:var(--ink);background:var(--surface);border-color:var(--line)}
+ .btn.light{background:var(--soft);color:var(--ink)}
+ .btn.outline{background:var(--surface);color:var(--ink);border-color:var(--line)}
+ [data-theme="dark"] .btn.primary{background:#23667b;color:#fff}
+ [data-theme="dark"] .note:not(.alert):not(.red),[data-theme="dark"] .metric.green,[data-theme="dark"] .listitem,[data-theme="dark"] .balance-row,[data-theme="dark"] .community-item,[data-theme="dark"] .debt-ledger tfoot th{background:var(--soft);color:var(--ink)}
+ [data-theme="dark"] .eyebrow,[data-theme="dark"] .app-help a,[data-theme="dark"] :is(a,summary){color:#b5e6f3}
+ [data-theme="dark"] .note.alert,[data-theme="dark"] .pending-note{background:#4c3b23;color:#ffe6b9}
+ [data-theme="dark"] .note.red{background:#55333c;color:#ffdbe3}
+ [data-theme="dark"] :is(.report-scroll,.admin-report,.monthly-report,.council-audit) :is(thead,tfoot) th{background:var(--head);color:var(--ink)}
+ .report-scroll{max-height:min(65vh,620px);overflow:auto}
+ .report-scroll table{border-collapse:separate;border-spacing:0}
+ .report-scroll thead th{position:sticky;top:0;z-index:2}
+ .report-scroll tfoot :is(th,td){position:sticky;bottom:0;z-index:1;font-weight:800}
+ .admin-report tr.report-paid>td:first-child,.admin-report tr.report-paid>td:last-child{background:var(--paid-bg);color:var(--paid-ink);font-weight:800}
+ .theme-menu{display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem}
+ .theme-menu select{font:inherit;font-size:.875rem;min-height:42px;border-width:1px;border-style:solid;border-radius:.65rem;padding:.3rem .5rem}
+}
+@media print{
+ .admin-report tr.report-paid>td:last-child{font-weight:800}
+ .report-scroll{max-height:none;overflow:visible}
+ .report-scroll thead{display:table-header-group}
+ .report-scroll :is(th,td){position:static!important}
+ .statute-text p{text-align:justify;text-align-last:start}
+ body.printing-ronda-label *{visibility:hidden}
+ body.printing-ronda-label .ronda-label,body.printing-ronda-label .ronda-label :not(.no-print){visibility:visible}
+ body.printing-ronda-label .ronda-label{position:fixed;inset:10mm auto auto 10mm;margin:0;border:0}
+}
+.ronda-shell{max-width:650px;margin:0 auto;padding:clamp(12px,4vw,28px)}
+.ronda-progress,.ronda-instruction{font-size:clamp(1.15rem,4vw,1.55rem);margin:1rem 0}
+.ronda-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));margin:1rem 0}
+.ronda-shell .btn{white-space:normal;min-height:52px;text-align:center}
+.ronda-controls .primary{min-height:72px;font-size:1.15rem;grid-column:1/-1}
+.ronda-camera{position:relative;overflow:hidden;background:#071c24;border-radius:14px}
+.ronda-camera video{display:block;width:100%;max-height:54vh;object-fit:contain}
+.ronda-frame{position:absolute;inset:28% 19%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 2px #0b2838;pointer-events:none}
+.ronda-error{color:inherit;font-weight:700}
+.ronda-error:empty{display:none}
+.ronda-items{list-style:none;margin:1rem 0;padding:0}
+.ronda-items li{padding:10px 0;border-bottom:1px solid var(--line)}
+.ronda-items small,.ronda-admin td small{display:block;margin:.35rem 0}
+.ronda-admin .field[hidden]{display:none}
+.ronda-dialog{max-width:min(94vw,850px);max-height:90dvh;border:1px solid var(--line);border-radius:14px}
+.ronda-dialog::backdrop{background:#041b29c0}
+.ronda-photo,.ronda-dialog img{display:block;max-width:100%;max-height:60vh;object-fit:contain}
+
+.report-paid-mark{display:inline-block;border:1px solid currentColor;border-radius:.4em;padding:.05em .35em;font-size:.8em;font-weight:850;white-space:nowrap}

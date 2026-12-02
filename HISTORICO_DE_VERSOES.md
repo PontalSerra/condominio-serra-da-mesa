@@ -1,3 +1,9 @@
+# 0.3.17 — Ronda de leituras e melhorias de conferência
+
+- Coleta por foto com autorização temporária ou permanente. Identificação por QR, orientação falada, fila offline, conferência e aplicação ao rascunho.
+- Publicação por lote, ZIP e política de expiração de 30 dias.
+- Planilha mensal com PG, totais por rubrica e cabeçalhos fixos na conferência. Cinco temas, datas responsivas, alternância de áreas, calendário de mandatos e Estatuto justificado.
+
 # 0.3.16 — Faturas, melhorias, cadastro e convites
 
 - Faturas pagas em verde e em aberto em vermelho, com a data da quitação por fatura. A consulta solar também destaca o saldo de cada participação.

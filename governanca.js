@@ -79,8 +79,8 @@ function statuteView(items, available, { h, fmtDate, admin, demo, today }) {
     : open ? '<p class="note">A votação está disponível para a conta habilitada de cada titular.</p>' : '';
   return `<section class="card statute-panel">
     <div class="sect no-print"><div><h2>Estatuto do Pontal da Serra</h2><p>${status}</p></div>
-      ${button('govprintstatute', 'Imprimir / salvar em PDF')}</div>
-    <article class="statute-text" aria-label="Texto integral do Estatuto">${STATUTE_TEXT}</article>
+      <div class="actions">${statuteLink()}${button('govprintstatute', 'Imprimir / salvar em PDF')}</div></div>
+    <article class="statute-text" lang="pt-BR" aria-label="Texto integral do Estatuto">${STATUTE_TEXT}</article>
     <div class="statute-actions no-print">
       ${open ? `<p>Aprovação com ${h(current.minimum_yes)} de ${h(current.eligible)} votos habilitados.</p>` : ''}
       ${action}
@@ -148,7 +148,7 @@ export function governanceView(view, data, opts) {
     ${sections.map(([title, items]) => `<h3>${title}</h3>${items.length ? items.map(item => deliberationCard(item, opts)).join('') : '<p class="muted">Nenhum registro.</p>'}`).join('')}</section>`;
 }
 
-export function governanceForm(action, subject, { h, accounts = [], syndicLots = [] }) {
+export function governanceForm(action, subject, { h, accounts = [], syndicLots = [], terms = [], today = new Date().toISOString().slice(0, 10) }) {
   if (action === 'govopen') {
     const statute = subject === 'statute', poll = subject === 'poll';
     return `<form id="governance-form" data-operation="open">
@@ -169,6 +169,7 @@ export function governanceForm(action, subject, { h, accounts = [], syndicLots =
     const syndicOptions = syndicLots.map(lot => `<optgroup label="Lote ${h(lot.number)}">${lot.accounts
       .map(user => `<option value="${h(lot.id)}:${h(user.id)}">Lote ${h(lot.number)} · ${h(user.label)}</option>`).join('')}</optgroup>`).join('');
     const council = subject === 'council';
+    const next = suggestedTermYear(subject, terms, today);
     return `<form id="governance-form" data-operation="term">
       <input name="kind" type="hidden" value="${council ? 'council' : 'syndic'}">
       <p>Mandato do ${council ? 'Conselho Fiscal' : 'síndico'} por dois anos, de 1º de janeiro a 31 de dezembro do segundo ano. A posse do outro órgão ocorre em ano alternado.</p>
@@ -176,7 +177,7 @@ export function governanceForm(action, subject, { h, accounts = [], syndicLots =
         field('Conta do conselheiro no aplicativo', `<select name="account_${n}">${options}</select>`)).join('') :
         field('Nome do síndico', '<input name="syndic" required maxlength="160">') +
         field('Lote e conta do síndico', `<select name="syndic_link" required><option value="">Escolha o lote e a conta</option>${syndicOptions}</select>`)}
-      ${field('Ano da posse em 1º de janeiro', '<input name="start_year" type="number" min="2000" max="9997" required>')}
+      ${field('Ano da posse em 1º de janeiro', `<input name="start_year" type="number" min="2000" max="9997" value="${next??''}" required>`)}
       ${council ? field('Mínimo de aprovações pelo Conselho, conforme deliberação', '<input name="approval_required" type="number" min="1" max="3" required>') : ''}
       ${field('Ata de eleição', '<input name="minutes_ref" required maxlength="500">')}${submit('Registrar mandato')}</form>`;
   }
@@ -278,6 +279,15 @@ export function demoGovernance(data, owners, operation, input) {
   item.closed_at = new Date().toISOString();
 }
 
+export function suggestedTermYear(kind, terms, today) {
+  const recorded=terms.filter(t=>t.kind==='syndic'||t.kind==='council');
+  if(!recorded.length)return null;
+  const latest=recorded.filter(t=>t.kind===kind).map(t=>Number(t.ends_on.slice(0,4)));
+  const anchor=recorded[0], validParity=(Number(anchor.starts_on.slice(0,4))+(anchor.kind===kind?0:1))%2;
+  let year=Math.max(Number(today.slice(0,4)),...latest);
+  if(year%2!==validParity)year++;
+  return year<=9997?year:null;
+}
 export function termDates(year) {
   if (!/^\d{4}$/.test(String(year)) || Number(year) < 2000 || Number(year) > 9997) throw Error('Informe o ano da posse.');
   return { starts_on: `${year}-01-01`, ends_on: `${Number(year) + 2}-01-01` };

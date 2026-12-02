@@ -11,3 +11,7 @@ A carteirinha é emitida para a própria identidade autenticada. Dados pessoais 
 Os ícones têm URLs novas, com compatibilidade para arquivos antigos. Manifesto mantém `start_url` e `scope`. A troca do ícone já instalado depende do sistema/navegador; o guia explica os procedimentos. Fontes: [atualizações de apps no Chrome](https://developer.chrome.com/blog/improvements-to-web-app-updates) e [Safari no iPhone](https://support.apple.com/pt-br/guide/iphone/iphea86e5236/ios).
 
 Reversão da interface deve conservar o banco e os registros históricos. Uma interface anterior não conhece a importação e pode apresentar saldos incompletos; não reutilizá-la para cobrança após importar histórico. Corrigir a interface para a frente ou preparar uma reversão administrativa específica, sem apagar recebimentos ou faturas.
+
+## Ronda de leituras por foto
+
+A autorização de coleta tem vigência e revogação próprias. Medidor físico e responsabilidade de cobrança são entidades explícitas. A ronda faz uma cópia do cadastro de medidores da competência. As fotos usam bucket privado e fila local exclusiva da conta. Aplicar ao rascunho agrupa os medidores válidos do mesmo titular por tipo e mantém os demais campos; um grupo parcialmente ausente exige conferência manual. A publicação inicia a janela de 30 dias. A API do Storage remove os arquivos vencidos, preservando as leituras e o registro da conferência.

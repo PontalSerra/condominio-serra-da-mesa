@@ -13,3 +13,12 @@ A conferência local de interface usa dados fictícios: Pix de uma ou várias fa
 Verificações após publicar: versão 0.3.14 no rodapé, deploy concluído, arquivos publicados correspondentes ao código, manifesto e ícones disponíveis, atualização do cache e consulta pública de token inválido sem dados pessoais. Câmera, Face ID, instalação, leitura do QR em outro aparelho e atualização do ícone dependem também dos dispositivos reais. Nenhum teste local é apresentado como teste em um iPhone físico.
 
 Dados reais, planilhas, diagnósticos de importação e cópias de segurança não pertencem ao repositório público. As planilhas consolidadas são lidas sem recalcular fórmulas; a validação da importação verifica preservação, vínculos e conciliação dos registros.
+
+## Ronda de leituras 0.3.17
+
+- [ ] Testar Farofa e substituto em contas distintas, com expiração e revogação. Confirmar que nenhuma conta de coleta recebeu permissões financeiras.
+- [ ] No telefone usado na ronda, preparar com internet, testar voz em português e capturar em modo avião. Conferir códigos de fábrica, QR próprios, etiqueta danificada, dois medidores no mesmo lote, reflexo e leitura ao ampliar.
+- [ ] Fechar e reabrir o PWA desconectado, completar a coleta em outra ordem e voltar à rede. Conferir horário de captura, fila, duplicidade e avisos falados.
+- [ ] Testar aplicação em rascunho, soma de medidores do mesmo responsável, leitura anterior divergente e ausência justificada. Testar impressão e ZIP. Confirmar leitura e foto somente dos lotes vinculados.
+- [ ] Após habilitar o agendamento na base de homologação, confirmar exclusão dos arquivos vencidos com retenção das leituras e da trilha de conferência.
+- [ ] Conferir PG, pagamento parcial, estorno e totais da competência. Conferir o Estatuto e alternar entre Administração e Minha área no celular e no computador.

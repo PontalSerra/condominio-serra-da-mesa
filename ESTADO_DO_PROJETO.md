@@ -1,3 +1,7 @@
+## 0.3.17 em homologação
+
+Ronda e melhorias 1, 2, 3, 4, 12 e 13 implementadas no código. A migração da ronda, o layout e os fluxos financeiros são testados com dados fictícios. A configuração da coleta e o teste de campo com a câmera e a voz do aparelho do Farofa antecedem o uso com dados reais. A exclusão física depende da Edge Function e do agendamento descritos em LEIA_PRIMEIRO.md.
+
 # Versão 0.3.13 — carteirinha e identidade visual
 
 A versão acrescenta a carteirinha digital pessoal e as três artes da identidade visual. Emissão vinculada à própria conta com cadastro completo; a verificação pública retorna apenas autenticidade, número e emissão. Foto e CPF integral permanecem na área autenticada. O QR anterior perde validade quando a identidade ou os vínculos mudam.
