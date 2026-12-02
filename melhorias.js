@@ -3,6 +3,12 @@ const NOTE_COLORS={pending:'yellow',in_progress:'blue',done:'green',not_possible
 
 // O texto copiado contém o ID para as próximas versões vincularem a entrega à anotação certa.
 const releaseResults=[
+ {id:'06f9d02d-5bc7-49b2-bce9-1bd30ab847b5',version:'0.3.17',date:'2026-12-02',title:'Relatório da planilha geral mensal',resolution:'O marcador PG aparece no campo de conferência da fatura quitada da competência, inclusive na impressão e na exportação.'},
+ {id:'a4672b41-7141-413b-a4df-f3997153a23b',version:'0.3.17',date:'2026-12-02',title:'Paleta de cores e temas',resolution:'Incluídos os temas Claro, Escuro, Sol, Jardim e Pescaria, com escolha salva no aparelho.'},
+ {id:'8506e305-ae3d-418d-a9de-3a31447fbbe6',version:'0.3.17',date:'2026-12-02',title:'Mandato do Conselho Fiscal',resolution:'O formulário sugere o próximo ano conforme o calendário registrado. A validação mantém a posse em 1º de janeiro e os mandatos alternados de dois anos.'},
+ {id:'011534ee-e431-459a-b6f2-a0eabd6c0073',version:'0.3.17',date:'2026-12-02',title:'Relatório do Estatuto Social',resolution:'Texto justificado na consulta e na impressão, com acesso ao PDF do Estatuto.'},
+ {id:'cc26a71b-0ca6-463f-b56c-f5ae33b9f8a2',version:'0.3.17',date:'2026-12-02',title:'Relatórios consolidados',resolution:'A prévia do fechamento mostra os totais por rubrica. Cabeçalhos e totais das tabelas de conferência permanecem visíveis durante a rolagem.'},
+ {id:'015d4598-f286-4304-a073-7ce7969f2c45',version:'0.3.17',date:'2026-12-02',title:'Administração e Minha área',resolution:'Alternância na mesma sessão com os vínculos da própria conta, preservando a escolha quando há mais de um cadastro e mantendo separada a prévia administrativa.'},
  {version:'0.3.16',date:'2026-11-30',recorded:'0.3.15',context:'Energia solar',title:'Faturas pagas',resolution:'Faturas pagas em verde e em aberto em vermelho, com destaque também na consulta do investimento solar.'},
  {version:'0.3.16',date:'2026-11-30',recorded:'0.3.15',context:'Energia solar',title:'Controle de novas melhorias',resolution:'Incluídos o identificador por melhoria, a cópia conjunta das pendências e o registro de conclusão por versão, data e resultado.'},
  {version:'0.3.16',date:'2026-11-30',recorded:'0.3.15',context:'Visão geral',title:'Arredondamento das faturas',resolution:'As novas faturas mensais são arredondadas para cima e levam a diferença como desconto para a próxima fatura.'},

@@ -23,3 +23,20 @@ test('explicação detalhada usa leituras próprias, fórmulas e rótulo provis�
  assert.ok(!html.includes(ownerB.name));assert.equal(r.items.reduce((sum,i)=>sum+i.amount,0),r.total);
  const final=reportHtml({...report,status:'closed',closed_at:'2026-11-24'},invoice,ui);assert.ok(final.includes('Valores preservados no fechamento'));assert.ok(!final.includes('EXPLICAÇÃO PROVISÓRIA'));
 });
+
+test('planilha geral usa PG na coluna existente e considera só a quitação da competência',()=>{
+ const period='2026-10',old='2026-09',d={owners:[{id:'a',name:'Exemplo A',opening_balance:0},{id:'b',name:'Exemplo B',opening_balance:0}],
+  periods:[{id:period,status:'closed'}],lots:[],
+  invoices:[{id:'a1',owner_id:'a',period_id:old,current_amount:20,items:[]},{id:'a2',owner_id:'a',period_id:period,current_amount:75,items:[{code:'energy',amount:30}]},{id:'b1',owner_id:'b',period_id:period,current_amount:75,items:[{code:'energy',amount:20}]}],
+  payments:[{id:'a-pg',owner_id:'a',debt_targets:['a2'],paid_at:'2026-11-19',amount:75},{id:'b-pg',owner_id:'b',paid_at:'2026-11-19',amount:50}]};
+ const report=adminReport(d,'worksheet',period,'2026-11-30');
+ assert.equal(report.headers.at(-1),'Conferência');
+ assert.ok(report.rows.every(row=>row.length===report.headers.length));
+ assert.equal(report.rows[0].at(-1),'PG · Quitada');
+ assert.equal(report.rows[0].at(-2),20);
+ assert.equal(report.rows[1].at(-1),'Pagamento parcial');
+ assert.equal(report.totalRow[2],50);
+ assert.match(reportCSV(report),/PG · Quitada/);
+ d.payment_adjustments=[{id:'cancel-a',payment_id:'a-pg',owner_id:'a',effective_on:'2026-11-29',amount:75,kind:'cancellation'}];
+ assert.equal(adminReport(d,'worksheet',period,'2026-11-30').rows[0].at(-1),'Em aberto');
+});

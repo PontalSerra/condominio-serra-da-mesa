@@ -14,3 +14,4 @@ Geradas com `npm run build:vendor`. A interface utiliza cópias locais para QR C
 - qrcode 1.5.4 (MIT)
 - tslib 2.8.1 (0BSD)
 - xlsx 0.18.5 (Apache-2.0)
+- jsqr 1.4.0 (Apache-2.0), leitura local de etiquetas QR.

@@ -1,3 +1,30 @@
+# Homologação 0.3.17
+
+A ronda por foto faz parte da atualização 0.3.17. A versão 0.3.16 é a base dessa entrega. Os registros de leitura só integram a cobrança depois da conferência e da aplicação explícita à competência em rascunho.
+
+## Piloto
+
+1. Em um Supabase separado, com lotes e contas de teste, aplique `supabase/migracao_v0_3_17.sql` após a 0.3.16. Em base nova, use o instalador consolidado.
+2. Em **Leituras → Abrir ronda de leituras → Responsáveis pela ronda**, autorize o e-mail confirmado do coletor. Deixe o fim em branco para acesso permanente. Para alguém sem conta, use **Criar conta para fazer leituras** na tela de entrada. A revogação deixa de aceitar novas gravações no servidor imediatamente.
+3. Em **Medidores**, confira os pontos na primeira saída. Informe água e energia dos lotes ou registre a ausência. Cadastre o geral, a bomba e os dois medidores do caseiro. Os códigos de fábrica que o aparelho reconhecer podem ser usados. Para os demais, gere e imprima a etiqueta QR de cada medidor.
+4. Abra a ronda de uma competência em rascunho. No celular do coletor, entre com conexão e prepare a ronda. Teste câmera e voz em modo avião. A voz offline requer português instalado no aparelho. Confira nitidez dos dígitos de água e energia com o aparelho real antes de iniciar o piloto. A avaliação local verifica brilho e nitidez, e a leitura numérica é feita por pessoa na conferência.
+5. Em **Conferência**, amplie as fotos e informe leitura anterior e atual. A transferência explica o que será aplicado ou deixado para conferência manual. A foto e o par de leituras publicados ficam em **Meu consumo**, para o morador vinculado, por 30 dias. Baixe o ZIP antes de vencer o prazo.
+6. Para a eliminação física automática, faça o deploy da Edge Function `ronda-expirar`, configure no ambiente da função `RONDA_CRON_SECRET` com um segredo aleatório longo, guarde o mesmo valor no Vault como `ronda_cron_secret` e a URL da função como `ronda_cron_url`. Aplique `operations/ativar_expiracao_ronda.sql` no ambiente certo e valide o retorno do agendamento em homologação. A restrição de acesso depois de 30 dias já é aplicada pelo banco. A remoção do arquivo é feita pela função, preservando os números aprovados e a auditoria de conferência.
+
+## Outras mudanças
+
+- **Relatórios** e **Fechamento** mostram totais. A planilha geral marca com **PG** a fatura quitada daquela competência, inclusive na impressão, Excel e CSV.
+- O seletor de tema fica no topo. A preferência é local ao aparelho.
+- **Administração / Minha área** usa a sessão atual e os vínculos da própria conta. **Prévia do condômino** continua identificada como simulação.
+- **Gestão** sugere o próximo ano de posse conforme os mandatos registrados. O ano inicial depende da ata do condomínio. A mudança preserva registros anteriores.
+- O Estatuto exibe os parágrafos justificados. A formatação da fatura mantém o mês em negrito e se adapta a telas estreitas.
+
+## Volta da interface
+
+Antes de publicar, faça backup verificável da base e valide o ambiente de homologação. Para voltar temporariamente à interface 0.3.16, publique seus arquivos junto com o service worker da versão correspondente. Preserve os registros e as fotos da ronda. Suspenda o agendamento somente se precisar interromper a política de descarte; retome-o após o ajuste. Não apague as tabelas para reverter a interface.
+
+---
+
 # Atualização 0.3.16
 
 Aplique a migração incremental `supabase/migracao_v0_3_16.sql` em uma base já atualizada para a versão 0.3.15. Para uma instalação nova, utilize `supabase/INSTALAR_OU_ATUALIZAR.sql`. Homologue a base e a interface juntas antes de publicar. Faturas e pagamentos já registrados são consultados pelos registros existentes, sem cobrança adicional.

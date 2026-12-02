@@ -26,5 +26,19 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Fazer leituras",
+      "short_name": "Leituras",
+      "url": "./#ronda",
+      "icons": [
+        {
+          "src": "assets/icon-192-v0314.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
