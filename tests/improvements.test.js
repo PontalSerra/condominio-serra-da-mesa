@@ -20,3 +20,17 @@ test('a janela publica as entregas da versão mesmo sem anotações pessoais',()
  assert.match(html,/Entregas da versão 0\.3\.16/);
  assert.match(html,/Cadastro de convidados e limite de convites/);
 });
+
+test('0.3.19 associa as entregas às solicitações da versão anterior',async()=>{
+ const {noteReleaseUpdates}=await import('../melhorias.js');
+ const note={id:'adendo',title:'Adendo da Energia Solar',context:'Energia Solar',app_version:'0.3.18',status:'in_progress'};
+ const previous={...note,id:'pedido-anterior',app_version:'0.3.17'};
+ const updates=noteReleaseUpdates([note,previous]);
+ assert.equal(updates.length,1);
+ assert.equal(updates[0].note.id,note.id);
+ assert.equal(updates[0].changes.resolved_version,'0.3.19');
+ assert.equal(updates[0].changes.status,'done');
+ const html=notesHtml([],{h:s=>String(s??''),fmtDate:d=>d});
+ assert.match(html,/Entregas da versão 0\.3\.19/);
+ assert.match(html,/Registro das solicitações da 0\.3\.19/);
+});

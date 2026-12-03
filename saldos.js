@@ -35,10 +35,19 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
  for(const link of data.historical_payment_links||[]){
   const payment=(data.payments||[]).find(p=>p.id===link.payment_id&&p.owner_id===ownerId);if(!payment||payment.paid_at>until)continue;
   let restore=cents(payment.amount)-cents(paymentNet(data,payment,until));
-  for(const allocation of [...(link.allocations||[])].reverse()){const entry=entries.find(e=>e.id===allocation.debt_id);if(!entry)continue;const amount=Math.min(restore,entry.paidCents,cents(allocation.amount));entry.paidCents-=amount;restore-=amount;if(restore<=0)break;}
-  for(const allocation of link.allocations||[]){
+  const linked=link.allocations||[],reversed=new Map();
+  for(const allocation of [...linked].reverse()){
+   const entry=entries.find(e=>e.id===allocation.debt_id);
+   if(!entry)continue;
+   const amount=Math.min(restore,entry.paidCents,cents(allocation.amount));
+   entry.paidCents-=amount;restore-=amount;reversed.set(allocation,amount);
+   if(restore<=0)break;
+  }
+  for(const allocation of linked){
    const entry=entries.find(e=>e.id===allocation.debt_id);
    if(entry&&cents(allocation.amount)>0){
+    const paid=cents(allocation.amount)-(reversed.get(allocation)||0);
+    if(paid>0)allocations.push({payment_id:payment.id,debt_id:entry.id,period:entry.period,amount:paid/100});
     entry.linkedCents=(entry.linkedCents||0)+cents(allocation.amount);
     entry.linkedPaidDate=(!entry.linkedPaidDate||payment.paid_at>entry.linkedPaidDate)?payment.paid_at:entry.linkedPaidDate;
    }

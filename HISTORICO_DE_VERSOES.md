@@ -1,3 +1,13 @@
+# 0.3.19 — Navegação, cadastros e operação financeira
+
+- Menu administrativo reorganizado. Cadastros tem páginas distintas para proprietários, lotes e caseiro.
+- Nome completo começa em branco no cadastro incompleto. Pessoas vinculadas aparecem com foto, categoria e WhatsApp somente quando a idade adulta está confirmada na lista administrativa.
+- Frente e verso da identidade são exigidos para concluir o cadastro pessoal. As imagens ficam em armazenamento privado.
+- Nome do rancho no perfil e na carteirinha, com opção para quem não tem nome definido.
+- Leituras reúne medições gerais, casa do caseiro e proprietários, com totais ao digitar. O salário do caseiro é registrado em Cadastros por competência.
+- A referência de pagamento combina a forma e as competências escolhidas. Relatório de recebimentos por competência, com Excel e PDF.
+- Adendos de Energia Solar são rateados por cota ativa. As parcelas preservam os centavos e os recebimentos originais.
+
 # 0.3.18 — Retificação, relatórios e Vida no Pontal
 
 - A reabertura arquiva a fatura anterior e conserva os recebimentos. O novo valor é lançado por rubrica com motivo e autoria. O saldo restante pertence à competência retificada.

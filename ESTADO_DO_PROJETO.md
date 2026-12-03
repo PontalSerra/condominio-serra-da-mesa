@@ -1,3 +1,7 @@
+## 0.3.19
+
+Menu, cadastros, leituras, recebimentos por competência e adendos solares atualizados. Os pedidos desta versão têm registros individuais no Controle de Melhorias. A atualização do Supabase usa `migracao_v0_3_19.sql`; o instalador integral também inclui essa etapa.
+
 ## 0.3.18 em homologação
 
 Retificação com pagamentos preservados, planilha manual, relatório resumido, dias em atraso, quatro temas, nomes em caixa alta e perfil exclusivo do caseiro. Vida no Pontal recebe indicações e plano de navegação. WhatsApp automático depende de configuração externa e permanece inativo na produção.

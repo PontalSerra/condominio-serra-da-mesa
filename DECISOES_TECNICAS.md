@@ -1,3 +1,9 @@
+## Cadastros e operação financeira na versão 0.3.19
+
+As imagens da identidade usam um bucket privado, com acesso do titular da conta e da administração autorizada. Os retratos têm permissões próprias para as listas de vínculos e de contatos. A consulta pública da carteira continua limitada à verificação de autenticidade.
+
+O relatório por competência usa os abatimentos identificados pelo razão, com as datas efetivas dos recebimentos. A gravação das medições e dos dados do período é transacional. O adendo solar usa o cadastro de cotas ativas, reparte o valor em centavos e registra ajustes separados dos recebimentos.
+
 ## Retificação e avisos na versão 0.3.18
 
 A retificação preserva o identificador da fatura e arquiva sua versão anterior. Usa a conferência individual e, quando exigida, a aprovação do Conselho. O Pix da fatura fica pausado até a nova emissão.

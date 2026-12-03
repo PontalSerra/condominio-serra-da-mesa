@@ -1,3 +1,13 @@
+## 0.3.19
+
+- Abrir o cadastro incompleto e conferir o nome em branco. Completar a selfie e enviar as duas imagens da identidade. Conferir que contas de outros moradores não conseguem ler o documento.
+- Informar o nome do rancho e conferi-lo no Painel e na carteira horizontal. Em outra conta, selecionar a opção de rancho sem nome específico.
+- Conferir as abas em celular e desktop, as seções de Cadastros e os retratos dos vinculados e dos contatos do Plano de Navegação. Conferir a indicação de menor de idade no cadastro administrativo.
+- Salvar as medições e a data unificada em rascunho. Alterar o salário-base somente no cadastro do caseiro e conferir que salvar leituras preserva esse valor e a inclusão nas taxas.
+- Registrar um pagamento fictício de duas competências. Conferir a descrição, os abatimentos, o saldo, o total e a exportação do relatório por competência. Repetir a conferência após devolução parcial.
+- Distribuir um adendo solar com centavos entre cotas ativas. Conferir a soma, o histórico e a reaplicação com o mesmo identificador.
+- Conferir no Controle de Melhorias que os pedidos desta versão têm resultado individual.
+
 ## 0.3.18
 
 - Retificar fatura fictícia de R$ 100 já quitada para R$ 120. Confirmar a preservação do ID, da data, do pagamento e do histórico. O Pix novo cobra somente R$ 20 após a aprovação e a emissão.

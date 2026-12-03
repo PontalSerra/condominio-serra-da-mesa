@@ -3,6 +3,18 @@ const NOTE_COLORS={pending:'yellow',in_progress:'blue',done:'green',not_possible
 
 // O texto copiado contém o ID para as próximas versões vincularem a entrega à anotação certa.
 const releaseResults=[
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Cadastro pessoal',title:'Nome completo em branco',resolution:'A tela de cadastro incompleto mantém o campo em branco.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Cadastros e Vida no Pontal',title:'Fotos das pessoas vinculadas',resolution:'Fotos aparecem ao lado dos vínculos, na escolha de contatos do Plano de Navegação e nos avisos correspondentes.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Cadastro pessoal',title:'Carteira de identidade e selfie',resolution:'O cadastro pede as duas imagens e preserva a selfie. O documento fica em armazenamento privado.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Relatórios',title:'Recebimentos por competência',resolution:'O demonstrativo mostra responsável, data, valor abatido, saldo da fatura e total, inclusive para pagamentos de várias competências.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Menu',title:'Ordem e nomes das abas',resolution:'Menu reorganizado da aba Painel à aba Configurações.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Painel e carteirinha',title:'Nome do rancho no Painel e na carteirinha',resolution:'O morador cadastra a opção e o nome informado aparece no Painel e na carteirinha.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Cadastros',title:'Proprietários, lotes e pessoas vinculadas',resolution:'As seções são independentes e a lista distingue o vínculo e os dados de contato conforme a idade.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Cadastros',title:'Cadastro e salário-base do caseiro',resolution:'O cadastro do caseiro reúne o salário-base por competência e a indicação de salário já incluído nas taxas.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Leituras',title:'Leituras e dados da competência',resolution:'A tela calcula as diferenças ao digitar e salva as medições e os dados do período em uma transação.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Pagamento',title:'Descrição automática de pagamentos',resolution:'A descrição é preenchida automaticamente, como Pix referente competência 11/2026.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Energia Solar',title:'Adendo da Energia Solar',resolution:'O adendo é rateado em centavos entre as cotas ativas e preserva os recebimentos anteriores.'},
+ {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Controle de Melhorias',title:'Registro das solicitações da 0.3.19',resolution:'Pedidos registrados individualmente no Controle de Melhorias, com resultado e versão de entrega.'},
  {id:'d15add8d-27ef-49d0-b790-5ff8821c5467',version:'0.3.18',date:'2026-12-02',title:'Nomes em caixa alta',resolution:'Novos cadastros e alterações de nome são gravados em caixa alta.'},
  {id:'fd5340fe-d9f8-4f3c-94e2-bc1a8b3541b0',version:'0.3.18',date:'2026-12-02',title:'Reabrir mês',resolution:'O síndico e o administrador técnico podem justificar a retificação. O histórico conserva a versão anterior.'},
  {id:'d4f2191a-edcd-44c1-87ca-bc320acc6212',version:'0.3.18',date:'2026-12-02',title:'Temas',resolution:'Disponíveis Claro, Escuro, Sol e Jardim.'},
