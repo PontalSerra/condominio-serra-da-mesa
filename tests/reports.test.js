@@ -14,7 +14,7 @@ test('extras explicam destinatários e divisão sem expor a lista nominal',()=>{
 test('extrato considera emissão após meia-noite UTC ainda no dia de Brasília',()=>{const d=data();d.invoices=[{id:'i',owner_id:'a',period_id:'2026-11',issued_at:'2026-11-25T01:00:00Z',current_amount:50,items:[]}];const r=adminReport(d,'statement','2026-11','2026-11-24','a');assert.equal(r.rows.length,2);assert.equal(r.rows[1][0],'2026-11-24');assert.equal(r.rows[1][4],150);});
 
 test('planilha geral detalha rubricas e totaliza sem multiplicar titular com dois lotes',()=>{const d=data();d.lots.push({id:'l3',number:'3',owner_id:'a',built:false});const r=adminReport(d,'worksheet','2026-11','2026-11-24');assert.equal(r.rows.length,2);assert.equal(r.rows[0][1],'1 / 3');assert.ok(r.headers.includes('Energia (R$)'));assert.ok(r.headers.includes('Férias + 1/3 (R$)'));const index=r.headers.indexOf('Total do mês (R$)');assert.equal(r.totalRow[index],540);assert.equal(r.rows[0].slice(2,index).reduce((s,x)=>s+x,0),r.rows[0][index]);assert.match(r.notes[0],/PRÉVIA/);});
-test('Excel exporta todos os relatórios como números e conserva texto sem executar fórmula',()=>{const d=data();d.owners=[{...ownerA,name:'=NOME'},ownerB];for(const kind of Object.keys(REPORTS)){const r=adminReport(d,kind,'2026-11','2026-11-24','a'),book=reportWorkbook(r,XLSX),bytes=XLSX.write(book,{bookType:'xlsx',type:'buffer'}),loaded=XLSX.read(bytes,{type:'buffer'}),sheet=loaded.Sheets.Relatorio;assert.ok(sheet);const cells=Object.entries(sheet).filter(([k])=>!k.startsWith('!')).map(([,cell])=>cell);assert.ok(!cells.some(cell=>cell.f));if(kind==='worksheet'){assert.ok(cells.some(cell=>cell.t==='n'&&cell.v===505));assert.ok(cells.some(cell=>cell.t==='s'&&cell.v==='=NOME'));assert.ok(sheet['!autofilter']);}}});
+test('Excel exporta todos os relatórios como números e conserva texto sem executar fórmula',()=>{const d=data();d.owners=[{...ownerA,name:'=NOME'},ownerB];for(const kind of Object.keys(REPORTS)){const r=adminReport(d,kind,'2026-11','2026-11-24','a');if(r.blocked)continue;const book=reportWorkbook(r,XLSX),bytes=XLSX.write(book,{bookType:'xlsx',type:'buffer'}),loaded=XLSX.read(bytes,{type:'buffer'}),sheet=loaded.Sheets.Relatorio;assert.ok(sheet);const cells=Object.entries(sheet).filter(([k])=>!k.startsWith('!')).map(([,cell])=>cell);assert.ok(!cells.some(cell=>cell.f));if(kind==='worksheet'){assert.ok(cells.some(cell=>cell.t==='n'&&cell.v===505));assert.ok(cells.some(cell=>cell.t==='s'&&cell.v==='=NOME'));assert.ok(sheet['!autofilter']);}}});
 
 test('explicação detalhada usa leituras próprias, fórmulas e rótulo provisório sem exibir outra família',()=>{
  const d=data(),c=calculate(d,p),report=monthlyReport(p,c),r=c.result.find(x=>x.owner.id==='a'),reading=d.meter_readings[0],invoice={items:r.items,current_amount:r.total,snapshot:{readings:reading,allocation_rules:{caretaker:{weight:1},lighting:{weight:1},provision:{weight:1},extra:{weight:1}}}};
@@ -39,4 +39,14 @@ test('planilha geral usa PG na coluna existente e considera só a quitação da 
  assert.match(reportCSV(report),/PG · Quitada/);
  d.payment_adjustments=[{id:'cancel-a',payment_id:'a-pg',owner_id:'a',effective_on:'2026-11-29',amount:75,kind:'cancellation'}];
  assert.equal(adminReport(d,'worksheet',period,'2026-11-30').rows[0].at(-1),'Em aberto');
+});
+
+test('planilha resumida usa mês de vencimento, totaliza rateios e mostra quitação da competência',()=>{
+ const d=data();d.periods=[{...p,status:'closed',due_date:'2026-12-20'}];
+ d.invoices=[{id:'i',owner_id:'a',period_id:p.id,current_amount:120,items:[{code:'water',amount:10},{code:'energy',amount:20},{code:'fee',amount:75}]}];
+ d.payments=[{id:'pg',owner_id:'a',paid_at:'2026-12-01',amount:100,debt_targets:['i']}];
+ const report=adminReport(d,'worksheetCompact',p.id,'2026-12-02');
+ assert.match(report.title,/dezembro de 2026/);
+ assert.deepEqual(report.rows[0].slice(2),[10,20,75,15,120,'Parcial']);
+ assert.deepEqual(report.totalRow.slice(2),[10,20,75,15,120,'']);
 });

@@ -1,3 +1,9 @@
+## Retificação e avisos na versão 0.3.18
+
+A retificação preserva o identificador da fatura e arquiva sua versão anterior. Usa a conferência individual e, quando exigida, a aprovação do Conselho. O Pix da fatura fica pausado até a nova emissão.
+
+O plano de navegação fica em tabelas privadas. O autor escolhe as contas responsáveis pelo aviso. A fila do WhatsApp exige consentimento do destinatário e controla uma tentativa por plano e conta.
+
 # Decisões técnicas — 0.3.14
 
 Faturas correntes e históricas são independentes. Novas emissões registram `previous_balance_at_issue=0`; documentos já emitidos ficam preservados. O razão usa centavos, aloca recebimentos conforme `debt_targets` e mantém eventual excesso como crédito. Pagamentos sem indicação conservam a regra de abatimento dos mais antigos. Pedidos Pix guardam a seleção e um identificador no txid para a conferência administrativa, sem simular boleto ou integração bancária.

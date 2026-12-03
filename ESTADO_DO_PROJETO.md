@@ -1,3 +1,7 @@
+## 0.3.18 em homologação
+
+Retificação com pagamentos preservados, planilha manual, relatório resumido, dias em atraso, quatro temas, nomes em caixa alta e perfil exclusivo do caseiro. Vida no Pontal recebe indicações e plano de navegação. WhatsApp automático depende de configuração externa e permanece inativo na produção.
+
 ## 0.3.17 em homologação
 
 Ronda e melhorias 1, 2, 3, 4, 12 e 13 implementadas no código. A migração da ronda, o layout e os fluxos financeiros são testados com dados fictícios. A configuração da coleta e o teste de campo com a câmera e a voz do aparelho do Farofa antecedem o uso com dados reais. A exclusão física depende da Edge Function e do agendamento descritos em LEIA_PRIMEIRO.md.

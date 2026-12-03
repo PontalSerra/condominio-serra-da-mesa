@@ -55,9 +55,14 @@ export function ledgerHtml(ledger,{h,brl,fmtDate=d=>d.split('-').reverse().join(
  return `<section class="debt-ledger"><h3>${h(title)}</h3><p>Faturas permanecem separadas. Pagamentos com indicação de fatura abatem a seleção; sem indicação, os débitos mais antigos. Valores em reais (R$).</p><div class="table-wrap"><table><thead><tr><th>Vencimento / origem</th><th>Cobrado</th><th>Abatido</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?dueHtml(r.due_date,{h})+'<small class="invoice-competence">Competência: '+h(r.period)+'</small>':h(r.label)}${r.historical?'<small>Histórico importado</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
 }
 
-export function invoiceStatus(row,{h,fmtDate}){
+export function overdueDays(due,today){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(due||'')||!/^\d{4}-\d{2}-\d{2}$/.test(today||''))return 0;
+ return Math.max(0,Math.round((Date.parse(today)-Date.parse(due))/86400000))||0;
+}
+export function invoiceStatus(row,{h,fmtDate,today}){
  const open=!row||row.remaining>0;
- const label=open?'Em aberto':row.original===0?'Sem valor a pagar':'Paga';
- const date=!open&&row.original>0?(row.paid_date?'Quitada em '+fmtDate(row.paid_date):'Data da quitação não informada'):'';
+ const label=open?(row?.paid>0?'Pagamento parcial':'Em aberto'):row.original===0?'Sem valor a pagar':'Paga';
+ const days=open?overdueDays(row?.due_date,today):0;
+ const date=open?(days?days+(days===1?' dia em atraso':' dias em atraso'):''):row.original>0?(row.paid_date?'Quitada em '+fmtDate(row.paid_date):'Data da quitação não informada'):'';
  return `<div class="invoice-status"><span class="pill ${open?'red':'green'}">${label}</span>${date?`<small>${h(date)}</small>`:''}</div>`;
 }

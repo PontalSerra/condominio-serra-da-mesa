@@ -36,3 +36,12 @@ Em **Cadastros**, consulte os pedidos de alteração. Em **Dados cadastrais**, a
 Em **Melhorias**, abra **Entregas da versão 0.3.16** para consultar o que entrou na atualização. Use **Copiar pendentes para o ChatGPT**. Para uma nova versão registrar o resultado automaticamente, mantenha no texto o ID da solicitação e inclua-o na lista de resultados da versão.
 
 Conserve uma cópia de segurança antes de atualizar a base existente. Se precisar voltar à interface anterior, a migração também deve ser revertida a partir dessa cópia ou por uma migração compatível, pois a versão anterior não envia as novas rubricas nem os dados de conferência exigidos pelo fechamento.
+
+## Aviso de atraso do plano de navegação
+
+O aviso no app é calculado pelo Supabase a partir da previsão de volta. Para ligar também o WhatsApp, configure o número da API oficial, o modelo aprovado em português do Brasil e a função `navigation-alert`. O modelo diz que há um retorno sem confirmação e orienta a abrir Vida no Pontal. O app guarda os detalhes no acesso autenticado.
+
+Use `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_GRAPH_VERSION`, `WHATSAPP_TEMPLATE_NAVIGATION` e `NAVIGATION_CRON_SECRET` nos segredos da função. Agende uma chamada POST a cada minuto com o cabeçalho `x-cron-secret`, usando Supabase Cron e Vault. Confira o envio de teste antes de habilitar o agendamento regular.
+
+- [Agendamento de funções no Supabase](https://supabase.com/docs/guides/functions/schedule-functions)
+- [Modelos de mensagem no WhatsApp Business](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/message_templates/)

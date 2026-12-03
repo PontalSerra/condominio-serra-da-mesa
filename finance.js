@@ -1,3 +1,4 @@
+import {manualCalculation} from './manual.js';
 import {paymentMovements,ownerLedger} from './saldos.js';
 /* Cálculos determinísticos. Não acessa navegador, rede ou banco. */
 import {effectiveRule,calculateAllocations,allocationDetail} from "./rateios.js";
@@ -56,6 +57,7 @@ export function expenseValue(expense, ym) {
   return (part + (index(ym)-index(expense.start_period) < rest ? 1 : 0)) / 100;
 }
 export function calculate(data, p) {
+  if(p.manual_billing||p.revision_open)return manualCalculation(data,p,calculate(data,{...p,manual_billing:null,revision_open:false}),financialLots);
   const owners = data.owners.filter(o=>o.active!==false||(data.invoices||[]).some(i=>i.owner_id===o.id&&i.period_id===p.id)).sort((a,b) => a.id.localeCompare(b.id));
   const errors = [], lots = Object.fromEntries(owners.map(o => [o.id, financialLots(data,o.id)]));
   const eligible = owners.filter(o => lots[o.id].some(l => l.built));

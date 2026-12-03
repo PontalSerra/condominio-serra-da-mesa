@@ -1,3 +1,11 @@
+## 0.3.18
+
+- Retificar fatura fictícia de R$ 100 já quitada para R$ 120. Confirmar a preservação do ID, da data, do pagamento e do histórico. O Pix novo cobra somente R$ 20 após a aprovação e a emissão.
+- Conferir a planilha mensal resumida A4 em retrato com 31 responsáveis e situações Paga, Parcial e Em aberto.
+- Conferir conta do caseiro no aparelho. Verificar ronda e consumos da casa. Abrir leituras, cadastro geral e faturas com contas distintas.
+- Registrar uma saída de teste, selecionar dois contatos, aguardar atraso e confirmar a volta. Conferir a visibilidade do aviso para as duas contas escolhidas.
+- Homologar o WhatsApp somente após configurar o número, o modelo e o agendamento. Usar destinatários de teste que aceitaram os avisos.
+
 Validação adicional da 0.3.15: título aprovado; dois lotes separados por “e”; titular e familiar; nascimento/endereço na própria carteira; parentesco recebido no convite sem conceder permissão de titular; consulta pública sem dados pessoais; endereço do Pontal na abertura, fatura e carteirinha.
 
 # Validação dos recebimentos — 0.3.15

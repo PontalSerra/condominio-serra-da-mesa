@@ -75,7 +75,7 @@ DECLARE oid uuid:='46785172-f607-463c-92ef-bf2ffa60e3ae';o public.owners;lid uui
  PERFORM pg_advisory_xact_lock(175471,31);
  SELECT * INTO o FROM public.owners WHERE id=oid FOR UPDATE;
  IF NOT FOUND THEN RETURN jsonb_build_object('ok',true,'already_removed',true);END IF;
- IF o.name<>'Teste de Homologação' OR o.active OR o.opening_balance<>0 OR o.login_user_id IS NOT NULL THEN RAISE EXCEPTION 'Cadastro de teste alterado ou vinculado: exclusão bloqueada';END IF;
+ IF upper(o.name)<>'TESTE DE HOMOLOGAÇÃO' OR o.active OR o.opening_balance<>0 OR o.login_user_id IS NOT NULL THEN RAISE EXCEPTION 'Cadastro de teste alterado ou vinculado: exclusão bloqueada';END IF;
  IF (SELECT count(*) FROM public.lots WHERE owner_id=oid)<>1 THEN RAISE EXCEPTION 'Lotes do teste alterados';END IF;
  SELECT id INTO lid FROM public.lots WHERE owner_id=oid AND number='TESTE-01' FOR UPDATE;
  IF lid IS NULL THEN RAISE EXCEPTION 'Lote de teste não confere';END IF;
