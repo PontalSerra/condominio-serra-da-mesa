@@ -8,6 +8,8 @@
  <meta property="og:description" content="Seu convite para o aplicativo da comunidade na Serra da Mesa.">
  <meta property="og:image" content="https://pontalserra.github.io/condominio-serra-da-mesa/assets/identidade/pontal-canoa.jpg">
  <link rel="icon" href="assets/favicon-32-v0314.png" type="image/png"><link rel="apple-touch-icon" href="assets/apple-touch-icon-v0314.png">
+ <link rel="manifest" href="manifest.webmanifest">
+ <style>#install-invite[hidden]{display:none}</style>
  <link rel="stylesheet" href="style.css"><title>Bem-vindo · Pontal da Serra</title>
 </head>
 <body class="invitation-page">
@@ -17,8 +19,26 @@
    <ol><li>Tenha em mãos o convite individual enviado pela administração.</li><li>Crie sua conta com seu e-mail e uma senha.</li><li>Complete nome, CPF, telefone e foto para abrir sua área e sua carteirinha digital.</li></ol>
    <a class="btn primary" href="index.html#primeiro-acesso">Criar meu acesso</a><a class="btn outline" href="index.html">Já tenho conta</a>
    <p class="mini muted invitation-private">O código do convite é pessoal e chega separadamente. Cada pessoa entra com sua própria conta.</p>
+   <button class="btn outline" id="install-invite" type="button" hidden>Instalar aplicativo</button>
+   <p id="install-invite-status" role="status" hidden></p>
    <a href="instalar.html">Como instalar no celular</a>
   </section>
  </main>
+ <script type="module">
+  import {watchUpdates} from './atualizacoes.js';
+  const button=document.getElementById('install-invite');
+  const status=document.getElementById('install-invite-status');
+  const notice=text=>{status.hidden=false;status.textContent=text;};
+  const updates=watchUpdates({version:'0.3.17',notify:notice});
+  window.addEventListener('pontal-install-ready',()=>{button.hidden=false;});
+  window.addEventListener('appinstalled',()=>{button.hidden=true;});
+  button.addEventListener('click',async()=>{
+   button.disabled=true;
+   try{await updates.install();}
+   catch{notice('Se o Chrome não concluir a instalação, abra o aplicativo pelo link do guia.');}
+   finally{button.disabled=false;button.hidden=!updates.hasInstallPrompt();}
+  });
+  await updates.start();
+ </script>
 </body>
 </html>
