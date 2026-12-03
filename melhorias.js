@@ -3,6 +3,10 @@ const NOTE_COLORS={pending:'yellow',in_progress:'blue',done:'green',not_possible
 
 // O texto copiado contém o ID para as próximas versões vincularem a entrega à anotação certa.
 const releaseResults=[
+ {version:'0.3.21',date:'2026-12-03',recorded:'0.3.20',context:'Cadastro do caseiro',title:'Identificação do caseiro antes do e-mail',resolution:'A administração pode salvar o nome, a foto e o documento antes de vincular a conta de leituras.'},
+ {version:'0.3.20',date:'2026-12-03',recorded:'0.3.19',context:'Menu',title:'Aba Pagamentos no menu principal',resolution:'A aba Pagamentos voltou entre Fechamento e Relatórios.'},
+ {version:'0.3.20',date:'2026-12-03',recorded:'0.3.19',context:'Cadastros',title:'Escolha do vínculo no convite do proprietário',resolution:'A tela pede a escolha expressa, explica cada categoria e mostra qual vínculo foi escolhido.'},
+ {version:'0.3.20',date:'2026-12-03',recorded:'0.3.19',context:'Cadastros e Leituras',title:'Conta exclusiva do caseiro para a ronda',resolution:'A conta exclusiva abre apenas a ronda fotográfica. A administração pode registrar a identificação e os documentos.'},
  {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Cadastro pessoal',title:'Nome completo em branco',resolution:'A tela de cadastro incompleto mantém o campo em branco.'},
  {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Cadastros e Vida no Pontal',title:'Fotos das pessoas vinculadas',resolution:'Fotos aparecem ao lado dos vínculos, na escolha de contatos do Plano de Navegação e nos avisos correspondentes.'},
  {version:'0.3.19',date:'2026-12-03',recorded:'0.3.18',context:'Cadastro pessoal',title:'Carteira de identidade e selfie',resolution:'O cadastro pede as duas imagens e preserva a selfie. O documento fica em armazenamento privado.'},

@@ -18,7 +18,7 @@ export async function caretakerProfileForm(client,profile,h){
   ${images.map(({name,label})=>{
    const path=profile[name+'_path'],url=urlFor(path);
    return `<div class="field"><label for="caretaker-${name}">${label}</label>
-    <input id="caretaker-${name}" name="${name}" type="file" accept="image/*" ${path?'':'required'}>
+    <input id="caretaker-${name}" name="${name}" type="file" accept="image/*">
     ${path?`<small>${url?`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">Ver imagem cadastrada</a>`:'Imagem cadastrada.'} Selecione outro arquivo para substituir.</small>`:''}</div>`;
   }).join('')}
   <button class="btn primary" type="submit">Salvar identificação</button></form>`;
@@ -31,8 +31,8 @@ export async function saveCaretakerProfile(client,form){
  const prepared=await Promise.all(selected.map(async image=>({
   suffix:image.suffix,body:await image.prepare(form.elements[image.name].files[0]),
  })));
- const user=form.dataset.user,batch=prepared.length?crypto.randomUUID():null;
- const uploads=prepared.map(({suffix,body})=>({path:`${user}/${batch}-${suffix}.jpg`,body}));
+ const user=form.dataset.user||null,batch=prepared.length?crypto.randomUUID():null;
+ const uploads=prepared.map(({suffix,body})=>({path:`${user||'pre-cadastro'}/${batch}-${suffix}.jpg`,body}));
  const bucket=client.storage.from(bucketName);
  let saved;
  try{

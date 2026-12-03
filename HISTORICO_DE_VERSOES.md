@@ -1,3 +1,7 @@
+# 0.3.21 — Identificação do caseiro antes do e-mail
+
+- Em Cadastros, na seção Caseiro, a opção Identificação e conta abre o formulário de nome, foto e documento antes de existir uma conta vinculada. O nome pode ser salvo sozinho e as imagens podem ser acrescentadas depois.
+
 # 0.3.20 — Convites, conta do caseiro e pagamentos
 
 - O proprietário escolhe expressamente entre coproprietário, familiar e pessoa autorizada. A tela explica cada vínculo e mostra a escolha no botão e no convite gerado.

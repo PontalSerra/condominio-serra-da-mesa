@@ -5,7 +5,7 @@ let db;
 async function asUser(id,fn){await db.exec('SET ROLE authenticated');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[id]);try{return await fn();}finally{await db.exec('RESET ROLE');}}
 const settings=()=>Object.fromEntries(['caretaker','lighting','provision','extra'].map(key=>[key,{mode:'include',shares:1}]));
 test.before(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb NOT NULL DEFAULT '{}');CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;GRANT USAGE ON SCHEMA auth TO authenticated;GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;CREATE SCHEMA storage;CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(),bucket_id text,name text);ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;`);
- for(const file of ['schema.sql','migracao_v0_2.sql','migracao_v0_3_1.sql','importacao_privada.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql','migracao_v0_3_13.sql','migracao_v0_3_14.sql','migracao_v0_3_14_perfis.sql','migracao_v0_3_14_historico.sql','migracao_v0_3_15.sql','migracao_v0_3_16.sql','migracao_v0_3_17.sql','migracao_v0_3_18.sql','migracao_v0_3_19.sql','migracao_v0_3_20.sql']){const sql=(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8')).replace('create extension if not exists pgcrypto;','');await db.exec(sql);}
+ for(const file of ['schema.sql','migracao_v0_2.sql','migracao_v0_3_1.sql','importacao_privada.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql','migracao_v0_3_13.sql','migracao_v0_3_14.sql','migracao_v0_3_14_perfis.sql','migracao_v0_3_14_historico.sql','migracao_v0_3_15.sql','migracao_v0_3_16.sql','migracao_v0_3_17.sql','migracao_v0_3_18.sql','migracao_v0_3_19.sql','migracao_v0_3_20.sql','migracao_v0_3_21.sql']){const sql=(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8')).replace('create extension if not exists pgcrypto;','');await db.exec(sql);}
  await db.exec('GRANT SELECT ON public.app_admins TO authenticated');
  for(const id of [admin,userA,userB])await db.query('INSERT INTO auth.users(id,email,email_confirmed_at)VALUES($1,$2,now())',[id,id+'@example.invalid']);
  await db.query('INSERT INTO public.app_admins(user_id)VALUES($1)',[admin]);
@@ -13,7 +13,7 @@ test.before(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROL
  await db.query('INSERT INTO public.lots(id,number,owner_id,built)VALUES($1,$2,$3,true),($4,$5,$6,false)',['20000000-0000-4000-8000-000000000001','1',ownerA,'20000000-0000-4000-8000-000000000002','2',ownerB]);
 });
 test.after(async()=>{await db.close();});
-test('migração reaplicada sem perda de cadastros',async()=>{for(const file of ['migracao_v0_3_1.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql','migracao_v0_3_13.sql','migracao_v0_3_14.sql','migracao_v0_3_14_perfis.sql','migracao_v0_3_14_historico.sql','migracao_v0_3_15.sql','migracao_v0_3_16.sql','migracao_v0_3_17.sql','migracao_v0_3_18.sql','migracao_v0_3_19.sql','migracao_v0_3_20.sql'])await db.exec(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.owners')).rows[0].n,2);});
+test('migração reaplicada sem perda de cadastros',async()=>{for(const file of ['migracao_v0_3_1.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql','migracao_v0_3_13.sql','migracao_v0_3_14.sql','migracao_v0_3_14_perfis.sql','migracao_v0_3_14_historico.sql','migracao_v0_3_15.sql','migracao_v0_3_16.sql','migracao_v0_3_17.sql','migracao_v0_3_18.sql','migracao_v0_3_19.sql','migracao_v0_3_20.sql','migracao_v0_3_21.sql'])await db.exec(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.owners')).rows[0].n,2);});
 test('convite vincula somente o cadastro autorizado e não eleva permissão',async()=>{const token='a'.repeat(64),hash=createHash('sha256').update(token).digest('hex');await asUser(admin,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerA,hash]));const result=await asUser(userA,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(result.rows[0].result.ok,true);const visible=await asUser(userA,()=>db.query('SELECT id FROM public.owners'));assert.deepEqual(visible.rows.map(r=>r.id),[ownerA]);const admins=await asUser(userA,()=>db.query('SELECT * FROM public.app_admins'));assert.equal(admins.rows.length,0);const replay=await asUser(userB,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(replay.rows[0].result.ok,false);const other=await asUser(userB,()=>db.query('SELECT id FROM public.owners'));assert.equal(other.rows.length,0);const pix=await asUser(userB,()=>db.query('SELECT * FROM public.payment_config'));assert.equal(pix.rows.length,0);const notices=await asUser(userB,()=>db.query('SELECT * FROM public.announcements'));assert.equal(notices.rows.length,0);});
 test('condômino não acessa fatura alheia nem regras administrativas',async()=>{const result=await asUser(userA,()=>db.query('SELECT * FROM public.allocation_rules'));assert.equal(result.rows.length,0);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerB,'b'.repeat(64)])),/administrativo/);await assert.rejects(()=>asUser(userA,()=>db.query('INSERT INTO public.owners(name)VALUES($1)',['Intrusão'])),/row-level security/);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_source_snapshot()')),/administrativo/);});
 test('regra com cotas inválidas é rejeitada no banco',async()=>{const s=settings();s.lighting.shares=0;await assert.rejects(()=>asUser(admin,()=>db.query('INSERT INTO public.allocation_rules(owner_id,start_period,settings,reason)VALUES($1,$2,$3,$4)',[ownerB,'2026-11',s,'Teste'])),/cotas inválido/);});
@@ -638,8 +638,30 @@ test('navegação avisa somente os selecionados e não repete o WhatsApp do mesm
 
 test('a conta do caseiro acessa somente a coleta e a identificação é administrativa',async()=>{
  const user='00000000-0000-4000-8000-000000000093';
+ const draftBatch='00000000-0000-4000-8000-000000000192';
+ const draftPhoto='pre-cadastro/'+draftBatch+'-foto.jpg';
+ const add=path=>db.query("INSERT INTO storage.objects(bucket_id,name) VALUES('pontal-caretaker-documents',$1)",[path]);
+ const read=async()=>(await asUser(admin,()=>db.query('SELECT public.pontal_caretaker_identification() AS r'))).rows[0].r;
+ const can=async(account,path,action)=>(await asUser(account,()=>db.query('SELECT public.pontal_caretaker_file_access($1,$2) AS allowed',[path,action]))).rows[0].allowed;
+ const save=(account,selected,subject=user)=>asUser(account,()=>db.query('SELECT public.pontal_save_caretaker_profile($1,$2,$3) AS r',[subject,'Caseiro de Teste',selected]));
+ assert.equal((await read()).user_id,null);
+ assert.equal((await save(admin,null,null)).rows[0].r.photo_path,null);
+ assert.equal((await read()).full_name,'Caseiro de Teste');
+ assert.equal(await can(admin,draftPhoto,'upload'),true);
+ assert.equal(await can(userA,draftPhoto,'upload'),false);
+ await add(draftPhoto);
+ await save(admin,draftBatch,null);
+ assert.equal((await read()).photo_path,draftPhoto);
+ assert.equal(await can(admin,draftPhoto,'delete'),false);
+ await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_caretaker_identification()')),/administrativo/);
  await db.query("INSERT INTO auth.users(id,email,email_confirmed_at)VALUES($1,'caseiro@example.invalid',now())",[user]);
  await asUser(admin,()=>db.query("SELECT public.pontal_caretaker_account('set','caseiro@example.invalid')"));
+ assert.equal((await read()).user_id,user);
+ assert.equal((await read()).photo_path,draftPhoto);
+ assert.equal((await read()).full_name,'Caseiro de Teste');
+ assert.equal(await can(admin,draftPhoto,'upload'),false);
+ assert.equal(await can(admin,draftPhoto,'delete'),false);
+ await assert.rejects(()=>save(admin,null,null),/conta do caseiro mudou/);
  const role=(await asUser(user,()=>db.query('SELECT public.pontal_ronda_access() AS r'))).rows[0].r;
  assert.deepEqual(role,{manager:false,collector:true,caretaker:true,expires_at:null});
  const feed=(await asUser(user,()=>db.query('SELECT public.pontal_ronda_feed() AS r'))).rows[0].r;
@@ -653,15 +675,13 @@ test('a conta do caseiro acessa somente a coleta e a identificação é administ
  const batch='00000000-0000-4000-8000-000000000193',newBatch='00000000-0000-4000-8000-000000000194';
  const [photo,front,back]=['foto','frente','verso'].map(kind=>user+'/'+batch+'-'+kind+'.jpg');
  const newFront=user+'/'+newBatch+'-frente.jpg';
- const add=path=>db.query("INSERT INTO storage.objects(bucket_id,name) VALUES('pontal-caretaker-documents',$1)",[path]);
- const can=async(account,path,action)=>(await asUser(account,()=>db.query('SELECT public.pontal_caretaker_file_access($1,$2) AS allowed',[path,action]))).rows[0].allowed;
- const save=(account,selected)=>asUser(account,()=>db.query('SELECT public.pontal_save_caretaker_profile($1,$2,$3) AS r',[user,'Caseiro de Teste',selected]));
  await assert.rejects(()=>save(user,batch),/administrativo/);
  await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_caretaker_profile()')),/administrativo/);
  assert.equal(await can(admin,photo,'upload'),true);
  assert.equal(await can(user,photo,'upload'),false);
  await add(photo);
- await assert.rejects(()=>save(admin,batch),/duas páginas/);
+ assert.deepEqual((await save(admin,batch)).rows[0].r,{photo_path:photo,front_path:null,back_path:null,replaced_paths:[draftPhoto]});
+ assert.equal(await can(admin,draftPhoto,'delete'),true);
  await add(front);
  await add(back);
  assert.deepEqual((await save(admin,batch)).rows[0].r,{photo_path:photo,front_path:front,back_path:back,replaced_paths:[]});
@@ -674,6 +694,7 @@ test('a conta do caseiro acessa somente a coleta e a identificação é administ
  assert.equal(await can(admin,front,'delete'),true);
  assert.equal((await asUser(admin,()=>db.query('SELECT public.pontal_caretaker_profile() AS r'))).rows[0].r.full_name,'Caseiro de Teste');
  await asUser(admin,()=>db.query("SELECT public.pontal_caretaker_account('revoke')"));
+ assert.equal((await read()).full_name,null);
  await assert.rejects(()=>asUser(user,()=>db.query('SELECT public.pontal_ronda_feed()')),/indisponível/);
  await assert.rejects(()=>save(admin,null),/conta do caseiro mudou/);
 });

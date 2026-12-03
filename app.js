@@ -28,7 +28,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.20';
+const VERSION='0.3.21';
 initTheme();
 const DEMO=!(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey);
 const LS='pontal_da_serra_demo_v031'; // Base nova de demonstração; a v0.1 permanece intacta no navegador
@@ -396,7 +396,7 @@ function registryLinked(owner){
 }
 function caretakerRegistry(){
  const p=activePeriod(),closed=!p||p.status==='closed';
- return `<section class="card"><div class="sect"><h2>Cadastro do caseiro</h2><button class="btn outline" data-action="caretaker-account">Vincular conta do caseiro</button></div>
+ return `<section class="card"><div class="sect"><h2>Cadastro do caseiro</h2><button class="btn outline" data-action="caretaker-account">Identificação e conta</button></div>
  ${p?`<p>Competência selecionada: ${h(labelMonth(p.id))}</p><form id="caretaker-salary-form" data-period="${h(p.id)}">
  ${field('caretaker','Salário-base mensal (R$)',p.caretaker,'number',closed,'required min="0" step="0.01"')}
  <p><label><input type="checkbox" name="included" ${p.caretaker_salary_in_fee?'checked':''} ${closed?'disabled':''}> Salário já incluído nas taxas de condomínio</label></p>
@@ -1638,17 +1638,18 @@ function assertCaretakerAccess(){
 }
 async function showCaretakerAccount(){
  assertCaretakerAccess();
- const {data:profile,error}=await sb.rpc('pontal_caretaker_profile');
+ const {data:profile,error}=await sb.rpc('pontal_caretaker_identification');
  if(error)throw Error(error.message);
  const signupUrl=new URL('index.html#cadastro-leituras',location.href).href;
- const identification=profile?await caretakerProfileForm(sb,profile,h):'';
- showModal('Conta do caseiro',`<p>O acesso do caseiro abre a ronda para fotografar os medidores.</p>
- <p>${profile?'Conta ativa: '+h(profile.email):'O caseiro cria a conta de leituras e confirma o e-mail. Vincule o e-mail confirmado abaixo.'}</p>
- <form id="caretaker-account-form"><label class="field">E-mail da conta<input type="email" name="email" required value="${h(profile?.email)}"></label>
- <div class="actions"><button class="btn primary" type="submit">${profile?'Vincular outra conta':'Vincular conta do caseiro'}</button>
- ${profile?'<button class="btn outline" type="button" data-action="caretaker-revoke">Revogar vínculo</button>':''}
- <button class="btn outline" type="button" data-action="copy" data-text="${h(signupUrl)}">Copiar link de cadastro</button></div></form>
- ${identification?'<hr class="divider"><h3>Identificação do caseiro</h3>'+identification:''}`);
+ const identification=await caretakerProfileForm(sb,profile,h);
+ showModal('Identificação e conta do caseiro',`<h3>Identificação do caseiro</h3>
+ <p>Você pode salvar o nome agora e acrescentar a foto e o documento depois.</p>${identification}
+ <hr class="divider"><h3>Conta para a ronda</h3>
+ <p>${profile.user_id?'Conta ativa · '+h(profile.email):'Vincule o e-mail depois que o caseiro criar e confirmar a conta de leituras.'}</p>
+ <form id="caretaker-account-form"><label class="field">E-mail da conta<input type="email" name="email" required value="${h(profile.email)}"></label>
+ <div class="actions"><button class="btn primary" type="submit">Vincular conta do caseiro</button>
+ ${profile.user_id?'<button class="btn outline" type="button" data-action="caretaker-revoke">Revogar vínculo</button>':''}
+ <button class="btn outline" type="button" data-action="copy" data-text="${h(signupUrl)}">Copiar link de cadastro</button></div></form>`);
 }
 async function changeCaretaker(action,email=null){
  assertCaretakerAccess();
