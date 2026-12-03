@@ -1,5 +1,6 @@
 import {navigationForm,navigationView} from './navegacao.js';
-import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm,caretakerView} from './operacao-0318.js';
+import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
+import {caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
@@ -17,7 +18,7 @@ import {supportsPasskeys,signInPasskey,registerPasskey,listPasskeys,removePasske
 import {reopeningBlockers,simulationHtml} from './fechamento.js';
 import {COMMUNITY_CATEGORIES,DOCUMENT_KINDS,communityErrors,communityView,monthlyDocumentsHtml,investmentDocumentsHtml} from './vida-pontal.js';
 /* Pontal da Serra Web — aplicação e navegação. */
-import {accountIds,accountBadge,inviteStatus,invitationText} from './gestao-acessos.js';
+import {accountIds,accountBadge,inviteStatus,invitationText,householdInviteFields,householdInviteLabel,householdInviteRelationship} from './gestao-acessos.js';
 import {monthlyReport,reportHtml} from './transparencia.js';
 import {REPORTS,adminReport,adminReportHtml,reportCSV,reportWorkbook} from './relatorios.js';
 import {watchUpdates} from './atualizacoes.js';
@@ -27,7 +28,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.19';
+const VERSION='0.3.20';
 initTheme();
 const DEMO=!(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey);
 const LS='pontal_da_serra_demo_v031'; // Base nova de demonstração; a v0.1 permanece intacta no navegador
@@ -55,7 +56,7 @@ const periodColumns=['energy_rate','general_prev','general_curr','general_invoic
 let sb=null,role='admin',active='dashboard',periodId='2026-10',currentOwnerId=null,remoteUser=null,store={},modalOpen=false,previewAsOwner=false;
 
 let release0316=false, profileEditRequests=[], rondaPermissions=null, preparedRonda=null, collectorScreen=false, residentAfterRonda=false;
-let caretakerRows=null,revisionPeriods=[],referralsEnabled=false;
+let revisionPeriods=[],referralsEnabled=false;
 let myProfile={},portraitUrls=new Map(),portraitUrlExpirations=new Map(),portraitProfiles=[],profileRequired=false,identityRequired=false,ranchRequired=false,myRanch=null;
 let memberCard=null,memberCardError='',ownerships=[];
 let receiptMonth=monthToday();
@@ -86,13 +87,13 @@ function freshDemo(){
 function saveDemo(){if(DEMO)localStorage.setItem(LS,JSON.stringify(store))}
 async function load(){
  if(DEMO){try{store=JSON.parse(localStorage.getItem(LS))||freshDemo()}catch{store=freshDemo()}for(const t of TABLES)store[t]??=[];currentOwnerId??=store.owners[0]?.id||null;governance=store.governance||={available:true};release0316=store.roundMonthlyInvoices=true;if(role==='admin')await syncNoteResults();return true}
- caretakerRows=null;revisionPeriods=[];referralsEnabled=false;
+ revisionPeriods=[];referralsEnabled=false;
  if(!navigator.onLine){
   preparedRonda=await currentOfflineRoute();
   if(preparedRonda){collectorScreen=true;hasOwnArea=false;return true;}
  }
  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
- if(!session){clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(location.hash==='#primeiro-acesso')renderSignup();else renderLogin();return false}
+ if(!session){clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
  remoteUser=session.user;
  collectorScreen=false;
  preparedRonda=null;
@@ -107,9 +108,7 @@ async function load(){
   collectorScreen=true;return true;
  }
  if(rondaPermissions?.caretaker){
-  const {data,error}=await sb.rpc('pontal_caretaker_consumption');
-  if(error)throw Error(error.message);
-  caretakerRows=data||[];store={};role='caretaker';return true;
+  store={};role='caretaker';collectorScreen=true;hasOwnArea=false;return true;
  }
  const {data:adminRow,error:adminError}=await sb.from('app_admins').select('user_id').eq('user_id',remoteUser.id).maybeSingle();
  if(adminError)throw Error('Não foi possível conferir suas permissões: '+adminError.message);
@@ -252,18 +251,17 @@ function receiptMonthControl(){return `<label class="receipt-month-control">Mês
 const sharedNav=[['estatuto','▤','Estatuto'],['gestao','♙','Gestão'],['projetos','▦','Projetos']];
 function navItems(){return role==='admin'?[
  ['dashboard','◈','Painel'],['estatuto','▤','Estatuto'],['gestao','♙','Gestão'],['cadastros','♙','Cadastros'],
- ['leituras','◷','Leituras'],['cobrancas','▤','Fechamento'],['relatorios','▦','Relatórios'],['mensagens','✉','Avisos'],
+ ['leituras','◷','Leituras'],['cobrancas','▤','Fechamento'],['pagamentos','◉','Pagamentos'],['relatorios','▦','Relatórios'],['mensagens','✉','Avisos'],
  ['projetos','▦','Projetos'],['solar','☀','Energia Solar'],['vida','⌂','Vida no Pontal'],['ajustes','⚙','Configurações']
 ]:[['inicio','◈','Início'],['carteirinha','▣','Minha carteirinha'],['faturas','▤','Faturas'],['consumo','◷','Meu consumo'],['explicacao','▦','Explicação do mês'],['pagamentos','◉','Pagamentos'],['solar','☀','Meu investimento'],['avisos','✉','Avisos'],...sharedNav,['vida','⌂','Vida no Pontal']]}
 function titleOf(view){return ({estatuto:'Estatuto',gestao:'Gestão',projetos:'Projetos',dashboard:'Visão geral',cobrancas:'Fechamento mensal',leituras:'Leituras de medidores',cadastros:'Proprietários e lotes',pagamentos:'Registro de pagamentos',mensagens:'Avisos',relatorios:'Relatórios e prestação de contas',vida:'Vida no Pontal',ajustes:'Configurações',inicio:'Minha área',carteirinha:'Minha carteirinha',faturas:'Minhas faturas',consumo:'Meu consumo',explicacao:'Explicação do mês',solar:'Energia Solar',avisos:'Mural de avisos'})[view]}
 function render(){
- if(caretakerRows){$('#app').innerHTML=caretakerView(caretakerRows,{h,nf,brl,labelMonth})+'<div id="modal-root"></div>';return;}
  if(collectorScreen){openCollector({offline:preparedRonda,standalone:true}).catch(fail);return;}
  if(!DEMO&&profileRequired)return renderRequiredProfile();
  if(!DEMO&&identityRequired)return renderRequiredIdentity();
  if(!DEMO&&ranchRequired)return renderRequiredRanch();
- const nav=navItems();if(!(role==='admin'&&active==='pagamentos')&&!nav.some(i=>i[0]===active))active=role==='admin'?'dashboard':'inicio';
- const navHtml=mode=>`<nav class="nav ${mode}">${nav.map(([id,ico,title])=>`<button data-action="nav" data-id="${id}" class="${active===id||(role==='admin'&&active==='pagamentos'&&id==='relatorios')?'active':''}"><span class="ico">${ico}</span>${h(title)}</button>`).join('')}</nav>`;
+ const nav=navItems();if(!nav.some(i=>i[0]===active))active=role==='admin'?'dashboard':'inicio';
+ const navHtml=mode=>`<nav class="nav ${mode}">${nav.map(([id,ico,title])=>`<button data-action="nav" data-id="${id}" class="${active===id?'active':''}"><span class="ico">${ico}</span>${h(title)}</button>`).join('')}</nav>`;
  const ap=activePeriod();
  $('#app').innerHTML=`<div class="shell"><aside class="sidebar"><div class="brand"><div class="mark"><img src="assets/icon-192.png" alt="" width="45" height="45"></div><div><strong>PONTAL DA SERRA</strong><small>Serra da Mesa • GO</small></div></div>${navHtml('')}
   <div class="sidefoot"><span class="tag">${DEMO?'DEMONSTRAÇÃO LOCAL':'ACESSO ONLINE'}</span><div>${role==='admin'?'Gestão do síndico':'Espaço do condômino'} • ${VERSION}</div><div>${previewAsOwner?'Simulação administrativa — não é um login real de condômino':DEMO?'Dados fictícios de teste':h(remoteUser?.email||'')}</div>${previewAsOwner?'<button data-action="previewexit">Voltar à administração</button>':DEMO?'<button data-action="toggle">Alternar visão de teste</button>':'<button data-action="logout">Sair da conta</button>'}</div></aside>
@@ -714,6 +712,9 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
  if(form.id==='navigation-depart-form'){await saveNavigation(form);return;}
  if(form.id==='referral-form'){await saveReferral(form);return;}
  if(form.id==='caretaker-account-form'){await changeCaretaker('set',getForm(form).email);return;}
+ if(form.id==='caretaker-profile-form'){
+  assertCaretakerAccess();await saveCaretakerProfile(sb,form);await showCaretakerAccount();message('Identificação do caseiro salva.');return;
+ }
  assertAdmin();switch(form.getAttribute('id')){
   case 'manual-billing-form':await saveManualBilling(form);break;
   case 'note-form':await saveNote(form);break;
@@ -829,7 +830,6 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='manual-reset'){if(confirm('Voltar ao cálculo automático e retirar a planilha manual salva?'))await resetManualBilling();return;}
  if(action==='caretaker-account'){await showCaretakerAccount();return;}
  if(action==='caretaker-revoke'){if(confirm('Revogar a conta do caseiro?'))await changeCaretaker('revoke');return;}
- if(action==='caretaker-ronda'){if(role==='caretaker')await showRonda();return;}
  if(action==='referral-new'){if(referralsEnabled&&!previewAsOwner)showModal('Indicar profissional',referralForm());return;}
  if(action==='referral-remove'){if(confirm('Retirar esta indicação?'))await removeReferral(id);return;}
  if(action==='myarea'){await switchMyArea();return;}
@@ -843,7 +843,7 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  case 'previewowner':{if(role!=='admin'&&!previewAsOwner)break;const owner=store.owners.find(o=>o.id===id);if(!owner)throw Error('Condômino não encontrado');currentOwnerId=owner.id;previewAsOwner=true;role='owner';active='inicio';hideModal();render();break}
  case 'previewexit':if(!previewAsOwner)break;previewAsOwner=false;role='admin';currentOwnerId=null;active='dashboard';render();break;
  case 'toggle':if(!DEMO)throw Error('Alternância disponível somente na demonstração.');previewAsOwner=false;role=role==='admin'?'owner':'admin';if(role==='owner'){currentOwnerId=store.owners[0]?.id;active='inicio'}else active='dashboard';render();break;
- case 'logout':caretakerRows=null;revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});await sb.auth.signOut();residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;previewAsOwner=false;hideModal();renderLogin();break;
+ case 'logout':revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});await sb.auth.signOut();residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;previewAsOwner=false;hideModal();renderLogin();break;
  }}catch(err){fail(err)}finally{delete el.dataset.busy;if('disabled' in el)el.disabled=oldDisabled}
 }
 function authLayout(content){$('#app').innerHTML=`<div class="login"><div class="login-art"><div class="login-brand">PONTAL DA SERRA</div><img class="login-lake" src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre o lago da Serra da Mesa" width="360" height="360"><div><h1>Seu condomínio, em dia.</h1><p>Água, energia, faturas e avisos. Cada responsável consulta seus próprios dados.</p></div><small>Serra da Mesa · Niquelândia / Goiás</small></div><div class="login-form"><div class="login-box"><div class="auth-brand"><img src="assets/icon-192.png" alt="" width="54" height="54"><div><strong>PONTAL DA SERRA</strong><span>Serra da Mesa · Goiás</span></div></div><p class="login-community-address">${h(PONTAL_ADDRESS)}</p>${content}<p><a href="instalar.html" target="_blank" rel="noopener">Como instalar e criar meu acesso</a></p></div></div></div>`;}
@@ -998,22 +998,23 @@ async function showHouseholdInvite(){
     <input id="invite-full-name" name="full_name" autocomplete="off" required minlength="3" maxlength="100"></div>
    <div class="field"><label for="invite-phone">Telefone com DDD</label>
     <input id="invite-phone" name="phone" type="tel" autocomplete="off" maxlength="24" required></div>
-   <div class="field"><label>Vínculo</label><select name="relationship" id="invite-relationship"><option value="family">Familiar do titular</option><option value="co_owner">Coproprietário</option><option value="authorized">Outro associado autorizado</option></select></div><div class="field" id="invite-kinship-field"><label for="invite-kinship">Parentesco com o titular</label><input id="invite-kinship" name="kinship" list="invite-kinship-options" placeholder="Ex.: sobrinha, filho, esposa" maxlength="50" required><datalist id="invite-kinship-options">${['Sobrinha','Sobrinho','Filha','Filho','Esposa','Esposo','Companheira','Companheiro','Mãe','Pai','Irmã','Irmão','Neta','Neto','Avó','Avô','Tia','Tio'].map(k=>`<option value="${k}">`).join('')}</datalist></div><button class="btn primary" type="submit">Gerar convite</button></form>`);
+   ${householdInviteFields()}
+   <button class="btn primary" type="submit">Gerar convite</button></form>`);
 }
 
 async function issueHouseholdInvite(form){
  const owner=profileOwner(),d=getForm(form);
  if(DEMO||!ownerships.find(o=>o.owner_id===owner.id)?.can_manage)throw Error('Uma conta de proprietário pode gerar convites.');
+ const {label,relationship,kinship}=householdInviteRelationship(d.relationship,d.kinship);
  const phone=d.phone.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
  if(!/^\d{10,11}$/.test(phone))throw Error('Informe um telefone com DDD.');
  const token=newInvite(),hash=await inviteHash(token),name=d.full_name.trim();
- if(d.relationship==='family'&&!d.kinship?.trim())throw Error('Informe o parentesco com o titular.');
- const {error}=await sb.rpc('pontal_issue_member_invite',{p_owner:owner.id,p_token_hash:hash,p_recipient_label:name,p_phone:phone,p_relationship:d.relationship==='co_owner'?'co_owner':'authorized',p_kinship:d.relationship==='family'?d.kinship.trim():''});
+ const {error}=await sb.rpc('pontal_issue_member_invite',{p_owner:owner.id,p_token_hash:hash,p_recipient_label:name,p_phone:phone,p_relationship:relationship,p_kinship:kinship});
  if(error)throw Error(error.message);
  const formatted=token.match(/.{1,8}/g).join('-');
  const invite=invitationText(owner.name,name,new URL('index.html',location.href).href,new URL('instalar.html',location.href).href,formatted);
  const destination='https://wa.me/55'+phone+'?text='+encodeURIComponent(invite);
- showModal('Convite para '+name,`<p>Compartilhe o convite em particular. Ele vale por 30 dias.</p><div class="actions">
+ showModal('Convite para '+name,`<p>Vínculo <strong>${h(label)}</strong>${kinship?' · '+h(kinship):''}</p><p>Compartilhe o convite em particular. Ele vale por 30 dias.</p><div class="actions">
    <a class="btn primary" href="${h(destination)}" target="_blank" rel="noopener">Abrir WhatsApp</a>
    <button class="btn outline" data-action="copy" data-text="${h(invite)}">Copiar convite</button></div>`);
 }
@@ -1109,7 +1110,16 @@ async function openCommunityDocument(id){const c=store.community_items.find(c=>c
 async function boot(){try{
  if(!DEMO){const mod=await import('./vendor/supabase.js');sb=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}})}
  const ok=await load();if(ok!==false){render();if(location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});
- document.addEventListener('change',e=>{if(e.target.id==='invite-relationship'){const field=$('#invite-kinship-field'),input=$('#invite-kinship');field.hidden=e.target.value!=='family';input.required=e.target.value==='family';return;}if(e.target.id==='receipt-month'){if(!validMonth(e.target.value)){message('Escolha um mês válido.');return;}if(document.querySelector('form[data-dirty="true"]')){e.target.value=receiptMonth;message('Salve o formulário antes de mudar o mês dos recebimentos.');return;}receiptMonth=e.target.value;const report=openedReport?.kind;render();if(modalOpen&&report==='receipts')showAdminReport('receipts');return;}if(e.target.name==='has_coowners'){const box=e.target.form.querySelector('.coowner-entry');if(box)box.hidden=e.target.value!=='yes';return;}if(e.target.id==='payment-owner'){const f=e.target.form;f.elements.payment_request_id.innerHTML=paymentRequestOptions(e.target.value);f.elements.debt_targets.innerHTML=paymentTargetOptions(e.target.value);f.elements.debt_targets.disabled=false;f.querySelector('#payment-period').innerHTML=paymentPeriodOptions(e.target.value);f.querySelector('#payment-period').disabled=false;updatePaymentReference(f);return;}if(e.target.id==='payment-request'){const f=e.target.form,r=(store.payment_requests||[]).find(r=>r.id===e.target.value);f.elements.debt_targets.disabled=!!r;for(const option of f.elements.debt_targets.options)option.selected=!!r?.debt_targets.includes(option.value);
+ document.addEventListener('change',e=>{
+  if(e.target.form?.id==='household-invite-form'&&e.target.name==='relationship'){
+   const form=e.target.form,family=e.target.value==='family';
+   form.querySelector('#invite-kinship-field').hidden=!family;
+   form.elements.kinship.disabled=!family;
+   form.elements.kinship.required=family;
+   form.querySelector('[type=submit]').textContent='Gerar convite · '+householdInviteLabel(e.target.value);
+   return;
+  }
+  if(e.target.id==='receipt-month'){if(!validMonth(e.target.value)){message('Escolha um mês válido.');return;}if(document.querySelector('form[data-dirty="true"]')){e.target.value=receiptMonth;message('Salve o formulário antes de mudar o mês dos recebimentos.');return;}receiptMonth=e.target.value;const report=openedReport?.kind;render();if(modalOpen&&report==='receipts')showAdminReport('receipts');return;}if(e.target.name==='has_coowners'){const box=e.target.form.querySelector('.coowner-entry');if(box)box.hidden=e.target.value!=='yes';return;}if(e.target.id==='payment-owner'){const f=e.target.form;f.elements.payment_request_id.innerHTML=paymentRequestOptions(e.target.value);f.elements.debt_targets.innerHTML=paymentTargetOptions(e.target.value);f.elements.debt_targets.disabled=false;f.querySelector('#payment-period').innerHTML=paymentPeriodOptions(e.target.value);f.querySelector('#payment-period').disabled=false;updatePaymentReference(f);return;}if(e.target.id==='payment-request'){const f=e.target.form,r=(store.payment_requests||[]).find(r=>r.id===e.target.value);f.elements.debt_targets.disabled=!!r;for(const option of f.elements.debt_targets.options)option.selected=!!r?.debt_targets.includes(option.value);
  const period=f.querySelector('#payment-period');period.value='';period.disabled=!!r;updatePaymentReference(f);return;}
  if(e.target.id==='payment-period'){
   const f=e.target.form,matched=new Set(openDebts(f.elements.owner_id.value).filter(d=>e.target.value&&d.period===e.target.value).map(d=>d.id));
@@ -1623,15 +1633,25 @@ async function resetManualBilling(){
  else{const {error}=await sb.rpc('pontal_save_manual_billing',{p_month:period.id,p_rows:null,p_reason:null});if(error)throw Error(error.message);}
  hideModal();await refresh();
 }
+function assertCaretakerAccess(){
+ if(previewAsOwner||!rondaPermissions?.manager||DEMO)throw Error('O cadastro do caseiro exige conta administrativa online.');
+}
 async function showCaretakerAccount(){
- if(previewAsOwner||!rondaPermissions?.manager||DEMO)throw Error('O vínculo exige conta administrativa online.');
- const {data,error}=await sb.rpc('pontal_caretaker_account');
+ assertCaretakerAccess();
+ const {data:profile,error}=await sb.rpc('pontal_caretaker_profile');
  if(error)throw Error(error.message);
- showModal('Conta do caseiro',`<p>${data.email?'Conta ativa: '+h(data.email):'Ainda não há uma conta vinculada.'}</p><p>O caseiro deve usar Criar conta para fazer leituras e confirmar o próprio e-mail.</p>
- <form id="caretaker-account-form"><label class="field">E-mail da conta<input type="email" name="email" required></label><div class="actions"><button class="btn primary" type="submit">Vincular conta do caseiro</button>${data.email?'<button class="btn outline" type="button" data-action="caretaker-revoke">Revogar vínculo</button>':''}</div></form>`);
+ const signupUrl=new URL('index.html#cadastro-leituras',location.href).href;
+ const identification=profile?await caretakerProfileForm(sb,profile,h):'';
+ showModal('Conta do caseiro',`<p>O acesso do caseiro abre a ronda para fotografar os medidores.</p>
+ <p>${profile?'Conta ativa: '+h(profile.email):'O caseiro cria a conta de leituras e confirma o e-mail. Vincule o e-mail confirmado abaixo.'}</p>
+ <form id="caretaker-account-form"><label class="field">E-mail da conta<input type="email" name="email" required value="${h(profile?.email)}"></label>
+ <div class="actions"><button class="btn primary" type="submit">${profile?'Vincular outra conta':'Vincular conta do caseiro'}</button>
+ ${profile?'<button class="btn outline" type="button" data-action="caretaker-revoke">Revogar vínculo</button>':''}
+ <button class="btn outline" type="button" data-action="copy" data-text="${h(signupUrl)}">Copiar link de cadastro</button></div></form>
+ ${identification?'<hr class="divider"><h3>Identificação do caseiro</h3>'+identification:''}`);
 }
 async function changeCaretaker(action,email=null){
- if(previewAsOwner||!rondaPermissions?.manager||DEMO)throw Error('Ação administrativa necessária.');
+ assertCaretakerAccess();
  const {error}=await sb.rpc('pontal_caretaker_account',{p_action:action,p_email:email});
  if(error)throw Error(error.message);
  await showCaretakerAccount();message(action==='set'?'Conta vinculada.':'Vínculo revogado.');

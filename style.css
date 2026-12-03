@@ -85,6 +85,9 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .profile-photo legend{padding:0 6px;font-weight:700}
 .profile-photo p{margin:0 0 8px}
 .profile-photo small{display:block;margin-top:8px}
+.invite-kinds .invite-kind{display:flex;align-items:flex-start;gap:10px;padding:8px 4px;cursor:pointer}
+.invite-kinds .invite-kind input{margin-top:2px;flex-shrink:0}
+.invite-kinds .invite-kind small{margin-top:2px}
 
 /* Cabeçalhos e totais acompanham a rolagem em todos os relatórios. */
 @media screen {

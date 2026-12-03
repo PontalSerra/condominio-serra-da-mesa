@@ -1,3 +1,9 @@
+# 0.3.20 — Convites, conta do caseiro e pagamentos
+
+- O proprietário escolhe expressamente entre coproprietário, familiar e pessoa autorizada. A tela explica cada vínculo e mostra a escolha no botão e no convite gerado.
+- A administração pode registrar nome completo, foto de identificação e frente e verso do documento do caseiro em um cadastro privado. A conta exclusiva abre somente a ronda fotográfica.
+- Pagamentos volta ao menu principal, entre Fechamento e Relatórios.
+
 # 0.3.19 — Navegação, cadastros e operação financeira
 
 - Menu administrativo reorganizado. Cadastros tem páginas distintas para proprietários, lotes e caseiro.

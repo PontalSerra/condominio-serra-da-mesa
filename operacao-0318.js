@@ -52,10 +52,3 @@ export function referralForm(){
  <label><input type="checkbox" name="consent" required> O profissional autorizou compartilhar este telefone com os moradores.</label>
  <div class="actions"><button type="submit" class="btn primary">Publicar indicação</button></div></form>`;
 }
-export function caretakerView(rows,{h,nf,brl,labelMonth}){
- const value=v=>v==null?'—':brl(v),reading=v=>v==null?'—':nf(v);
- return `<div class="main"><div class="top"><div><div class="eyebrow">Pontal da Serra</div><h1>Meu consumo</h1></div><button type="button" class="btn outline" data-action="logout">Sair da conta</button></div>
- <div class="actions"><button class="btn primary" type="button" data-action="caretaker-ronda">Fazer leituras</button></div>
- <section class="card"><h2>Água e energia da casa do caseiro</h2><div class="table-wrap"><table><thead><tr><th>Mês</th><th>Energia · leituras</th><th>Consumo e valor de energia</th><th>Água · leituras</th><th>Consumo e valor de água</th></tr></thead><tbody>
- ${rows.map(r=>`<tr><th scope="row">${h(labelMonth(r.period))}${r.final?'':'<small>Em conferência</small>'}</th><td>${reading(r.energy_previous)} → ${reading(r.energy_current)}</td><td>${r.energy==null?'—':nf(r.energy)+' kWh'} · ${value(r.energy_value)}</td><td>${reading(r.water_previous)} → ${reading(r.water_current)}</td><td>${r.water==null?'—':nf(r.water)+' m³'} · ${value(r.water_value)}</td></tr>`).join('')||'<tr><td colspan="5">As leituras conferidas aparecerão aqui.</td></tr>'}</tbody></table></div></section></div>`;
-}

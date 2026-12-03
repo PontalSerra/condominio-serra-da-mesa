@@ -29,7 +29,7 @@
   const button=document.getElementById('install-invite');
   const status=document.getElementById('install-invite-status');
   const notice=text=>{status.hidden=false;status.textContent=text;};
-  const updates=watchUpdates({version:'0.3.19',notify:notice});
+  const updates=watchUpdates({version:'0.3.20',notify:notice});
   window.addEventListener('pontal-install-ready',()=>{button.hidden=false;});
   window.addEventListener('appinstalled',()=>{button.hidden=true;});
   button.addEventListener('click',async()=>{
