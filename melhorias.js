@@ -3,6 +3,13 @@ const NOTE_COLORS={pending:'yellow',in_progress:'blue',done:'green',not_possible
 
 // O texto copiado contém o ID para as próximas versões vincularem a entrega à anotação certa.
 const releaseResults=[
+ {id:'d15add8d-27ef-49d0-b790-5ff8821c5467',version:'0.3.18',date:'2026-12-02',title:'Nomes em caixa alta',resolution:'Novos cadastros e alterações de nome são gravados em caixa alta.'},
+ {id:'fd5340fe-d9f8-4f3c-94e2-bc1a8b3541b0',version:'0.3.18',date:'2026-12-02',title:'Reabrir mês',resolution:'O síndico e o administrador técnico podem justificar a retificação. O histórico conserva a versão anterior.'},
+ {id:'d4f2191a-edcd-44c1-87ca-bc320acc6212',version:'0.3.18',date:'2026-12-02',title:'Temas',resolution:'Disponíveis Claro, Escuro, Sol e Jardim.'},
+ {id:'9314c471-c14c-4264-93c8-7a7835f212b1',version:'0.3.18',date:'2026-12-02',title:'Planilha mensal resumida',resolution:'PDF em retrato com mês de vencimento, rubricas resumidas e situação da fatura por competência.'},
+ {id:'3aa25fdd-343f-43d0-9825-96b8e563747a',version:'0.3.18',date:'2026-12-02',title:'Dias em atraso',resolution:'A área individual mostra os dias corridos de atraso nas faturas com saldo.'},
+ {id:'86bc096f-9b3b-4c17-af76-e7eaa5ffde4e',version:'0.3.18',date:'2026-12-02',title:'Valores manuais',resolution:'Planilha editável com valores por rubrica e registro do responsável pelo lançamento.'},
+ {id:'c1b91436-77f8-4f81-9c82-6e311c012e79',version:'0.3.18',date:'2026-12-02',title:'Reabertura com pagamentos',resolution:'Os pagamentos seguem vinculados à fatura retificada e só o saldo restante fica em aberto.'},
  {id:'06f9d02d-5bc7-49b2-bce9-1bd30ab847b5',version:'0.3.17',date:'2026-12-02',title:'Relatório da planilha geral mensal',resolution:'O marcador PG aparece no campo de conferência da fatura quitada da competência, inclusive na impressão e na exportação.'},
  {id:'a4672b41-7141-413b-a4df-f3997153a23b',version:'0.3.17',date:'2026-12-02',title:'Paleta de cores e temas',resolution:'Incluídos os temas Claro, Escuro, Sol, Jardim e Pescaria, com escolha salva no aparelho.'},
  {id:'8506e305-ae3d-418d-a9de-3a31447fbbe6',version:'0.3.17',date:'2026-12-02',title:'Mandato do Conselho Fiscal',resolution:'O formulário sugere o próximo ano conforme o calendário registrado. A validação mantém a posse em 1º de janeiro e os mandatos alternados de dois anos.'},

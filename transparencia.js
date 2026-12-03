@@ -5,7 +5,7 @@ export function monthlyReport(p,c) {
  const items=c.result.flatMap(r=>r.items), amount=code=>money(sum(items.filter(i=>i.code===code).map(i=>i.amount)));
  const groups=Object.fromEntries(Object.entries(c.allocationGroups).map(([key,g])=>[key,{count:g.count,quotas:g.quotas,amount:money(g.amount)}]));
  const expenses=c.expenses.map(e=>{const g=c.extraGroups.find(g=>g.expense.id===e.id),weights=Object.values(g?.weights||{});return {label:e.title,amount:expenseValue(e,p.id),scope:e.scope,mode:e.mode,start_period:e.start_period,end_period:e.end_period,count:weights.filter(x=>x>0).length,quotas:sum(weights)};});
- return {version:1,period_id:p.id,status:p.status,due_date:p.due_date,closed_at:p.closed_at||null,
+ return {version:1,manual_billing:c.manual?{author:p.manual_billing?.author_label||'Administração'}:undefined,period_id:p.id,status:p.status,due_date:p.due_date,closed_at:p.closed_at||null,
   dates:{general:p.general_reading_date||null,pump:p.pump_reading_date||null,caretaker:p.caretaker_reading_date||null,next:p.next_reading_date||null},
   energy:{previous:Number(p.general_prev),current:Number(p.general_curr),kwh:c.energyKwh,invoice:Number(p.general_invoice),rate:c.rate,individual_kwh:c.individualKwh,individual_cost:amount('energy'),pump_inside:p.pump_inside_general,pump_previous:Number(p.pump_prev),pump_current:Number(p.pump_curr),pump_kwh:c.pumpKwh,pump_cost:c.pumpCost,lighting_kwh:c.lightingKwh,lighting_cost:c.lightingCost,expected:c.expectedEnergy,difference:c.energyDifference},
   water:{divisor:Number(p.water_divisor),confirmed:p.water_unit_confirmed===true,total:c.waterTotal,ranches:c.waterTotal-c.caretakerWater,caretaker:c.caretakerWater,rate:c.waterRate},
@@ -19,6 +19,17 @@ export function reportHtml(report,invoice,ui) {
  const precise=v=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6});
  const row=(label,v,detail='')=>`<tr><td>${h(label)}${detail?`<div class="mini muted">${h(detail)}</div>`:''}</td><td class="amount">${h(v)}</td></tr>`;
  const table=(title,rows)=>`<section class="card report-block"><h3>${h(title)}</h3><div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Leitura ou valor</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+ if(r.manual_billing){
+  const labels={energy:'Energia',water:'Água',fee:'Taxa de condomínio',salary:'Salário',caretakerUtilities:'Consumos do caseiro',
+   lighting:'Iluminação e áreas comuns',provision13:'Provisão de 13º',vacation:'Provisão de férias',legacyExtra:'Outros rateios',
+   solar:'Energia solar',rounding_discount:'Desconto anterior',rounding_carry:'Crédito a utilizar'};
+  return `<article class="monthly-report"><header class="report-heading"><h2>Explicação de ${h(labelMonth(r.period_id))}</h2>
+   <p>Valores lançados manualmente por <strong>${h(r.manual_billing.author)}</strong>.</p></header>
+   ${r.status==='closed'?'':'<p class="note">Rascunho. Os valores ainda podem mudar.</p>'}
+   ${table('Totais do condomínio',Object.entries(labels).filter(([key])=>r.totals[key]).map(([key,label])=>row(label,brl(r.totals[key]))).join('')+row('Total da competência',brl(r.totals.monthly)))}
+   ${invoice?table('Minha cobrança',invoice.items.filter(i=>i.amount).map(i=>row(i.label,brl(i.amount))).join('')+row('Total da minha fatura',brl(invoice.current_amount))):''}
+   <div class="actions no-print"><button class="btn primary" data-action="printreport">Imprimir / salvar PDF</button></div></article>`;
+ }
  const ownItems=invoice?.items||[],ownAmount=code=>Number(ownItems.find(i=>i.code===code)?.amount||0);
  const reading=invoice?.snapshot?.readings||ui.reading,delta=(a,b)=>a==null||b==null?null:Number(b)-Number(a);
  const rawDetail=code=>ownItems.find(i=>i.code===code)?.detail||'';

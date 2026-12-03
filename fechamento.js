@@ -1,13 +1,13 @@
-export function reopeningBlockers(store,period){
+export function reopeningBlockers(store,period,{retainInvoices=false}={}){
  const errors=[];
  if(!period||period.status!=='closed')return ['O mês não está fechado.'];
  if(!period.closed_at||Number.isNaN(Date.parse(period.closed_at)))return ['Fechamento sem data: precisa de conferência administrativa.'];
  if(store.periods.some(p=>p.id>period.id&&p.status==='closed')||store.invoices.some(i=>i.period_id>period.id))errors.push('Há mês posterior fechado ou com faturas. Reabra do mais recente para o mais antigo.');
  const owners=new Set(store.invoices.filter(i=>i.period_id===period.id).map(i=>i.owner_id));
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(period.closed_at));
- if(store.payments.some(p=>owners.has(p.owner_id)&&(p.paid_at>=day||p.created_at>=period.closed_at)))errors.push('Há pagamentos que podem estar ligados às faturas. A reabertura automática está bloqueada.');
+ if(!retainInvoices&&store.payments.some(p=>owners.has(p.owner_id)&&(p.paid_at>=day||p.created_at>=period.closed_at)))errors.push('Há pagamentos que podem estar ligados às faturas. A reabertura automática está bloqueada.');
  if(store.employee_payouts.some(p=>p.period_id>=period.id))errors.push('Há baixas de reservas neste mês ou depois dele.');
- if(store.whatsapp_log.some(l=>l.period_id===period.id&&l.kind==='invoice'))errors.push('Há envio registrado de faturas. É necessária retificação acompanhada.');
+ if(!retainInvoices&&store.whatsapp_log.some(l=>l.period_id===period.id&&l.kind==='invoice'))errors.push('Há envio registrado de faturas. É necessária retificação acompanhada.');
  return errors;
 }
 export function simulationHtml(period,calc,{h,brl}){

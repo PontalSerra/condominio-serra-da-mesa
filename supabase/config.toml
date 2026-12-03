@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.ronda-expirar]
 verify_jwt = false
+
+[functions.navigation-alert]
+verify_jwt = false

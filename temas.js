@@ -1,4 +1,4 @@
-const themes={light:'Claro',dark:'Escuro',sun:'Alegre · Sol',garden:'Alegre · Jardim',fishing:'Pescaria'};
+const themes={light:'Claro',dark:'Escuro',sun:'Sol',garden:'Jardim'};
 const key='pontal_theme';
 
 export function useTheme(value){

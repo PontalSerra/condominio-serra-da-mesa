@@ -1,3 +1,11 @@
+# 0.3.18 — Retificação, relatórios e Vida no Pontal
+
+- A reabertura arquiva a fatura anterior e conserva os recebimentos. O novo valor é lançado por rubrica com motivo e autoria. O saldo restante pertence à competência retificada.
+- Planilha em retrato por mês de vencimento com a situação de cada fatura. A área individual mostra dias em atraso.
+- Claro, Escuro, Sol e Jardim. Nomes gravados em caixa alta.
+- Conta exclusiva do caseiro para consumo de sua casa e ronda. Indicações de profissionais em Vida no Pontal.
+- Plano opcional de navegação, com seleção dos responsáveis cadastrados, confirmação de volta e aviso de atraso no app. Envio por WhatsApp preparado para configuração posterior.
+
 # 0.3.17 — Ronda de leituras e melhorias de conferência
 
 - Coleta por foto com autorização temporária ou permanente. Identificação por QR, orientação falada, fila offline, conferência e aplicação ao rascunho.

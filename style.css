@@ -214,7 +214,6 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
  :root[data-theme="dark"]{color-scheme:dark;--dark:#0a202b;--dark2:#234a55;--bg:#14252c;--surface:#1d333d;--soft:#284450;--head:#304c58;--ink:#eef7fa;--muted:#b8cdd4;--line:#43606c;--gold:#e7bd83;--paid-bg:#234c41;--paid-ink:#ccf4df;--shadow:none}
  :root[data-theme="sun"]{--dark:#623d32;--dark2:#834d29;--bg:#fbf2e3;--surface:#fffaf3;--soft:#f8e6cd;--head:#f9e7cf;--ink:#3f2b25;--muted:#69534a;--line:#dec9af;--gold:#eebf72}
  :root[data-theme="garden"]{--dark:#513663;--dark2:#704b7e;--bg:#f6f0f8;--surface:#fffbff;--soft:#eee1f3;--head:#f0e4f2;--ink:#382642;--muted:#68516f;--line:#dccee3;--gold:#dfb8c8}
- :root[data-theme="fishing"]{--dark:#164344;--dark2:#2d6462;--bg:#ebf3ef;--surface:#fafffa;--soft:#deeee7;--head:#dcece6;--ink:#193a32;--muted:#48675b;--line:#bed6cc;--gold:#ddbc7c}
  .card,.metric,.modal,.login-box,.table-wrap,.history-invoice,.open-invoice,.bill-body,.ronda-dialog{background-color:var(--surface);color:var(--ink)}
  table th,.report-scroll tfoot :is(th,td){background:var(--head);color:var(--ink)}
  .field :is(input,select,textarea),.theme-menu select{color:var(--ink);background:var(--surface);border-color:var(--line)}
@@ -263,3 +262,19 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .ronda-photo,.ronda-dialog img{display:block;max-width:100%;max-height:60vh;object-fit:contain}
 
 .report-paid-mark{display:inline-block;border:1px solid currentColor;border-radius:.4em;padding:.05em .35em;font-size:.8em;font-weight:850;white-space:nowrap}
+
+.manual-billing input[type="text"]{min-width:6.6em}
+@media print{
+ @page pontal-compact{size:A4 portrait;margin:9mm}
+ .admin-report.report-compact{page:pontal-compact}
+ .report-compact :is(h2,p){margin:0 0 5pt}
+ .report-compact table{width:100%;font-size:8pt}
+ .report-compact :is(th,td){padding:3pt 2.5pt}
+ .report-compact tr{break-inside:avoid}
+ .report-compact :is(th,td):not(:first-child){white-space:nowrap}
+}
+
+.navigation-contacts{margin:12px 0}
+.navigation-contact-list{max-height:240px;overflow:auto}
+.navigation-contact-list label{display:flex;gap:8px;align-items:center;min-height:44px}
+.navigation-contact-list input{margin:0}

@@ -37,3 +37,5 @@ Competência é o mês de consumo/despesa, sem mudança pelo mês de apresentaç
 ## Arredondamento mensal de faturas emitidas a partir da versão 0.3.16
 
 Calcule os itens da competência, deduza o crédito de arredondamento da última fatura emitida para o mesmo responsável e arredonde para cima somente se o resultado positivo tiver centavos. Exemplo de primeira fatura: R$ 142,37 + R$ 0,63 = R$ 143,00. Na próxima, um total de R$ 150,20 recebe o desconto de R$ 0,63 e um novo ajuste de R$ 0,43, totalizando R$ 150,00. O crédito novo é R$ 0,43. Se o desconto superar toda a cobrança do mês, a fatura fica em zero e o saldo do desconto segue para a próxima. A regra acompanha a emissão, inclusive quando uma fatura anterior segue em aberto.
+
+Na modalidade manual, a administração informa os valores por rubrica, a fonte e o motivo. Em mês reaberto, a fatura mantém competência, vencimento, identificador e recebimentos. Exemplo: se R$ 100 foram pagos e o novo valor é R$ 120, permanecem R$ 20 em aberto. A fatura anterior pode ser consultada no histórico administrativo. O cálculo automático segue aplicável às competências sem planilha manual.
