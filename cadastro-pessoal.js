@@ -3,14 +3,15 @@ export const PORTRAITS_BUCKET = 'pontal-responsible-portraits';
 export const PORTRAIT_MAX_BYTES = 40 * 1024;
 const TARGET_BYTES = 24 * 1024;
 
-export function profileForm(profile, { h, lots, principal, demo, defaultName = '', defaultPhone = '',ownership = null }) {
+export function profileForm(profile, { h, lots, principal, demo, defaultPhone = '',ownership = null }) {
+  const hasSavedProfile = profileComplete(profile);
   return `<form id="personal-profile-form">
     <div class="profile-current-photo"></div>
     <p><strong>Lotes vinculados</strong> · ${h(lots.join(', ') || 'Em conferência')}</p>
     <p class="mini muted">Se faltar um lote ou algum número estiver incorreto, fale com a administração.</p>
     ${demo ? '<p class="note">Demonstração. Use apenas dados fictícios.</p>' : ''}
     <div class="field"><label for="profile-name">Nome completo</label>
-      <input id="profile-name" name="full_name" autocomplete="name" required minlength="3" pattern=".*\\s+.*" maxlength="160" value="${h(profile.full_name || defaultName)}"></div>
+      <input id="profile-name" name="full_name" autocomplete="${hasSavedProfile ? 'name' : 'off'}" required minlength="3" pattern=".*\\s+.*" maxlength="160" value="${h(hasSavedProfile ? profile.full_name : '')}"></div>
     <div class="field"><label for="profile-cpf">CPF</label>
       <input id="profile-cpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="18" value="${h(profile.cpf)}" required></div>
     <div class="field"><label for="profile-phone">Telefone com DDD</label>
@@ -109,4 +110,41 @@ export function profileErrors(data) {
 export function ownershipForm(ownership,{h}){
  const o=ownership||{},contacts=(o.contacts||[]).filter(c=>c.relationship==='co_owner'),users=o.users||[];
  return `<fieldset class="profile-ownership"><legend>Proprietários e contatos do cadastro</legend><div class="field"><label>Há mais de um proprietário?</label><select name="has_coowners" required><option value="">Selecione</option><option value="no" ${o.has_coowners===false?'selected':''}>Não</option><option value="yes" ${o.has_coowners===true?'selected':''}>Sim</option></select></div>${contacts.length?'<p>Coproprietários já informados: '+contacts.map(c=>h(c.full_name)).join(', ')+'</p>':''}<div class="coowner-entry" ${o.has_coowners!==true?'hidden':''}><p>Informe nome e celular do coproprietário. Ele completará os próprios dados ao entrar.</p><div class="form-grid"><div class="field"><label>Nome do coproprietário${contacts.length?' adicional':''}</label><input name="coowner_name" maxlength="160"></div><div class="field"><label>Celular com DDD</label><input name="coowner_phone" type="tel" maxlength="24"></div></div></div>${['billing','voting'].map(kind=>`<div class="field"><label>${kind==='billing'?'Contato para cobranças':'Representante para votação'}</label><select name="${kind}_user_id"><option value="">Conta principal do cadastro</option>${users.map(u=>`<option value="${h(u.user_id)}" ${o[kind+'_user_id']===u.user_id?'selected':''}>${h(u.full_name||u.email||'Conta vinculada')}</option>`).join('')}</select></div>`).join('')}<p class="mini muted">As funções podem ficar com pessoas diferentes. A escolha do contato de cobrança não transfere a responsabilidade pelo pagamento. A representação para votação vale para novas consultas.</p></fieldset>`;
+}
+
+export const IDENTITY_BUCKET = 'pontal-identity-documents';
+export function identityForm() {
+  return `<form id="identity-documents-form">
+    <div class="field"><label for="identity-front">Frente da carteira de identidade</label>
+      <input id="identity-front" name="front" type="file" accept="image/*" required></div>
+    <div class="field"><label for="identity-back">Verso da carteira de identidade</label>
+      <input id="identity-back" name="back" type="file" accept="image/*" required></div>
+    <button class="btn primary" type="submit">Enviar documento</button>
+  </form>`;
+}
+
+export async function prepareIdentityPhoto(file) {
+  if (!file?.size) throw Error('Selecione as duas fotos do documento.');
+  const url = URL.createObjectURL(file);
+  try {
+    const photo = new Image();
+    photo.src = url;
+    try { await photo.decode(); } catch { throw Error('Não consegui abrir a foto. Tente uma nova imagem ou use JPG.'); }
+    const scale = Math.min(1, 1800 / Math.max(photo.naturalWidth, photo.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(photo.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(photo.naturalHeight * scale));
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) throw Error('Não foi possível preparar a foto neste aparelho.');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.9, 0.8, 0.7]) {
+      const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (image && image.size <= 2 * 1024 * 1024) return image;
+    }
+    throw Error('A foto ficou grande. Tire outra com o documento inteiro enquadrado.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

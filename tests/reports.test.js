@@ -50,3 +50,36 @@ test('planilha resumida usa mês de vencimento, totaliza rateios e mostra quita�
  assert.deepEqual(report.rows[0].slice(2),[10,20,75,15,120,'Parcial']);
  assert.deepEqual(report.totalRow.slice(2),[10,20,75,15,120,'']);
 });
+
+test('recebimentos por competência incluem só a parcela aplicada às faturas do mês',()=>{
+ const d=data();
+ d.owners=[{...ownerA,opening_balance:0}];
+ d.invoices=[
+  {id:'oct',owner_id:'a',period_id:'2026-10',due_date:'2026-11-20',current_amount:100},
+  {id:'nov',owner_id:'a',period_id:'2026-11',due_date:'2026-12-20',current_amount:90},
+ ];
+ d.payments=[
+  {id:'split',owner_id:'a',paid_at:'2026-12-01',amount:150,debt_targets:['oct','nov']},
+  {id:'later',owner_id:'a',paid_at:'2026-12-12',amount:40,debt_targets:['nov']},
+ ];
+ d.payment_adjustments=[{payment_id:'split',owner_id:'a',effective_on:'2026-12-02',amount:20}];
+ const october=adminReport(d,'receiptsByPeriod','2026-10','2026-12-03');
+ const november=adminReport(d,'receiptsByPeriod','2026-11','2026-12-03');
+ assert.deepEqual(october.rows,[['EXEMPLO A','1','2026-12-01','2026-11-20',100,0]]);
+ assert.deepEqual(november.rows,[['EXEMPLO A','1','2026-12-01','2026-12-20',30,60]]);
+ assert.equal(october.totalRow[4],100);
+ assert.equal(november.totalRow[4],30);
+});
+
+test('recebimento histórico vinculado é contado uma vez e líquido da devolução',()=>{
+ const d=data();
+ d.owners=[{...ownerA,opening_balance:0}];
+ d.historical_invoices=[{id:'old',owner_id:'a',period_id:'2026-10',due_date:'2026-11-20',original_amount:100,remaining_amount:30}];
+ d.payments=[{id:'old-payment',owner_id:'a',paid_at:'2026-11-10',amount:70}];
+ d.historical_payment_links=[{payment_id:'old-payment',allocations:[{debt_id:'history:old',amount:70}]}];
+ d.payment_adjustments=[{payment_id:'old-payment',owner_id:'a',effective_on:'2026-12-02',amount:15}];
+ const report=adminReport(d,'receiptsByPeriod','2026-10','2026-12-03');
+ assert.equal(report.rows.length,1);
+ assert.equal(report.totalRow[4],55);
+ assert.equal(report.rows[0][5],45);
+});

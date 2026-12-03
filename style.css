@@ -278,3 +278,15 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .navigation-contact-list{max-height:240px;overflow:auto}
 .navigation-contact-list label{display:flex;gap:8px;align-items:center;min-height:44px}
 .navigation-contact-list input{margin:0}
+
+.portrait-small{width:28px;height:36px;flex:none}
+.portrait-empty{display:grid;place-items:center;background:var(--soft);border-radius:6px;color:var(--ink)}
+.linked-people{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
+.linked-people small{display:block}
+
+.reading-grid input{width:7.2rem;padding:.5rem;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--surface)}
+.reading-grid output{white-space:nowrap;font-variant-numeric:tabular-nums}
+.reading-options{margin-block:1rem}
+.registry-linked>td{padding-inline-start:3rem}
+.member-card-ranch{margin:0;overflow-wrap:anywhere}
+.ranch-name{font-weight:700}
