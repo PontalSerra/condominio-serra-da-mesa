@@ -21,6 +21,10 @@ test('cadastro incompleto não libera o primeiro acesso; foto é exigida em cada
  assert.equal(profileComplete({...profile,full_name:'Nome'}),false);
  assert.equal(profileComplete({...profile,cpf:'11111111111'}),false);
  assert.deepEqual(profileErrors({full_name:'Nome Completo',cpf:'529.982.247-25',phone:'+55 (61) 99999-9999',birth_date:profile.birth_date,address:profile.address}),[]);
- const form=profileForm({}, {h,lots:['4','5'],principal:false,demo:false});
+ const options={h,lots:['4','5'],principal:false,demo:false};
+ const form=profileForm({full_name:'Oliveira e família'},options);
+ assert.match(form, /id="profile-name"[^>]*value=""/);
+ assert.doesNotMatch(form,/Oliveira e família/);
+ assert.match(profileForm(profile,options),/id="profile-name"[^>]*value="Nome Completo"/);
  assert.ok(form.includes('Tirar selfie'));assert.ok(form.includes('name="cpf"'));assert.ok(form.includes('name="phone"'));assert.ok(form.includes('name="full_name"'));assert.ok(form.includes('4, 5'));
 });

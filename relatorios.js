@@ -6,7 +6,7 @@ import {CHECK_REPORTS,checkReport} from './conferencia-totais.js';
 const previousMonth=ym=>{const [y,m]=ym.split('-').map(Number);return (m===1?y-1:y)+'-'+String(m===1?12:m-1).padStart(2,'0');};
 const localDate=value=>String(value||'').includes('T')?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value)):String(value||'').slice(0,10);
 const sum=values=>money(values.reduce((s,x)=>s+Number(x||0),0));
-export const REPORTS={...CHECK_REPORTS,debts:'Saldos por competência — abatimentos e pendências',worksheet:'Planilha geral mensal — todas as rubricas',worksheetCompact:'Planilha mensal resumida',collective:'Resumo coletivo do mês',billing:'Cobranças e saldos por responsável',overdue:'Saldos vencidos e a vencer',readings:'Leituras de água e energia',receipts:'Recebimentos registrados no mês',provisions:'Provisões e baixas do caseiro',expenses:'Despesas extraordinárias previstas',solar:'Conferência do investimento solar',statement:'Extrato individual do responsável'};
+export const REPORTS={...CHECK_REPORTS,debts:'Saldos por competência — abatimentos e pendências',worksheet:'Planilha geral mensal — todas as rubricas',worksheetCompact:'Planilha mensal resumida',collective:'Resumo coletivo do mês',billing:'Cobranças e saldos por responsável',overdue:'Saldos vencidos e a vencer',readings:'Leituras de água e energia',receipts:'Recebimentos registrados no mês',receiptsByPeriod:'Recebimentos por competência',provisions:'Provisões e baixas do caseiro',expenses:'Despesas extraordinárias previstas',solar:'Conferência do investimento solar',statement:'Extrato individual do responsável'};
 export function adminReport(data,kind,ym,today,ownerId=null){
  if(Object.hasOwn(CHECK_REPORTS,kind))return checkReport(data,kind,ym,today);
  const invoices=data.invoices||[],payments=paymentMovements(data).filter(p=>p.paid_at<=today),owners=data.owners||[],period=(data.periods||[]).find(p=>p.id===ym);
@@ -80,6 +80,28 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   base.headers=['Responsável','Lotes','Energia anterior','Energia atual','kWh','Água anterior','Água atual','Diferença bruta','Divisor por m³','m³'];base.notes=['Células vazias indicam leitura ausente. A conversão só é definitiva após a confirmação da unidade dos hidrômetros.'];
   const delta=(a,b)=>a==null||b==null?null:Number(b)-Number(a);
   base.rows=(data.meter_readings||[]).filter(r=>r.period_id===ym).map(r=>{const w=delta(r.water_prev,r.water_curr);return[name(r.owner_id),lots(r.owner_id),r.energy_prev,r.energy_curr,delta(r.energy_prev,r.energy_curr),r.water_prev,r.water_curr,w,period?.water_divisor??null,w===null||!period?.water_unit_confirmed?null:w/Number(period.water_divisor)];});
+ }else if(kind==='receiptsByPeriod'){
+  const paymentById=new Map((data.payments||[]).map(p=>[p.id,p]));
+  const invoiceById=new Map([...invoices,...(data.historical_invoices||[]).map(i=>({...i,id:'history:'+i.id}))].map(i=>[i.id,i]));
+  base.headers=['Responsável','Lotes','Data do pagamento','Vencimento','Valor abatido (R$)','Saldo da fatura (R$)'];
+  base.moneyColumns=[4,5];
+  base.notes=[
+   'Posição em '+today.split('-').reverse().join('/')+'. Cada linha mostra o valor de um pagamento abatido de uma fatura da competência selecionada.',
+   'Valores líquidos de cancelamentos e devoluções registrados até a data da consulta. Créditos iniciais e abatimentos históricos sem pagamento identificado ficam fora do total recebido.',
+   'O saldo é a posição atual de cada fatura. Ele se repete se houver mais de um pagamento da mesma fatura.',
+  ];
+  if(period?.revision_open)base.notes.push('Competência em revisão. A posição usa as faturas emitidas antes do novo fechamento.');
+  base.rows=owners.flatMap(o=>{
+   const ledger=ownerLedger(data,o.id,today);
+   const selected=new Map(ledger.rows.filter(r=>r.period===ym&&!r.opening).map(r=>[r.id,r]));
+   return ledger.allocations.flatMap(a=>{
+    const invoice=selected.get(a.debt_id),payment=paymentById.get(a.payment_id);
+    if(!invoice||!payment)return [];
+    const source=invoiceById.get(invoice.id);
+    return [[source?.snapshot?.owner_name||o.name,source?.snapshot?.lot_numbers?.join(' / ')||lots(o.id),payment.paid_at,invoice.due_date,a.amount,invoice.remaining]];
+   });
+  }).sort((a,b)=>String(a[2]).localeCompare(String(b[2]))||a[0].localeCompare(b[0],'pt-BR'));
+  base.totalRow=['TOTAL RECEBIDO','','','',sum(base.rows.map(r=>r[4])),''];
  }else if(kind==='receipts'){
   const receipts=receiptSummary(data,ym,today);base.title+=' — '+ym;
   base.headers=['Data','Responsável','Meio','Referência','Valor','Identificador'];base.rows=receipts.rows.map(p=>[p.paid_at,name(p.owner_id),p.method,p.reference||'',Number(p.amount),p.id]);
