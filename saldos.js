@@ -1,4 +1,4 @@
-import {dueHtml} from './cobrancas-individuais.js';
+import {competenceHtml} from './cobrancas-individuais.js';
 /* Razão reproduzível: valores em centavos; pagamentos originais e estornos imutáveis. */
 const cents=v=>Math.round((Number(v||0)+Number.EPSILON)*100);
 export function paymentMovements(data){
@@ -12,12 +12,26 @@ export function paymentMovements(data){
 export function paymentNet(data,payment,until='9999-12-31'){
  return (cents(payment.amount)-(data.payment_adjustments||[]).filter(e=>e.payment_id===payment.id&&e.effective_on<=until).reduce((n,e)=>n+cents(e.amount),0))/100;
 }
+// A cobrança emitida pode incorporar uma cobrança importada da mesma planilha.
+function importedDebts(data,ownerId){
+ return new Map((data.invoices||[]).filter(i=>i.owner_id===ownerId&&i.snapshot?.imported_debt_id)
+  .map(i=>['history:'+i.snapshot.imported_debt_id,i.id]));
+}
+export function visibleHistoricalInvoices(data,ownerId){
+ const imported=importedDebts(data,ownerId);
+ return (data.historical_invoices||[]).filter(i=>i.owner_id===ownerId&&!imported.has('history:'+i.id));
+}
 export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
  const owner=(data.owners||[]).find(o=>o.id===ownerId)||{},opening=cents(owner.opening_balance),entries=[],allocations=[];
+ const imported=importedDebts(data,ownerId),historyBasis=new Map();
+ const debtId=id=>imported.get(id)||id;
  const historicalLinks=new Set((data.historical_payment_links||[]).map(l=>l.payment_id));
  for(const i of data.historical_invoices||[]){
-  if(i.owner_id!==ownerId||(upTo&&i.period_id>upTo))continue;
+  if(i.owner_id!==ownerId)continue;
   const original=cents(i.original_amount),remaining=cents(i.remaining_amount);
+  const current=imported.get('history:'+i.id);
+  if(current){historyBasis.set(current,{paid:original-remaining,date:i.paid_date});continue;}
+  if(upTo&&i.period_id>upTo)continue;
   entries.push({id:'history:'+i.id,period:i.period_id,label:i.period_id,due_date:i.due_date,originalCents:original,paidCents:original-remaining,opening:false,historical:true,paid_date:i.paid_date&&i.paid_date<=until?i.paid_date:null});
  }
  const parts=owner.opening_breakdown||[];
@@ -29,7 +43,9 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
  const seen=new Set();
  for(const i of data.invoices||[]){
   if(i.owner_id!==ownerId||seen.has(i.id)||(upTo&&i.period_id>upTo)||(i.issued_at&&new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(i.issued_at))>until))continue;
-  seen.add(i.id);entries.push({id:i.id,period:i.period_id,label:i.period_id,due_date:i.due_date,originalCents:cents(i.current_amount),paidCents:0,opening:false});
+  const historical=historyBasis.get(i.id),originalCents=cents(i.current_amount);
+  seen.add(i.id);entries.push({id:i.id,period:i.period_id,label:i.period_id,due_date:i.due_date,originalCents,
+   paidCents:Math.min(originalCents,historical?.paid||0),paid_date:historical?.date<=until?historical.date:null,opening:false});
  }
  entries.sort((a,b)=>Number(b.opening&&b.period===null)-Number(a.opening&&a.period===null)||String(a.period).localeCompare(String(b.period))||Number(b.opening)-Number(a.opening)||a.id.localeCompare(b.id));
  for(const link of data.historical_payment_links||[]){
@@ -37,14 +53,14 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
   let restore=cents(payment.amount)-cents(paymentNet(data,payment,until));
   const linked=link.allocations||[],reversed=new Map();
   for(const allocation of [...linked].reverse()){
-   const entry=entries.find(e=>e.id===allocation.debt_id);
+   const entry=entries.find(e=>e.id===debtId(allocation.debt_id));
    if(!entry)continue;
    const amount=Math.min(restore,entry.paidCents,cents(allocation.amount));
    entry.paidCents-=amount;restore-=amount;reversed.set(allocation,amount);
    if(restore<=0)break;
   }
   for(const allocation of linked){
-   const entry=entries.find(e=>e.id===allocation.debt_id);
+   const entry=entries.find(e=>e.id===debtId(allocation.debt_id));
    if(entry&&cents(allocation.amount)>0){
     const paid=cents(allocation.amount)-(reversed.get(allocation)||0);
     if(paid>0)allocations.push({payment_id:payment.id,debt_id:entry.id,period:entry.period,amount:paid/100});
@@ -55,13 +71,28 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
  }
  const sources=[...(opening<0?[{id:'opening-credit',amount:-opening}]:[]),...(data.payments||[]).filter(p=>!p.adjustment_id&&!historicalLinks.has(p.id)&&p.owner_id===ownerId&&p.paid_at<=until).sort((a,b)=>a.paid_at.localeCompare(b.paid_at)||a.id.localeCompare(b.id)).map(p=>({id:p.id,date:p.paid_at,amount:cents(paymentNet(data,p,until)),targets:p.debt_targets||[]}))];
  let creditCents=0;
- for(const source of sources){let left=source.amount;const targets=source.targets?.length?source.targets.map(id=>entries.find(e=>e.id===id)).filter(Boolean):entries;for(const entry of targets){const take=Math.min(left,Math.max(0,entry.originalCents-entry.paidCents));if(take>0){entry.paidCents+=take;if(entry.paidCents===entry.originalCents)entry.paid_date=source.date||null;left-=take;allocations.push({payment_id:source.id,debt_id:entry.id,period:entry.period,amount:take/100});}if(left<=0)break;}creditCents+=left;}
+ for(const source of sources){
+  let left=source.amount;
+  const chosen=source.targets?.map(id=>entries.find(e=>e.id===debtId(id)))||[];
+  const lastPeriod=chosen.length&&chosen.every(e=>e?.period)?chosen.map(e=>e.period).sort().at(-1):null;
+  const later=lastPeriod?entries.filter(e=>!e.opening&&e.period>lastPeriod):[];
+  const targets=chosen.length?[...new Set([...chosen.filter(Boolean),...later])]:entries;
+  for(const entry of targets){
+   const take=Math.min(left,Math.max(0,entry.originalCents-entry.paidCents));
+   if(take<=0)continue;
+   entry.paidCents+=take;
+   if(entry.paidCents===entry.originalCents)entry.paid_date=source.date||null;
+   left-=take;allocations.push({payment_id:source.id,debt_id:entry.id,period:entry.period,amount:take/100});
+   if(left<=0)break;
+  }
+  creditCents+=left;
+ }
  const rows=entries.map(e=>({id:e.id,period:e.period,label:e.label,due_date:e.due_date||null,opening:e.opening,historical:!!e.historical,paid_date:e.paidCents===e.originalCents?(e.paid_date||(e.linkedCents===e.originalCents?e.linkedPaidDate:null)||null):null,pending:!!e.pending,original:e.originalCents/100,paid:e.paidCents/100,remaining:(e.originalCents-e.paidCents)/100}));
  const total=key=>rows.reduce((n,r)=>n+cents(r[key]),0)/100;
  return {owner_id:ownerId,as_of:until,rows,allocations,original:total('original'),paid:total('paid'),outstanding:total('remaining'),credit:creditCents/100,balance:(rows.reduce((n,r)=>n+cents(r.remaining),0)-creditCents)/100,pending:rows.some(r=>r.pending)};
 }
 export function ledgerHtml(ledger,{h,brl,fmtDate=d=>d.split('-').reverse().join('/')},title='Saldos por mês — débitos mais antigos primeiro'){
- return `<section class="debt-ledger"><h3>${h(title)}</h3><p>Faturas permanecem separadas. Pagamentos com indicação de fatura abatem a seleção; sem indicação, os débitos mais antigos. Valores em reais (R$).</p><div class="table-wrap"><table><thead><tr><th>Vencimento / origem</th><th>Cobrado</th><th>Abatido</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?dueHtml(r.due_date,{h})+'<small class="invoice-competence">Competência: '+h(r.period)+'</small>':h(r.label)}${r.historical?'<small>Histórico importado</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
+ return `<section class="debt-ledger"><h3>${h(title)}</h3><p>Faturas permanecem separadas. Pagamentos com indicação de fatura abatem a seleção; sem indicação, os débitos mais antigos. Valores em reais (R$).</p><div class="table-wrap"><table><thead><tr><th>Competência / origem</th><th>Cobrado</th><th>Abatido</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}${r.historical?'<small>Histórico importado</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
 }
 
 export function overdueDays(due,today){

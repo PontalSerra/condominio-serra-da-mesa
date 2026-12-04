@@ -44,6 +44,23 @@ export function checkReport(data, kind, ym, today) {
   }));
   targets.sort((a,b) => a.name.localeCompare(b.name,'pt-BR') || a.ownerId.localeCompare(b.ownerId));
   const amount = code => sum(targets.map(row => itemAmount(row,code)));
+  if(snapshot.manual_billing?.consolidated_columns){
+    const columns={
+      reconciliation:[['energy','Energia dos ranchos'],['water','Água'],['fee','Taxa de condomínio'],['lighting','Iluminação pública, energia e água do caseiro'],['provision13','13º salário e férias'],['sheetRounding','Arredondamento da planilha']],
+      energycheck:[['energy','Energia dos ranchos'],['lighting','Iluminação pública, energia e água do caseiro']],
+      watercheck:[['water','Água'],['lighting','Iluminação pública, energia e água do caseiro']],
+      caretakercheck:[['lighting','Iluminação pública, energia e água do caseiro'],['provision13','13º salário e férias']],
+    }[kind];
+    const summary=controls(report.title,columns.map(([code,label])=>[label,snapshot.totals[code]??0,amount(code)]));
+    Object.assign(report,summary);
+    report.notes.push('As rubricas agrupadas seguem a planilha da competência.');
+    if(kind==='reconciliation'){
+      const billed=sum(targets.map(row=>row.total));
+      report.totalRow=['TOTAL DA COMPETÊNCIA',snapshot.totals.monthly,billed,money(billed-snapshot.totals.monthly),check(snapshot.totals.monthly,billed)];
+      report.sections.push(controls('Conferência adicional das rubricas individuais', [['Soma das rubricas × totais individuais',billed,sum(targets.flatMap(r=>r.items.map(i=>i.amount)))]]));
+    }
+    return report;
+  }
   const {energy:e, water:w, caretaker:k, groups:g} = snapshot;
   if (!numeric(k.water_previous) || !numeric(k.water_current)) report.notes.push('ÁGUA DO CASEIRO — leituras não registradas por completo. O valor calculado como zero não confirma ausência de consumo. Confira antes do fechamento.');
   const expected = value => numeric(value) ? Number(value) : null;

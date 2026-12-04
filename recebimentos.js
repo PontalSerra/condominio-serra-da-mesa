@@ -7,7 +7,8 @@ export function receiptSummary(data,month,asOf='9999-12-31'){
  let deposited=0,cancelled=0,refunds=0,priorCorrections=0;
  for(const p of payments.filter(p=>p.paid_at.slice(0,7)===month)){
   const amount=cents(p.amount),correction=events.filter(a=>a.payment_id===p.id&&a.kind==='cancel').reduce((n,a)=>n+cents(a.amount),0);
-  deposited+=amount;cancelled+=correction;rows.push({...p,amount:(amount-correction)/100,original_amount:amount/100,cancelled_amount:correction/100,reference:(correction?'Registro cancelado — ':'')+(p.reference||'')});
+  deposited+=amount;cancelled+=correction;
+  if(amount>correction)rows.push({...p,amount:(amount-correction)/100});
  }
  for(const a of events.filter(a=>a.effective_on.slice(0,7)===month)){
   if(a.kind==='refund'){refunds+=cents(a.amount);rows.push({id:'adjustment:'+a.id,adjustment_id:a.id,owner_id:a.owner_id,paid_at:a.effective_on,amount:-cents(a.amount)/100,method:'Devolução',reference:a.reason+(a.reference?' — '+a.reference:'')});}

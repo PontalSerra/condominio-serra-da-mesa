@@ -1,8 +1,9 @@
 import {ownerLedger} from './saldos.js';
 import {receiptSummary} from './recebimentos.js';
+import {solarVisibleTransactions} from './finance.js';
 
 export const financialSections=[
- ['summary','Resumo'],['payable','Contas a pagar'],['receivable','Contas a receber'],['suppliers','Fornecedores'],
+ ['summary','Resumo'],['receipts','Recebimentos'],['solar','Energia solar'],['payable','Contas a pagar'],['receivable','Contas a receber'],['suppliers','Fornecedores'],
 ];
 const categories=['Água e energia','Manutenção','Materiais','Serviços','Pessoal','Tributos e tarifas','Outros'];
 const cents=value=>Math.round(Number(value||0)*100);
@@ -68,8 +69,8 @@ export function financialOverview(data,range,today){
   groupedReceipts.set(key,current);
  }
  const movements=[...groupedReceipts.values(),...settlements,...payouts].sort((a,b)=>a.date.localeCompare(b.date)||a.category.localeCompare(b.category));
- const solar=(data.solar_transactions||[]).filter(row=>inside(row.paid_at)&&row.kind!=='adjustment').map(row=>({
-  date:row.paid_at,description:row.kind==='refund'?'Devolução':row.kind==='reversal'?'Estorno registrado':'Recebimento',
+ const solar=solarVisibleTransactions(data.solar_transactions||[],today).filter(row=>inside(row.paid_at)&&row.kind!=='adjustment').map(row=>({
+  date:row.paid_at,description:row.kind==='refund'?'Devolução':'Recebimento',
   incoming:row.kind==='payment'?cents(row.amount):0,outgoing:row.kind==='payment'?0:cents(row.amount),
  })).sort((a,b)=>a.date.localeCompare(b.date));
 
@@ -114,12 +115,12 @@ export function financialAccountabilityReport(overview){
   sections:[
    {title:'Entradas e saídas',sheetName:'Movimentações',
     headers:['Data','Categoria','Descrição','Fornecedor','Entradas (R$)','Saídas (R$)'],moneyColumns:[4,5],
-    notes:['Recebimentos dos condôminos agrupados por data, com cancelamentos descontados e devoluções registradas nas saídas.'],
+    notes:['Recebimentos dos condôminos agrupados por data. Devoluções efetivas constam nas saídas.'],
     rows:operatingRows,totalRow:['TOTAL','','','',fromCents(overview.incoming),fromCents(overview.outgoing)]},
    {title:'Contas em aberto',sheetName:'Contas em aberto',periodLabel:'Posição em',period:dayText(today),
     headers:['Grupo','Saldo (R$)'],moneyColumns:[1],rows:byCategory.map(([label,value])=>[label,fromCents(value)])},
    {title:'Movimentações de Energia Solar',sheetName:'Energia solar',
-    headers:['Data','Descrição','Entradas (R$)','Devoluções e estornos (R$)'],moneyColumns:[2,3],
+    headers:['Data','Descrição','Entradas (R$)','Devoluções (R$)'],moneyColumns:[2,3],
     rows:overview.solar.map(row=>[dayText(row.date),row.description,fromCents(row.incoming),fromCents(row.outgoing)]),
     totalRow:['TOTAL','',fromCents(sum(overview.solar,'incoming')),fromCents(sum(overview.solar,'outgoing'))]},
   ],
@@ -163,6 +164,8 @@ function supplierTable(suppliers,{h}){
 export function financialView(data,section,overview,ui){
  const {h,brl,fmtDate}=ui;
  const tabs=actions(financialSections.map(([id,label])=>`<button class="btn ${section===id?'primary':'outline'}" data-action="finance-section" data-id="${id}" aria-pressed="${section===id}">${label}</button>`));
+ if(section==='receipts')return tabs+ui.receiptContent();
+ if(section==='solar')return tabs+ui.solarContent();
  if(section==='suppliers')return tabs+`<section class="card"><div class="sect"><h2>Fornecedores</h2><button class="btn primary" data-action="finance-supplier">Novo fornecedor</button></div>
   ${supplierTable(data.finance_suppliers||[],ui)}</section>`;
  if(section==='payable'||section==='receivable'){
@@ -172,7 +175,7 @@ export function financialView(data,section,overview,ui){
   const button=receiving?'Nova conta a receber':'Nova conta a pagar';
   return tabs+`<section class="card"><div class="sect"><h2>${label}</h2><button class="btn primary" data-action="finance-new" data-id="${section}">${button}</button></div>
    ${entriesTable(rows,overview,ui)}</section>`+(receiving?`<section class="card"><div class="sect"><div><h2>Saldos dos condôminos</h2><p>Posição em ${h(fmtDate(overview.today))}.</p></div>
-   <button class="btn outline" data-action="nav" data-id="pagamentos">Registrar recebimento</button></div>${ownersTable(overview.ownerDebts,ui)}</section>`:'');
+   <button class="btn outline" data-action="finance-section" data-id="receipts">Registrar recebimento</button></div>${ownersTable(overview.ownerDebts,ui)}</section>`:'');
  }
  const metrics=[['Entradas no período',overview.incoming],['Saídas no período',overview.outgoing],['Resultado do período',overview.result],
   ['A pagar hoje',overview.totalPayable],['A receber hoje',overview.totalReceivable]];
@@ -217,11 +220,12 @@ export function financialEntryDetails(entry,{h,brl,fmtDate,today}){
   ${entry.cancellation_reason?`<p class="note">${h(entry.cancellation_reason)}</p>`:''}
   ${entry.balance>0?`<button class="btn primary" data-action="finance-settle" data-id="${h(entry.id)}">${recording}</button>`:''}
   <h3>Histórico de baixas</h3>
-  ${entry.payments.map(row=>`<div class="balance-row"><div><strong>${brl(row.amount)}</strong> · ${h(fmtDate(row.settled_on))}
+  ${entry.payments.filter(row=>!row.reversed_at).map(row=>`<div class="balance-row"><div><strong>${brl(row.amount)}</strong> · ${h(fmtDate(row.settled_on))}
    ${row.reference?`<small class="invoice-competence">${h(row.reference)}</small>`:''}
-   ${row.reversed_at?`<small class="invoice-competence">Estornada · ${h(row.reversal_reason)}</small>`:''}</div>
+   </div>
    <div class="actions">${row.receipt_path?`<button class="btn sm outline" data-action="finance-receipt" data-id="${h(row.id)}">Comprovante</button>`:''}
    ${row.reversed_at?'':`<button class="btn sm outline" data-action="finance-correct" data-kind="settlement" data-id="${h(row.id)}">Estornar baixa</button>`}</div></div>`).join('')||'<p>Nenhuma baixa registrada.</p>'}
+  ${entry.payments.some(row=>row.reversed_at)?`<details class="no-print"><summary>Consultar auditoria das baixas</summary>${entry.payments.filter(row=>row.reversed_at).map(row=>`<p>${brl(row.amount)} · ${h(fmtDate(row.settled_on))} · ${h(row.reversal_reason)}</p>`).join('')}</details>`:''}
   ${entry.cancelled_at||entry.settled>0?'':`<button class="btn outline" data-action="finance-correct" data-kind="entry" data-id="${h(entry.id)}">Cancelar conta</button>`}`;
 }
 

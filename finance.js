@@ -169,6 +169,11 @@ export function calculate(data, p) {
   });
   return {result,rate,pumpCost,waterRate:waterTotal>0?pumpCost/waterTotal:0,waterTotal,bCount:groups.lighting.count,allocationGroups:groups,allocationSnapshot:allocations.snapshot,caretakerEnergy,caretakerWater,caretakerEnergyCost,caretakerWaterCost,energyKwh,pumpKwh,individualKwh,lightingKwh,lightingCost,provisions:provision,expenses,extraGroups:extraShares,missing:result.filter(r=>r.missing),unallocated:pumpCost>0&&waterTotal<=0,lightingError:lightingKwh<0,unallocatedLighting:lightingCost>0&&!groups.lighting.count,expectedEnergy,energyDifference,errors:[...new Set(errors)]};
 }
+export function solarVisibleTransactions(transactions,asOf='9999-12-31'){
+ const rows=transactions.filter(t=>t.paid_at<=asOf);
+ const cancelled=new Set(rows.filter(t=>t.kind==='reversal'&&t.source_key?.startsWith('cancel:')).map(t=>t.source_key.slice(7)));
+ return rows.filter(t=>t.kind!=='reversal'&&!(t.kind==='payment'&&cancelled.has(t.id)));
+}
 export function solarBalance(participant, transactions) {
   const ts=transactions.filter(t=>t.participant_id===participant.id);
   const due=money(Number(participant.quota)+total(ts.filter(t=>t.kind==='adjustment').map(t=>t.amount)));

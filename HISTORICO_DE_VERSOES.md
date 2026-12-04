@@ -1,3 +1,9 @@
+# 0.3.23 — Competência e recebimentos
+
+- As faturas e os relatórios destacam a competência. A data de vencimento aparece abaixo.
+- Financeiro reúne movimentações, recebimentos de mensalidades e recebimentos de energia solar.
+- Cancelamentos de lançamentos ficam disponíveis na auditoria de Recebimentos. A prestação de contas segue as movimentações efetivas.
+
 # 0.3.22 — Financeiro e prestação de contas
 
 - A área administrativa ganhou resumo de entradas e saídas por período, contas a pagar e a receber e cadastro de fornecedores.

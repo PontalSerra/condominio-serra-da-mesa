@@ -6,7 +6,16 @@ export function dueParts(value){
  return {day:String(Number(m[3])),month:MONTHS[Number(m[2])-1].toLocaleUpperCase('pt-BR'),year:m[1]};
 }
 export function dueText(value){const p=dueParts(value);return p?`${p.day} de ${p.month} de ${p.year}`:'Vencimento não informado';}
-export function dueHtml(value,{h}){const p=dueParts(value);return p?`<time class="invoice-due" datetime="${h(value)}" aria-label="Vencimento: ${h(dueText(value))}"><span>${p.day} de </span><strong>${p.month}</strong><span> de ${p.year}</span></time>`:'<span class="invoice-due-unknown">Vencimento original não informado</span>';}
+export function competenceText(period){
+ const parts=/^(\d{4})-(0[1-9]|1[0-2])$/.exec(period||'');
+ if(!parts)return '';
+ const month=MONTHS[Number(parts[2])-1];
+ return month[0].toUpperCase()+month.slice(1)+' de '+parts[1];
+}
+export function competenceHtml(period,due,{h},label='Débito anterior'){
+ return '<strong class="billing-period">'+h(competenceText(period)||label)+'</strong>'+(due?dueHtml(due,{h}):'');
+}
+export function dueHtml(value,{h}){const p=dueParts(value);return p?`<time class="invoice-due" datetime="${h(value)}" aria-label="Vencimento: ${h(dueText(value))}">Vence em ${p.day} de ${p.month.toLocaleLowerCase('pt-BR')} de ${p.year}</time>`:'<span class="invoice-due-unknown">Vencimento original não informado</span>';}
 export function selectableDebts(data,ownerId,ledger){
  return ledger.rows.filter(r=>cents(r.remaining)>0).map(r=>{
   const invoice=(r.historical?(data.historical_invoices||[]):(data.invoices||[])).find(i=>i.id===(r.historical?r.id.replace(/^history:/,''):r.id));

@@ -1,3 +1,4 @@
+import {competenceText} from './cobrancas-individuais.js';
 import {receiptSummary} from './recebimentos.js';
 import {paymentMovements,ownerLedger} from './saldos.js';
 /* Relatórios administrativos com finalidade e período explícitos. */
@@ -15,17 +16,21 @@ export function adminReport(data,kind,ym,today,ownerId=null){
  const pending=owners.some(o=>o.active!==false&&o.opening_balance_reviewed===false);
  const base={title:REPORTS[kind]||'Relatório',period:ym,privacy:kind==='collective'?'Coletivo sem identificação de devedores':'Administrativo privado',notes:[],headers:[],rows:[]};
  if(kind==='debts'){
-  base.headers=['Responsável','Lotes','Vencimento / competência / origem','Valor cobrado (R$)','Valor abatido (R$)','Saldo pendente (R$)','Crédito disponível do responsável (R$)'];base.moneyColumns=[3,4,5,6];
+  base.headers=['Responsável','Lotes','Competência / vencimento / origem','Valor cobrado (R$)','Valor abatido (R$)','Saldo pendente (R$)','Crédito disponível do responsável (R$)'];base.moneyColumns=[3,4,5,6];
   base.notes=['Posição em '+today+'. Pagamentos indicados abatem as faturas escolhidas; os demais abatem as mais antigas. O débito anterior ao histórico permanece em conta própria, sem competência presumida. Crédito aparece uma única vez por responsável.'];
-  base.rows=owners.flatMap(o=>{const ledger=ownerLedger(data,o.id,today),rows=ledger.rows.map((r,i)=>[o.name,lots(o.id),r.due_date?'Vencimento: '+r.due_date+' — Competência: '+r.period:r.label,r.original,r.paid,r.remaining,i===0?ledger.credit:0]);if(!rows.length&&ledger.credit)rows.push([o.name,lots(o.id),'Crédito',0,0,0,ledger.credit]);return rows;});
+  base.rows=owners.flatMap(o=>{const ledger=ownerLedger(data,o.id,today),rows=ledger.rows.map((r,i)=>[o.name,lots(o.id),r.period?competenceText(r.period)+(r.due_date?' · vence em '+r.due_date.split('-').reverse().join('/'):''):r.label,r.original,r.paid,r.remaining,i===0?ledger.credit:0]);if(!rows.length&&ledger.credit)rows.push([o.name,lots(o.id),'Crédito',0,0,0,ledger.credit]);return rows;});
   base.totalRow=['TOTAL','','',...([3,4,5,6].map(col=>sum(base.rows.map(r=>r[col]))))];
  }else if(kind==='worksheet'){
   const closed=period?.status==='closed',calculation=period&&!closed?calculate(data,period):null;
   const current=invoices.filter(i=>i.period_id===ym),preview=calculation?.result||[];
   const codes=[['energy','Energia (R$)'],['water','Água (R$)'],['lighting','Iluminação (R$)'],['salary','Salário separado (R$)'],['caretakerUtilities','Energia/água caseiro (R$)'],['provision13','13º (R$)'],['vacation','Férias + 1/3 (R$)'],['fee','Taxa condomínio (R$)']];
+  if(period?.manual_billing?.consolidated_columns){
+   codes.find(([code])=>code==='lighting')[1]='Iluminação pública, energia e água do caseiro (R$)';
+   codes.find(([code])=>code==='provision13')[1]='13º salário e férias (R$)';
+  }
   const allItems=closed?current.flatMap(i=>i.items||[]):preview.flatMap(r=>r.items),extras=[...new Map(allItems.filter(i=>i.code?.startsWith('expense:')).map(i=>[i.code,i.label])).entries()];
   codes.push(...extras.map(([code,label])=>[code,label+' (R$)']),['legacyExtra','Extra do período (R$)'],['solar','Solar mensal legado (R$)']);
-  const roundingColumns=[['rounding_discount','Desconto do arredondamento anterior (R$)'],['rounding','Arredondamento do mês (R$)'],['rounding_carry','Crédito de arredondamento a utilizar (R$)']];
+  const roundingColumns=[['sheetRounding','Arredondamento da planilha (R$)'],['rounding_discount','Desconto do arredondamento anterior (R$)'],['rounding','Arredondamento do mês (R$)'],['rounding_carry','Crédito de arredondamento a utilizar (R$)']];
   codes.push(...roundingColumns.filter(([code])=>allItems.some(i=>i.code===code)));
   const known=new Set(codes.map(([k])=>k));if(allItems.some(i=>!known.has(i.code)))codes.push(['__other','Outras rubricas (R$)']);
   base.headers=['Responsável','Lotes',...codes.map(([,label])=>label),'Total do mês (R$)','Saldo anterior na emissão / prévia (R$)','Total na emissão / prévia (R$)','Pagamentos até hoje — todos os meses (R$)','Saldo atual — todos os meses (R$)','Conferência'];
@@ -37,22 +42,22 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   const targets=closed?current.map(i=>({owner:owners.find(o=>o.id===i.owner_id)||{id:i.owner_id,name:i.snapshot?.owner_name||'Cadastro histórico'},invoice:i,items:i.items||[],total:Number(i.current_amount),lots:(i.snapshot?.lot_numbers||[]).join(' / ')||lots(i.owner_id)})):preview.filter(r=>r.lots.length||r.total>0).map(r=>({...r,lots:r.lots.map(l=>l.number).join(' / ')}));
   targets.sort((a,b)=>a.owner.name.localeCompare(b.owner.name,'pt-BR'));
   base.audit={asOf:today,ownerIds:targets.map(r=>r.owner.id)};
-  base.rows=targets.map(r=>{const o=r.owner,previous=r.invoice?Number(r.invoice.previous_balance_at_issue):0;
+  base.rows=targets.map(r=>{const o=r.owner,previous=r.invoice?Number(r.invoice.previous_balance_at_issue):period?.manual_billing?.consolidated_columns?ownerLedger(data,o.id,today,previousMonth(ym)).balance:0;
    const debt=r.invoice?.id&&ownerLedger(data,o.id,today).rows.find(row=>row.id===r.invoice.id);
    const currentBalance=balance(data,o.id,null,today),paid=sum(payments.filter(p=>p.owner_id===o.id).map(p=>p.amount));
    const status=debt&&debt.original>0&&debt.remaining===0?'PG · Quitada':debt?.paid>0?'Pagamento parcial':debt?.original===0?'Sem cobrança':closed?'Em aberto':'Prévia';
    const review=o.opening_balance_reviewed===false?status+' · Saldo inicial pendente':status;
-   return [r.invoice?.snapshot?.owner_name||o.name,r.lots,...codes.map(([code])=>sum(r.items.filter(i=>code==='__other'?!known.has(i.code):i.code===code).map(i=>i.amount))),r.total,previous,r.invoice?money(r.total+previous):r.total,paid,currentBalance,review];
+   return [r.invoice?.snapshot?.owner_name||o.name,r.lots,...codes.map(([code])=>sum(r.items.filter(i=>code==='__other'?!known.has(i.code):i.code===code).map(i=>i.amount))),r.total,previous,money(r.total+previous),paid,currentBalance,review];
   });
   base.totalRow=['TOTAL','',...base.headers.slice(2,-1).map((_,index)=>sum(base.rows.map(row=>row[index+2]))),''];
  }else if(kind==='worksheetCompact'){
   const closed=period?.status==='closed',issued=invoices.filter(i=>i.period_id===ym);
-  const due=period?.due_date&&new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(period.due_date+'T12:00:00Z'));
-  base.title=due?'Vencimento em '+due:base.title;
+  base.title=competenceText(ym)||base.title;
   base.compact=true;
   base.headers=['Responsável','Lotes','Água','Energia','Taxa','Rateios','Total','Situação'];
   base.moneyColumns=[2,3,4,5,6];
   base.notes=[closed?'Posição dos pagamentos em '+today.split('-').reverse().join('/')+'.':'Relatório disponível após a emissão das faturas do mês.'];
+  if(period?.due_date)base.notes.unshift('Vencimento em '+period.due_date.split('-').reverse().join('/')+'.');
   base.blocked=!closed;
   base.rows=(closed?issued:[]).map(i=>{
    const values=['water','energy','fee'].map(code=>sum((i.items||[]).filter(item=>item.code===code).map(item=>item.amount)));
@@ -105,8 +110,8 @@ export function adminReport(data,kind,ym,today,ownerId=null){
  }else if(kind==='receipts'){
   const receipts=receiptSummary(data,ym,today);base.title+=' — '+ym;
   base.headers=['Data','Responsável','Meio','Referência','Valor','Identificador'];base.rows=receipts.rows.map(p=>[p.paid_at,name(p.owner_id),p.method,p.reference||'',Number(p.amount),p.id]);
-  base.notes=['Mês de recebimento: '+ym+'. Filtrado pela data do pagamento, independente da competência quitada. Posição consultada em '+today+'.','Registros cancelados são excluídos do depósito original. Devoluções efetivas são descontadas na data da saída. O histórico de alterações permanece em Pagamentos. Registros administrativos não substituem a conferência bancária.'];
-  if(receipts.priorCorrections)base.notes.push('Correções de registros de meses anteriores neste mês: R$ '+receipts.priorCorrections.toFixed(2)+'. Não são novas saídas bancárias e não reduzem os depósitos deste mês.');
+  base.notes=['Mês de recebimento: '+ym+'. Filtrado pela data do pagamento, independente da competência quitada. Posição consultada em '+today+'.','Devoluções efetivas são descontadas na data da saída.'];
+
  }else if(kind==='expenses'){
   base.headers=['Despesa','Natureza','Modalidade','Início','Fim','Critério','Valor nesta competência','Comprovante cadastrado'];base.rows=(data.expenses||[]).filter(e=>e.start_period<=ym&&e.end_period>=ym).map(e=>[e.title,e.kind,e.mode,e.start_period,e.end_period,e.scope,expenseValue(e,ym),e.receipt_name?'Sim':'Não']);base.notes=['Valores previstos para cobrança; não comprovam saída bancária ou quitação da despesa. Os anexos ficam na administração.'];
  }else if(kind==='provisions'){
@@ -122,8 +127,8 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   if(!owner){base.notes=['Selecione um responsável para abrir o extrato.'];return base;}
   base.title+=' — '+owner.name;base.notes=[owner.opening_balance_reviewed===false?'SALDO INICIAL EM CONFERÊNCIA. Este extrato é provisório.':'Posição em '+today+'. O saldo inicial pode conter créditos e débitos anteriores.','Pagamentos são lançamentos identificados; não se presume quitação integral de uma competência específica.'];
   if((data.historical_invoices||[]).some(i=>i.owner_id===ownerId)){
-   const ledger=ownerLedger(data,ownerId,today);base.headers=['Vencimento / origem','Competência','Valor original','Abatimentos reconhecidos','Saldo em aberto','Data da quitação'];base.moneyColumns=[2,3,4];
-   base.rows=ledger.rows.map(r=>[r.due_date||r.label,r.period||'Anterior ao histórico',r.original,r.paid,r.remaining,r.paid_date||(r.remaining>0||r.original===0?'—':'Não informada')]);
+   const ledger=ownerLedger(data,ownerId,today);base.headers=['Competência','Vencimento / origem','Valor original','Abatimentos reconhecidos','Saldo em aberto','Data da quitação'];base.moneyColumns=[2,3,4];
+   base.rows=ledger.rows.map(r=>[r.period||'Anterior ao histórico',r.due_date||r.label,r.original,r.paid,r.remaining,r.paid_date||(r.remaining>0||r.original===0?'—':'Não informada')]);
    base.totalRow=['TOTAL','',ledger.original,ledger.paid,ledger.outstanding,''];base.notes.push('Os abatimentos do histórico não são novos recebimentos bancários. Data de pagamento ausente permanece não informada. Crédito disponível: '+ledger.credit+'. Saldo líquido: '+ledger.balance+'.');return base;
   }
   let running=Number(owner.opening_balance||0);base.rows=[['Abertura','Saldo anterior cadastrado',Math.max(0,running),Math.max(0,-running),running]];

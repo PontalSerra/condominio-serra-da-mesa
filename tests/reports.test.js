@@ -41,12 +41,13 @@ test('planilha geral usa PG na coluna existente e considera só a quitação da 
  assert.equal(adminReport(d,'worksheet',period,'2026-11-30').rows[0].at(-1),'Em aberto');
 });
 
-test('planilha resumida usa mês de vencimento, totaliza rateios e mostra quitação da competência',()=>{
+test('planilha resumida usa mês de competência, totaliza rateios e mostra quitação da competência',()=>{
  const d=data();d.periods=[{...p,status:'closed',due_date:'2026-12-20'}];
  d.invoices=[{id:'i',owner_id:'a',period_id:p.id,current_amount:120,items:[{code:'water',amount:10},{code:'energy',amount:20},{code:'fee',amount:75}]}];
  d.payments=[{id:'pg',owner_id:'a',paid_at:'2026-12-01',amount:100,debt_targets:['i']}];
  const report=adminReport(d,'worksheetCompact',p.id,'2026-12-02');
- assert.match(report.title,/dezembro de 2026/);
+ assert.equal(report.title,'Novembro de 2026');
+ assert.ok(report.notes.includes('Vencimento em 20/12/2026.'));
  assert.deepEqual(report.rows[0].slice(2),[10,20,75,15,120,'Parcial']);
  assert.deepEqual(report.totalRow.slice(2),[10,20,75,15,120,'']);
 });
