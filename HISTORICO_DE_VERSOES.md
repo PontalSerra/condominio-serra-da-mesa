@@ -1,3 +1,7 @@
+# Conferência da senha no primeiro acesso — complemento da 0.3.24
+
+- Os campos de senha e de confirmação têm botões individuais para mostrar e ocultar o texto digitado.
+
 # Instalação pelo convite — complemento da 0.3.24
 
 - A página do convite destaca os botões de instalação, criação de conta e entrada. Ela abre a confirmação nativa quando disponível ou mostra os passos para o aparelho na própria página.

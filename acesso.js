@@ -74,7 +74,31 @@ function showSignupWait(form,wait){
  signupTimers.set(form,timer);
  return true;
 }
-export function signupHtml(){const code=pendingInvite();return `<div class="invite-art"><img src="assets/identidade/pontal-canoa.webp" alt="Pescador em sua canoa nas águas da Serra da Mesa" width="180" height="180"></div><h2>Criar minha conta</h2><p class="muted">Use seu e-mail e escolha sua senha. O convite individual vincula a conta aos seus dados.</p><form id="signup-form"><div class="field"><label>E-mail</label><input name="email" type="email" autocomplete="email" required></div><div class="field"><label>Código de convite</label><input name="invite" value="${code}" autocomplete="off" autocapitalize="none" spellcheck="false" required><small>${code?'Seu código já veio preenchido pelo link do convite.':'Peça seu convite ao síndico. Ele não é sua senha.'}</small></div><div class="field"><label>Senha — pelo menos 12 caracteres</label><input name="password" type="password" minlength="12" autocomplete="new-password" required></div><div class="field"><label>Confirme sua senha</label><input name="confirmation" type="password" minlength="12" autocomplete="new-password" required></div><p class="note alert" data-signup-wait role="status" hidden><strong></strong><br><span></span><br>Se o e-mail de confirmação já chegou, abra o link da mensagem para continuar.</p><button type="submit" class="btn primary">Criar conta</button></form><p><button class="btn light" data-action="loginview">Já tenho conta</button></p>`;}
+
+function signupPasswordField(name,label,subject){
+ const id='signup-'+name;
+ return `<div class="field"><label for="${id}">${label}</label>
+ <div class="signup-password">
+  <input id="${id}" name="${name}" type="password" minlength="12" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <button type="button" class="btn outline signup-password-toggle" data-signup-password="${subject}" aria-controls="${id}" aria-label="Mostrar ${subject}">
+   <span class="signup-password-eye" aria-hidden="true"></span><span data-visibility-label>Mostrar</span>
+  </button>
+ </div></div>`;
+}
+
+function toggleSignupPassword(event){
+ const button=event.target.closest('#signup-form [data-signup-password]');
+ if(!button)return;
+ const field=button.form.elements[button.getAttribute('aria-controls')];
+ const visible=field.type==='password';
+ field.type=visible?'text':'password';
+ const label=visible?'Ocultar':'Mostrar';
+ button.setAttribute('aria-label',label+' '+button.dataset.signupPassword);
+ button.querySelector('[data-visibility-label]').textContent=label;
+}
+
+if(typeof document!=='undefined')document.addEventListener('click',toggleSignupPassword);
+export function signupHtml(){const code=pendingInvite();return `<div class="invite-art"><img src="assets/identidade/pontal-canoa.webp" alt="Pescador em sua canoa nas águas da Serra da Mesa" width="180" height="180"></div><h2>Criar minha conta</h2><p class="muted">Use seu e-mail e escolha sua senha. O convite individual vincula a conta aos seus dados.</p><form id="signup-form"><div class="field"><label>E-mail</label><input name="email" type="email" autocomplete="email" required></div><div class="field"><label>Código de convite</label><input name="invite" value="${code}" autocomplete="off" autocapitalize="none" spellcheck="false" required><small>${code?'Seu código já veio preenchido pelo link do convite.':'Peça seu convite ao síndico. Ele não é sua senha.'}</small></div>${signupPasswordField('password','Senha — pelo menos 12 caracteres','senha')}${signupPasswordField('confirmation','Confirme sua senha','confirmação da senha')}<p class="note alert" data-signup-wait role="status" hidden><strong></strong><br><span></span><br>Se o e-mail de confirmação já chegou, abra o link da mensagem para continuar.</p><button type="submit" class="btn primary">Criar conta</button></form><p><button class="btn light" data-action="loginview">Já tenho conta</button></p>`;}
 export function claimHtml(email,escape){const code=pendingInvite();return `<section class="card account-claim"><h2>Vincular meu acesso</h2><p>Sua conta ${escape(email||'')} está conectada. ${code?'Seu código já está preenchido. Toque em Vincular meus dados para continuar.':'Informe o convite individual enviado pelo síndico para consultar seus lotes e faturas.'}</p><form id="redeem-invite-form"><div class="field"><label>Código de convite</label><input name="invite" value="${code}" required autocomplete="off" autocapitalize="none" spellcheck="false"></div><button type="submit" class="btn primary">Vincular meus dados</button></form><p class="mini muted">O código só pode ser utilizado uma vez. Para outra pessoa da mesma casa acessar, solicite um novo convite ao síndico.</p></section>`;}
 export async function createAccount(client,form,redirect){
  const data=Object.fromEntries(new FormData(form));const email=(data.email||'').trim(),code=normalizeInvite(data.invite),errors=signupErrors(email,data.password||'',data.confirmation||'',code);if(errors.length)throw Error(errors.join(' '));

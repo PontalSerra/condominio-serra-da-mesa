@@ -298,3 +298,9 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .registry-linked>td{padding-inline-start:3rem}
 .member-card-ranch{margin:0;overflow-wrap:anywhere}
 .ranch-name{font-weight:700}
+
+#signup-form .signup-password{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}
+#signup-form .signup-password-toggle{width:auto;min-height:44px;padding:8px 10px;gap:7px}
+.signup-password-eye{position:relative;display:grid;place-items:center;width:16px;height:16px;flex:none}
+.signup-password-eye::before{content:"";width:11px;height:11px;border:1.5px solid currentColor;border-radius:75% 18%;transform:rotate(45deg)}
+.signup-password-eye::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:currentColor}
