@@ -1,3 +1,9 @@
+# Painel da energia solar e fechamento dos lotes — complemento da 0.3.24
+
+- Em Energia Solar, contas vinculadas ao Pontal consultam gráficos e contribuições por responsável, incluindo cota ajustada, valor recebido, saldo e crédito.
+- A consulta de fechamento dos lotes foi corrigida e permanece bloqueada até a liberação autorizada.
+- O Painel mostra valores quitados, vencidos e a vencer para todas as competências e para a última competência fechada.
+
 # Diretório de moradores — complemento da 0.3.24
 
 - Vida no Pontal reúne os cartões que os moradores escolhem publicar com seu nome de exibição, lotes e, se autorizarem, foto, WhatsApp e nome do rancho.

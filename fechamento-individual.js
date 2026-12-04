@@ -10,7 +10,19 @@ export function mountMemberClosing(app, getClient, {supabaseUrl,supabaseAnonKey}
  button.className='btn sm outline member-closing-button';
  button.dataset.memberClosing='';
  button.textContent='Fechamento dos lotes';
+ button.disabled=true;
  form.before(button);
+ async function checkRelease(){
+  try{
+   const {data,error}=await (await getClient()).rpc('pontal_monthly_closing_is_released');
+   if(error)throw error;
+   if(data===true)button.disabled=false;
+   else button.textContent='Fechamento dos lotes · aguardando liberação';
+  }catch{
+   button.textContent='Fechamento dos lotes · indisponível';
+  }
+ }
+ checkRelease();
  button.addEventListener('click',()=>{
   const dialog=document.createElement('dialog');
   dialog.className='modal closing-phone-member';
@@ -41,6 +53,13 @@ export function mountMemberClosing(app, getClient, {supabaseUrl,supabaseAnonKey}
      headers:{Authorization:'Bearer '+data.session.access_token,apikey:supabaseAnonKey,'Content-Type':'application/json'},
      body:JSON.stringify({period:period.value||null}),
     });
+    if(response.status===423){
+     button.disabled=true;
+     button.textContent='Fechamento dos lotes · aguardando liberação';
+     controls.hidden=true;
+     output.textContent='Fechamento dos lotes aguardando liberação.';
+     return;
+    }
     if(!response.ok)throw Error('Não foi possível consultar o fechamento. Toque em Atualizar para tentar novamente.');
     const {periods,report}=await response.json();
     if(active.signal.aborted||!dialog.open||!dialog.isConnected)return;

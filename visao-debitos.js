@@ -9,15 +9,30 @@ export function debtOverview(data, today) {
  const end = new Date(today + 'T00:00:00Z');
  end.setUTCDate(end.getUTCDate() + 7);
  const through = end.toISOString().slice(0, 10);
- const inRevision = new Set((data.periods || []).filter(period => period.revision_open).map(period => period.id));
+ const periods = data.periods || [];
+ const inRevision = new Set(periods.filter(period => period.revision_open).map(period => period.id));
+ const lastClosed = periods.filter(period => period.status === 'closed' && !period.revision_open)
+  .map(period => period.id).sort().at(-1) ?? null;
+ const general = {paid:0, overdue:0, upcoming:0};
+ const latest = {paid:0, overdue:0, upcoming:0};
  const owners = (data.owners || []).map(owner => {
   const ledger = ownerLedger(data, owner.id, today);
   const dated = new Map();
   let undated = 0, underRevision = 0;
   for (const row of ledger.rows) {
    const balance = cents(row.remaining);
+   const underReview = !row.opening && !row.historical && inRevision.has(row.period);
+   if (row.due_date && !underReview) {
+    const status = row.due_date < today ? 'overdue' : 'upcoming';
+    general.paid += cents(row.paid);
+    general[status] += balance;
+    if (lastClosed && row.period === lastClosed) {
+     latest.paid += cents(row.paid);
+     latest[status] += balance;
+    }
+   }
    if (balance <= 0) continue;
-   if (!row.opening && !row.historical && inRevision.has(row.period)) underRevision += balance;
+   if (underReview) underRevision += balance;
    else if (row.due_date) dated.set(row.due_date, (dated.get(row.due_date) || 0) + balance);
    else undated += balance;
   }
@@ -27,7 +42,7 @@ export function debtOverview(data, today) {
  }).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
  const dueSoon = owners.flatMap(owner => owner.upcoming.filter(row => row.date <= through).map(row => ({...row, name: owner.name})))
   .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'pt-BR'));
- return {owners, dueSoon, today, through};
+ return {owners, dueSoon, today, through, delinquency:{general,latest,lastClosed}};
 }
 
 function compactAmount(rows, h) {
@@ -74,4 +89,26 @@ export function dueSoonContent({dueSoon, today, through}, {h, brl}) {
  <div class="table-wrap owner-debt-upcoming"><table aria-label="Próximos vencimentos"><thead><tr><th scope="col">Nome</th><th scope="col">Vencimento</th><th scope="col" class="amount">Saldo</th></tr></thead><tbody>
  ${dueSoon.map(row => `<tr><td>${h(row.name)}</td><td><time datetime="${h(row.date)}">${row.date === today ? 'Hoje, ' : ''}${h(dateText(row.date))}</time></td><td class="amount">${brl(row.balance / 100)}</td></tr>`).join('')}
  </tbody></table></div>`;
+}
+
+const periodLabel = new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
+const debtChartSeries = [
+ ['paid','Quitado'],
+ ['overdue','Vencido'],
+ ['upcoming','A vencer'],
+];
+
+export function delinquencyChartHtml({general,latest,lastClosed}, {h,brl}) {
+ const chart = (title, subtitle, values) => {
+  const total = values && Object.values(values).reduce((sum,value) => sum + value,0);
+  const bar = total ? `<div class="delinquency-bar" aria-hidden="true">${debtChartSeries.map(([key]) =>
+   values[key] ? `<span data-kind="${key}" style="flex-grow:${values[key]}"></span>` : '').join('')}</div>` : '';
+  return `<section class="delinquency-chart"><h3>${title}</h3>${subtitle ? `<p class="mini muted">${h(subtitle)}</p>` : ''}
+   ${values ? `${bar}<dl>${debtChartSeries.map(([key,label]) =>
+    `<div><dt><i data-kind="${key}" aria-hidden="true"></i>${label}</dt><dd>${brl(values[key] / 100)}</dd></div>`).join('')}</dl>`
+    : '<p>Nenhuma competência fechada.</p>'}</section>`;
+ };
+ const month = lastClosed ? periodLabel.format(new Date(`${lastClosed}-01T12:00:00Z`)) : '';
+ return `<div class="delinquency-charts">${chart('Todas as competências','',general)}
+  ${chart('Última competência fechada',month,lastClosed ? latest : null)}</div>`;
 }

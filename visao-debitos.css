@@ -84,3 +84,47 @@
 @media print {
  .owner-debt-header button,.owner-debt-key>span:last-child {display:none}
 }
+
+.delinquency-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 1rem;
+}
+.delinquency-chart {
+  border: 1px solid var(--line, #d3cac0);
+  border-radius: .65rem;
+  padding: .85rem;
+}
+.delinquency-bar {
+  display: flex;
+  overflow: hidden;
+  border-radius: .35rem;
+  height: .85rem;
+  margin: .7rem 0;
+}
+.delinquency-bar span { flex-basis: 0; }
+.delinquency-chart [data-kind="paid"] { background: #278052; }
+.delinquency-chart [data-kind="overdue"] { background: #b33748; }
+.delinquency-chart [data-kind="upcoming"] { background: #366bb0; }
+.delinquency-chart dl { margin: .65rem 0 0; }
+.delinquency-chart dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: .4rem;
+  margin-top: .25rem;
+}
+.delinquency-chart dt i {
+  width: .62rem;
+  height: .62rem;
+  display: inline-block;
+  margin-right: .4rem;
+  border-radius: 50%;
+}
+.delinquency-chart dd {
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  font-weight: 700;
+}
+@media (max-width: 620px) {
+  .delinquency-charts { grid-template-columns: 1fr; }
+}

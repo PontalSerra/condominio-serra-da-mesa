@@ -4,14 +4,14 @@ import {monthlyClosingHandler} from '../supabase/functions/monthly-closing/handl
 
 test('consulta compartilhada exige conta vinculada e devolve somente o relatório atualizado',async()=>{
  const invoice={id:'invoice',owner_id:'private-owner',period_id:'2026-11',due_date:'2026-12-20',
-  current_amount:109,lot_numbers:['9-A','9-B'],items:[{code:'energy',amount:12},{code:'water',amount:3},{code:'fee',amount:75}]};
+  current_amount:109,snapshot:{lot_numbers:['9-A','9-B']},items:[{code:'energy',amount:12},{code:'water',amount:3},{code:'fee',amount:75}]};
  const data={
   periods:[{id:'2026-11',status:'closed'},{id:'2026-12',status:'draft'}],
   owners:[{id:invoice.owner_id,name:'Nome que nunca sai do servidor'}],
   invoices:[invoice,{...invoice,id:'draft',period_id:'2026-12'}],
   payments:[],
  };
- let privilegedReads=0;
+ let privilegedReads=0, released=false;
  const createClient=(url,key,options)=>{
   if(key==='anon'){
    const token=options.global.headers.Authorization.slice(7);
@@ -19,7 +19,7 @@ test('consulta compartilhada exige conta vinculada e devolve somente o relatóri
     rpc:async name=>({data:name==='pontal_has_my_area'?token!=='unlinked':{caretaker:token==='caretaker'}})};
   }
   privilegedReads++;
-  return {from:table=>({select:()=>({order:()=>({range:async()=>({data:data[table]||[]})})})})};
+  return {rpc:async name=>{assert.equal(name,'pontal_monthly_closing_source');return {data:released?data:null};}};
  };
  const handle=monthlyClosingHandler(createClient,{url:'https://fixture.invalid',anonKey:'anon',serviceKey:'server',today:()=> '2026-12-04'});
  const request=(token,body={})=>handle(new Request('https://fixture.invalid',{method:'POST',
@@ -29,6 +29,8 @@ test('consulta compartilhada exige conta vinculada e devolve somente o relatóri
  assert.equal((await request('unlinked')).status,403);
  assert.equal((await request('caretaker')).status,403);
  assert.equal(privilegedReads,0);
+ assert.equal((await request('member')).status,423);
+ released=true;
  const first=await request('member');
  assert.equal(first.status,200);
  assert.equal(first.headers.get('Cache-Control'),'private, no-store');

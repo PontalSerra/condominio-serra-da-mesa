@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {debtOverview,dueSoonContent,ownerDebtView} from '../visao-debitos.js';
+import {debtOverview,delinquencyChartHtml,dueSoonContent,ownerDebtView} from '../visao-debitos.js';
 
 const invoice = (id, due_date, current_amount) => ({id, owner_id:'a', due_date, current_amount, period_id:'2026-12'});
 
@@ -36,4 +36,34 @@ test('concilia importação, mantém crédito separado e sinaliza saldo sem data
  assert.match(ownerDebtView(view,ui),/data-debt-status="check"/);
  assert.match(ownerDebtView(view,ui),/data-debt-status="current"/);
  assert.match(dueSoonContent(view,ui),/2026-12-31/);
+});
+
+test('gráfico usa a última competência fechada, com vencidos e a vencer separados', () => {
+ const data = {
+  owners:[{id:'a',name:'Exemplo'}],
+  periods:[
+   {id:'2026-09',status:'closed'},
+   {id:'2026-10',status:'closed'},
+   {id:'2026-11',status:'closed',revision_open:true},
+   {id:'2026-12',status:'draft'},
+  ],
+  invoices:[
+   {...invoice('older','2026-10-20',100),period_id:'2026-09'},
+   {...invoice('closed','2026-12-10',80),period_id:'2026-10'},
+   {...invoice('reopened','2026-11-20',200),period_id:'2026-11'},
+  ],
+  payments:[
+   {id:'p1',owner_id:'a',paid_at:'2026-12-04',amount:40,debt_targets:['older']},
+   {id:'p2',owner_id:'a',paid_at:'2026-12-04',amount:20,debt_targets:['closed']},
+  ],
+ };
+ const {delinquency} = debtOverview(data,'2026-12-04');
+ assert.deepEqual(delinquency,{
+  general:{paid:6000,overdue:6000,upcoming:6000},
+  latest:{paid:2000,overdue:0,upcoming:6000},
+  lastClosed:'2026-10',
+ });
+ assert.match(delinquencyChartHtml(delinquency,{h:String,brl:String}),/outubro de 2026/);
+ assert.equal(debtOverview(data,'2026-12-11').delinquency.latest.overdue,6000);
+ assert.match(delinquencyChartHtml(debtOverview({},"2026-12-04").delinquency,{h:String,brl:String}),/Nenhuma competência fechada/);
 });

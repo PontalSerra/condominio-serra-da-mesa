@@ -866,3 +866,80 @@ test('morador vinculado publica seu cartão, plano de navegação e indicação 
     db.query("SELECT name FROM public.pontal_professional_referrals WHERE name='Profissional Exemplo'"));
   assert.equal(referrals.rows.length, 1);
 });
+
+test('painel de energia solar mostra todas as cotas a morador sem abrir lançamentos de terceiros', async () => {
+  const { solarBalance } = await import('../finance.js');
+  const migration = new URL('../supabase/migracao_v0_3_24_painel_solar.sql', import.meta.url);
+  await db.exec(await fs.readFile(migration, 'utf8'));
+  const outside = '00000000-0000-4000-8000-000000000099';
+  const ownLots = await db.query('SELECT id FROM public.lots WHERE owner_id=$1 ORDER BY number', [ownerB]);
+  const participant = (await db.query(
+    'UPDATE public.solar_participants SET lot_ids=$1 WHERE owner_id=$2 RETURNING *',
+    [ownLots.rows.map(row => row.id), ownerB]
+  )).rows[0];
+  assert.ok(participant);
+  for (const [kind, amount] of [['payment',70],['refund',20],['reversal',10],['adjustment',5]]) {
+    await db.query(`INSERT INTO public.solar_transactions(participant_id,kind,amount,paid_at,reference,source_key)
+      VALUES($1,$2,$3,'2026-12-04','Referência exclusivamente individual',$4)`,
+    [participant.id,kind,amount,'teste-painel-solar:'+kind]);
+  }
+  const detail = (await db.query('SELECT * FROM public.solar_transactions WHERE participant_id=$1', [participant.id])).rows;
+  const expected = solarBalance(participant,detail);
+  const read = user => asUser(user, () => db.query('SELECT public.pontal_solar_overview() AS report'));
+  await assert.rejects(read(outside), /contas vinculadas/);
+  const report = (await read(userA)).rows[0].report;
+  assert.ok(report.length >= 2);
+  const name = (await db.query('SELECT name FROM public.owners WHERE id=$1', [ownerB])).rows[0].name;
+  const row = report.find(entry => entry.name === name);
+  assert.deepEqual(row, {name,lots:['2'],due:expected.due,paid:expected.paid,source_reported:false});
+  const raw = await asUser(userA, () => db.query(
+    'SELECT reference FROM public.solar_transactions WHERE participant_id=$1', [participant.id]));
+  assert.equal(raw.rows.length, 0);
+  assert.doesNotMatch(JSON.stringify(report), /Referência exclusivamente individual|participant_id|receipt|owner_id/);
+  const permissions = await db.query(
+    "SELECT has_function_privilege('anon','public.pontal_solar_overview()','EXECUTE') AS anon");
+  assert.equal(permissions.rows[0].anon,false);
+});
+
+test('fonte do fechamento pode ser lida apenas pelo serviço e preserva o relatório anônimo', async () => {
+  const { closingPeriods, monthlyClosingReport } = await import('../fechamento-celular.js');
+  await db.exec('CREATE ROLE service_role');
+  const migration = new URL('../supabase/migracao_v0_3_24_fechamento_compartilhado.sql', import.meta.url);
+  await db.exec(await fs.readFile(migration,'utf8'));
+  await assert.rejects(() => asUser(userA, () => db.query('SELECT public.pontal_monthly_closing_source()')), /permission denied/);
+  await db.exec('SET ROLE service_role');
+  let source;
+  try {
+    await assert.rejects(() => db.query('SELECT * FROM public.invoices'), /permission denied/);
+    source = (await db.query('SELECT public.pontal_monthly_closing_source() AS data')).rows[0].data;
+  } finally {
+    await db.exec('RESET ROLE');
+  }
+  assert.ok(source.invoices.length || source.historical_invoices.length);
+  assert.ok(source.owners.every(owner => !Object.hasOwn(owner,'name')));
+  const publicReport = monthlyClosingReport(source,closingPeriods(source)[0],'2026-12-04');
+  assert.ok(publicReport.rows.length);
+  assert.doesNotMatch(JSON.stringify(publicReport), /owner_id|Exemplo A|Exemplo B/);
+
+  const releaseMigration = new URL('../supabase/migracao_v0_3_24_liberacao_fechamento.sql', import.meta.url);
+  await db.exec(await fs.readFile(releaseMigration,'utf8'));
+  const state = await asUser(userA, () => db.query('SELECT public.pontal_monthly_closing_is_released() AS released'));
+  assert.equal(state.rows[0].released,false);
+  await assert.rejects(() => asUser(userA, () =>
+    db.query('UPDATE pontal_private.monthly_closing_release SET released=true')), /permission denied/);
+  await db.exec('SET ROLE service_role');
+  try {
+    assert.equal((await db.query('SELECT public.pontal_monthly_closing_source() AS data')).rows[0].data,null);
+    await assert.rejects(() => db.query('SELECT pontal_private.pontal_monthly_closing_source()'), /permission denied/);
+  } finally {
+    await db.exec('RESET ROLE');
+  }
+  await db.exec('UPDATE pontal_private.monthly_closing_release SET released=true');
+  await db.exec('SET ROLE service_role');
+  try {
+    const data = (await db.query('SELECT public.pontal_monthly_closing_source() AS data')).rows[0].data;
+    assert.deepEqual(data,source);
+  } finally {
+    await db.exec('RESET ROLE');
+  }
+});

@@ -1,11 +1,12 @@
-import {bindDebtDetails,debtOverview,dueSoonContent} from './visao-debitos.js';
+import {bindDebtDetails,debtOverview,delinquencyChartHtml,dueSoonContent} from './visao-debitos.js';
 import {mountMemberClosing} from './fechamento-individual.js';
 import {mountInviteWhatsApp} from './gestao-acessos.js';
+import {mountSolarDashboard} from './painel-solar.js';
 
 const queries = {
  owners: 'id,name,opening_balance,opening_balance_source,opening_breakdown',
  invoices: 'id,owner_id,period_id,due_date,issued_at,current_amount,imported_debt_id:snapshot->>imported_debt_id',
- periods: 'id,revision_open',
+ periods: 'id,status,revision_open',
  historical_invoices: 'id,owner_id,period_id,due_date,source_name,original_amount,remaining_amount,paid_date',
  payments: 'id,owner_id,paid_at,amount,debt_targets',
  payment_adjustments: 'id,payment_id,amount,effective_on',
@@ -57,7 +58,13 @@ async function mountDueSoon() {
    [table, await readRows(sb, table, columns)])));
   if (!card.isConnected) return;
   data.invoices = data.invoices.map(invoice => ({...invoice,snapshot:{imported_debt_id:invoice.imported_debt_id}}));
-  container.innerHTML = dueSoonContent(debtOverview(data, todayLocal.format(new Date())), ui);
+  const overview = debtOverview(data, todayLocal.format(new Date()));
+  container.innerHTML = dueSoonContent(overview, ui);
+  const delinquency = document.createElement('section');
+  delinquency.className = 'card';
+  delinquency.setAttribute('aria-labelledby', 'delinquency-heading');
+  delinquency.innerHTML = `<h2 id="delinquency-heading">Inadimplência</h2>${delinquencyChartHtml(overview.delinquency,ui)}`;
+  card.before(delinquency);
  } catch {
   container.textContent = 'Não foi possível consultar os vencimentos. Abra o Financeiro para conferir.';
  }
@@ -83,6 +90,7 @@ let modalRoot;
 const inviteObserver=new MutationObserver(()=>mountInviteWhatsApp(modalRoot));
 
 function mountAppControls() {
+ mountSolarDashboard(app, getClient, {supabaseUrl,supabaseAnonKey}, ui);
  mountClosingReportButton();
  mountDueSoon();
  mountMemberClosing(app, getClient, {supabaseUrl,supabaseAnonKey}, ui);
