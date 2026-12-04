@@ -1,0 +1,60 @@
+import {competenceText} from './cobrancas-individuais.js';
+import {monthlyPhoneHtml} from './fechamento-celular.js';
+
+export function mountMemberClosing(app, getClient, {supabaseUrl,supabaseAnonKey}, ui) {
+ const onInvoices=app.querySelector('.sidebar .nav [data-id="faturas"].active');
+ const form=app.querySelector('#select-payment-form');
+ if(!onInvoices||!form||!supabaseUrl||!supabaseAnonKey||app.querySelector('[data-member-closing]'))return;
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='btn sm outline member-closing-button';
+ button.dataset.memberClosing='';
+ button.textContent='Fechamento dos lotes';
+ form.before(button);
+ button.addEventListener('click',()=>{
+  const dialog=document.createElement('dialog');
+  dialog.className='modal closing-phone-member';
+  dialog.setAttribute('aria-labelledby','member-closing-title');
+  dialog.innerHTML=`<header><h2 id="member-closing-title">Fechamento dos lotes</h2><form method="dialog"><button class="close" aria-label="Fechar">×</button></form></header>
+   <div class="closing-member-controls" hidden><label for="member-closing-period">Competência</label><select id="member-closing-period"></select><button type="button" class="btn sm outline">Atualizar</button></div>
+   <div class="closing-member-content" aria-live="polite"></div>`;
+  app.append(dialog);
+  dialog.showModal();
+  const controls=dialog.querySelector('.closing-member-controls');
+  const period=controls.querySelector('select');
+  const update=controls.querySelector('button');
+  const output=dialog.querySelector('.closing-member-content');
+  let request;
+  dialog.addEventListener('close',()=>{request?.abort();dialog.remove();},{once:true});
+
+  async function load(){
+   request?.abort();
+   const active=new AbortController();
+   request=active;
+   output.textContent='Consultando os pagamentos…';
+   try{
+    const client=await getClient();
+    const {data,error}=await client.auth.getSession();
+    if(error||!data.session?.access_token)throw Error('Entre novamente no Pontal para consultar.');
+    const response=await fetch(supabaseUrl+'/functions/v1/monthly-closing',{
+     method:'POST',signal:active.signal,cache:'no-store',
+     headers:{Authorization:'Bearer '+data.session.access_token,apikey:supabaseAnonKey,'Content-Type':'application/json'},
+     body:JSON.stringify({period:period.value||null}),
+    });
+    if(!response.ok)throw Error('Não foi possível consultar o fechamento. Toque em Atualizar para tentar novamente.');
+    const {periods,report}=await response.json();
+    if(active.signal.aborted||!dialog.open||!dialog.isConnected)return;
+    period.replaceChildren(...periods.map(value=>new Option(competenceText(value)||value,value,false,value===report?.period)));
+    controls.hidden=periods.length===0;
+    output.innerHTML=report?monthlyPhoneHtml(report,ui):'<p>Nenhum fechamento disponível.</p>';
+   }catch(error){
+    if(active.signal.aborted||!dialog.isConnected)return;
+    controls.hidden=false;
+    output.textContent=error.message;
+   }
+  }
+  period.addEventListener('change',load);
+  update.addEventListener('click',load);
+  load();
+ });
+}

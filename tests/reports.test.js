@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import * as XLSX from 'xlsx';
-import {calculate} from '../finance.js';import {monthlyReport,reportHtml} from '../transparencia.js';import {adminReport,reportCSV,reportWorkbook,REPORTS} from '../relatorios.js';
+import {calculate} from '../finance.js';import {monthlyReport,reportHtml} from '../transparencia.js';import {adminReport,adminReportHtml,reportCSV,reportWorkbook,REPORTS} from '../relatorios.js';
 const ownerA={id:'a',name:'EXEMPLO A',opening_balance:100,opening_balance_reviewed:true},ownerB={id:'b',name:'EXEMPLO B',opening_balance:0,opening_balance_reviewed:true};
 const p={id:'2026-11',status:'draft',due_date:'2026-12-10',energy_rate:1,general_prev:0,general_curr:180,general_invoice:180,pump_prev:0,pump_curr:30,pump_invoice:0,pump_inside_general:true,caretaker:900,caretaker_salary_in_fee:true,caretaker_energy_prev:0,caretaker_energy_curr:10,caretaker_water_prev:0,caretaker_water_curr:1,water_divisor:1,water_unit_confirmed:true,solar_per_lot:0,extra_amount:0,lighting:0,provision:0};
 const data=()=>({owners:[ownerA,ownerB],lots:[{id:'l1',number:'1',owner_id:'a',built:true},{id:'l2',number:'2',owner_id:'b',built:true}],periods:[p],meter_readings:[{period_id:p.id,owner_id:'a',energy_prev:0,energy_curr:60,water_prev:0,water_curr:2},{period_id:p.id,owner_id:'b',energy_prev:0,energy_curr:40,water_prev:0,water_curr:3}],allocation_rules:[],fee_rules:[],financial_links:[],invoices:[],payments:[],expenses:[],solar_participants:[],solar_transactions:[],employee_payouts:[]});
@@ -50,6 +50,35 @@ test('planilha resumida usa mês de competência, totaliza rateios e mostra quit
  assert.ok(report.notes.includes('Vencimento em 20/12/2026.'));
  assert.deepEqual(report.rows[0].slice(2),[10,20,75,15,120,'Parcial']);
  assert.deepEqual(report.totalRow.slice(2),[10,20,75,15,120,'']);
+});
+
+test('fechamento no celular usa os lotes da fatura e as baixas da própria competência',()=>{
+ const d=data();
+ d.periods=[{...p,status:'closed'}];
+ const invoice={id:'i',owner_id:'a',period_id:p.id,current_amount:120,items:[{code:'energy',amount:20},{code:'water',amount:10},{code:'fee',amount:75}],snapshot:{lot_numbers:['9-A','9-B']}};
+ d.invoices=[invoice,{...invoice,id:'j',owner_id:'b',snapshot:{lot_numbers:['18-A']}}];
+ d.payments=[{id:'pg',owner_id:'a',paid_at:'2026-12-01',amount:120,debt_targets:['i']},{id:'part',owner_id:'b',paid_at:'2026-12-02',amount:30,debt_targets:['j']}];
+ const report=adminReport(d,'worksheetMobile',p.id,'2026-12-04');
+ assert.deepEqual(report.rows,[['9-A/9-B',20,10,75,15,120,'Paga'],['18-A',20,10,75,15,120,'Parcial']]);
+ assert.deepEqual(report.totalRow,['Total',40,20,150,30,240,'']);
+ const html=adminReportHtml(report,ui);
+ assert.match(html,/data-closing-status="paid"/);
+ assert.match(html,/data-closing-status="open"/);
+ assert.doesNotMatch(html,/EXEMPLO A/);
+ d.periods=[p];
+ assert.equal(adminReport(d,'worksheetMobile',p.id,'2026-12-04').blocked,true);
+ assert.equal(adminReport(d,'worksheetMobile',p.id,'2026-12-04').rows.length,0);
+});
+
+test('fechamento no celular usa rubricas e lotes preservados na planilha histórica',()=>{
+ const d=data();
+ d.historical_invoices=[{id:'hist',period_id:'2026-08',owner_id:'a',original_amount:120,remaining_amount:0,
+  due_date:'2026-09-20',source_name:'09-PLANILHA SETEMBRO- 2026.xlsx',source_payload:{B:'18-A / 18-B'},
+  items:[{code:'historical_C',amount:24},{code:'historical_D',amount:8},{code:'historical_H',amount:75}]}];
+ const report=adminReport(d,'worksheetMobile','2026-09','2026-12-04');
+ assert.equal(report.title,'Setembro de 2026');
+ assert.deepEqual(report.rows,[['18-A/18-B',24,8,75,13,120,'Paga']]);
+ assert.equal(adminReport(d,'worksheetMobile','2026-08','2026-12-04').rows.length,0);
 });
 
 test('recebimentos por competência incluem só a parcela aplicada às faturas do mês',()=>{

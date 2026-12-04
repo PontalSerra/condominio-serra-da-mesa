@@ -4,10 +4,12 @@ import {paymentMovements,ownerLedger,visibleHistoricalInvoices} from './saldos.j
 /* Relatórios administrativos com finalidade e período explícitos. */
 import {balance,money,expenseValue,solarBalance,calculate} from './finance.js';
 import {CHECK_REPORTS,checkReport} from './conferencia-totais.js';
+import {monthlyClosingReport,monthlyPhoneHtml} from './fechamento-celular.js';
 const previousMonth=ym=>{const [y,m]=ym.split('-').map(Number);return (m===1?y-1:y)+'-'+String(m===1?12:m-1).padStart(2,'0');};
 const localDate=value=>String(value||'').includes('T')?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value)):String(value||'').slice(0,10);
 const sum=values=>money(values.reduce((s,x)=>s+Number(x||0),0));
-export const REPORTS={...CHECK_REPORTS,debts:'Saldos por competência — abatimentos e pendências',worksheet:'Planilha geral mensal — todas as rubricas',worksheetCompact:'Planilha mensal resumida',collective:'Resumo coletivo do mês',billing:'Cobranças e saldos por responsável',overdue:'Saldos vencidos e a vencer',readings:'Leituras de água e energia',receipts:'Recebimentos registrados no mês',receiptsByPeriod:'Recebimentos por competência',provisions:'Provisões e baixas do caseiro',expenses:'Despesas extraordinárias previstas',solar:'Conferência do investimento solar',statement:'Extrato individual do responsável'};
+export const REPORTS={...CHECK_REPORTS,debts:'Saldos por competência — abatimentos e pendências',worksheet:'Planilha geral mensal — todas as rubricas',worksheetCompact:'Planilha mensal resumida',worksheetMobile:'Fechamento no celular',collective:'Resumo coletivo do mês',billing:'Cobranças e saldos por responsável',overdue:'Saldos vencidos e a vencer',readings:'Leituras de água e energia',receipts:'Recebimentos registrados no mês',receiptsByPeriod:'Recebimentos por competência',provisions:'Provisões e baixas do caseiro',expenses:'Despesas extraordinárias previstas',solar:'Conferência do investimento solar',statement:'Extrato individual do responsável'};
+
 function historicalWorksheet(data,base,kind,invoices,today){
  const detailed=kind==='worksheet';
  const labels=detailed?[...new Set(invoices.flatMap(i=>(i.items||[]).map(p=>p.label)))]:[];
@@ -37,6 +39,7 @@ export function adminReport(data,kind,ym,today,ownerId=null){
  const pending=owners.some(o=>o.active!==false&&o.opening_balance_reviewed===false);
  const base={title:REPORTS[kind]||'Relatório',period:ym,privacy:kind==='collective'?'Coletivo sem identificação de devedores':'Administrativo privado',notes:[],headers:[],rows:[]};
  const historic=period?[]:visibleHistoricalInvoices(data).filter(i=>i.period_id===ym);
+ if(kind==='worksheetMobile')return {...base,...monthlyClosingReport(data,ym,today)};
  if(historic.length&&['worksheet','worksheetCompact'].includes(kind))return historicalWorksheet(data,base,kind,historic,today);
  if(kind==='debts'){
   base.headers=['Responsável','Lotes','Competência / vencimento / origem','Valor cobrado (R$)','Valor abatido (R$)','Saldo pendente (R$)','Crédito disponível do responsável (R$)'];base.moneyColumns=[3,4,5,6];
@@ -176,6 +179,7 @@ function singleReportWorkbook(report,XLSX){
 }
 
 export function adminReportHtml(report,ui){
+ if(report.mobileClosing)return monthlyPhoneHtml(report,{...ui,exportable:true});
  const primary=singleReportHtml(report,ui);
  const actions=primary.match(/<div class="actions no-print">[\s\S]*?<\/div>/)?.[0]||'';
  const strip=html=>html.replace(/<div class="actions no-print">[\s\S]*?<\/div>/,'');

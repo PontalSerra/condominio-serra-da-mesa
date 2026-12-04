@@ -1,0 +1,77 @@
+.closing-phone-report {
+ --closing-paid:#175541;
+ --closing-paid-bg:#e1f3e9;
+ --closing-open:#8e2331;
+ --closing-open-bg:#fbedef;
+ min-height:0;
+}
+[data-theme="dark"] .closing-phone-report {
+ --closing-paid:#b9efd4;
+ --closing-paid-bg:#21493e;
+ --closing-open:#ffccd2;
+ --closing-open-bg:#57333d;
+}
+.modal:has(.closing-phone-report)>.sort-control {display:none}
+.closing-phone-meta,.closing-phone-key {font-size:12px;color:var(--muted);margin:6px 0}
+.closing-phone-key {display:flex;flex-wrap:wrap;gap:2px 10px}
+.closing-phone-paid {color:var(--closing-paid)}
+.closing-phone-open {color:var(--closing-open)}
+.closing-phone-table {border:1px solid var(--line);border-radius:8px;overflow:auto}
+.closing-phone-table table {min-width:0;table-layout:fixed;font-variant-numeric:tabular-nums}
+.closing-phone-table :is(th,td) {padding:5px 7px;text-align:right;border-top:1px solid var(--line)}
+.closing-phone-table :is(th,td):first-child {text-align:left}
+.closing-phone-table thead th:first-child {width:16%}
+.closing-phone-table tbody th {font-size:inherit;letter-spacing:normal;text-transform:none}
+.closing-phone-table tbody :is(th,td) {background:var(--surface);color:inherit}
+.closing-phone-table [data-closing-status="paid"] {background:var(--closing-paid-bg);color:var(--closing-paid)}
+.closing-phone-table [data-closing-status="open"] {background:var(--closing-open-bg);color:var(--closing-open)}
+.closing-phone-table tr[data-closing-status]>* {background:inherit}
+.closing-phone-table tfoot th {font-size:inherit;letter-spacing:normal}
+.closing-phone-mark {display:inline-block;width:1.1em}
+.closing-phone-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.closing-phone-actions {margin-top:8px}
+.member-closing-button {margin-bottom:8px}
+.closing-phone-member::backdrop {background:#071e2490}
+.closing-phone-member>header {display:flex;align-items:center;justify-content:space-between}
+.closing-member-controls {margin:3px 0;display:flex;gap:6px;align-items:center;font-size:11px;color:var(--muted)}
+.closing-member-controls[hidden] {display:none}
+.closing-member-controls select {min-width:0;flex:1;max-width:200px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 4px;font:inherit}
+.closing-member-content {display:flex;flex-direction:column;min-height:0}
+
+@media screen and (max-width:760px) {
+ .modal-back:has(.closing-phone-report) {padding:0}
+ .modal:has(.closing-phone-report) {
+  display:flex;flex-direction:column;width:100%;max-width:none;height:100%;max-height:none;border-radius:0;
+  padding:calc(5px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
+ }
+ .modal:has(.closing-phone-report)>header {flex:none;gap:4px;margin:0}
+ .modal:has(.closing-phone-report)>header h2 {font-size:18px}
+ .modal:has(.closing-phone-report)>header .close {font-size:23px}
+ .closing-phone-report {display:flex;flex:1;flex-direction:column}
+ .closing-phone-member[open] {display:flex;inset:0;margin:0}
+ .closing-member-content {flex:1}
+ .closing-member-controls .btn {padding-top:4px;padding-bottom:4px}
+ .closing-phone-meta,.closing-phone-key {font-size:10px;margin:3px 0}
+ .closing-phone-table {flex:1;min-height:0}
+ .closing-phone-table table {font-size:11px;height:100%}
+ .closing-phone-table :is(th,td) {padding:0 3px;line-height:1.05;height:14px;white-space:nowrap}
+ .closing-phone-table thead th {font-size:10px;text-transform:none;letter-spacing:normal}
+ .closing-phone-table td[colspan] {text-align:center;white-space:normal}
+ .closing-phone-actions {display:none}
+}
+@media screen and (max-width:380px) {
+ .closing-phone-table table {font-size:10px}
+ .closing-phone-table :is(th,td) {padding-right:2px;padding-left:2px}
+ .closing-phone-table thead th {font-size:9px}
+}
+@media screen and (max-width:340px) {
+ .closing-phone-table tbody th {font-size:9px}
+ .closing-phone-table thead th:first-child {width:18%}
+}
+@media screen and (max-width:760px) and (max-height:615px) {
+ .closing-phone-table :is(th,td) {height:13px}
+}
+@media print {
+ .closing-phone-table {overflow:visible}
+ .closing-phone-table tr {break-inside:avoid;print-color-adjust:exact}
+}

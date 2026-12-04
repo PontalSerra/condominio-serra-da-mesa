@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.navigation-alert]
 verify_jwt = false
+
+[functions.monthly-closing]
+verify_jwt = true

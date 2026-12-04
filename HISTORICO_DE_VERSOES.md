@@ -1,3 +1,9 @@
+# Fechamento no celular — complemento da 0.3.24
+
+- O Fechamento oferece uma tela com lote, energia, água, condomínio, rateios e total. As cores refletem a quitação da fatura da competência selecionada, inclusive no histórico.
+- Na área individual, **Faturas → Fechamento dos lotes** consulta o mesmo relatório, sem nomes. A posição dos pagamentos é consultada ao abrir o relatório, trocar a competência ou tocar em **Atualizar**.
+- Em **Cadastros → Acessos**, a administração pode abrir o WhatsApp com o convite individual preenchido e escolher a pessoa para quem vai enviar.
+
 # Visão de débitos — complemento da 0.3.24
 
 - O Financeiro apresenta os condôminos em uma lista compacta de tela cheia no celular, com os débitos vencidos e a vencer. O nome abre as datas e os saldos detalhados.
