@@ -30,6 +30,12 @@ export function startElectionPilot(kind, day, candidacy) {
   return { kind, day, names, ballots, stage: 'vote', acknowledged: false };
 }
 
+export function startPrivateRehearsal(kind, day, name, registeredCount) {
+  const pilot = startElectionPilot(kind, day, { kind, name });
+  const ballots = Array.from({ length: registeredCount - 1 }, (_, i) => pilot.ballots[i % pilot.ballots.length]);
+  return { ...pilot, ballots, privateRehearsal: true };
+}
+
 export function castPilotVote(pilot, submitted) {
   if (pilot?.stage !== 'vote') throw Error('A votação de teste já foi encerrada.');
   if (!submitted.length || submitted.includes('') && submitted.length > 1) {
@@ -68,6 +74,7 @@ function officeSelect(kind = 'syndic') {
 
 const rules = `
   <h3>Regras da eleição no piloto</h3>
+  <p>O Estatuto que será submetido à votação propõe mandato de dois anos para o síndico e para o Conselho Fiscal.</p>
   <ol>
     <li><strong>Candidaturas.</strong> Para a posse em janeiro, a proposta é receber inscrições de 1º de outubro a 30 de novembro. No piloto, para concorrer a síndico ou ao Conselho Fiscal, é preciso estar em dia com o Pontal, sem cobranças vencidas em aberto.</li>
     <li><strong>Convocação.</strong> O aviso da assembleia informa data, horário, pauta e como participar do debate e votar.</li>
@@ -97,9 +104,10 @@ function minutesView(pilot, h, sample = false) {
     (pilot.acknowledged ? '<span role="status">Ciência de teste registrada</span>' : button('election-pilot-ack', 'Registrar ciência de teste'))
     + button('election-pilot-reset', 'Recomeçar votação')
   );
-  return '<h3>' + (sample ? 'Modelo de ata' : 'Ata da sua votação de teste') + ' · ' + office(pilot.kind) + '</h3>'
+  const title = sample ? 'Modelo de ata' : pilot.privateRehearsal ? 'Ata simulada · Teste privado' : 'Ata da sua votação de teste';
+  return '<h3>' + title + ' · ' + office(pilot.kind) + '</h3>'
     + '<p>' + h(minutesText(pilot)) + '</p><details class="no-print"><summary>Conferir os ' + pilot.ballots.length + ' votos de teste</summary><ol>' + audit + '</ol></details>'
-    + '<div class="actions no-print">' + button('election-pilot-print', sample ? 'Imprimir modelo de ata' : 'Imprimir ata de teste')
+    + '<div class="actions no-print">' + (pilot.privateRehearsal ? '' : button('election-pilot-print', sample ? 'Imprimir modelo de ata' : 'Imprimir ata de teste'))
     + actions + '</div>';
 }
 
@@ -130,10 +138,29 @@ const sections = {
   candidacy: 'Testar candidatura',
   sample: 'Ver modelo de ata',
   vote: 'Testar votação',
+  private: 'Teste com cadastros reais',
 };
 
-export function electionPilotView({ active, candidacy, pilot, day }, { h }) {
-  const navigation = Object.entries(sections).map(([key, label]) => (
+function privateRehearsalView(rehearsal, erased, h) {
+  const intro = '<h3>Teste privado com cadastros reais</h3>'
+    + '<p>A situação da candidatura é conferida nas cobranças do titular selecionado. Os votos são simulados e ficam nesta página.</p>';
+  if (!rehearsal) {
+    return intro + (erased ? '<p role="status">Teste privado apagado.</p>' : '')
+      + '<div class="actions">' + button('election-rehearsal-load', 'Carregar cadastros para o teste') + '</div>';
+  }
+  const erase = '<div class="actions no-print">' + button('election-rehearsal-clear', 'Apagar teste privado') + '</div>';
+  if (rehearsal.loading) return intro + '<p role="status">Carregando cadastros…</p>' + erase;
+  if (rehearsal.pilot) return intro + voteView(rehearsal.pilot, null, h) + erase;
+  if (!rehearsal.owners.length) return intro + '<p>Nenhum titular disponível para o teste.</p>' + erase;
+  const options = rehearsal.owners.map(({ id, name }) => '<option value="' + h(id) + '">' + h(name) + '</option>').join('');
+  return intro + '<p>' + rehearsal.owners.length + ' titulares cadastrados para o ensaio.</p>'
+    + '<form id="election-rehearsal-candidacy">' + officeSelect()
+    + '<div class="field"><label for="election-rehearsal-owner">Titular</label><select id="election-rehearsal-owner" name="owner" required><option value="">Selecione</option>' + options + '</select></div>'
+    + '<button class="btn primary" type="submit">Conferir candidatura e abrir votação de teste</button></form>' + erase;
+}
+
+export function electionPilotView({ active, candidacy, pilot, day, canRehearse, rehearsal, rehearsalErased }, { h }) {
+  const navigation = Object.entries(sections).filter(([key]) => key !== 'private' || canRehearse).map(([key, label]) => (
     '<button type="button" class="btn ' + (key === active ? 'primary' : 'outline') + '" aria-pressed="' + (key === active)
     + '" data-action="election-pilot-section" data-section="' + key + '">' + label + '</button>'
   )).join('');
@@ -142,9 +169,10 @@ export function electionPilotView({ active, candidacy, pilot, day }, { h }) {
     candidacy: () => candidacyView(candidacy, h),
     sample: () => minutesView(castPilotVote(startElectionPilot('syndic', day), ['0']), h, true),
     vote: () => voteView(pilot, candidacy, h),
+    private: () => privateRehearsalView(rehearsal, rehearsalErased, h),
   };
   return '<div class="sect no-print"><h2>Eleições</h2><span class="pill yellow">Versão piloto · Em testes</span></div>'
-    + '<p class="no-print">Use dados fictícios. O exercício termina ao fechar ou recarregar a página.</p>'
+    + '<p class="no-print">A eleição oficial aguarda a aprovação das regras. O exercício termina ao fechar ou recarregar a página.</p>'
     + '<nav class="actions pilot-nav no-print" aria-label="Eleições em teste">' + navigation + '</nav>'
-    + '<section class="card pilot-print">' + panels[active]() + '</section>';
+    + '<section class="card pilot-print' + (active === 'private' ? ' no-print' : '') + '">' + panels[active]() + '</section>';
 }

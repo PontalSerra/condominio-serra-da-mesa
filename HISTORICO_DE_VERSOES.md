@@ -3,6 +3,8 @@
 - A aba Gestão dá acesso ao piloto de eleições. O síndico vigente e a administração técnica podem testar a votação para os dois cargos, conferir os 31 votos de exemplo e imprimir a ata curta. Os votos e a ciência ficam na sessão de teste.
 - Na página inicial do piloto, as regras ficam à vista. É possível abrir o modelo de ata de imediato e registrar uma candidatura fictícia para votar nela durante o exercício.
 - Para os dois cargos, o piloto passa a exigir pagamentos em dia, sem cobranças vencidas em aberto. A situação financeira é simulada na inscrição.
+- O teste privado com os cadastros reais fica restrito à conta técnica. A simulação lê os nomes dos titulares e confere somente a situação do titular selecionado. O botão **Apagar teste privado** limpa a simulação da página.
+- Os mandatos de dois anos constam na proposta de Estatuto que ainda será votada.
 - Para posse em janeiro, a sugestão é abrir candidaturas de 1º de outubro a 30 de novembro. A eleição oficial seguirá o instrumento vigente e a convocação do Pontal.
 
 # 0.3.24 — Consulta das competências históricas
