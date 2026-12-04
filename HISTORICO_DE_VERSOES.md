@@ -1,3 +1,8 @@
+# Instalação pelo convite — complemento da 0.3.24
+
+- A página do convite destaca os botões de instalação, criação de conta e entrada. Ela abre a confirmação nativa quando disponível ou mostra os passos para o aparelho na própria página.
+- Novos convites individuais abrem o cadastro com o código preenchido. A mesma página permite entrar e usar o código no vínculo após a confirmação do e-mail.
+
 # Aviso de espera no cadastro — complemento da 0.3.24
 
 - O primeiro acesso informa por que o envio da confirmação foi pausado e mostra quantos minutos aguardar antes de tentar de novo. Quando o servidor não informa o prazo, a tela mostra uma estimativa.
