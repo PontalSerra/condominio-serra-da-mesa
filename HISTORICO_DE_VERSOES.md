@@ -1,3 +1,9 @@
+# 0.3.22 — Financeiro e prestação de contas
+
+- A área administrativa ganhou resumo de entradas e saídas por período, contas a pagar e a receber e cadastro de fornecedores.
+- As contas incluem baixas parciais, comprovantes privados e correções justificadas. Os recebimentos e os saldos das faturas aproveitam os registros já existentes.
+- A prestação de contas pode ser impressa ou exportada. O demonstrativo inclui a posição atual das contas em aberto e um quadro de Energia Solar.
+
 # 0.3.21 — Identificação do caseiro antes do e-mail
 
 - Em Cadastros, na seção Caseiro, a opção Identificação e conta abre o formulário de nome, foto e documento antes de existir uma conta vinculada. O nome pode ser salvo sozinho e as imagens podem ser acrescentadas depois.

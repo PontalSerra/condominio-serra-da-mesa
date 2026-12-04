@@ -3,6 +3,7 @@ const NOTE_COLORS={pending:'yellow',in_progress:'blue',done:'green',not_possible
 
 // O texto copiado contém o ID para as próximas versões vincularem a entrega à anotação certa.
 const releaseResults=[
+ {version:'0.3.22',date:'2026-12-03',recorded:'0.3.20',context:'Financeiro',title:'Aba Financeiro e prestação de contas',resolution:'A área administrativa reúne despesas, baixas, contas a pagar e a receber, fornecedores e prestação de contas exportável por período.'},
  {version:'0.3.21',date:'2026-12-03',recorded:'0.3.20',context:'Cadastro do caseiro',title:'Identificação do caseiro antes do e-mail',resolution:'A administração pode salvar o nome, a foto e o documento antes de vincular a conta de leituras.'},
  {version:'0.3.20',date:'2026-12-03',recorded:'0.3.19',context:'Menu',title:'Aba Pagamentos no menu principal',resolution:'A aba Pagamentos voltou entre Fechamento e Relatórios.'},
  {version:'0.3.20',date:'2026-12-03',recorded:'0.3.19',context:'Cadastros',title:'Escolha do vínculo no convite do proprietário',resolution:'A tela pede a escolha expressa, explica cada categoria e mostra qual vínculo foi escolhido.'},

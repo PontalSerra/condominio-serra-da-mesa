@@ -88,6 +88,9 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .invite-kinds .invite-kind{display:flex;align-items:flex-start;gap:10px;padding:8px 4px;cursor:pointer}
 .invite-kinds .invite-kind input{margin-top:2px;flex-shrink:0}
 .invite-kinds .invite-kind small{margin-top:2px}
+.finance-range{align-items:end;margin-bottom:15px}
+.finance-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:12px;margin-bottom:18px}
+.finance-metrics .metric{padding:14px}
 
 /* Cabeçalhos e totais acompanham a rolagem em todos os relatórios. */
 @media screen {
