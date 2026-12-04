@@ -1,5 +1,5 @@
 import { electionPilotAccess } from './eleicoes-piloto-acesso.js';
-import { castPilotVote, electionPilotView, startElectionPilot } from './eleicoes-piloto.js';
+import { castPilotVote, electionPilotView, registerPilotCandidacy, startElectionPilot } from './eleicoes-piloto.js?rev=2';
 
 const content = document.querySelector('#pilot-content');
 const feedback = document.querySelector('#pilot-feedback');
@@ -7,11 +7,11 @@ const h = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<
 const nowInBrasilia = () => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(new Date());
-let pilot = null;
+const session = { active: 'rules', candidacy: null, pilot: null, day: nowInBrasilia() };
 
 function render(focus = false) {
   feedback.textContent = '';
-  content.innerHTML = electionPilotView(pilot, { h });
+  content.innerHTML = electionPilotView(session, { h });
   if (focus) {
     const heading = content.querySelector('h3');
     heading.tabIndex = -1;
@@ -23,9 +23,13 @@ function submit(event) {
   event.preventDefault();
   try {
     const inputs = new FormData(event.target);
-    pilot = event.target.id === 'election-pilot-start'
-      ? startElectionPilot(inputs.get('kind'), nowInBrasilia())
-      : castPilotVote(pilot, inputs.getAll('choices'));
+    if (event.target.id === 'election-pilot-candidacy') {
+      session.candidacy = registerPilotCandidacy(inputs.get('kind'), inputs.get('name'));
+    } else if (event.target.id === 'election-pilot-start') {
+      session.pilot = startElectionPilot(inputs.get('kind'), session.day, session.candidacy);
+    } else {
+      session.pilot = castPilotVote(session.pilot, inputs.getAll('choices'));
+    }
     render(true);
   } catch (error) {
     feedback.textContent = error.message;
@@ -33,15 +37,21 @@ function submit(event) {
 }
 
 function handleAction(event) {
-  const action = event.target.closest('button')?.dataset.action;
+  const button = event.target.closest('button');
+  const action = button?.dataset.action;
   if (!action) return;
   if (action === 'election-pilot-print') {
     window.print();
     return;
   }
-  if (action === 'election-pilot-reset') pilot = null;
-  if (action === 'election-pilot-count') pilot.stage = 'minutes';
-  if (action === 'election-pilot-ack') pilot.acknowledged = true;
+  if (action === 'election-pilot-section') session.active = button.dataset.section;
+  if (action === 'election-pilot-use-candidacy') {
+    session.active = 'vote';
+    session.pilot = startElectionPilot(session.candidacy.kind, session.day, session.candidacy);
+  }
+  if (action === 'election-pilot-reset') session.pilot = null;
+  if (action === 'election-pilot-count') session.pilot.stage = 'minutes';
+  if (action === 'election-pilot-ack') session.pilot.acknowledged = true;
   render(true);
 }
 
