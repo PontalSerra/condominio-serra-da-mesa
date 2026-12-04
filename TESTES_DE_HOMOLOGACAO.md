@@ -1,3 +1,8 @@
+## Eleições em versão piloto
+
+- Abrir **Gestão → Eleições · Piloto**. Conferir o acesso para a administração técnica e para o síndico vigente. Conferir a restrição para visitantes e demais usuários, inclusive pelo endereço direto.
+- Testar voto em branco e no limite de candidaturas de cada cargo. Conferir a ata curta, o detalhamento dos 31 votos de exemplo e a confirmação de ciência. Ao recarregar, o piloto inicia um novo exercício.
+
 ## 0.3.19
 
 - Abrir o cadastro incompleto e conferir o nome em branco. Completar a selfie e enviar as duas imagens da identidade. Conferir que contas de outros moradores não conseguem ler o documento.

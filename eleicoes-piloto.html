@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Eleições · Pontal da Serra</title>
+ <link rel="icon" href="assets/favicon-32-v0314.png" type="image/png">
+ <link rel="stylesheet" href="style.css">
+ <style>
+  .pilot-page { width: min(100%, 48rem); margin: auto; padding: clamp(1rem, 5vw, 2rem); }
+  .pilot-page header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .pilot-page fieldset { border: 1px solid var(--line); border-radius: .75rem; padding: .75rem 1rem; margin: 1rem 0; }
+  .pilot-page legend { padding: 0 .35rem; }
+  .pilot-page input[type="radio"], .pilot-page input[type="checkbox"] { width: auto; }
+  #pilot-feedback:empty { display: none; }
+  @media print { .pilot-page { width: 100%; padding: 0; } .pilot-print { border: 0; box-shadow: none; } }
+ </style>
+</head>
+<body>
+ <main class="pilot-page">
+  <header class="no-print"><h1>Pontal da Serra</h1><a class="btn outline" href="index.html">Voltar ao Pontal</a></header>
+  <p id="pilot-feedback" class="note alert no-print" role="alert"></p>
+  <div id="pilot-content" aria-busy="true"><p role="status">Verificando acesso ao piloto…</p></div>
+ </main>
+ <script src="config.js"></script>
+ <script type="module" src="eleicoes-piloto-pagina.js"></script>
+</body>
+</html>

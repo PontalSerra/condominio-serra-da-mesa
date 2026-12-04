@@ -1,3 +1,8 @@
+# Eleições em versão piloto — complemento da 0.3.24
+
+- A aba Gestão dá acesso ao piloto de eleições. O síndico vigente e a administração técnica podem testar a votação para os dois cargos, conferir os 31 votos de exemplo e imprimir a ata curta. Os votos e a ciência ficam na sessão de teste.
+- Para posse em janeiro, a sugestão é abrir candidaturas de 1º de outubro a 30 de novembro. A eleição oficial seguirá o instrumento vigente e a convocação do Pontal.
+
 # 0.3.24 — Consulta das competências históricas
 
 As planilhas históricas podem ser selecionadas pela competência na administração e nas consultas de faturas. A identificação usa o mês da planilha, preservando as baixas e os vencimentos registrados.
