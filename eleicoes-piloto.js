@@ -6,8 +6,12 @@ const seats = kind => kind === 'syndic' ? 1 : 3;
 const office = kind => kind === 'syndic' ? 'Síndico' : 'Conselho Fiscal';
 const group = (count, ballot) => Array.from({ length: count }, () => ballot);
 
-export function registerPilotCandidacy(kind, enteredName) {
+export function registerPilotCandidacy(kind, enteredName, paymentStatus) {
   if (!Object.hasOwn(candidates, kind)) throw Error('Escolha o cargo para testar.');
+  if (paymentStatus === 'overdue') {
+    throw Error('Candidatura de teste bloqueada. Para se candidatar, é preciso quitar as cobranças vencidas.');
+  }
+  if (paymentStatus !== 'current') throw Error('Selecione uma situação de pagamentos para o teste.');
   const name = String(enteredName ?? '').trim();
   if (name.length < 3 || name.length > 80) throw Error('Informe um nome fictício de 3 a 80 caracteres.');
   if (candidates[kind].some(candidate => candidate.toLowerCase() === name.toLowerCase())) {
@@ -65,7 +69,7 @@ function officeSelect(kind = 'syndic') {
 const rules = `
   <h3>Regras da eleição no piloto</h3>
   <ol>
-    <li><strong>Candidaturas.</strong> Para a posse em janeiro, a proposta é receber inscrições de 1º de outubro a 30 de novembro. No piloto, basta informar um nome fictício e escolher o cargo.</li>
+    <li><strong>Candidaturas.</strong> Para a posse em janeiro, a proposta é receber inscrições de 1º de outubro a 30 de novembro. No piloto, para concorrer a síndico ou ao Conselho Fiscal, é preciso estar em dia com o Pontal, sem cobranças vencidas em aberto.</li>
     <li><strong>Convocação.</strong> O aviso da assembleia informa data, horário, pauta e como participar do debate e votar.</li>
     <li><strong>Votação.</strong> No teste, cada um dos 31 eleitores fictícios pode escolher uma candidatura a síndico ou até três para o Conselho Fiscal. Também pode votar em branco.</li>
     <li><strong>Resultado e ata.</strong> A ata registra o total de votos, os votos em branco e o resultado. Havendo empate na última vaga, a ata registra o empate.</li>
@@ -81,6 +85,8 @@ function candidacyView(candidacy, h) {
   return '<h3>Candidatura de teste</h3>' + confirmation
     + '<form id="election-pilot-candidacy">' + officeSelect(candidacy?.kind)
     + '<label class="field">Nome fictício<input name="name" required minlength="3" maxlength="80" value="' + h(candidacy?.name ?? 'Pessoa de Exemplo') + '"></label>'
+    + '<label class="field">Situação dos pagamentos no teste<select name="payment_status">'
+    + '<option value="current">Em dia</option><option value="overdue">Com cobrança vencida em aberto</option></select></label>'
     + '<button class="btn primary" type="submit">Registrar candidatura de teste</button></form>';
 }
 

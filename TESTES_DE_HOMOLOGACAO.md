@@ -2,6 +2,7 @@
 
 - Abrir **Gestão → Eleições · Piloto**. Conferir o acesso para a administração técnica e para o síndico vigente. Conferir a restrição para visitantes e demais usuários, inclusive pelo endereço direto.
 - Abrir as regras e consultar o modelo de ata antes de votar. Registrar uma candidatura fictícia, abrir a votação a partir da confirmação e conferir a candidatura na cédula e na apuração.
+- Para os dois cargos, simular inscrição com cobrança vencida em aberto e verificar o bloqueio. Mudar a situação para **Em dia** e conferir o registro e a inclusão na cédula.
 - Testar voto em branco e no limite de candidaturas de cada cargo. Conferir a ata curta, o detalhamento dos 31 votos de exemplo e a confirmação de ciência. Ao recarregar, o piloto inicia um novo exercício.
 
 ## 0.3.19

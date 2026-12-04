@@ -1,5 +1,5 @@
 import { electionPilotAccess } from './eleicoes-piloto-acesso.js';
-import { castPilotVote, electionPilotView, registerPilotCandidacy, startElectionPilot } from './eleicoes-piloto.js?rev=2';
+import { castPilotVote, electionPilotView, registerPilotCandidacy, startElectionPilot } from './eleicoes-piloto.js?rev=3';
 
 const content = document.querySelector('#pilot-content');
 const feedback = document.querySelector('#pilot-feedback');
@@ -24,7 +24,7 @@ function submit(event) {
   try {
     const inputs = new FormData(event.target);
     if (event.target.id === 'election-pilot-candidacy') {
-      session.candidacy = registerPilotCandidacy(inputs.get('kind'), inputs.get('name'));
+      session.candidacy = registerPilotCandidacy(inputs.get('kind'), inputs.get('name'), inputs.get('payment_status'));
     } else if (event.target.id === 'election-pilot-start') {
       session.pilot = startElectionPilot(inputs.get('kind'), session.day, session.candidacy);
     } else {
