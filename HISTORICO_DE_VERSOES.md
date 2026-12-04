@@ -1,3 +1,7 @@
+# Aviso de espera no cadastro — complemento da 0.3.24
+
+- O primeiro acesso informa por que o envio da confirmação foi pausado e mostra quantos minutos aguardar antes de tentar de novo. Quando o servidor não informa o prazo, a tela mostra uma estimativa.
+
 # Fechamento no celular — complemento da 0.3.24
 
 - O Fechamento oferece uma tela com lote, energia, água, condomínio, rateios e total. As cores refletem a quitação da fatura da competência selecionada, inclusive no histórico.
