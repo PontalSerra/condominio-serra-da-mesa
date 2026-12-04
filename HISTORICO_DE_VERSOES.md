@@ -1,3 +1,7 @@
+# Diretório de moradores — complemento da 0.3.24
+
+- Vida no Pontal reúne os cartões que os moradores escolhem publicar com seu nome de exibição, lotes e, se autorizarem, foto, WhatsApp e nome do rancho.
+
 # Cadastro individual do Conselho Fiscal — complemento da 0.3.24
 
 - Em Gestão, cada uma das três vagas da composição inicial pode ser preenchida separadamente. As vagas restantes aparecem em aberto.

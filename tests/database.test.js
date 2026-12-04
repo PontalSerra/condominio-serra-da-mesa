@@ -815,3 +815,54 @@ test('composição inicial grava uma vaga por vez e protege os dados administrat
   assert.deepEqual(privileges.rows[0], { anon_read: false, direct_read: false });
   assert.deepEqual((await terms()).rows, originalTerms.rows);
 });
+
+test('morador vinculado publica seu cartão, plano de navegação e indicação profissional', async () => {
+  const migration = new URL('../supabase/migracao_v0_3_24_diretorio.sql', import.meta.url);
+  await db.exec(await fs.readFile(migration, 'utf8'));
+  const member = '00000000-0000-4280-8000-000000000091';
+  const minor = '00000000-0000-4280-8000-000000000092';
+  const outsider = '00000000-0000-4000-8000-000000000099';
+  const phone = '11900000000';
+  const photo = member + '/10000000-0000-4000-8000-000000000001.jpg';
+  await db.query('INSERT INTO auth.users(id,email) VALUES ($1,$2),($3,$4)', [
+    member, 'morador@example.invalid', minor, 'menor@example.invalid',
+  ]);
+  await db.query('INSERT INTO public.owner_members(owner_id,user_id) VALUES ($1,$2),($1,$3)', [ownerA, member, minor]);
+  await db.query(`INSERT INTO public.pontal_personal_profiles (user_id,full_name,cpf,phone,birth_date,photo_path)
+    VALUES ($1,'Nome privado de teste','00000000000',$2,'1980-01-01',$3),
+           ($4,'Outro nome privado','00000000001',$2,current_date-interval '10 years',NULL)`, [member, phone, photo, minor]);
+  await db.query("INSERT INTO pontal_private.ranch_names(user_id,ranch_name,no_name) VALUES($1,'Rancho de Exemplo',false)", [member]);
+
+  const save = (user, name, fields = [false, false, false]) => asUser(user, () =>
+    db.query('SELECT public.pontal_resident_directory_save($1,$2,$3,$4)', [name, ...fields]));
+  const read = async user => (await asUser(user, () =>
+    db.query('SELECT public.pontal_resident_directory_read() AS directory'))).rows[0].directory;
+  assert.deepEqual((await read(userA)).entries, []);
+  assert.deepEqual(await read(outsider), {});
+  await assert.rejects(save(outsider, 'Cartão sem vínculo'), /Acesso reservado/);
+  await assert.rejects(save(minor, 'Cartão de menor'), /morador adulto/);
+
+  await save(member, '  Família  Exemplo  ');
+  const card = (await read(userA)).entries[0];
+  assert.equal(card.name, 'Família Exemplo');
+  assert.ok(card.lots.includes('1'));
+  assert.deepEqual(Object.keys(card).sort(), ['lots','name','photo','ranch','whatsapp']);
+  assert.equal(card.photo, null);
+  assert.equal(card.whatsapp, null);
+  assert.equal(card.ranch, null);
+  await save(member, 'Família Exemplo', [true, true, true]);
+  assert.deepEqual((await read(userA)).entries[0], { ...card, photo, whatsapp: phone, ranch: 'Rancho de Exemplo' });
+  await save(userA, null);
+  assert.equal((await read(userA)).entries.length, 1);
+  await save(member, null);
+  assert.deepEqual((await read(userA)).entries, []);
+
+  const departure = await asUser(member, () => db.query(
+    "SELECT public.pontal_navigation_depart('Barco teste','Lago de teste',2,now()+interval '1 hour','{}') AS id"));
+  await asUser(member, () => db.query('SELECT public.pontal_navigation_return($1)', [departure.rows[0].id]));
+  await asUser(member, () => db.query(
+    "INSERT INTO public.pontal_professional_referrals(name,trade,phone,consent) VALUES ('Profissional Exemplo','Elétrica',$1,true)", [phone]));
+  const referrals = await asUser(userA, () =>
+    db.query("SELECT name FROM public.pontal_professional_referrals WHERE name='Profissional Exemplo'"));
+  assert.equal(referrals.rows.length, 1);
+});
