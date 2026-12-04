@@ -1,3 +1,8 @@
+# Visão de débitos — complemento da 0.3.24
+
+- O Financeiro apresenta os condôminos em uma lista compacta de tela cheia no celular, com os débitos vencidos e a vencer. O nome abre as datas e os saldos detalhados.
+- O Painel administrativo lista os débitos em aberto com vencimento de hoje até o sétimo dia seguinte.
+
 # Área de Eleições — complemento da 0.3.24
 
 - A Gestão dá acesso à preparação de eleições reais. A abertura das inscrições e da urna aguarda a aprovação e a vigência do Estatuto e a confirmação do regulamento eleitoral aplicável.

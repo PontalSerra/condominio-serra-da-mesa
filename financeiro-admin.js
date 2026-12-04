@@ -1,9 +1,10 @@
 import {ownerLedger} from './saldos.js';
 import {receiptSummary} from './recebimentos.js';
 import {solarVisibleTransactions} from './finance.js';
+import {debtOverview,ownerDebtView} from './visao-debitos.js';
 
 export const financialSections=[
- ['summary','Resumo'],['receipts','Recebimentos'],['solar','Energia solar'],['payable','Contas a pagar'],['receivable','Contas a receber'],['suppliers','Fornecedores'],
+ ['summary','Resumo'],['receipts','Recebimentos'],['solar','Energia solar'],['payable','Contas a pagar'],['receivable','Contas a receber'],['owner-debts','Débitos dos condôminos'],['suppliers','Fornecedores'],
 ];
 const categories=['Água e energia','Manutenção','Materiais','Serviços','Pessoal','Tributos e tarifas','Outros'];
 const cents=value=>Math.round(Number(value||0)*100);
@@ -166,6 +167,7 @@ export function financialView(data,section,overview,ui){
  const tabs=actions(financialSections.map(([id,label])=>`<button class="btn ${section===id?'primary':'outline'}" data-action="finance-section" data-id="${id}" aria-pressed="${section===id}">${label}</button>`));
  if(section==='receipts')return tabs+ui.receiptContent();
  if(section==='solar')return tabs+ui.solarContent();
+ if(section==='owner-debts')return tabs+ownerDebtView(debtOverview(data,overview.today),ui);
  if(section==='suppliers')return tabs+`<section class="card"><div class="sect"><h2>Fornecedores</h2><button class="btn primary" data-action="finance-supplier">Novo fornecedor</button></div>
   ${supplierTable(data.finance_suppliers||[],ui)}</section>`;
  if(section==='payable'||section==='receivable'){
@@ -175,7 +177,8 @@ export function financialView(data,section,overview,ui){
   const button=receiving?'Nova conta a receber':'Nova conta a pagar';
   return tabs+`<section class="card"><div class="sect"><h2>${label}</h2><button class="btn primary" data-action="finance-new" data-id="${section}">${button}</button></div>
    ${entriesTable(rows,overview,ui)}</section>`+(receiving?`<section class="card"><div class="sect"><div><h2>Saldos dos condôminos</h2><p>Posição em ${h(fmtDate(overview.today))}.</p></div>
-   <button class="btn outline" data-action="finance-section" data-id="receipts">Registrar recebimento</button></div>${ownersTable(overview.ownerDebts,ui)}</section>`:'');
+   <div class="actions"><button class="btn outline" data-action="finance-section" data-id="owner-debts">Ver débitos por condômino</button>
+   <button class="btn outline" data-action="finance-section" data-id="receipts">Registrar recebimento</button></div></div>${ownersTable(overview.ownerDebts,ui)}</section>`:'');
  }
  const metrics=[['Entradas no período',overview.incoming],['Saídas no período',overview.outgoing],['Resultado do período',overview.result],
   ['A pagar hoje',overview.totalPayable],['A receber hoje',overview.totalReceivable]];
