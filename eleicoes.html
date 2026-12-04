@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="referrer" content="no-referrer">
+ <title>Eleições · Pontal da Serra</title>
+ <link rel="icon" href="assets/favicon-32-v0314.png" type="image/png">
+ <link rel="stylesheet" href="style.css">
+ <style>
+  .election-page { width: min(100%, 52rem); margin: auto; padding: clamp(1rem, 5vw, 2rem); }
+  .election-page header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .election-page fieldset { border: 1px solid var(--line); border-radius: .75rem; padding: .75rem 1rem; margin: 1rem 0; }
+  .election-page input[type="radio"], .election-page input[type="checkbox"] { width: auto; }
+  .election-page [role="alert"]:empty, .election-print { display: none; }
+  .election-tickets { overflow-wrap: anywhere; }
+  .election-tickets canvas { display: block; }
+  @media print {
+    body[data-print-election] .election-page > * { display: none !important; }
+    body[data-print-election] .election-page > .election-print { display: block !important; }
+    .election-tickets li { break-inside: avoid; padding: .75rem; }
+    .election-print button { display: none !important; }
+  }
+ </style>
+</head>
+<body>
+ <main class="election-page">
+  <header class="no-print"><h1>Pontal da Serra</h1><a class="btn outline" href="index.html">Voltar ao Pontal</a></header>
+  <p id="election-feedback" class="note alert no-print" role="alert"></p>
+  <div id="elections" aria-busy="true"><p role="status">Carregando eleições…</p></div>
+  <div id="election-print" class="election-print"></div>
+ </main>
+ <script src="config.js"></script>
+ <script defer src="vendor/qrcode.min.js"></script>
+ <script type="module" src="eleicoes-oficiais.js"></script>
+</body>
+</html>

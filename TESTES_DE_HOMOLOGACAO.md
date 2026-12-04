@@ -1,3 +1,10 @@
+## Área de Eleições
+
+- Preparar uma eleição futura e um mandato menor. Conferir a exibição da justificativa e a restrição à gestão antes da publicação.
+- Conferir que inscrições e urna dependem do Estatuto em vigor. Após abertura das inscrições em homologação, enviar e analisar candidatura, verificar o prazo e o bloqueio de pendências na apuração.
+- Distribuir códigos anonimamente. Validar uma cédula por código, fim do prazo, contagens, empate e consulta restrita a totais após o encerramento.
+- Registrar aclamação com candidatura única do síndico vigente, confirmação da assembleia, quórum e ata. Conferir o bloqueio enquanto há candidaturas concorrentes.
+
 ## Eleições em versão piloto
 
 - Abrir **Gestão → Eleições · Piloto**. Conferir o acesso para a administração técnica e para o síndico vigente. Conferir a restrição para visitantes e demais usuários, inclusive pelo endereço direto.

@@ -1,3 +1,9 @@
+# Área de Eleições — complemento da 0.3.24
+
+- A Gestão dá acesso à preparação de eleições reais. A abertura das inscrições e da urna aguarda a aprovação e a vigência do Estatuto e a confirmação do regulamento eleitoral aplicável.
+- A urna usa códigos anônimos de uso único, distribuídos de forma embaralhada. A apuração guarda apenas a contagem geral.
+- Candidatura única do síndico à reeleição pode ser registrada por aclamação confirmada na assembleia, com quórum e ata. Mandato menor exige justificativa na preparação e consta da apuração.
+
 # Eleições em versão piloto — complemento da 0.3.24
 
 - A aba Gestão dá acesso ao piloto de eleições. O síndico vigente e a administração técnica podem testar a votação para os dois cargos, conferir os 31 votos de exemplo e imprimir a ata curta. Os votos e a ciência ficam na sessão de teste.

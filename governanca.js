@@ -1,4 +1,4 @@
-import './eleicoes-piloto-acesso.js';
+import './eleicoes-oficiais-acesso.js';
 import { STATUTE_HASH, STATUTE_TEXT } from './estatuto-texto.js';
 
 export const STATUTE_PDF = './assets/Estatuto_Pontal_da_Serra.pdf';
@@ -102,11 +102,9 @@ export function governanceView(view, data, opts) {
   }
   if (view === 'gestao') {
     const terms = data.terms || [];
-    const currentSyndic = terms.some(term => term.my_syndic_term && term.starts_on <= today && today < term.ends_on);
-    const pilot = !demo && (admin || currentSyndic)
-      ? '<pontal-election-link hidden><a class="btn outline" href="eleicoes-piloto.html">Eleições <span class="pill yellow">Piloto</span></a></pontal-election-link>' : '';
+    const elections = demo ? '' : '<pontal-official-election-link hidden><a class="btn outline" href="eleicoes.html">Eleições</a></pontal-official-election-link>';
     return `<section class="card"><div class="sect"><h2>Síndico e Conselho Fiscal</h2>
-      <div class="actions">${pilot}${admin && data.available ? button('govterm', 'Cadastrar síndico', 'syndic') + button('govterm', 'Cadastrar Conselho Fiscal', 'council') : ''}</div></div>${notice}
+      <div class="actions">${elections}${admin && data.available ? button('govterm', 'Cadastrar síndico', 'syndic') + button('govterm', 'Cadastrar Conselho Fiscal', 'council') : ''}</div></div>${notice}
       <p class="note">Mandatos de dois anos, de 1º de janeiro a 31 de dezembro do segundo ano. Síndico e Conselho Fiscal tomam posse em anos alternados.</p>
       ${terms.length ? terms.map(term => `<article class="community-item">
       <h3>${term.kind === 'council' ? 'Conselho Fiscal' : term.kind === 'syndic' ? 'Síndico' : 'Mandato anterior'} · ${term.starts_on <= today && today < term.ends_on ? 'Vigente' : term.starts_on > today ? 'Futuro' : 'Encerrado'}</h3>
