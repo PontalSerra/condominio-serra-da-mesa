@@ -776,3 +776,42 @@ test('financeiro protege os registros, conserva as correções e limita baixas a
  assert.ok(state.cancelled_at);
  await assert.rejects(()=>settle(admin,'16000000-0000-4000-8000-000000000005',1),/situação da conta/);
 });
+
+test('composição inicial grava uma vaga por vez e protege os dados administrativos', async () => {
+  const migration = new URL('../supabase/migracao_v0_3_24_conselho_inicial.sql', import.meta.url);
+  await db.exec(await fs.readFile(migration, 'utf8'));
+  const save = (user, seat, name, revision = null) => asUser(user, () =>
+    db.query('SELECT public.pontal_initial_council_save($1,$2,$3)', [seat, name, revision]));
+  const read = async user => (await asUser(user, () =>
+    db.query('SELECT public.pontal_initial_council_read() AS composition'))).rows[0].composition;
+  const terms = () => db.query('SELECT id FROM public.pontal_management_terms ORDER BY id');
+  const originalTerms = await terms();
+
+  await save(admin, 1, '  Conselheiro  Exemplo A  ');
+  await save(admin, 3, 'Conselheiro Exemplo C');
+  assert.deepEqual(await read(admin), {
+    manager: true,
+    members: [
+      { seat: 1, name: 'Conselheiro Exemplo A', revision: 1 },
+      { seat: 3, name: 'Conselheiro Exemplo C', revision: 1 },
+    ],
+  });
+  await assert.rejects(save(admin, 2, 'conselheiro exemplo a'), /outra vaga/);
+  await assert.rejects(save(admin, 4, 'Conselheiro Exemplo D'), /Escolha uma vaga/);
+  await assert.rejects(save(admin, 1, 'Outro conselheiro'), /outra sessão/);
+  await save(admin, 1, 'Conselheiro A', 1);
+  await assert.rejects(save(admin, 1, 'Outro conselheiro', 1), /outra sessão/);
+  await assert.rejects(save(userA, 2, 'Conselheiro Exemplo B'), /administrativo/);
+  const reader = await read(userA);
+  assert.equal(reader.manager, false);
+  assert.deepEqual(reader.members, [
+    { seat: 1, name: 'Conselheiro A' },
+    { seat: 3, name: 'Conselheiro Exemplo C' },
+  ]);
+  const privileges = await db.query(`
+    SELECT has_function_privilege('anon', 'public.pontal_initial_council_read()', 'EXECUTE') AS anon_read,
+           has_table_privilege('authenticated', 'public.pontal_initial_council_members', 'SELECT') AS direct_read
+  `);
+  assert.deepEqual(privileges.rows[0], { anon_read: false, direct_read: false });
+  assert.deepEqual((await terms()).rows, originalTerms.rows);
+});

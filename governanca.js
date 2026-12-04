@@ -1,4 +1,4 @@
-import './eleicoes-oficiais-acesso.js';
+import './conselho-inicial.js';
 import { STATUTE_HASH, STATUTE_TEXT } from './estatuto-texto.js';
 
 export const STATUTE_PDF = './assets/Estatuto_Pontal_da_Serra.pdf';
@@ -103,9 +103,14 @@ export function governanceView(view, data, opts) {
   if (view === 'gestao') {
     const terms = data.terms || [];
     const elections = demo ? '' : '<pontal-official-election-link hidden><a class="btn outline" href="eleicoes.html">Eleições</a></pontal-official-election-link>';
+    const initialCouncil = !demo && data.available
+      ? `<pontal-initial-council${admin ? ' manage' : ''}></pontal-initial-council>`
+      : '';
     return `<section class="card"><div class="sect"><h2>Síndico e Conselho Fiscal</h2>
-      <div class="actions">${elections}${admin && data.available ? button('govterm', 'Cadastrar síndico', 'syndic') + button('govterm', 'Cadastrar Conselho Fiscal', 'council') : ''}</div></div>${notice}
+      <div class="actions">${elections}${admin && data.available ? button('govterm', 'Cadastrar síndico', 'syndic') : ''}</div></div>${notice}
+      ${initialCouncil}
       <p class="note">Mandatos de dois anos, de 1º de janeiro a 31 de dezembro do segundo ano. Síndico e Conselho Fiscal tomam posse em anos alternados.</p>
+      ${admin && data.available ? button('govterm', 'Registrar mandato do Conselho Fiscal', 'council') : ''}
       ${terms.length ? terms.map(term => `<article class="community-item">
       <h3>${term.kind === 'council' ? 'Conselho Fiscal' : term.kind === 'syndic' ? 'Síndico' : 'Mandato anterior'} · ${term.starts_on <= today && today < term.ends_on ? 'Vigente' : term.starts_on > today ? 'Futuro' : 'Encerrado'}</h3>
       <p>${h(fmtDate(term.starts_on))} a ${h(fmtDate(termLastDay(term.ends_on)))}</p>

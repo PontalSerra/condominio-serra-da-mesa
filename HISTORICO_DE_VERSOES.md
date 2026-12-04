@@ -1,3 +1,7 @@
+# Cadastro individual do Conselho Fiscal — complemento da 0.3.24
+
+- Em Gestão, cada uma das três vagas da composição inicial pode ser preenchida separadamente. As vagas restantes aparecem em aberto.
+
 # Conferência da senha no primeiro acesso — complemento da 0.3.24
 
 - Os campos de senha e de confirmação têm botões individuais para mostrar e ocultar o texto digitado.
