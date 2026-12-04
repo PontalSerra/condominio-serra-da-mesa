@@ -84,3 +84,28 @@ test('recebimento histórico vinculado é contado uma vez e líquido da devoluç
  assert.equal(report.totalRow[4],55);
  assert.equal(report.rows[0][5],45);
 });
+
+test('planilha histórica mostra a competência da origem e preserva os abatimentos por identificador',()=>{
+ const d=data();
+ d.owners=[{...ownerA,opening_balance:0}];
+ const invoice={id:'set',owner_id:'a',period_id:'2026-08',due_date:'2026-09-20',source_name:'09-PLANILHA SETEMBRO- 2026.xlsx',
+  original_amount:100,remaining_amount:75,items:[{label:'Energia individual',amount:100}]};
+ d.historical_invoices=[
+  invoice,
+  {...invoice,id:'out',period_id:'2026-09',due_date:'2026-10-20',source_name:'10-PLANILHA OUTUBRO- 2026.xlsx'},
+  {...invoice,id:'ago',period_id:'2026-07',due_date:'2026-08-20',source_name:'08-PLANILHA AGOSTO- 2026.xlsx'},
+ ];
+ d.periods=[{id:'2026-10',status:'closed',due_date:'2026-11-20'}];
+ d.invoices=[{id:'issued',owner_id:'a',period_id:'2026-10',current_amount:100,snapshot:{imported_debt_id:'out'}}];
+ d.payments=[{id:'p',owner_id:'a',paid_at:'2026-10-02',amount:30,debt_targets:['history:set']}];
+ const set=adminReport(d,'worksheet','2026-09','2026-11-01');
+ assert.equal(set.title,'Setembro de 2026');
+ assert.equal(set.rows.length,1);
+ assert.deepEqual(set.rows[0].slice(2),[100,100,55,45,'Parcial']);
+ assert.ok(set.notes.includes('Vencimento registrado em 20/09/2026.'));
+ const august=adminReport(d,'worksheetCompact','2026-08','2026-11-01');
+ assert.deepEqual(august.rows[0].slice(2),[100,25,75,'Parcial']);
+ assert.equal(adminReport(d,'receiptsByPeriod','2026-09','2026-11-01').totalRow[4],30);
+ assert.equal(adminReport(d,'receiptsByPeriod','2026-08','2026-11-01').totalRow[4],0);
+ assert.equal(adminReport(d,'worksheetCompact','2026-10','2026-11-01').rows.length,1);
+});

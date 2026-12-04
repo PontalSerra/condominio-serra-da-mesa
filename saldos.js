@@ -12,14 +12,28 @@ export function paymentMovements(data){
 export function paymentNet(data,payment,until='9999-12-31'){
  return (cents(payment.amount)-(data.payment_adjustments||[]).filter(e=>e.payment_id===payment.id&&e.effective_on<=until).reduce((n,e)=>n+cents(e.amount),0))/100;
 }
+const sourceMonths=['JANEIRO','FEVEREIRO','MARCO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+export function historicalPeriod(invoice){
+ const [year,month]=String(invoice.due_date||'').slice(0,7).split('-').map(Number);
+ if(!year||month<1||month>12)return invoice.period_id;
+ const source=String(invoice.source_name||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toUpperCase();
+ const current=String(month).padStart(2,'0');
+ const format=new RegExp('^'+current+'-PLANILHA[ -]+'+sourceMonths[month-1]+'[ -]+'+year+'\\.XLSX$');
+ const previous=(month===1?year-1:year)+'-'+String(month===1?12:month-1).padStart(2,'0');
+ // As planilhas mensais deste histórico foram importadas com a competência
+ // deslocada um mês. O título identifica o mês da planilha original.
+ return format.test(source)&&invoice.period_id===previous?year+'-'+current:invoice.period_id;
+}
 // A cobrança emitida pode incorporar uma cobrança importada da mesma planilha.
 function importedDebts(data,ownerId){
  return new Map((data.invoices||[]).filter(i=>i.owner_id===ownerId&&i.snapshot?.imported_debt_id)
   .map(i=>['history:'+i.snapshot.imported_debt_id,i.id]));
 }
 export function visibleHistoricalInvoices(data,ownerId){
- const imported=importedDebts(data,ownerId);
- return (data.historical_invoices||[]).filter(i=>i.owner_id===ownerId&&!imported.has('history:'+i.id));
+ const imported=new Set((data.invoices||[]).filter(i=>i.snapshot?.imported_debt_id)
+  .map(i=>i.owner_id+':'+i.snapshot.imported_debt_id));
+ return (data.historical_invoices||[]).filter(i=>(!ownerId||i.owner_id===ownerId)&&!imported.has(i.owner_id+':'+i.id))
+  .map(i=>({...i,period_id:historicalPeriod(i)}));
 }
 export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
  const owner=(data.owners||[]).find(o=>o.id===ownerId)||{},opening=cents(owner.opening_balance),entries=[],allocations=[];
@@ -31,8 +45,9 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
   const original=cents(i.original_amount),remaining=cents(i.remaining_amount);
   const current=imported.get('history:'+i.id);
   if(current){historyBasis.set(current,{paid:original-remaining,date:i.paid_date});continue;}
-  if(upTo&&i.period_id>upTo)continue;
-  entries.push({id:'history:'+i.id,period:i.period_id,label:i.period_id,due_date:i.due_date,originalCents:original,paidCents:original-remaining,opening:false,historical:true,paid_date:i.paid_date&&i.paid_date<=until?i.paid_date:null});
+  const period=historicalPeriod(i);
+  if(upTo&&period>upTo)continue;
+  entries.push({id:'history:'+i.id,period,label:period,due_date:i.due_date,originalCents:original,paidCents:original-remaining,opening:false,historical:true,paid_date:i.paid_date&&i.paid_date<=until?i.paid_date:null});
  }
  const parts=owner.opening_breakdown||[];
  const validParts=opening>0&&parts.length&&parts.every(p=>/^\d{4}-(0[1-9]|1[0-2])$/.test(p.period)&&cents(p.amount)>0)&&new Set(parts.map(p=>p.period)).size===parts.length&&parts.reduce((n,p)=>n+cents(p.amount),0)===opening;

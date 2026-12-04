@@ -1,6 +1,6 @@
 import {competenceText} from './cobrancas-individuais.js';
 import {receiptSummary} from './recebimentos.js';
-import {paymentMovements,ownerLedger} from './saldos.js';
+import {paymentMovements,ownerLedger,visibleHistoricalInvoices} from './saldos.js';
 /* Relatórios administrativos com finalidade e período explícitos. */
 import {balance,money,expenseValue,solarBalance,calculate} from './finance.js';
 import {CHECK_REPORTS,checkReport} from './conferencia-totais.js';
@@ -8,6 +8,27 @@ const previousMonth=ym=>{const [y,m]=ym.split('-').map(Number);return (m===1?y-1
 const localDate=value=>String(value||'').includes('T')?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value)):String(value||'').slice(0,10);
 const sum=values=>money(values.reduce((s,x)=>s+Number(x||0),0));
 export const REPORTS={...CHECK_REPORTS,debts:'Saldos por competência — abatimentos e pendências',worksheet:'Planilha geral mensal — todas as rubricas',worksheetCompact:'Planilha mensal resumida',collective:'Resumo coletivo do mês',billing:'Cobranças e saldos por responsável',overdue:'Saldos vencidos e a vencer',readings:'Leituras de água e energia',receipts:'Recebimentos registrados no mês',receiptsByPeriod:'Recebimentos por competência',provisions:'Provisões e baixas do caseiro',expenses:'Despesas extraordinárias previstas',solar:'Conferência do investimento solar',statement:'Extrato individual do responsável'};
+function historicalWorksheet(data,base,kind,invoices,today){
+ const detailed=kind==='worksheet';
+ const labels=detailed?[...new Set(invoices.flatMap(i=>(i.items||[]).map(p=>p.label)))]:[];
+ const owners=new Map((data.owners||[]).map(o=>[o.id,o]));
+ const rows=invoices.map(i=>{
+  const owner=owners.get(i.owner_id);
+  const debt=ownerLedger(data,i.owner_id,today).rows.find(r=>r.id==='history:'+i.id);
+  const lots=i.source_payload?.B??(data.lots||[]).filter(l=>l.owner_id===i.owner_id).map(l=>l.number).join(' / ');
+  const status=debt.original===0?'Sem cobrança':debt.remaining===0?'Paga':debt.paid>0?'Parcial':'Em aberto';
+  return [owner?.name||'Cadastro histórico',String(lots),...labels.map(label=>sum((i.items||[]).filter(p=>p.label===label).map(p=>p.amount))),
+   debt.original,debt.paid,debt.remaining,status];
+ }).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
+ const headers=['Responsável','Lotes',...labels,'Valor original (R$)','Abatido (R$)','Saldo (R$)','Situação'];
+ const moneyColumns=Array.from({length:labels.length+3},(_,idx)=>idx+2);
+ const notes=['Planilha histórica. Pagamentos e saldo na posição de '+today.split('-').reverse().join('/')+'.'];
+ const dueDates=[...new Set(invoices.map(i=>i.due_date).filter(Boolean))];
+ if(dueDates.length===1)notes.push('Vencimento registrado em '+dueDates[0].split('-').reverse().join('/')+'.');
+ return {...base,title:competenceText(base.period),compact:!detailed,rows,headers,moneyColumns,
+  notes,
+  totalRow:['TOTAL','',...moneyColumns.map(index=>sum(rows.map(row=>row[index]))),'']};
+}
 export function adminReport(data,kind,ym,today,ownerId=null){
  if(Object.hasOwn(CHECK_REPORTS,kind))return checkReport(data,kind,ym,today);
  const invoices=data.invoices||[],payments=paymentMovements(data).filter(p=>p.paid_at<=today),owners=data.owners||[],period=(data.periods||[]).find(p=>p.id===ym);
@@ -15,6 +36,8 @@ export function adminReport(data,kind,ym,today,ownerId=null){
  const lots=id=>(data.lots||[]).filter(l=>l.owner_id===id||(data.financial_links||[]).some(f=>f.owner_id===id&&f.lot_id===l.id)).map(l=>l.number).join(' / ');
  const pending=owners.some(o=>o.active!==false&&o.opening_balance_reviewed===false);
  const base={title:REPORTS[kind]||'Relatório',period:ym,privacy:kind==='collective'?'Coletivo sem identificação de devedores':'Administrativo privado',notes:[],headers:[],rows:[]};
+ const historic=period?[]:visibleHistoricalInvoices(data).filter(i=>i.period_id===ym);
+ if(historic.length&&['worksheet','worksheetCompact'].includes(kind))return historicalWorksheet(data,base,kind,historic,today);
  if(kind==='debts'){
   base.headers=['Responsável','Lotes','Competência / vencimento / origem','Valor cobrado (R$)','Valor abatido (R$)','Saldo pendente (R$)','Crédito disponível do responsável (R$)'];base.moneyColumns=[3,4,5,6];
   base.notes=['Posição em '+today+'. Pagamentos indicados abatem as faturas escolhidas; os demais abatem as mais antigas. O débito anterior ao histórico permanece em conta própria, sem competência presumida. Crédito aparece uma única vez por responsável.'];
@@ -70,7 +93,7 @@ export function adminReport(data,kind,ym,today,ownerId=null){
   base.headers=['Indicador','Valor'];base.blocked=pending;
   base.notes=['Cobranças são competências emitidas; recebimentos são entradas registradas pela data do pagamento. Estes valores não representam saldo bancário nem comprovam pagamento de todas as despesas.'];
   if(pending){base.notes.push('Revise os saldos de abertura antes de divulgar o relatório coletivo.');return base;}
-  base.rows=[['Competência',ym],['Situação',period?.status==='closed'?'Encerrado':'Rascunho — valores ainda não emitidos'],['Faturas emitidas no mês',invoices.filter(i=>i.period_id===ym).length],['Valor das faturas emitidas',sum(invoices.filter(i=>i.period_id===ym).map(i=>i.current_amount))],['Recebimentos registrados neste mês',receiptSummary(data,ym,today).received]];
+  base.rows=[['Competência',ym],['Situação',historic.length?'Histórico importado':period?.status==='closed'?'Encerrado':'Rascunho — valores ainda não emitidos'],['Cobranças do mês',historic.length||invoices.filter(i=>i.period_id===ym).length],['Valor das cobranças',historic.length?sum(historic.map(i=>i.original_amount)):sum(invoices.filter(i=>i.period_id===ym).map(i=>i.current_amount))],['Recebimentos registrados neste mês',receiptSummary(data,ym,today).received]];
  }else if(kind==='billing'||kind==='overdue'){
   base.headers=['Responsável','Lotes','Mês emitido','Saldo anterior cadastrado','Pagamentos até a data','Saldo total atual','Parcela vencida estimada','A vencer','Conferência'];
   base.notes=['Posição em '+today+'. Pagamentos abatem o saldo mais antigo para estimar a parcela vencida; a discriminação dos abatimentos está no relatório Saldos por competência. Créditos são mostrados como saldo negativo.'];

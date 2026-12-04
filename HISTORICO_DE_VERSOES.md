@@ -1,3 +1,7 @@
+# 0.3.24 — Consulta das competências históricas
+
+As planilhas históricas podem ser selecionadas pela competência na administração e nas consultas de faturas. A identificação usa o mês da planilha, preservando as baixas e os vencimentos registrados.
+
 # 0.3.23 — Competência e recebimentos
 
 - As faturas e os relatórios destacam a competência. A data de vencimento aparece abaixo.
