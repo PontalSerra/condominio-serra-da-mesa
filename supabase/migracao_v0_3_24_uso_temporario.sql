@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS pontal_private.app_usage_window (
  started_at timestamptz NOT NULL,
  ends_at timestamptz NOT NULL,
  purge_at timestamptz NOT NULL,
- CHECK (ends_at >= started_at AND ends_at <= started_at + interval '30 days'),
+ CHECK (ends_at >= started_at AND ends_at <= started_at + interval '60 days'),
  CHECK (purge_at >= ends_at AND purge_at <= ends_at + interval '7 days')
 );
 

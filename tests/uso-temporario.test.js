@@ -66,7 +66,15 @@ test('piloto respeita a janela, separa visitas de logins e restringe o relatóri
   assert.ok(stopped.email.last_confirmation);
   assert.equal(stopped.accounts.length,0);
 
-  await db.exec("INSERT INTO pontal_private.app_usage_window VALUES (true,now()-interval '1 minute',now()+interval '2 hours',now()+interval '7 days')");
+  const startWindow = async days => {
+    await db.query(
+      `INSERT INTO pontal_private.app_usage_window
+       SELECT true,started_at,started_at+$1 * interval '1 day',started_at+($1+7) * interval '1 day'
+       FROM (SELECT now()-interval '1 minute' AS started_at) AS pilot`,[days]
+    );
+  };
+  await assert.rejects(startWindow(61),/check constraint/);
+  await startWindow(60);
   assert.equal(await record(outsider,'inicio'),false);
   assert.equal(await record(resident,'registration'),false);
 

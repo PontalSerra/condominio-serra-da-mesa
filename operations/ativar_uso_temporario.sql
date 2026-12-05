@@ -10,6 +10,6 @@ SELECT cron.schedule('pontal-apagar-uso-temporario','15 * * * *',$job$
  AND EXISTS(SELECT 1 FROM pontal_private.app_usage_window WHERE purge_at<=statement_timestamp());
 $job$);
 INSERT INTO pontal_private.app_usage_window(started_at,ends_at,purge_at)
-VALUES(statement_timestamp(),statement_timestamp()+interval '30 days',statement_timestamp()+interval '37 days')
+VALUES(statement_timestamp(),statement_timestamp()+interval '60 days',statement_timestamp()+interval '67 days')
 ON CONFLICT(singleton) DO NOTHING;
 COMMIT;
