@@ -84,4 +84,72 @@ VALUES
  ('guia-52','Veja se tem uma prévia do mês','Se a administração publicar uma prévia, abra a competência em Explicação do mês para conferir. Use a fatura emitida para pagar.')
 ON CONFLICT(seed_key) DO NOTHING;
 
+ALTER TABLE pontal_private.opening_campaign_state
+ ADD COLUMN IF NOT EXISTS cycle_started_at timestamptz;
+
+-- Para uma sequência que já começou, a atualização é a primeira data disponível.
+UPDATE pontal_private.opening_campaign_state
+SET cycle_started_at=statement_timestamp()
+WHERE cycle_started_at IS NULL AND (last_seen>0 OR card_id IS NOT NULL);
+
+CREATE OR REPLACE FUNCTION public.pontal_opening_campaign_entry(p_entry uuid) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE uid uuid:=auth.uid(); current_state pontal_private.opening_campaign_state;
+ next_card bigint; next_featured bigint; is_owner boolean; display_name text; custom_greeting text;
+ entry_time timestamptz:=statement_timestamp();
+BEGIN
+ IF p_entry IS NULL OR NOT pontal_private.can_view_opening_notice(NULL) THEN RETURN NULL; END IF;
+ INSERT INTO pontal_private.opening_campaign_state(user_id) VALUES(uid) ON CONFLICT DO NOTHING;
+ SELECT * INTO current_state FROM pontal_private.opening_campaign_state s WHERE s.user_id=uid FOR UPDATE;
+ IF current_state.entry_key IS DISTINCT FROM p_entry THEN
+   IF current_state.skip_next THEN
+     UPDATE pontal_private.opening_campaign_state SET entry_key=p_entry,skip_next=false,card_id=NULL,featured_id=NULL WHERE user_id=uid;
+     RETURN NULL;
+   END IF;
+   SELECT n.id INTO next_featured
+   FROM pontal_private.opening_notices n
+   WHERE n.announcement_id IS NOT NULL AND n.retired_at IS NULL AND n.starts_at<=now()
+    AND NOT EXISTS(SELECT FROM pontal_private.opening_notice_receipts r WHERE r.notice_id=n.id AND r.user_id=uid)
+    AND pontal_private.can_view_opening_notice(n.announcement_id)
+   ORDER BY n.starts_at DESC,n.id DESC LIMIT 1;
+   IF next_featured IS NULL THEN
+     SELECT c.id INTO next_card FROM pontal_private.opening_campaign_cards c
+     WHERE c.id>current_state.last_seen ORDER BY c.id LIMIT 1;
+     IF next_card IS NULL AND current_state.cycle_started_at<=entry_time-interval '10 days' THEN
+       SELECT c.id INTO next_card FROM pontal_private.opening_campaign_cards c ORDER BY c.id LIMIT 1;
+       IF next_card IS NOT NULL THEN
+         current_state.last_seen:=0;
+         current_state.cycle_started_at:=entry_time;
+       END IF;
+     ELSIF next_card IS NOT NULL AND current_state.cycle_started_at IS NULL THEN
+       current_state.cycle_started_at:=entry_time;
+     END IF;
+   END IF;
+   UPDATE pontal_private.opening_campaign_state
+   SET entry_key=p_entry,card_id=next_card,featured_id=next_featured,
+       last_seen=current_state.last_seen,cycle_started_at=current_state.cycle_started_at
+   WHERE user_id=uid RETURNING * INTO current_state;
+ END IF;
+ IF current_state.featured_id IS NOT NULL THEN
+   RETURN (SELECT jsonb_build_object('id',n.id,'kind','featured','title',a.title,'body',a.body)
+     FROM pontal_private.opening_notices n JOIN public.announcements a ON a.id=n.announcement_id
+     WHERE n.id=current_state.featured_id AND n.retired_at IS NULL
+       AND pontal_private.can_view_opening_notice(a.id));
+ END IF;
+ IF current_state.card_id IS NULL THEN RETURN NULL; END IF;
+ SELECT EXISTS(SELECT FROM public.owners o WHERE o.active AND (
+   o.login_user_id=uid OR EXISTS(SELECT FROM public.owner_members m
+     WHERE m.owner_id=o.id AND m.user_id=uid AND m.relationship='co_owner')
+ )) INTO is_owner;
+ SELECT array_to_string((regexp_split_to_array(btrim(p.full_name), '[[:space:]]+'))[1:CASE WHEN is_owner THEN 2 ELSE 1 END], ' ')
+ INTO display_name FROM public.pontal_personal_profiles p WHERE p.user_id=uid;
+ IF is_owner AND current_state.last_seen=0 THEN
+   SELECT g.greeting INTO custom_greeting FROM pontal_private.opening_greetings g WHERE g.user_id=uid;
+ END IF;
+ RETURN (SELECT jsonb_build_object('id',c.id,'kind','campaign','welcome',current_state.last_seen=0,
+   'name',display_name,'owner_style',is_owner,'greeting',custom_greeting,'title',c.title,'body',c.body)
+ FROM pontal_private.opening_campaign_cards c WHERE c.id=current_state.card_id);
+END;
+$$;
+
 COMMIT;

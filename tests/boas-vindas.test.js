@@ -14,7 +14,7 @@ test('saudação de familiar usa só o primeiro nome e tom neutro', () => {
   assert.doesNotMatch(welcomeGreeting('ELENITA DA'),/ da[!,]/);
 });
 
-test('a expansão preserva a sequência de cada conta, alterna com entradas livres e não repete dicas', async t => {
+test('as orientações preservam o avanço e recomeçam só ao fim do ciclo e depois de dez dias', async t => {
   const {PGlite} = await import('@electric-sql/pglite');
   const {readFile} = await import('node:fs/promises');
   const {randomUUID} = await import('node:crypto');
@@ -64,7 +64,15 @@ test('a expansão preserva a sequência de cada conta, alterna com entradas livr
   }
   assert.equal(await openEntry(),null);
 
-  for (let i=0;i<2;i++) await loadMigration('migracao_v0_3_24_orientacoes_abertura.sql');
+  const migration = 'migracao_v0_3_24_orientacoes_abertura.sql';
+  const cycleStarted = async user => (await db.query(
+    'SELECT cycle_started_at FROM pontal_private.opening_campaign_state WHERE user_id=$1',[user]
+  )).rows[0].cycle_started_at;
+  await loadMigration(migration);
+  const initialExisting = await cycleStarted(existing);
+  assert.ok(initialExisting);
+  await loadMigration(migration);
+  assert.deepEqual(await cycleStarted(existing),initialExisting);
   const updated = (await db.query('SELECT id,seed_key,title,body FROM pontal_private.opening_campaign_cards ORDER BY id')).rows;
   assert.equal(updated.length,85);
   assert.equal(new Set(updated.map(card => card.title)).size,85);
@@ -88,16 +96,49 @@ test('a expansão preserva a sequência de cada conta, alterna com entradas livr
   await switchUser(newcomer);
   const first = await openEntry();
   assert.equal(first.kind,'featured');
+  assert.equal(await cycleStarted(newcomer),null);
   await markSeen(first);
   assert.equal(await openEntry(),null);
+  let firstTipTime;
   for (const [i,card] of updated.entries()) {
     const next = await openEntry();
     assert.equal(next.id,card.id);
     assert.equal(next.welcome,i===0);
+    if(i===0)firstTipTime=await cycleStarted(newcomer);
     await markSeen(next);
     assert.equal(await openEntry(),null);
   }
   assert.equal(await openEntry(),null);
+  assert.ok(firstTipTime);
+  assert.deepEqual(await cycleStarted(newcomer),firstTipTime);
+
+  await db.query(
+    "UPDATE pontal_private.opening_campaign_state SET cycle_started_at=now()-interval '9 days 23 hours' WHERE user_id=$1",
+    [newcomer]
+  );
+  assert.equal(await openEntry(),null);
+
+  await db.query(
+    "UPDATE pontal_private.opening_campaign_state SET cycle_started_at=now()-interval '10 days' WHERE user_id=$1",
+    [newcomer]
+  );
+  const eligibleCycleStart=await cycleStarted(newcomer);
+  const restartKey=randomUUID();
+  const restarted=await openEntry(restartKey);
+  assert.equal(restarted.id,updated[0].id);
+  assert.equal(restarted.welcome,true);
+  assert.deepEqual(await openEntry(restartKey),restarted);
+  const newCycleStart=await cycleStarted(newcomer);
+  assert.ok(newCycleStart>eligibleCycleStart);
+  assert.deepEqual(await cycleStarted(existing),initialExisting);
+
+  await markSeen(restarted);
+  assert.equal(await openEntry(),null);
+  await db.query(
+    "UPDATE pontal_private.opening_campaign_state SET cycle_started_at=now()-interval '11 days' WHERE user_id=$1",
+    [newcomer]
+  );
+  assert.equal((await openEntry()).id,updated[1].id);
 });
 
 test('todas as mensagens de abertura usam a arte que o aplicativo já mantém em cache', async () => {
