@@ -1,27 +1,35 @@
 .pontal-opening {
   box-sizing: border-box;
-  width: min(calc(100% - 24px), 560px);
-  max-height: min(92vh, 740px);
-  max-height: min(92dvh, 740px);
+  width: min(calc(100% - 24px), 540px);
+  max-height: none;
   padding: 0;
   border: 1px solid #e9d9bb;
   border-radius: 18px;
   background: #fbf5e8;
   color: #1f2c29;
+  color-scheme: light;
   box-shadow: 0 20px 70px #05131c77;
   overflow: hidden;
 }
-.pontal-opening[open] { display: flex; flex-direction: column; }
 .pontal-opening::backdrop { background: #071c26ba; }
+.pontal-opening-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: min(calc(100vh - 24px), 670px);
+  max-height: min(calc(100dvh - 24px), 670px);
+}
 .pontal-opening-cover {
-  min-height: clamp(186px, 42vw, 235px);
+  min-height: clamp(142px, 30vw, 184px);
   position: relative;
-  flex: none;
   isolation: isolate;
+  overflow: hidden;
   display: flex;
   align-items: end;
-  padding: 16px;
+  padding: 12px 14px;
   background: #315458 url("assets/boas-vindas/lago.webp") center 60% / cover no-repeat;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .pontal-opening-cover::before {
   content: "";
@@ -30,56 +38,79 @@
   z-index: -1;
   background: linear-gradient(80deg,#041c27cf, #09293347 65%, transparent);
 }
-.pontal-opening-logo {
+.pontal-opening-logo,
+.pontal-opening-tuca {
   position: absolute;
-  top: 12px;
-  left: 16px;
-  border-radius: 9px;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+.pontal-opening-logo {
+  top: 10px;
+  left: 14px;
+  border-radius: 8px;
   border: 1px solid #e6cf80;
 }
 .pontal-opening-dismiss {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  top: 8px;
+  right: 10px;
   z-index: 1;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
+  padding: 0;
   border: 1px solid #f8ecce;
   border-radius: 8px;
   background: #071c27;
   color: #fcf4df;
-  font-size: 29px;
+  font-size: 27px;
   line-height: 1;
   cursor: pointer;
 }
 .pontal-opening-tuca {
-  position: absolute;
-  right: 12px;
-  bottom: 10px;
-  width: clamp(115px,33%,160px);
+  right: 10px;
+  bottom: 6px;
+  width: clamp(82px, 28%, 132px);
   height: auto;
+  max-height: calc(100% - 63px);
+  object-fit: contain;
+  object-position: right bottom;
   filter: drop-shadow(0 4px 5px #061f2355);
 }
 .pontal-opening-cover h2 {
   color: #fff8e9;
-  font: 800 clamp(24px,7vw,40px)/1.05 Georgia,serif;
-  max-width: 77%;
+  font: 800 clamp(22px, 6vw, 36px)/1.08 Georgia, serif;
+  max-width: 66%;
   text-shadow: 0 2px 7px #102722;
-  margin: 46px 0 0;
-  text-wrap: balance;
+  margin: 44px 0 0;
   overflow-wrap: anywhere;
 }
-.pontal-opening-cover:has(.pontal-opening-tuca) h2 { max-width: 65%; }
-.pontal-opening-body {
-  overflow: auto;
-  padding: 17px 17px 4px;
-  overscroll-behavior: contain;
-  font-size: 15px;
-  line-height: 1.36;
+.pontal-opening-brand {
+  position: absolute;
+  left: 62px;
+  top: 17px;
+  max-width: calc(100% - 124px);
+  color: #fff5d8;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
 }
-.pontal-opening-body ul { list-style: none; padding: 0; margin: 0; }
+.pontal-opening-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  background: #fbf5e8;
+  color: #1f2c29;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.pontal-opening-body p { margin: 0; }
+.pontal-opening-body ul { list-style: none; padding: 0; margin: 10px 0; }
 .pontal-opening-body li {
   display: grid;
   gap: 2px;
@@ -87,15 +118,14 @@
   border-top: 1px solid #d8cdb7;
 }
 .pontal-opening-body li strong { color: #273e30; }
-.pontal-opening-signature { margin: 8px 0; }
+.pontal-opening-body .pontal-opening-person { margin-bottom: 6px; font-weight: 700; }
 .pontal-opening-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .pontal-opening-actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: end;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 16px;
-  flex: none;
+  padding: 8px 12px;
   background: #f0e5cd;
   border-top: 1px solid #d8cdb7;
 }
@@ -104,21 +134,14 @@
   white-space: normal;
   font-weight: 700;
 }
-.pontal-opening-actions .outline { background: #fffaf0; color: #1f302a; border-color: #425f50; }
-.pontal-opening-actions .primary { background: #19453b; color: #fff7e2; border-color: #19453b; }
+.pontal-opening-actions .btn.outline { background: #fffaf0; color: #1f302a; border-color: #425f50; }
+.pontal-opening-actions .btn.primary { background: #19453b; color: #fff7e2; border-color: #19453b; }
 @media (max-width: 390px) {
-  .pontal-opening-cover h2 { font-size: 26px; }
-  .pontal-opening-body { padding: 14px 14px 4px; font-size: 14px; }
-  .pontal-opening-actions { padding-inline: 10px; justify-content: stretch; }
+  .pontal-opening-actions { justify-content: stretch; }
   .pontal-opening-actions .primary { flex: 1; }
 }
-.pontal-opening-brand {
-  position: absolute;
-  left: 70px;
-  top: 21px;
-  color: #fff5d8;
-  font-size: 12px;
-  letter-spacing: .025em;
-  font-weight: 800;
-  max-width: calc(100% - 128px);
+@media (max-height: 360px) {
+  .pontal-opening-cover { min-height: 104px; padding-block: 8px; }
+  .pontal-opening-cover h2 { font-size: 22px; }
+  .pontal-opening-tuca { width: 76px; }
 }

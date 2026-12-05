@@ -1,3 +1,7 @@
+# Exibição das boas-vindas — complemento da 0.3.24
+
+- A janela acompanha o tamanho da mensagem, mantém os botões visíveis e preserva o logotipo, o Tuca, a arte da lagoa e a saudação. Se o texto estiver indisponível, o aplicativo mostra uma mensagem alternativa e conserva o aviso original na sequência.
+
 # Competência na abertura — complemento da 0.3.24
 
 - Ao abrir o aplicativo ou entrar de novo na conta, a visão geral seleciona a última competência fechada e fora de retificação. O mês escolhido manualmente é mantido enquanto a sessão de consulta estiver aberta.

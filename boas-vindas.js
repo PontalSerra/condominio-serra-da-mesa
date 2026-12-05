@@ -23,36 +23,44 @@ export function welcomeGreeting(name, personalized, ownerStyle = true) {
   return greeting[(key.codePointAt(0)+key.length)%greeting.length];
 }
 
+const fallbackMessage = 'Bom ter você aqui! No Pontal, você pode conferir seu consumo, consultar faturas e acompanhar as novidades do condomínio.';
+const noticeText = value => typeof value === 'string' ? value.trim() : '';
+
 export function showOpeningNotice(notice, onClose, onExplore = () => {}) {
   const campaign = notice.kind === 'campaign';
+  const featured = notice.kind === 'featured';
+  const name = noticeText(notice.name);
   const dialog = document.createElement('dialog');
   dialog.className = 'pontal-opening';
   dialog.setAttribute('aria-labelledby','pontal-opening-title');
   dialog.innerHTML = `
-    <div class="pontal-opening-cover">
-      <img class="pontal-opening-logo" src="assets/icon-192.png" alt="Pontal da Serra" width="44" height="44">
-      ${notice.welcome ? '<span class="pontal-opening-brand">Boas-vindas ao Pontal da Serra</span>' : ''}
-      <button type="button" class="pontal-opening-dismiss" aria-label="Fechar" autofocus>×</button>
-      <img class="pontal-opening-tuca" src="assets/boas-vindas/tuca.webp" alt="Tuca, o mascote, diz: Vem pro Pontal!">
-      <h2 id="pontal-opening-title"></h2>
-    </div>
-    <div class="pontal-opening-body">
-      ${notice.welcome ? `
-        <p class="pontal-opening-message"></p>
-        <ul>${guide.map(([label, body]) => `<li><strong>${label}</strong><span>${body}</span></li>`).join('')}</ul>
-        <p class="pontal-opening-signature">Um abraço do Tuca e da equipe do Pontal da Serra.</p>`
-      : `${campaign ? '<p class="pontal-opening-person"></p>' : ''}<p class="pontal-opening-message"></p>`}
-    </div>
-    <div class="pontal-opening-actions">
-      <button type="button" class="btn outline pontal-opening-close">Fechar</button>
-      <button type="button" class="btn primary pontal-opening-explore">${notice.welcome || campaign ? 'Explorar o aplicativo' : 'Ver avisos'}</button>
+    <div class="pontal-opening-layout">
+      <div class="pontal-opening-cover">
+        <img class="pontal-opening-logo" src="assets/icon-192.png" alt="Pontal da Serra" width="40" height="40" draggable="false">
+        ${notice.welcome ? '<span class="pontal-opening-brand">Boas-vindas ao Pontal da Serra</span>' : ''}
+        <button type="button" class="pontal-opening-dismiss" aria-label="Fechar" autofocus>×</button>
+        <img class="pontal-opening-tuca" src="assets/boas-vindas/tuca.webp" alt="Tuca, o mascote, diz: Vem pro Pontal!" draggable="false">
+        <h2 id="pontal-opening-title"></h2>
+      </div>
+      <div class="pontal-opening-body">
+        ${notice.welcome ? `
+          <p class="pontal-opening-message"></p>
+          <ul>${guide.map(([label, body]) => `<li><strong>${label}</strong><span>${body}</span></li>`).join('')}</ul>
+          <p class="pontal-opening-signature">Um abraço do Tuca e da equipe do Pontal da Serra.</p>`
+        : `${campaign && name ? '<p class="pontal-opening-person"></p>' : ''}<p class="pontal-opening-message"></p>`}
+      </div>
+      <div class="pontal-opening-actions">
+        <button type="button" class="btn outline pontal-opening-close">Fechar</button>
+        <button type="button" class="btn primary pontal-opening-explore">${featured ? 'Ver avisos' : 'Explorar o aplicativo'}</button>
+      </div>
     </div>`;
   dialog.querySelector('h2').textContent = notice.welcome
-    ? welcomeGreeting(notice.name, notice.greeting, notice.owner_style)
-    : notice.title;
-  dialog.querySelector('.pontal-opening-message').textContent = notice.body || '';
-  if (campaign && !notice.welcome && notice.name) {
-    dialog.querySelector('.pontal-opening-person').textContent = welcomeGreeting(notice.name, null, notice.owner_style);
+    ? welcomeGreeting(name, noticeText(notice.greeting), notice.owner_style)
+    : noticeText(notice.title) || 'Boas-vindas ao Pontal da Serra';
+  dialog.querySelector('.pontal-opening-message').textContent = noticeText(notice.body) ||
+    (featured ? 'O texto deste aviso está indisponível agora. Abra Avisos para consultar os comunicados do Pontal.' : fallbackMessage);
+  if (campaign && !notice.welcome && name) {
+    dialog.querySelector('.pontal-opening-person').textContent = welcomeGreeting(name, null, notice.owner_style);
   }
   const close = () => dialog.close();
   dialog.querySelector('.pontal-opening-dismiss').addEventListener('click',close);
@@ -88,18 +96,23 @@ export function createOpeningNotices(app,getClient) {
       await saving;
       const {data,error} = await client.rpc('pontal_opening_campaign_entry',{p_entry:entry});
       if (error) throw error;
-      if (!data?.id || current!==generation || !main()) return;
+      if (data == null || current !== generation || !main()) return;
+      if (Array.isArray(data) && data.length === 0) return;
+      if (!data.id) throw Error('Aviso de abertura incompleto.');
       dialog = showOpeningNotice(data,() => {
         dialog = null;
-        if (current !== generation || !main()) return;
+        if (current !== generation || !main() || !noticeText(data.body)) return;
         saving = Promise.resolve(client.rpc('pontal_opening_campaign_seen',{p_id:data.id,p_kind:data.kind}))
           .then(({error}) => { if (error) throw error; })
           .catch(() => console.warn('Não foi possível registrar a leitura do aviso.'));
       },() => {
-        if (data.kind==='featured') app.querySelector('.sidebar .nav [data-id="avisos"]')?.click();
+        if (data.kind==='featured') app.querySelector('.sidebar .nav :is([data-id="avisos"],[data-id="mensagens"])')?.click();
       });
     } catch {
       console.warn('Avisos de abertura indisponíveis.');
+      if (current === generation && main()) {
+        dialog = showOpeningNotice({},() => { dialog = null; });
+      }
     } finally {
       if (current===generation) loading = false;
     }
