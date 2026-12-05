@@ -304,3 +304,9 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .signup-password-eye{position:relative;display:grid;place-items:center;width:16px;height:16px;flex:none}
 .signup-password-eye::before{content:"";width:11px;height:11px;border:1.5px solid currentColor;border-radius:75% 18%;transform:rotate(45deg)}
 .signup-password-eye::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:currentColor}
+
+/* Saída perto do título nas telas em que a barra lateral fica oculta. */
+.top .top-account-logout{display:none}
+@media(max-width:760px){
+ .top .top-account-logout{display:inline-flex;flex:none;min-height:44px;margin-left:auto;white-space:nowrap}
+}
