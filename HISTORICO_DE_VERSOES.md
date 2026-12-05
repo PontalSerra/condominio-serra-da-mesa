@@ -1,3 +1,9 @@
+# Boas-vindas e destaque de avisos — complemento da 0.3.24
+
+- A abertura alterna uma mensagem com uma entrada livre. Cada conta acompanha sua própria sequência, com saudação personalizada. A administração pode acrescentar novas mensagens pelo menu Avisos.
+- Em Avisos, é possível destacar ou retirar um comunicado na abertura, respeitando seus destinatários.
+- A reserva acumulada classifica a rubrica histórica de 13º e férias nas duas parcelas correspondentes, conservando o total da competência.
+
 # Painel da energia solar e fechamento dos lotes — complemento da 0.3.24
 
 - Em Energia Solar, contas vinculadas ao Pontal consultam gráficos e contribuições por responsável, incluindo cota ajustada, valor recebido, saldo e crédito.

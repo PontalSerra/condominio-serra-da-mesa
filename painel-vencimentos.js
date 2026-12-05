@@ -2,6 +2,7 @@ import {bindDebtDetails,debtOverview,delinquencyChartHtml,dueSoonContent} from '
 import {mountMemberClosing} from './fechamento-individual.js';
 import {mountInviteWhatsApp} from './gestao-acessos.js';
 import {mountSolarDashboard} from './painel-solar.js';
+import {createOpeningNotices} from './boas-vindas.js';
 
 const queries = {
  owners: 'id,name,opening_balance,opening_balance_source,opening_breakdown',
@@ -86,10 +87,12 @@ function mountClosingReportButton() {
  heading.prepend(button);
 }
 
+const mountOpeningNotices = supabaseUrl && supabaseAnonKey ? createOpeningNotices(app,getClient) : null;
 let modalRoot;
 const inviteObserver=new MutationObserver(()=>mountInviteWhatsApp(modalRoot));
 
 function mountAppControls() {
+ mountOpeningNotices?.();
  mountSolarDashboard(app, getClient, {supabaseUrl,supabaseAnonKey}, ui);
  mountClosingReportButton();
  mountDueSoon();

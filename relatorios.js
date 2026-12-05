@@ -2,7 +2,7 @@ import {competenceText} from './cobrancas-individuais.js';
 import {receiptSummary} from './recebimentos.js';
 import {paymentMovements,ownerLedger,visibleHistoricalInvoices} from './saldos.js';
 /* Relatórios administrativos com finalidade e período explícitos. */
-import {balance,money,expenseValue,solarBalance,calculate} from './finance.js';
+import {balance,money,expenseValue,solarBalance,calculate,closedPeriodProvisions} from './finance.js';
 import {CHECK_REPORTS,checkReport} from './conferencia-totais.js';
 import {monthlyClosingReport,monthlyPhoneHtml} from './fechamento-celular.js';
 const previousMonth=ym=>{const [y,m]=ym.split('-').map(Number);return (m===1?y-1:y)+'-'+String(m===1?12:m-1).padStart(2,'0');};
@@ -143,8 +143,15 @@ export function adminReport(data,kind,ym,today,ownerId=null){
  }else if(kind==='provisions'){
   base.headers=['Competência','Provisão de 13º','Provisão de férias + 1/3','Baixas de 13º registradas','Baixas de férias registradas','Reserva acumulada 13º','Reserva acumulada férias'];let reserve13=0,reserveVacation=0;
   const months=[...new Set([...(data.periods||[]).filter(p=>p.status==='closed'&&p.id<=ym).map(p=>p.id),...(data.employee_payouts||[]).filter(p=>p.period_id<=ym&&p.paid_at<=today).map(p=>p.period_id)])].sort();
-  base.rows=months.map(month=>{const inv=invoices.filter(i=>i.period_id===month),p=(data.periods||[]).find(p=>p.id===month),get=code=>sum(inv.flatMap(i=>i.items||[]).filter(x=>x.code===code).map(x=>x.amount));
-   const a=Number(p?.financial_snapshot?.provisions?.thirteenth??get('provision13')),b=Number(p?.financial_snapshot?.provisions?.vacation??get('vacation')),paid=type=>sum((data.employee_payouts||[]).filter(x=>x.type===type&&x.period_id===month&&x.paid_at<=today).map(x=>x.amount)),c=paid('13'),d=paid('vacation');reserve13=money(reserve13+a-c);reserveVacation=money(reserveVacation+b-d);return[month,a,b,c,d,reserve13,reserveVacation];});
+  base.rows=months.map(month=>{
+   const period=(data.periods||[]).find(p=>p.id===month);
+   const {thirteenth,vacation}=closedPeriodProvisions(period,invoices.filter(i=>i.period_id===month));
+   const paid=type=>sum((data.employee_payouts||[]).filter(x=>x.type===type&&x.period_id===month&&x.paid_at<=today).map(x=>x.amount));
+   const paid13=paid('13'),paidVacation=paid('vacation');
+   reserve13=money(reserve13+thirteenth-paid13);
+   reserveVacation=money(reserveVacation+vacation-paidVacation);
+   return[month,thirteenth,vacation,paid13,paidVacation,reserve13,reserveVacation];
+  });
   base.notes=['Provisões somente de competências encerradas, até '+ym+'. Baixas são os pagamentos de reservas registrados até '+today+'. Reservas gerenciais não são saldo bancário.'];
  }else if(kind==='solar'){
   base.headers=['Responsável','Cota ajustada','Pagamentos líquidos informados','Saldo ou crédito','Origem / conferência'];base.rows=(data.solar_participants||[]).map(p=>{const ts=(data.solar_transactions||[]).filter(t=>t.paid_at<=today),s=solarBalance(p,ts);return[name(p.owner_id),s.due,s.paid,s.balance,ts.some(t=>t.participant_id===p.id&&t.source_reported)?'Há valores da planilha de origem; conferir banco':'Lançamentos administrativos'];});base.notes=['Razão separada das taxas ordinárias. Posição até '+today+'. Marcações PAGO da planilha não geram pagamentos fictícios.'];

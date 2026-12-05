@@ -24,7 +24,7 @@ import {accountIds,accountBadge,inviteStatus,invitationText,householdInviteField
 import {monthlyReport,reportHtml} from './transparencia.js';
 import {REPORTS,adminReport,adminReportHtml,reportCSV,reportWorkbook} from './relatorios.js';
 import {watchUpdates} from './atualizacoes.js';
-import {calculate,provisions,fee,financialLots,balance,expenseValue,solarBalance,solarVisibleTransactions,validMonth} from './finance.js';
+import {calculate,provisions,closedPeriodProvisions,fee,financialLots,balance,expenseValue,solarBalance,solarVisibleTransactions,validMonth} from './finance.js';
 import {validatePayload,importPreview,importTables} from './dados-importacao.js';
 import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './acesso.js';
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
@@ -227,8 +227,8 @@ function feeDue(o){return fee(store,o,periodId)}
 function activeExpenses(ym){return (store.expenses||[]).filter(x=>x.start_period<=ym&&x.end_period>=ym)}
 function reserveLedger(upTo=periodId){
  const closed=store.periods.filter(p=>p.status==='closed'&&p.id<=upTo);
- const provision13=sum(closed,p=>p.financial_snapshot?.provisions?.thirteenth??sum(store.invoices.filter(i=>i.period_id===p.id),i=>sum((i.items||[]).filter(x=>x.code==='provision13'),x=>x.amount)));
- const provisionVacation=sum(closed,p=>p.financial_snapshot?.provisions?.vacation??sum(store.invoices.filter(i=>i.period_id===p.id),i=>sum((i.items||[]).filter(x=>x.code==='vacation'),x=>x.amount)));
+ const monthly=closed.map(p=>closedPeriodProvisions(p,store.invoices.filter(i=>i.period_id===p.id)));
+ const provision13=sum(monthly,p=>p.thirteenth),provisionVacation=sum(monthly,p=>p.vacation);
  const paid13=sum(store.employee_payouts.filter(x=>x.type==='13'&&x.period_id<=upTo),x=>x.amount),paidVacation=sum(store.employee_payouts.filter(x=>x.type==='vacation'&&x.period_id<=upTo),x=>x.amount);
  return {provision13:round(provision13),provisionVacation:round(provisionVacation),paid13:round(paid13),paidVacation:round(paidVacation),balance13:round(provision13-paid13),balanceVacation:round(provisionVacation-paidVacation)};
 }

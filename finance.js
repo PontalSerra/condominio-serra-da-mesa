@@ -1,4 +1,4 @@
-import {manualCalculation} from './manual.js';
+import {manualCalculation,sheetItemLabel} from './manual.js';
 import {paymentMovements,ownerLedger} from './saldos.js';
 /* Cálculos determinísticos. Não acessa navegador, rede ou banco. */
 import {effectiveRule,calculateAllocations,allocationDetail} from "./rateios.js";
@@ -11,6 +11,29 @@ export function provisions(salary) {
   const base = Math.max(0, Number(salary) || 0);
   const all = cents(base * 7 / 36), thirteenth = cents(base / 12);
   return {thirteenth: thirteenth / 100, vacation: (all - thirteenth) / 100, total: all / 100};
+}
+export function closedPeriodProvisions(period, invoices) {
+  const recorded = period?.financial_snapshot?.provisions;
+  if (recorded?.thirteenth != null && recorded?.vacation != null) {
+    return {thirteenth:Number(recorded.thirteenth), vacation:Number(recorded.vacation)};
+  }
+  const consolidated = period?.manual_billing?.consolidated_columns === true;
+  const combinedLabel = sheetItemLabel('provision13');
+  let combined = 0, thirteenth = 0, vacation = 0;
+  for (const invoice of invoices) {
+    for (const item of invoice.items || []) {
+      if (item.code === 'vacation') vacation += cents(item.amount);
+      if (item.code !== 'provision13') continue;
+      if (consolidated && item.label === combinedLabel) combined += cents(item.amount);
+      else thirteenth += cents(item.amount);
+    }
+  }
+  // A rubrica antiga reúne as parcelas de 3/36 e 4/36 do salário-base.
+  const combinedThirteenth = Math.round(combined * 3 / 7);
+  return {
+    thirteenth:Number(recorded?.thirteenth ?? (thirteenth + combinedThirteenth) / 100),
+    vacation:Number(recorded?.vacation ?? (vacation + combined - combinedThirteenth) / 100),
+  };
 }
 // Maior resto; desempate por ID estável. A soma das parcelas é o valor exato.
 export function allocate(amount, weights) {

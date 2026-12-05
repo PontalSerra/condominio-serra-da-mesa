@@ -943,3 +943,108 @@ test('fonte do fechamento pode ser lida apenas pelo serviço e preserva o relat�
     await db.exec('RESET ROLE');
   }
 });
+
+test('abertura espera pela data, usa só dois nomes e respeita destinatários', async () => {
+  const migration = new URL('../supabase/migracao_v0_3_24_boas_vindas.sql', import.meta.url);
+  await db.exec(await fs.readFile(migration, 'utf8'));
+  const welcome = (await db.query(
+    'SELECT id FROM pontal_private.opening_notices WHERE announcement_id IS NULL'
+  )).rows[0].id;
+  const target = (await db.query(
+    "INSERT INTO public.announcements(title,body,audience,target_owner_ids) VALUES ('Aviso de exemplo','Texto fictício','selected',$1) RETURNING id",
+    [[ownerB]]
+  )).rows[0].id;
+  const read = async user => (await asUser(user, () =>
+    db.query('SELECT public.pontal_opening_notice_next() AS notice'))).rows[0].notice;
+  const ack = (user,id) => asUser(user,() => db.query('SELECT public.pontal_opening_notice_ack($1)', [id]));
+  const feature = (user,state) => asUser(user, () =>
+    db.query('SELECT public.pontal_opening_notice_admin($1,$2) AS notices', [target,state]));
+
+  await db.query("UPDATE pontal_private.opening_notices SET starts_at=now()+interval '1 day' WHERE id=$1",[welcome]);
+  assert.equal(await read(userA),null);
+  await db.query("UPDATE pontal_private.opening_notices SET starts_at=now()-interval '1 day' WHERE id=$1",[welcome]);
+  const updated = await db.query("UPDATE public.pontal_personal_profiles SET full_name='  Nome    Composto  Sobrenome  ' WHERE user_id=$1",[userA]);
+  assert.equal(updated.affectedRows,1);
+  await db.query("INSERT INTO pontal_private.opening_greetings (user_id,greeting) VALUES($1,'Chega mais, amigo!')",[userA]);
+  assert.deepEqual(await read(userA),{id:Number(welcome),welcome:true,name:'NOME COMPOSTO',greeting:'Chega mais, amigo!',title:null,body:null});
+  assert.equal((await read(userB)).greeting,null);
+  await assert.rejects(feature(userA,true),/administrativo/);
+  await feature(admin,true);
+  await feature(admin,true);
+  assert.deepEqual((await feature(admin,null)).rows[0].notices,[target]);
+  await ack(userA,welcome);
+  await ack(userB,welcome);
+  assert.equal(await read(userA),null);
+  const specific = await read(userB);
+  assert.equal(specific.title,'Aviso de exemplo');
+  await ack(userA,specific.id);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM pontal_private.opening_notice_receipts WHERE notice_id=$1 AND user_id=$2',[specific.id,userA])).rows[0].n,0);
+  await ack(userB,specific.id);
+  assert.equal(await read(userB),null);
+  await feature(admin,false);
+  await feature(admin,true);
+  assert.notEqual((await read(userB)).id,specific.id);
+  assert.equal(await read('00000000-0000-4000-8000-000000000099'),null);
+});
+
+test('sequência alterna entradas por conta, mantém destinatários e aceita novas mensagens no fim', async () => {
+  await db.exec(await fs.readFile(new URL('../supabase/migracao_v0_3_24_sequencia_abertura.sql',import.meta.url),'utf8'));
+  const member = '00000000-0000-4280-8000-000000000091';
+  const outside = '00000000-0000-4000-8000-000000000099';
+  await db.query('UPDATE public.owners SET login_user_id=$1 WHERE id=$2',[userA,ownerA]);
+  const {rows: [{announcement_id:target}]} = await db.query(
+    'SELECT announcement_id FROM pontal_private.opening_notices WHERE announcement_id IS NOT NULL AND retired_at IS NULL LIMIT 1'
+  );
+  await asUser(admin,()=>db.query('SELECT public.pontal_opening_notice_admin($1,false)',[target]));
+  const entry=(user,n)=>asUser(user,()=>db.query('SELECT public.pontal_opening_campaign_entry($1) AS item',[
+    '00000000-0000-4000-8000-'+String(n).padStart(12,'0')
+  ])).then(r=>r.rows[0].item);
+  const seen=(user,item)=>asUser(user,()=>db.query('SELECT public.pontal_opening_campaign_seen($1,$2)',[item.id,item.kind]));
+  const add=(user)=>asUser(user,()=>db.query("SELECT public.pontal_opening_campaign_add('Recado novo','Uma novidade para o Pontal.') AS id"));
+  assert.equal(await entry(outside,1),null);
+  const first=await entry(userA,1);
+  assert.equal(first.welcome,true);
+  assert.equal(first.owner_style,true);
+  assert.equal(first.name,'NOME COMPOSTO');
+  assert.deepEqual(await entry(userA,1),first);
+  const family=await entry(member,1);
+  assert.equal(family.id,first.id);
+  assert.equal(family.owner_style,false);
+  assert.equal(family.name,'NOME');
+  assert.equal(family.greeting,null);
+  await seen(userA,{id:first.id+1,kind:'campaign'});
+  assert.deepEqual(await entry(userA,1),first);
+  await seen(userA,first);
+  await seen(userA,first);
+  assert.equal(await entry(userA,2),null);
+  assert.equal(await entry(userA,2),null);
+  assert.deepEqual(await entry(member,2),family);
+  const second=await entry(userA,3);
+  assert.equal(second.welcome,false);
+  assert.notEqual(second.id,first.id);
+  await assert.rejects(add(member),/administrativo/);
+  const next=(await add(admin)).rows[0].id;
+  const consumed=[first.id,second.id];
+  await seen(userA,second);
+  for (let n=4;n<=68;n++) {
+    const item=await entry(userA,n);
+    if (n%2===0) assert.equal(item,null);
+    else {
+      assert.equal(item.kind,'campaign');
+      consumed.push(item.id);
+      await seen(userA,item);
+    }
+  }
+  assert.equal(consumed.length,34);
+  assert.equal(new Set(consumed).size,34);
+  assert.equal(consumed.at(-1),Number(next));
+  assert.equal(await entry(userA,69),null);
+
+  await asUser(admin,()=>db.query('SELECT public.pontal_opening_notice_admin($1,true)',[target]));
+  const featured=await entry(userB,100);
+  assert.equal(featured.kind,'featured');
+  assert.equal(await entry(userA,100),null);
+  await seen(userB,featured);
+  assert.equal(await entry(userB,101),null);
+  assert.equal((await entry(userB,102)).id,first.id);
+});
