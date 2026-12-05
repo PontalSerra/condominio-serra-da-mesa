@@ -26,7 +26,7 @@
   display: flex;
   align-items: end;
   padding: 12px 14px;
-  background: #315458 url("assets/boas-vindas/lago.webp") center 60% / cover no-repeat;
+  background: #0b2932;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -34,24 +34,10 @@
 .pontal-opening-cover::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 38%;
   z-index: -1;
-  background: linear-gradient(80deg,#041c27cf, #09293347 65%, transparent);
-}
-.pontal-opening-logo,
-.pontal-opening-tuca {
-  position: absolute;
-  pointer-events: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-user-drag: none;
-  -webkit-touch-callout: none;
-}
-.pontal-opening-logo {
-  top: 10px;
-  left: 14px;
-  border-radius: 8px;
-  border: 1px solid #e6cf80;
+  background: linear-gradient(90deg,#0b2932 0%, #0b293200 68%),
+    url("assets/identidade/pontal-lago.webp") center 52% / cover no-repeat;
 }
 .pontal-opening-dismiss {
   position: absolute;
@@ -71,16 +57,6 @@
   line-height: 1;
   cursor: pointer;
 }
-.pontal-opening-tuca {
-  right: 10px;
-  bottom: 6px;
-  width: clamp(82px, 28%, 132px);
-  height: auto;
-  max-height: calc(100% - 63px);
-  object-fit: contain;
-  object-position: right bottom;
-  filter: drop-shadow(0 4px 5px #061f2355);
-}
 .pontal-opening-cover h2 {
   color: #fff8e9;
   font: 800 clamp(22px, 6vw, 36px)/1.08 Georgia, serif;
@@ -91,8 +67,8 @@
 }
 .pontal-opening-brand {
   position: absolute;
-  left: 62px;
-  top: 17px;
+  left: 14px;
+  top: 16px;
   max-width: calc(100% - 124px);
   color: #fff5d8;
   font-size: 12px;
@@ -143,5 +119,4 @@
 @media (max-height: 360px) {
   .pontal-opening-cover { min-height: 104px; padding-block: 8px; }
   .pontal-opening-cover h2 { font-size: 22px; }
-  .pontal-opening-tuca { width: 76px; }
 }

@@ -36,10 +36,8 @@ export function showOpeningNotice(notice, onClose, onExplore = () => {}) {
   dialog.innerHTML = `
     <div class="pontal-opening-layout">
       <div class="pontal-opening-cover">
-        <img class="pontal-opening-logo" src="assets/icon-192.png" alt="Pontal da Serra" width="40" height="40" draggable="false">
-        ${notice.welcome ? '<span class="pontal-opening-brand">Boas-vindas ao Pontal da Serra</span>' : ''}
+        <span class="pontal-opening-brand">Pontal da Serra</span>
         <button type="button" class="pontal-opening-dismiss" aria-label="Fechar" autofocus>×</button>
-        <img class="pontal-opening-tuca" src="assets/boas-vindas/tuca.webp" alt="Tuca, o mascote, diz: Vem pro Pontal!" draggable="false">
         <h2 id="pontal-opening-title"></h2>
       </div>
       <div class="pontal-opening-body">
@@ -127,7 +125,7 @@ export function createOpeningNotices(app,getClient) {
     section.className = 'card';
     section.innerHTML = `
       <h2>Sequência de mensagens na abertura</h2>
-      <p>Acrescente um recado para todos os moradores. O app coloca a novidade no fim da sequência de cada pessoa.</p>
+      <p>O novo recado entra no fim da sequência de cada pessoa e usa a mesma imagem de abertura.</p>
       <details><summary>Adicionar mensagem</summary>
         <form class="pontal-campaign-form">
           <label class="field">Título<input name="title" required minlength="2" maxlength="80"></label>
