@@ -55,7 +55,7 @@ const sum=(arr,fn=x=>x)=>arr.reduce((n,x)=>n+num(fn(x)),0);
 const toInputNum=v=>v===null||v===undefined?'':v;
 const csvLine=arr=>arr.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';');
 const periodColumns=['energy_rate','general_prev','general_curr','general_invoice','pump_prev','pump_curr','pump_invoice','water_divisor','caretaker','solar_per_lot','caretaker_energy_prev','caretaker_energy_curr','caretaker_water_prev','caretaker_water_curr'];
-let sb=null,role='admin',active='dashboard',periodId='2026-10',currentOwnerId=null,remoteUser=null,store={},modalOpen=false,previewAsOwner=false;
+let sb=null,role='admin',active='dashboard',periodId='',currentOwnerId=null,remoteUser=null,store={},modalOpen=false,previewAsOwner=false;
 
 let release0316=false, profileEditRequests=[], rondaPermissions=null, preparedRonda=null, collectorScreen=false, residentAfterRonda=false;
 let revisionPeriods=[],referralsEnabled=false;
@@ -90,8 +90,14 @@ function freshDemo(){
   allocation_rules:[],financial_links:[],fee_rules:[],solar_participants:[],solar_transactions:[],expenses:[],employee_payouts:[],invoices:[],payments:[],announcements:[{id:uuid(),title:'Bem-vindo ao Pontal da Serra',body:'Este aviso e todos os dados desta demonstração são fictícios. O aplicativo de produção exige configuração do banco de dados e dos acessos.',category:'geral',audience:'all',target_owner_ids:[],created_at:new Date().toISOString()}],lot_access:[],owner_members:[],whatsapp_log:[],payment_config:[{id:1,pix_key:'',pix_name:'CONDOMINIO PONTAL DA SERRA',pix_city:'NIQUELANDIA',pix_enabled:false}]};
 }
 function saveDemo(){if(DEMO)localStorage.setItem(LS,JSON.stringify(store))}
+function syncSelectedCompetence(){
+ if(store.periods.some(p=>p.id===periodId))return;
+ const periods=store.periods.slice().sort((a,b)=>b.id.localeCompare(a.id));
+ const latestClosed=periods.find(p=>p.status==='closed'&&!p.revision_open);
+ periodId=latestClosed?.id??periods[0]?.id??monthToday();
+}
 async function load(){
- if(DEMO){try{store=JSON.parse(localStorage.getItem(LS))||freshDemo()}catch{store=freshDemo()}for(const t of TABLES)store[t]??=[];currentOwnerId??=store.owners[0]?.id||null;governance=store.governance||={available:true};release0316=store.roundMonthlyInvoices=true;if(role==='admin')await syncNoteResults();return true}
+ if(DEMO){try{store=JSON.parse(localStorage.getItem(LS))||freshDemo()}catch{store=freshDemo()}for(const t of TABLES)store[t]??=[];currentOwnerId??=store.owners[0]?.id||null;governance=store.governance||={available:true};release0316=store.roundMonthlyInvoices=true;if(role==='admin'){syncSelectedCompetence();await syncNoteResults();}return true}
  revisionPeriods=[];referralsEnabled=false;
  if(!navigator.onLine){
   preparedRonda=await currentOfflineRoute();
@@ -99,6 +105,7 @@ async function load(){
  }
  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
  if(!session){clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
+ if(remoteUser?.id!==session.user.id){periodId='';archivePeriodId=null;}
  remoteUser=session.user;
  collectorScreen=false;
  preparedRonda=null;
@@ -186,8 +193,7 @@ async function load(){
  }
  reportLoadError='';collectiveReports=[];const published=await sb.rpc('pontal_month_reports');if(published.error){reportLoadError='O demonstrativo mensal depende da atualização do banco para 0.3.2.';}else collectiveReports=published.data||[];
  if(role==='admin'){const access=await sb.rpc('pontal_access_overview');if(access.error)missingFeatures.push('painel de acessos 0.3.6');else{accessOverview=access.data||[];accessLoadedAt=new Date().toISOString();}}
- if(role==='admin'&&!store.periods.length)periodId=monthToday();
- else if(store.periods.length&&!store.periods.some(p=>p.id===periodId))periodId=store.periods.slice().sort((a,b)=>b.id.localeCompare(a.id))[0].id;
+ if(role==='admin')syncSelectedCompetence();
  return true;
 }
 async function saveRow(table,row,conflict){
@@ -212,7 +218,8 @@ function competenceOptions(){
  const option=(id,value,selected)=>'<option value="'+h(value)+'" '+(selected?'selected':'')+'>'+h(labelMonth(id))+'</option>';
  const live=store.periods.slice().sort((a,b)=>b.id.localeCompare(a.id)).map(p=>option(p.id,p.id,!archivePeriodId&&p.id===periodId));
  const archives=archivedPeriods().map(id=>option(id,'history:'+id,id===archivePeriodId));
- return live.join('')+(archives.length?'<optgroup label="Histórico">'+archives.join('')+'</optgroup>':'');
+ const current=live.join('')||`<option value="" disabled ${archivePeriodId?'':'selected'}>Sem competência cadastrada</option>`;
+ return current+(archives.length?'<optgroup label="Histórico">'+archives.join('')+'</optgroup>':'');
 }
 function activeReadings(id){return store.meter_readings.find(x=>x.owner_id===id&&x.period_id===periodId)}
 function orderedOwners(){return [...store.owners].sort((a,b)=>comparePeople({...a,lots:permittedLots(a.id).map(l=>l.number)},{...b,lots:permittedLots(b.id).map(l=>l.number)},sortMode))}

@@ -1,3 +1,7 @@
+# Competência na abertura — complemento da 0.3.24
+
+- Ao abrir o aplicativo ou entrar de novo na conta, a visão geral seleciona a última competência fechada e fora de retificação. O mês escolhido manualmente é mantido enquanto a sessão de consulta estiver aberta.
+
 # Boas-vindas e destaque de avisos — complemento da 0.3.24
 
 - A abertura alterna uma mensagem com uma entrada livre. Cada conta acompanha sua própria sequência, com saudação personalizada. A administração pode acrescentar novas mensagens pelo menu Avisos.
