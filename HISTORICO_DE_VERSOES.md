@@ -1,3 +1,8 @@
+# Orientações na abertura — complemento da 0.3.24 (melhoria 82)
+
+- A sequência traz 85 mensagens para ensinar a instalação e o uso das áreas do morador. Os recados alternam com entradas livres e conservam o ponto já alcançado por cada conta.
+- A abertura reaproveita uma única imagem do Pontal que já faz parte do aplicativo. O título e o texto mudam a cada recado.
+
 # Exibição das boas-vindas — complemento da 0.3.24
 
 - A janela acompanha o tamanho da mensagem, mantém os botões visíveis e preserva o logotipo, o Tuca, a arte da lagoa e a saudação. Se o texto estiver indisponível, o aplicativo mostra uma mensagem alternativa e conserva o aviso original na sequência.
