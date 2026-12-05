@@ -1,3 +1,8 @@
+# Acompanhamento temporário de uso — complemento da 0.3.24 (melhoria 81)
+
+- No celular, **Sair da conta** aparece no topo. Em **Configurações**, a administração pode abrir o acompanhamento temporário de visitas, consultas e cadastros concluídos.
+- O painel também mostra os horários registrados nos serviços de autenticação para orientar a liberação de novos cadastros. A coleta pode durar até 60 dias, com opção de encerramento antecipado e descarte programado até sete dias depois.
+
 # Exibição das boas-vindas — complemento da 0.3.24
 
 - A janela acompanha o tamanho da mensagem, mantém os botões visíveis e preserva o logotipo, o Tuca, a arte da lagoa e a saudação. Se o texto estiver indisponível, o aplicativo mostra uma mensagem alternativa e conserva o aviso original na sequência.
