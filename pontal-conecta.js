@@ -11,7 +11,7 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
  async rpc(name,args){this.api??=await electionClient();const {data,error}=await this.api.rpc(name,args);if(error)throw error;return data;}
  async action(op,id=null,kind=null,text=null){await this.rpc('pontal_conecta_action',{p_op:op,p_id:id,p_kind:kind,p_text:text});}
  async load(note=''){if(!this.isConnected)return;this.replaceChildren(el('h2','Pontal Conecta'),el('p','Carregando comunidade…'));try{this.state=await this.rpc('pontal_conecta_read');if(!this.isConnected)return;this.render(note);if(!this.compact){try{this.media=await this.rpc('pontal_conecta_media_list');if(!this.isConnected)return;this.showPhotos();if(this.media.expired?.length){const {error}=await this.api.storage.from('pontal-conecta').remove(this.media.expired);if(!error)await this.rpc('pontal_conecta_cleanup',{p_paths:this.media.expired});}}catch{this.append(el('p','Fotos temporariamente indisponíveis.','mini muted'));}}}catch{if(this.isConnected)this.replaceChildren(el('h2','Pontal Conecta'),el('p','Comunidade indisponível. Verifique a conexão ou suas permissões.','mini'),btn('Tentar novamente',()=>this.load()));}}
- async perform(node,fn){node.disabled=true;try{await fn();await this.load('Atualizado.');}catch(e){this.notice.textContent=e.message||'Não foi possível concluir.';node.disabled=false;}}
+ async perform(node,fn){node.disabled=true;try{const note=await fn();await this.load(note||'Atualizado.');}catch(e){this.notice.textContent=e.message||'Não foi possível concluir.';node.disabled=false;}}
  render(note){
   this.replaceChildren(el('h2','Pontal Conecta'),el('p','Vizinhos mais perto. Compartilhamento voluntário, sem GPS.'));
   this.notice=el('p',note,'mini');this.notice.setAttribute('role','status');this.append(this.notice);
@@ -27,7 +27,7 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
   this.feed=el('div');this.append(this.feed);this.renderPosts();
  }
  composer(){
-  const form=el('form');form.addEventListener('submit',e=>e.preventDefault());const category=select(kinds,'mural'),body=el('textarea');body.placeholder='O que deseja compartilhar?';body.maxLength=1500;body.rows=3;body.required=true;
+  const form=el('form');form.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();});const category=select(kinds,'mural'),body=el('textarea');body.placeholder='O que deseja compartilhar?';body.maxLength=1500;body.rows=3;body.required=true;
   const files=el('input');files.type='file';files.accept='image/*';files.multiple=true;
   const label=el('label','Fotos opcionais (até 3; classificados até 4). O aplicativo reduz automaticamente.','field');label.append(files);
   const publish=btn('Publicar',b=>this.perform(b,async()=>{
@@ -36,7 +36,7 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
    const optimized=[];for(const f of chosen)optimized.push(await optimizeImage(f,{social:true}));
    const result=await this.rpc('pontal_conecta_publish',{p_kind:category.value,p_text:text,p_count:optimized.length});
    let failures=0;for(let i=0;i<optimized.length;i++){const {error}=await this.api.storage.from('pontal-conecta').upload(result.paths[i],optimized[i],{contentType:'image/jpeg',upsert:false});if(error)failures++;}
-   if(failures){await this.load('Publicação salva, mas '+failures+' foto(s) não puderam ser enviadas.');return;}
+   if(failures){return 'Publicação salva, mas '+failures+' foto(s) não puderam ser enviadas.';}
   }),'btn primary');
   form.append(el('h3','Nova publicação'),category,body,label,publish);this.append(form);
  }
