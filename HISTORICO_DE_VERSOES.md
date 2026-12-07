@@ -1,3 +1,8 @@
+# 0.3.28 — Faturas individuais e em lote
+
+- Cada fatura é baixada como PDF A4 de uma página. Ex.: `Fatura_Nov_26_Lote_4_e_5.pdf`. A impressão usa o PDF pronto, não a paginação do navegador.
+- Em Relatórios → Faturas e comprovantes individuais, escolha a competência e abra uma fatura ou baixe um ZIP somente com as faturas em aberto e disponíveis para pagamento. Cada fatura fica em seu próprio PDF, com o Pix do saldo correspondente. Não envia mensagens nem registra pagamentos.
+
 # 0.3.27 — Atualização sem combinar versões
 
 - A instalação baixa os arquivos novos sem reaproveitar o cache HTTP da versão anterior e valida os arquivos essenciais antes de liberar a atualização. Assim, a impressão em uma página chega também ao aplicativo instalado. Os formulários em edição e os dados do condomínio continuam preservados.
