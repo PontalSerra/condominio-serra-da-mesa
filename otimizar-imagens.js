@@ -2,12 +2,12 @@
 export const SOCIAL_IMAGE_LIMIT=150000;
 export async function optimizeImage(file,{social=false}={}){
  if(!file?.size)throw Error('Escolha uma imagem.');
- if(!file.type.startsWith('image/'))return file;
+ if(!file.type.startsWith('image/')){if(social)throw Error('Selecione uma fotografia.');return file;}
  if(!social && file.size<=1000000)return file;
  const url=URL.createObjectURL(file);
  try{
   const image=new Image();image.src=url;await image.decode();
-  const long=Math.max(image.naturalWidth,image.naturalHeight);
+  const long=Math.max(image.naturalWidth,image.naturalHeight);if(!long)throw Error('Imagem inválida.');
   const limit=social?SOCIAL_IMAGE_LIMIT:4500000;
   for(const max of social?[1280,1080,900,720,540]:[long]){
    const scale=Math.min(1,max/long), canvas=document.createElement('canvas');
