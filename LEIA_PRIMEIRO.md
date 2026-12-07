@@ -45,3 +45,12 @@ Use `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_GRAPH_VERSION`, `WHA
 
 - [Agendamento de funções no Supabase](https://supabase.com/docs/guides/functions/schedule-functions)
 - [Modelos de mensagem no WhatsApp Business](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/message_templates/)
+
+## Remetente para faturas por e-mail
+
+O recurso **Relatórios → Faturas por e-mail** mostra somente responsáveis com conta vinculada e e-mail confirmado. A lista separa quem ficou sem destinatário. Antes do envio, confira os destinatários e gere os anexos individuais.
+
+- Sem configurar o Gmail, é possível baixar rascunhos `.eml` com os PDFs já anexados e abrir os arquivos em um cliente de e-mail compatível. Não envie o ZIP aos condôminos.
+- Para enviar no próprio app, habilite a Gmail API no projeto Google Cloud, configure a tela de consentimento e crie um cliente OAuth do tipo **Aplicativo da Web**. Cadastre a origem JavaScript `https://pontalserra.github.io` (sem a pasta do projeto). Em modo de teste, autorize o remetente como usuário de teste, conforme o tipo de publicação do consentimento.
+- Informe somente o **ID público do cliente** em **Configurar remetente Gmail**. O app não solicita chave secreta, não guarda senha e mantém o token apenas na sessão atual. Confira o remetente antes de confirmar o envio.
+- Se o Gmail responder de forma inconclusiva, confira a pasta **Enviados** antes de repetir. Uma aceitação pela API não garante entrega na caixa de entrada.

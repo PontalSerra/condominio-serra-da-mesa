@@ -34,8 +34,8 @@ test('service worker não ativa pacote novo com script antigo no cache HTTP',asy
  let pending; const event={waitUntil:p=>pending=p};
  handlers.install(event); await assert.rejects(pending,/versão anterior de .\/app\.js/);assert.equal(commits.size,0);
  stale=false;handlers.install(event);await pending;
- assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.28'/);
+ assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.29'/);
  assert.ok(commits.has(scope+'invoice-print.js'));
- assert.ok(requests.every(([release,policy])=>release?.includes('v0328')&&policy==='reload'));
+ assert.ok(requests.every(([release,policy])=>release?.includes('v0329')&&policy==='reload'));
  assert.ok([...commits.keys()].every(k=>!k.includes('?')));
 });

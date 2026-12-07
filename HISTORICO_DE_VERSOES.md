@@ -1,3 +1,8 @@
+# 0.3.29 — Faturas por e-mail
+
+- Em Relatórios → Faturas por e-mail, a administração revisa destinatários confirmados, mensagem e anexos individuais. Cadastros sem e-mail aparecem à parte e não recebem nada.
+- É possível baixar rascunhos .eml com anexos, ou enviar pela Gmail API após cadastrar um cliente OAuth Web e autorizar a conta remetente. Nenhum disparo automático.
+
 # 0.3.28 — Faturas individuais e em lote
 
 - Cada fatura é baixada como PDF A4 de uma página. Ex.: `Fatura_Nov_26_Lote_4_e_5.pdf`. A impressão usa o PDF pronto, não a paginação do navegador.

@@ -120,7 +120,7 @@ export function zipInvoiceFiles(files){
  const fragments=[],central=[],seen=new Set();let pos=0,centralSize=0;
  for(const {filename,data} of files){
   let name=filename;let duplicate=2;
-  while(seen.has(name)){name=filename.replace(/\.pdf$/i,'_'+duplicate+'.pdf');duplicate++;}
+  while(seen.has(name)){name=filename.replace(/(\.[^.]+)$/,'_'+duplicate+'$1');duplicate++;}
   seen.add(name);
   const file=enc.encode(name);let crc=0xffffffff;for(const b of data)crc=crcTable[(crc^b)&255]^(crc>>>8);crc=(crc^0xffffffff)>>>0;
   const local=makeHeader(30,d=>{u32(d,0,0x04034b50);u16(d,4,20);u16(d,6,0x800);u16(d,12,0x21);u32(d,14,crc);u32(d,18,data.length);u32(d,22,data.length);u16(d,26,file.length);});
