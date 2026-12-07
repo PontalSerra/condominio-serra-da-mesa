@@ -21,3 +21,6 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright-core@1.52.0
+      - run: CHROME_BIN=$(command -v google-chrome) node scripts/test-conecta-browser.mjs
