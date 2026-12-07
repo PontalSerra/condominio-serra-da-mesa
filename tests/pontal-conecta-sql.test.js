@@ -26,7 +26,7 @@ test('Conecta: SQL real em PostgreSQL isolado, sem dados de produção',async t=
  insert into pontal_private.resident_directory values ('${A}','A',true),('${B}','B',false),('${C}','C',false),('${M}','M',false),('${X}','X',false);
  insert into public.pontal_personal_profiles values ('${A}','61999999999'),('${B}','61888888888'),('${C}','61777777777'),('${M}','61666666666');
  `);
- for(const f of ['20261207120000_pontal_conecta.sql','20261207121000_pontal_conecta_media.sql','20261207122000_pontal_conecta_polls.sql'])await exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+ for(const f of ['20261207120000_pontal_conecta.sql','20261207121000_pontal_conecta_media.sql','20261207122000_pontal_conecta_polls.sql']){try{await exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));}catch(e){throw new Error('Migration '+f+': '+e.message+' | position '+e.position+' | where '+e.where+' | query '+e.query,{cause:e});}}
  const login=async(id,role='authenticated')=>{await exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await exec('set role '+role);};
  const action=(op,id=null,kind=null,body=null)=>val('select public.pontal_conecta_action($1,$2,$3,$4)',[op,id,kind,body]);
  const read=()=>val('select public.pontal_conecta_read()');
