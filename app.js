@@ -1,3 +1,4 @@
+import {printInvoiceSinglePage} from './invoice-print.js';
 import {navigationForm,navigationView} from './navegacao.js';
 import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
 import {caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
@@ -30,7 +31,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.25';
+const VERSION='0.3.26';
 initTheme();
 const DEMO=!(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey);
 const LS='pontal_da_serra_demo_v031'; // Base nova de demonstração; a v0.1 permanece intacta no navegador
@@ -683,7 +684,7 @@ async function printInvoice(id,button){
    if(!printing())return;
    footer.hidden=false;
   }
-  window.print();
+  printInvoiceSinglePage(modal.querySelector('.bill'));
  }finally{
   if(button.isConnected)button.textContent='Imprimir / salvar PDF';
  }

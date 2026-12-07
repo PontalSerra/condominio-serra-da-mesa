@@ -1,3 +1,7 @@
+# 0.3.26 — Fatura em uma página A4
+
+- **Imprimir / salvar PDF** ajusta proporcionalmente a fatura inteira a uma folha A4, sem aumentar faturas curtas. Valores, detalhes, QR Pix e código copia e cola seguem juntos. Não altera outros relatórios nem as cobranças.
+
 # 0.3.25 — QR Pix na fatura
 
 - Ao imprimir ou salvar o PDF individual, a fatura em aberto inclui no final o QR Code Pix e o código copia e cola para o saldo atualizado daquela fatura. Faturas quitadas ou em retificação não exibem código para pagamento. Não altera valores, pagamentos ou regras de rateio.
