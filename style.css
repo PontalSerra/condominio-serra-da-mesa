@@ -304,3 +304,11 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .signup-password-eye{position:relative;display:grid;place-items:center;width:16px;height:16px;flex:none}
 .signup-password-eye::before{content:"";width:11px;height:11px;border:1.5px solid currentColor;border-radius:75% 18%;transform:rotate(45deg)}
 .signup-password-eye::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:currentColor}
+
+/* Pix gerado somente na emissão da fatura, após a conferência do saldo. */
+.bill-pix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:12px;padding:10px 14px;border:1px solid #b9cdd1;border-radius:10px;background:#fff;color:#14313b;break-inside:avoid;page-break-inside:avoid}
+.bill-pix h3,.bill-pix p{margin:3px 0}
+.bill-pix img{display:block;width:148px;height:148px;max-width:none;background:white}
+.bill-pix-copy{overflow-wrap:anywhere;font:10px/1.35 monospace}
+@media screen and (max-width:460px){.bill-pix{grid-template-columns:1fr}.bill-pix img{justify-self:center}}
+@media print{.bill-pix{color:#172c30;background:#fff}.bill-pix img{width:38mm;height:38mm}.bill .table-wrap{overflow:visible}.bill table{min-width:0}.bill-pix-copy{font-size:8pt}}

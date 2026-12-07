@@ -1,3 +1,7 @@
+# 0.3.25 — QR Pix na fatura
+
+- Ao imprimir ou salvar o PDF individual, a fatura em aberto inclui no final o QR Code Pix e o código copia e cola para o saldo atualizado daquela fatura. Faturas quitadas ou em retificação não exibem código para pagamento. Não altera valores, pagamentos ou regras de rateio.
+
 # Exibição das boas-vindas — complemento da 0.3.24
 
 - A janela acompanha o tamanho da mensagem, mantém os botões visíveis e preserva o logotipo, o Tuca, a arte da lagoa e a saudação. Se o texto estiver indisponível, o aplicativo mostra uma mensagem alternativa e conserva o aviso original na sequência.
