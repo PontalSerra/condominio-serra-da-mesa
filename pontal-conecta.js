@@ -1,7 +1,7 @@
 import {electionClient} from './eleicoes-oficiais-acesso.js';
 import {optimizeImage} from './otimizar-imagens.js';
 const statuses={none:'⚪ Não informar',here:'🟢 Estou no Pontal',going:'🔵 Estou indo para o Pontal',returning:'🟠 Estou voltando para casa'};
-const kinds={mural:'Momentos / pescaria / pomar',ajuda:'Pedido de ajuda',oferta:'Oferta de ajuda',classificado:'Classificados',evento:'Eventos',perdido:'Achados e perdidos'};
+const kinds={mural:'Momentos / pescaria / pomar',ajuda:'Pedido de ajuda',oferta:'Oferta de ajuda',classificado:'Classificados',evento:'Eventos',perdido:'Achados e perdidos',enquete:'Enquetes informais'};
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n;};
 const btn=(text,fn,cls='btn outline')=>{const n=el('button',text,cls);n.type='button';n.addEventListener('click',e=>{e.stopPropagation();fn(n)});return n;};
 const select=(choices,value)=>{const n=el('select');for(const [k,v] of Object.entries(choices)){const o=el('option',v);o.value=k;n.append(o);}n.value=value;return n;};
@@ -10,7 +10,7 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
  connectedCallback(){if(!window.PONTAL_CONFIG?.supabaseUrl)return;this.compact=this.hasAttribute('compact');this.className='card no-print';this.filter='all';this.load();}
  async rpc(name,args){this.api??=await electionClient();const {data,error}=await this.api.rpc(name,args);if(error)throw error;return data;}
  async action(op,id=null,kind=null,text=null){await this.rpc('pontal_conecta_action',{p_op:op,p_id:id,p_kind:kind,p_text:text});}
- async load(note=''){if(!this.isConnected)return;this.replaceChildren(el('h2','Pontal Conecta'),el('p','Carregando comunidade…'));try{this.state=await this.rpc('pontal_conecta_read');if(!this.isConnected)return;this.render(note);if(!this.compact){try{this.media=await this.rpc('pontal_conecta_media_list');if(!this.isConnected)return;this.showPhotos();const used=Number(this.media.used_slots||0)*150000/1000000;const meter=el('p','Reserva de fotos sociais: '+used.toFixed(1)+' / 99,9 MB (limite máximo reservado).','mini muted');this.append(meter);if(this.media.expired?.length){const {error}=await this.api.storage.from('pontal-conecta').remove(this.media.expired);if(!error)await this.rpc('pontal_conecta_cleanup',{p_paths:this.media.expired});}}catch{this.append(el('p','Fotos temporariamente indisponíveis.','mini muted'));}}}catch{if(this.isConnected)this.replaceChildren(el('h2','Pontal Conecta'),el('p','Comunidade indisponível. Verifique a conexão ou suas permissões.','mini'),btn('Tentar novamente',()=>this.load()));}}
+ async load(note=''){if(!this.isConnected)return;this.replaceChildren(el('h2','Pontal Conecta'),el('p','Carregando comunidade…'));try{this.state=await this.rpc('pontal_conecta_read');this.polls=this.compact?[]:await this.rpc('pontal_conecta_poll_read');if(!this.isConnected)return;this.render(note);if(!this.compact){try{this.media=await this.rpc('pontal_conecta_media_list');if(!this.isConnected)return;this.showPhotos();const used=Number(this.media.used_slots||0)*150000/1000000;const meter=el('p','Reserva de fotos sociais: '+used.toFixed(1)+' / 99,9 MB (limite máximo reservado).','mini muted');this.append(meter);if(this.media.expired?.length){const {error}=await this.api.storage.from('pontal-conecta').remove(this.media.expired);if(!error)await this.rpc('pontal_conecta_cleanup',{p_paths:this.media.expired});}}catch{this.append(el('p','Fotos temporariamente indisponíveis.','mini muted'));}}}catch{if(this.isConnected)this.replaceChildren(el('h2','Pontal Conecta'),el('p','Comunidade indisponível. Verifique a conexão ou suas permissões.','mini'),btn('Tentar novamente',()=>this.load()));}}
  async perform(node,fn){node.disabled=true;try{const note=await fn();await this.load(note||'Atualizado.');}catch(e){this.notice.textContent=e.message||'Não foi possível concluir.';node.disabled=false;}}
  render(note){
   this.replaceChildren(el('h2','Pontal Conecta'),el('p','Vizinhos mais perto. Compartilhamento voluntário, sem GPS.'));
@@ -30,22 +30,23 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
   const form=el('form');form.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();});const category=select(kinds,'mural'),body=el('textarea');body.placeholder='O que deseja compartilhar?';body.maxLength=1500;body.rows=3;body.required=true;
   const files=el('input');files.type='file';files.accept='image/*';files.multiple=true;
   const label=el('label','Fotos opcionais (até 3; classificados até 4). O aplicativo reduz automaticamente.','field');label.append(files);
+  const alternatives=el('textarea');alternatives.placeholder='Uma alternativa por linha (2 a 5)';alternatives.rows=4;alternatives.hidden=true;category.addEventListener('change',()=>{alternatives.hidden=category.value!=='enquete';label.hidden=category.value==='enquete';});
   const publish=btn('Publicar',b=>this.perform(b,async()=>{
-   const text=body.value.trim();if(!text)throw Error('Escreva sua publicação.');
+   const text=body.value.trim();if(!text)throw Error('Escreva sua publicação.');if(category.value==='enquete'){await this.rpc('pontal_conecta_poll_create',{p_text:text,p_options:alternatives.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)});return;}
    const chosen=[...files.files];if(chosen.length>(category.value==='classificado'?4:3))throw Error('Muitas fotos selecionadas.');
    const optimized=[];for(const f of chosen)optimized.push(await optimizeImage(f,{social:true}));
    const result=await this.rpc('pontal_conecta_publish',{p_kind:category.value,p_text:text,p_count:optimized.length});
    let failures=0;for(let i=0;i<optimized.length;i++){const {error}=await this.api.storage.from('pontal-conecta').upload(result.paths[i],optimized[i],{contentType:'image/jpeg',upsert:false});if(error)failures++;}
    if(failures){return 'Publicação salva, mas '+failures+' foto(s) não puderam ser enviadas.';}
   }),'btn primary');
-  form.append(el('h3','Nova publicação'),category,body,label,publish);this.append(form);
+  form.append(el('h3','Nova publicação'),category,body,alternatives,label,publish);this.append(form);
  }
  renderPosts(){
   this.feed.replaceChildren();const posts=(this.state.posts||[]).filter(p=>this.filter==='all'||p.kind===this.filter);
   if(!posts.length)this.feed.append(el('p','Nenhuma publicação nesta categoria.'));
-  for(const p of posts){const card=el('article','','community-item');card.append(el('strong',p.name),el('p',kinds[p.kind]+' • '+date(p.created_at),'mini'));const body=el('p',p.body);body.style.whiteSpace='pre-wrap';card.append(body);const photos=el('div');photos.dataset.post=p.id;card.append(photos);
+  for(const p of posts){const card=el('article','','community-item');card.append(el('strong',p.name),el('p',kinds[p.kind]+' • '+date(p.created_at),'mini'));const body=el('p',p.body);body.style.whiteSpace='pre-wrap';card.append(body);if(p.kind==='enquete'){card.append(el('p','Consulta informal — não substitui votação oficial.','mini'));for(const o of (this.polls||[]).filter(o=>o.post_id===p.id)){const label=(o.mine?'✓ ':'')+o.label+' • '+o.votes+' voto(s)';card.append(this.state.can_publish?btn(label,b=>this.perform(b,()=>this.rpc('pontal_conecta_poll_vote',{p_post:p.id,p_option:o.id}))):el('p',label));}}const photos=el('div');photos.dataset.post=p.id;card.append(photos);
    const actions=el('div','','actions');if(this.state.can_publish){actions.append(btn((p.liked?'♥ ':'♡ ')+p.likes,b=>this.perform(b,()=>this.action(p.liked?'unlike':'like',p.id))),btn(p.reported?'Denunciado':'Denunciar',b=>{if(!p.reported&&confirm('Enviar denúncia à administração?'))this.perform(b,()=>this.action('report',p.id));}));}
-   if(p.can_delete)actions.append(btn('Excluir',b=>{if(confirm('Excluir esta publicação?'))this.perform(b,()=>this.action('delete_post',p.id));}));card.append(actions);
+   if(this.state.can_publish&&p.kind==='ajuda')actions.append(btn('Posso ajudar',b=>this.perform(b,()=>this.action('comment',p.id,null,'Posso ajudar.')),'btn primary'));if(p.can_delete)actions.append(btn('Excluir',b=>{if(confirm('Excluir esta publicação?'))this.perform(b,()=>this.action('delete_post',p.id));}));card.append(actions);
    if(p.reports>0)card.append(el('p',p.reports+' denúncia(s) para moderação.','mini'));
    for(const c of p.comments||[]){const row=el('div','','listitem');row.append(el('strong',c.name+': '),el('span',c.body));if(c.can_delete)row.append(btn('Excluir comentário',b=>this.perform(b,()=>this.action('delete_comment',c.id))));card.append(row);}
    if(this.state.can_publish){const input=el('input');input.placeholder='Escreva um comentário';input.maxLength=500;card.append(input,btn('Comentar',b=>this.perform(b,()=>this.action('comment',p.id,null,input.value))));}
