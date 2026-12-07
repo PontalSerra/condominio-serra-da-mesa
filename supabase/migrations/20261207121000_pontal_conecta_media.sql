@@ -2,7 +2,7 @@ begin;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('pontal-conecta','pontal-conecta',false,150000,array['image/jpeg']);
 create table pontal_private.conecta_media(
- path text primary key,post_id uuid not null,user_id uuid not null references auth.users(id) on delete cascade,
+ path text primary key,post_id uuid not null,user_id uuid not null,
  created_at timestamptz not null default now()
 );
 alter table pontal_private.conecta_media enable row level security;
@@ -15,7 +15,7 @@ language sql stable security definer set search_path='' as $$
  where m.path=p_path and case p_op
  when 'read' then p.expires_at>now() and pontal_private.resident_directory_can_publish(p.user_id) and exists(select 1 from pontal_private.resident_directory d where d.user_id=p.user_id)
  when 'insert' then m.user_id=auth.uid() and p.expires_at>now() and m.created_at>now()-interval '15 minutes'
- when 'delete' then m.user_id=auth.uid() or public.is_admin() or p.id is null or p.expires_at<=now()
+ when 'delete' then m.user_id=auth.uid() or public.is_admin()
  else false end);
 $$;
 revoke all on function public.pontal_conecta_media_allowed(text,text) from public,anon;
@@ -45,12 +45,12 @@ begin
  if auth.uid() is null or public.pontal_can_refer_professionals() is not true then raise exception 'Acesso restrito.' using errcode='42501';end if;
  return jsonb_build_object('used_slots',(select count(*) from pontal_private.conecta_media),
  'photos',coalesce((select jsonb_agg(jsonb_build_object('post_id',m.post_id,'path',m.path)) from pontal_private.conecta_media m join storage.objects o on o.bucket_id='pontal-conecta' and o.name=m.path where public.pontal_conecta_media_allowed(m.path,'read')),'[]'::jsonb),
- 'expired',coalesce((select jsonb_agg(m.path) from (select x.path from pontal_private.conecta_media x left join pontal_private.conecta_posts p on p.id=x.post_id where (p.id is null or p.expires_at<=now()) and x.created_at<now()-interval '15 minutes' limit 100)m),'[]'::jsonb));
+ 'expired',coalesce((select jsonb_agg(m.path) from (select x.path from pontal_private.conecta_media x left join pontal_private.conecta_posts p on p.id=x.post_id where (x.user_id=auth.uid() or public.is_admin()) and (p.id is null or p.expires_at<=now()) and x.created_at<now()-interval '15 minutes' limit 100)m),'[]'::jsonb));
 end $$;
 create function public.pontal_conecta_cleanup(p_paths text[]) returns void language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null or public.pontal_can_refer_professionals() is not true then raise exception 'Acesso restrito.' using errcode='42501';end if;
- delete from pontal_private.conecta_media m where m.path=any(p_paths) and m.created_at<now()-interval '15 minutes' and not exists(select 1 from storage.objects o where o.bucket_id='pontal-conecta' and o.name=m.path) and not exists(select 1 from pontal_private.conecta_posts p where p.id=m.post_id and p.expires_at>now());
+ delete from pontal_private.conecta_media m where (m.user_id=auth.uid() or public.is_admin()) and m.path=any(p_paths) and m.created_at<now()-interval '15 minutes' and not exists(select 1 from storage.objects o where o.bucket_id='pontal-conecta' and o.name=m.path) and not exists(select 1 from pontal_private.conecta_posts p where p.id=m.post_id and p.expires_at>now());
  -- Delete expired text and dependent comments; media reservations persist until Storage API removal.
  delete from pontal_private.conecta_posts where expires_at<=now();
  delete from pontal_private.conecta_presence where expires_at<=now();
