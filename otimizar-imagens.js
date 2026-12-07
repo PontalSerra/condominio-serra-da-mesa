@@ -9,7 +9,7 @@ export async function optimizeImage(file,{social=false}={}){
   const image=new Image();image.src=url;await image.decode();
   const long=Math.max(image.naturalWidth,image.naturalHeight);
   const limit=social?SOCIAL_IMAGE_LIMIT:4500000;
-  for(const max of social?[1280,1080,900,720,540]:[Math.min(long,3200)]){
+  for(const max of social?[1280,1080,900,720,540]:[long]){
    const scale=Math.min(1,max/long), canvas=document.createElement('canvas');
    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
    const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Não foi possível preparar a imagem.');
