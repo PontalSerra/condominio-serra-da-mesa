@@ -27,7 +27,7 @@ test('Conecta: SQL real em PostgreSQL isolado, sem dados de produção',async t=
  insert into public.pontal_personal_profiles values ('${A}','61999999999'),('${B}','61888888888'),('${C}','61777777777'),('${M}','61666666666');
  `);
  for(const f of ['20261207120000_pontal_conecta.sql','20261207121000_pontal_conecta_media.sql','20261207122000_pontal_conecta_polls.sql']){try{await exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));}catch(e){throw new Error('Migration '+f+': '+e.message+' | position '+e.position+' | where '+e.where+' | query '+e.query,{cause:e});}}
- await exec("insert into pontal_private.conecta_pilot_users values ('"+A+"','A'),('"+B+"','B'),('"+C+"','C'),('"+M+"','M')");
+ await exec("insert into pontal_private.conecta_pilot_users values ('"+A+"','Morador A'),('"+B+"','Morador B'),('"+C+"','Morador C'),('"+M+"','Moderador M')");
  const login=async(id,role='authenticated')=>{await exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await exec('set role '+role);};
  const action=(op,id=null,kind=null,body=null)=>val('select public.pontal_conecta_action($1,$2,$3,$4)',[op,id,kind,body]);
  const read=()=>val('select public.pontal_conecta_read()');
@@ -74,7 +74,7 @@ test('Conecta: SQL real em PostgreSQL isolado, sem dados de produção',async t=
   await login(M);await val('select public.pontal_conecta_cleanup($1)',[[path]]);assert.equal((await val('select public.pontal_conecta_media_list()')).used_slots,0);
  });
  await t.test('morador ativo fora da lista não acessa nem publica',async()=>{
-  await exec('reset role');await db.query('delete from pontal_private.conecta_pilot_users where user_id=$1',[B]);
+  await exec('reset role');await db.query('delete from pontal_private.resident_directory where user_id=$1',[B]);await login(B);assert.equal((await read()).can_publish,true);await exec('reset role');await db.query('delete from pontal_private.conecta_pilot_users where user_id=$1',[B]);
   await login(B);assert.equal(await val('select public.pontal_conecta_pilot_enabled()'),false);await assert.rejects(read);await assert.rejects(publish('mural','x',0));
   await assert.rejects(val('select public.pontal_conecta_poll_read()'));await assert.rejects(val('select public.pontal_conecta_media_list()'));
  });
