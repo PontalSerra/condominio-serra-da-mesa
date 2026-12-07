@@ -55,7 +55,7 @@ begin
  'posts',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',d.display_name,'kind',p.kind,'body',p.body,'created_at',p.created_at,'can_delete',p.user_id=uid or manager,'likes',(select count(*) from pontal_private.conecta_likes l where l.post_id=p.id),'liked',exists(select 1 from pontal_private.conecta_likes l where l.post_id=p.id and l.user_id=uid),'reported',exists(select 1 from pontal_private.conecta_reports r where r.post_id=p.id and r.user_id=uid),'reports',case when manager then (select count(*) from pontal_private.conecta_reports r where r.post_id=p.id) end,'comments',coalesce((select jsonb_agg(jsonb_build_object('id',c.id,'name',cd.display_name,'body',c.body,'can_delete',c.user_id=uid or manager) order by c.created_at) from pontal_private.conecta_comments c join pontal_private.resident_directory cd on cd.user_id=c.user_id where c.post_id=p.id and pontal_private.resident_directory_can_publish(c.user_id)), '[]'::jsonb)) order by p.created_at desc)
  from (select * from pontal_private.conecta_posts where expires_at>now() order by created_at desc limit 50) p join pontal_private.resident_directory d on d.user_id=p.user_id where pontal_private.resident_directory_can_publish(p.user_id)), '[]'::jsonb)
  );
-end $$;
+end; $;
 
 create function public.pontal_conecta_action(p_op text,p_id uuid default null,p_kind text default null,p_text text default null) returns void language plpgsql security definer set search_path='' as $$
 declare uid uuid:=auth.uid(); manager boolean; allowed boolean;
@@ -86,7 +86,7 @@ begin
   elsif p_op='unlike' then delete from pontal_private.conecta_likes where post_id=p_id and user_id=uid;
   else insert into pontal_private.conecta_reports(post_id,user_id) values(p_id,uid) on conflict do nothing; end if;
  else raise exception 'Operação inválida.'; end if;
-end $$;
+end; $;
 revoke all on function public.pontal_conecta_read() from public,anon;
 revoke all on function public.pontal_conecta_action(text,uuid,text,text) from public,anon;
 grant execute on function public.pontal_conecta_read() to authenticated;
