@@ -8,15 +8,15 @@ create table pontal_private.conecta_pilot_users (
 alter table pontal_private.conecta_pilot_users enable row level security;
 revoke all on pontal_private.conecta_pilot_users from public,anon,authenticated;
 create function pontal_private.conecta_access() returns boolean
-language sql stable set search_path='' as $
+language sql stable set search_path='' as $$
  select auth.uid() is not null and public.pontal_can_refer_professionals() is true
  and exists(select 1 from pontal_private.conecta_pilot_users p where p.user_id=auth.uid());
-$;
+$$;
 revoke all on function pontal_private.conecta_access() from public,anon,authenticated;
 create function public.pontal_conecta_pilot_enabled() returns boolean
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
  select pontal_private.conecta_access();
-$;
+$$;
 revoke all on function public.pontal_conecta_pilot_enabled() from public,anon;
 grant execute on function public.pontal_conecta_pilot_enabled() to authenticated;
 create view pontal_private.conecta_identity with (security_invoker=true) as
