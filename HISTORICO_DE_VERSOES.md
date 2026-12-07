@@ -1,3 +1,7 @@
+# 0.3.27 — Atualização sem combinar versões
+
+- A instalação baixa os arquivos novos sem reaproveitar o cache HTTP da versão anterior e valida os arquivos essenciais antes de liberar a atualização. Assim, a impressão em uma página chega também ao aplicativo instalado. Os formulários em edição e os dados do condomínio continuam preservados.
+
 # 0.3.26 — Fatura em uma página A4
 
 - **Imprimir / salvar PDF** ajusta proporcionalmente a fatura inteira a uma folha A4, sem aumentar faturas curtas. Valores, detalhes, QR Pix e código copia e cola seguem juntos. Não altera outros relatórios nem as cobranças.

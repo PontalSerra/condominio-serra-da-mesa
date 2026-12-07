@@ -15,12 +15,12 @@ export function watchUpdates({navigator:nav=globalThis.navigator,window:win=glob
  async function check(){
   if(!nav.onLine){notify('Conecte-se à internet para verificar atualizações.');return;}
   if(!registration){notify('A atualização fica disponível no site publicado com conexão segura.');return;}
-  try{await registration.update();checkWaiting();if(!registration.waiting&&!registration.installing)notify(`Versão ${version}. Nenhuma atualização pronta neste momento.`);}catch{notify('Não foi possível verificar atualizações. Tente novamente com conexão.');}
+  try{await registration.update();checkWaiting();if(registration.installing&&!registration.waiting)notify('Baixando a nova versão. O botão Atualizar aparecerá quando ela estiver pronta.');else if(!registration.waiting)notify(`Versão ${version}. Nenhuma atualização pronta neste momento.`);}catch{notify('Não foi possível verificar atualizações. Tente novamente com conexão.');}
  }
  async function start(){
   if(!nav.serviceWorker||!/^https:$/.test(win.location.protocol))return;
   try{registration=await nav.serviceWorker.register('./sw.js',{updateViaCache:'none'});checkWaiting();
-   const track=()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed')checkWaiting();if(worker.state==='redundant')notify('A nova versão não foi baixada por completo. Tente novamente.');});};
+   const track=()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'){checkWaiting();if(!registration.waiting)win.setTimeout(checkWaiting,0);}if(worker.state==='redundant')notify('A nova versão não foi baixada por completo. Tente novamente.');});};
    registration.addEventListener('updatefound',track);track();
    win.addEventListener('online',()=>registration.update().catch(()=>{}));
    doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible'&&nav.onLine)registration.update().catch(()=>{});});
