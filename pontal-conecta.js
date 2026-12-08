@@ -9,10 +9,22 @@ const btn=(text,fn,cls='btn outline')=>{const n=el('button',text,cls);n.type='bu
 const select=(choices,value)=>{const n=el('select');for(const [k,v] of Object.entries(choices)){const o=el('option',v);o.value=k;n.append(o);}n.value=value;return n;};
 const date=v=>new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 if(globalThis.customElements)customElements.define('pontal-conecta',class extends HTMLElement{
- connectedCallback(){if(!window.PONTAL_CONFIG?.supabaseUrl)return;installStyle();this.compact=this.hasAttribute('compact');this.className='no-print';this.filter='all';this.load();}
+ connectedCallback(){if(!window.PONTAL_CONFIG?.supabaseUrl)return;installStyle();this.compact=this.hasAttribute('compact');this.className='no-print';this.filter='all';this.photoCache=new Map();this.photoPending=new Map();this.manualPhotos=Boolean(navigator.connection?.saveData);this.load();}
+ disconnectedCallback(){this.photoObserver?.disconnect();this.photoCache?.clear();this.photoPending?.clear();this.closePhoto?.();}
+ async photoBlob(path){
+  const cached=this.photoCache.get(path);
+  if(cached&&Date.now()-cached.time<300000){this.photoCache.delete(path);this.photoCache.set(path,cached);return cached.blob;}
+  this.photoCache.delete(path);
+  if(this.photoPending.has(path))return this.photoPending.get(path);
+  const task=(async()=>{const {data,error}=await this.api.storage.from('pontal-conecta').download(path);if(error)throw error;if(!data?.size||data.size>150000)throw Error('Foto indisponível.');
+   if(this.isConnected){this.photoCache.set(path,{blob:data,time:Date.now()});while(this.photoCache.size>32)this.photoCache.delete(this.photoCache.keys().next().value);}
+   return data;
+  })();
+  this.photoPending.set(path,task);try{return await task;}finally{this.photoPending.delete(path);}
+ }
  async rpc(name,args){this.api??=await electionClient();const {data,error}=await this.api.rpc(name,args);if(error)throw error;return data;}
  async action(op,id=null,kind=null,text=null){await this.rpc('pontal_conecta_action',{p_op:op,p_id:id,p_kind:kind,p_text:text});}
- async load(note=''){if(!this.isConnected)return;this.replaceChildren(el('h2','Pontal Conecta'),el('p','Carregando comunidade…'));try{this.state=await this.rpc('pontal_conecta_read');this.polls=this.compact?[]:await this.rpc('pontal_conecta_poll_read');if(!this.isConnected)return;this.render(note);if(!this.compact){try{this.media=await this.rpc('pontal_conecta_media_list');if(!this.isConnected)return;this.showPhotos();const used=Number(this.media.used_slots||0)*150000/1000000;const meter=el('p','Reserva de fotos sociais: '+used.toFixed(1)+' / 99,9 MB (limite máximo reservado).','mini muted');this.append(meter);if(this.media.expired?.length){const {error}=await this.api.storage.from('pontal-conecta').remove(this.media.expired);if(!error)await this.rpc('pontal_conecta_cleanup',{p_paths:this.media.expired});}}catch{this.append(el('p','Fotos temporariamente indisponíveis.','mini muted'));}}}catch{if(this.isConnected)this.replaceChildren(el('h2','Pontal Conecta'),el('p','Comunidade indisponível. Verifique a conexão ou suas permissões.','mini'),btn('Tentar novamente',()=>this.load()));}}
+ async load(note=''){if(!this.isConnected)return;this.photoObserver?.disconnect();this.media=null;this.replaceChildren(el('h2','Pontal Conecta'),el('p','Carregando comunidade…'));try{this.state=await this.rpc('pontal_conecta_read');this.polls=this.compact?[]:await this.rpc('pontal_conecta_poll_read');if(!this.isConnected)return;this.render(note);if(!this.compact){try{this.media=await this.rpc('pontal_conecta_media_list');if(!this.isConnected)return;const used=Number(this.media.used_slots||0)*150000/1000000;if(used>=70){this.manualPhotos=true;const c=this.querySelector('input[type=checkbox]');if(c)c.checked=true;this.append(el('p','Reserva de fotos acima de 70 MB: modo econômico ativado.','conecta-notice'));}this.showPhotos();const meter=el('p','Reserva de fotos sociais: '+used.toFixed(1)+' / 99,9 MB (limite máximo reservado).','mini muted');this.append(meter);if(this.media.expired?.length){const {error}=await this.api.storage.from('pontal-conecta').remove(this.media.expired);if(!error)await this.rpc('pontal_conecta_cleanup',{p_paths:this.media.expired});}}catch{this.append(el('p','Fotos temporariamente indisponíveis.','mini muted'));}}}catch{if(this.isConnected)this.replaceChildren(el('h2','Pontal Conecta'),el('p','Comunidade indisponível. Verifique a conexão ou suas permissões.','mini'),btn('Tentar novamente',()=>this.load()));}}
  async perform(node,fn){node.disabled=true;try{const note=await fn();await this.load(note||'Atualizado.');}catch(e){this.notice.textContent=e.message||'Não foi possível concluir.';node.disabled=false;}}
  render(note){
   const hero=el('header','','conecta-hero');hero.append(el('span','🌿 PILOTO PRIVADO','conecta-badge'),el('h2','Pontal Conecta'),el('p','Nossa vida no rancho, mais perto de todos.'),el('p','🌊 Serra da Mesa • Presença voluntária, sem GPS.'));this.replaceChildren(hero);
@@ -25,6 +37,7 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
    if(/^\d{10,11}$/.test(p.whatsapp||'')){const a=el('a','WhatsApp','btn outline');a.href='https://wa.me/55'+p.whatsapp;a.target='_blank';a.rel='noopener noreferrer';line.append(a);}this.append(line);}
   if(this.compact){const go=el('button','Abrir Pontal Conecta','btn outline');go.type='button';go.dataset.action='nav';go.dataset.id='conecta';this.append(go);return;}
   if(this.state.can_publish)this.composer();
+  const economy=el('label',' Economia de internet — carregar fotos só ao tocar','field');const checkbox=el('input');checkbox.type='checkbox';checkbox.checked=this.manualPhotos;checkbox.style.cssText='width:auto;min-height:0;margin:0 6px 0 0';economy.prepend(checkbox);checkbox.addEventListener('change',()=>{this.manualPhotos=checkbox.checked;this.showPhotos();});this.append(economy);
   const filter=select({all:'Todas as publicações',...kinds},this.filter);filter.addEventListener('change',()=>{this.filter=filter.value;this.renderPosts();this.showPhotos();});this.append(filter);
   this.feed=el('div');this.append(this.feed);this.renderPosts();
  }
@@ -55,5 +68,32 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
    this.feed.append(card);
   }
  }
- showPhotos(){if(!this.media||!this.feed)return;for(const host of this.feed.querySelectorAll('[data-post]')){host.replaceChildren();for(const photo of this.media.photos.filter(p=>p.post_id===host.dataset.post)){const button=btn('Ver foto',async b=>{b.disabled=true;try{const {data,error}=await this.api.storage.from('pontal-conecta').createSignedUrl(photo.path,120);if(error)throw error;const img=el('img');img.src=data.signedUrl;img.alt='Foto da publicação';img.className='conecta-photo';img.loading='lazy';img.style.cssText='max-width:100%;height:auto;border-radius:8px';b.replaceWith(img);}catch{b.disabled=false;b.textContent='Tentar abrir foto';}});host.append(button);}}}
+ showPhotos(){
+  this.photoObserver?.disconnect();
+  if(!this.media||!this.feed)return;
+  const allowed=new Set(this.media.photos.map(p=>p.path));for(const path of this.photoCache.keys())if(!allowed.has(path))this.photoCache.delete(path);
+  const version=Symbol();this.photoVersion=version;
+  if(!this.manualPhotos&&'IntersectionObserver' in window)this.photoObserver=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){this.photoObserver.unobserve(e.target);e.target.click();}},{rootMargin:'100px',threshold:0});
+  for(const host of this.feed.querySelectorAll('[data-post]')){
+   host.replaceChildren();
+   for(const photo of this.media.photos.filter(p=>p.post_id===host.dataset.post)){
+    const button=btn(this.manualPhotos?'Ver foto':'Carregar foto',async b=>{
+     if(b.disabled)return;b.disabled=true;b.textContent='Carregando foto…';
+     try{
+      const blob=await this.photoBlob(photo.path);if(!b.isConnected||this.photoVersion!==version)return;
+      const img=el('img');img.alt='Foto da publicação — toque para ampliar';img.className='conecta-photo';img.loading='lazy';img.decoding='async';img.style.cssText='display:block;width:auto;max-width:100%;max-height:420px;object-fit:contain;border-radius:12px';
+      const zoom=btn('',()=>this.openPhoto(blob));zoom.setAttribute('aria-label','Ampliar foto');zoom.style.cssText='display:block;width:100%;padding:0;border:0;background:transparent';
+      zoom.append(img);const url=URL.createObjectURL(blob);img.onload=()=>URL.revokeObjectURL(url);img.onerror=()=>{URL.revokeObjectURL(url);if(zoom.isConnected){b.disabled=false;b.textContent='Tentar abrir foto';zoom.replaceWith(b);}};b.replaceWith(zoom);img.src=url;
+     }catch{if(b.isConnected){b.disabled=false;b.textContent='Tentar abrir foto';}}
+    });
+    host.append(button);if(!this.manualPhotos){button.style.cssText='width:100%;min-height:100px;background:#e7eed8';this.photoObserver?.observe(button);}
+   }
+  }
+ }
+ openPhoto(blob){
+  this.closePhoto?.();const dialog=el('dialog');dialog.style.cssText='width:min(94vw,900px);max-height:90vh;border:0;border-radius:14px;padding:12px;background:#fff';
+  const img=el('img');img.alt='Foto ampliada';img.style.cssText='display:block;max-width:100%;max-height:75vh;margin:auto;object-fit:contain';const url=URL.createObjectURL(blob);
+  const close=()=>{URL.revokeObjectURL(url);dialog.remove();this.closePhoto=null;};this.closePhoto=close;
+  dialog.append(btn('Fechar foto',()=>dialog.close()),img);dialog.addEventListener('close',close,{once:true});document.body.append(dialog);img.src=url;dialog.showModal();
+ }
 });

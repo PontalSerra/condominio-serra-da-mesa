@@ -40,14 +40,14 @@ try{
  await page.evaluate(async()=>{
   window.PONTAL_CONFIG={supabaseUrl:'https://mock.invalid'};
   const state={can_publish:true,mine:null,presence:[],posts:[]};
-  window.mockCalls=[];
-  window.mockApi={storage:{from:()=>({upload:async(path,file)=>{window.mockCalls.push({name:'upload',size:file.size});return{error:null}}})},rpc:async(name,args)=>{
+  window.mockCalls=[];const files=new Map(),photos=[];let seq=0;
+  window.mockApi={storage:{from:()=>({upload:async(path,file)=>{window.mockCalls.push({name:'upload',size:file.size});files.set(path,file);return{error:null}},download:async path=>{window.mockCalls.push({name:'download',path});return{data:files.get(path),error:null}}})},rpc:async(name,args)=>{
    window.mockCalls.push({name,args});
    if(name==='pontal_conecta_read')return{data:state};
    if(name==='pontal_conecta_poll_read')return{data:[]};
-   if(name==='pontal_conecta_media_list')return{data:{used_slots:0,photos:[],expired:[]}};
+   if(name==='pontal_conecta_media_list')return{data:{used_slots:photos.length,photos,expired:[]}};
    if(name==='pontal_conecta_action'&&args.p_op==='presence'){state.mine=args.p_kind;return{data:null};}
-   if(name==='pontal_conecta_publish'){state.posts.unshift({id:'test',name:'Vizinho teste',kind:args.p_kind,body:args.p_text,created_at:new Date().toISOString(),can_delete:true,likes:0,comments:[]});return{data:{id:'test',paths:Array.from({length:args.p_count},(_,i)=>'test/'+i+'.jpg')}};}
+   if(name==='pontal_conecta_publish'){const id='test'+(++seq);const paths=Array.from({length:args.p_count},(_,i)=>id+'/'+i+'.jpg');for(const path of paths)photos.push({post_id:id,path});state.posts.unshift({id,name:'Vizinho teste',kind:args.p_kind,body:args.p_text,created_at:new Date().toISOString(),can_delete:true,likes:0,comments:[]});return{data:{id,paths}};}
    return{data:null};
   }};
   await import('/pontal-conecta.js');
@@ -68,11 +68,13 @@ try{
  await page.locator('pontal-conecta input[type=file]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2xkAAAAASUVORK5CYII=','base64')});
  await page.getByRole('button',{name:'Publicar',exact:true}).click();
  await page.getByText('Publicação enviada com sucesso.',{exact:true}).waitFor();
+ const photo=page.getByRole('button',{name:'Ampliar foto'});await page.locator('pontal-conecta article[data-kind=mural]').scrollIntoViewIfNeeded();await photo.waitFor();await photo.click();await page.getByAltText('Foto ampliada').waitFor();await page.getByRole('button',{name:'Fechar foto'}).click();
+ const economy=page.getByRole('checkbox',{name:/Economia de internet/});await economy.check();await page.getByRole('button',{name:'Ver foto',exact:true}).waitFor();await page.getByRole('button',{name:'Ver foto',exact:true}).click();await photo.waitFor();
  const calls=await page.evaluate(()=>window.mockCalls);
  assert.ok(calls.some(c=>c.name==='pontal_conecta_action'&&c.args.p_kind==='here'));
  assert.ok(calls.some(c=>c.name==='pontal_conecta_publish'&&c.args.p_kind==='ajuda'));
  assert.ok(calls.some(c=>c.name==='pontal_conecta_action'&&c.args.p_op==='comment'&&c.args.p_text==='Posso ajudar.'));
  assert.ok(calls.some(c=>c.name==='pontal_conecta_action'&&c.args.p_text==='Comentário de teste'));assert.ok(calls.some(c=>c.name==='upload'&&c.size<=150000));assert.ok(calls.some(c=>c.name==='pontal_conecta_publish'&&c.args.p_text==='📷'&&c.args.p_count===1));
- assert.deepEqual(errors,[]);
+ assert.equal(calls.filter(c=>c.name==='download').length,1);assert.deepEqual(errors,[]);
  console.log('PASS: mobile-size Chromium UI presence, post, help action, no browser errors (mock RPC)');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
