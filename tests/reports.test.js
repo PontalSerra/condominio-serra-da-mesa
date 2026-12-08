@@ -72,8 +72,8 @@ test('fechamento no celular usa os lotes da fatura e as baixas da própria compe
 
 test('fechamento no celular usa rubricas e lotes preservados na planilha histórica',()=>{
  const d=data();
- d.historical_invoices=[{id:'hist',period_id:'2026-08',owner_id:'a',original_amount:120,remaining_amount:0,
-  due_date:'2026-09-20',source_name:'09-PLANILHA SETEMBRO- 2026.xlsx',source_payload:{B:'18-A / 18-B'},
+ d.historical_invoices=[{id:'hist',period_id:'2026-09',owner_id:'a',original_amount:120,remaining_amount:0,
+  due_date:'2026-10-20',source_name:'09-PLANILHA SETEMBRO- 2026.xlsx',source_payload:{B:'18-A / 18-B'},
   items:[{code:'historical_C',amount:24},{code:'historical_D',amount:8},{code:'historical_H',amount:75}]}];
  const report=adminReport(d,'worksheetMobile','2026-09','2026-12-04');
  assert.equal(report.title,'Setembro de 2026');
@@ -117,12 +117,12 @@ test('recebimento histórico vinculado é contado uma vez e líquido da devoluç
 test('planilha histórica mostra a competência da origem e preserva os abatimentos por identificador',()=>{
  const d=data();
  d.owners=[{...ownerA,opening_balance:0}];
- const invoice={id:'set',owner_id:'a',period_id:'2026-08',due_date:'2026-09-20',source_name:'09-PLANILHA SETEMBRO- 2026.xlsx',
+ const invoice={id:'set',owner_id:'a',period_id:'2026-09',due_date:'2026-10-20',source_name:'09-PLANILHA SETEMBRO- 2026.xlsx',
   original_amount:100,remaining_amount:75,items:[{label:'Energia individual',amount:100}]};
  d.historical_invoices=[
   invoice,
-  {...invoice,id:'out',period_id:'2026-09',due_date:'2026-10-20',source_name:'10-PLANILHA OUTUBRO- 2026.xlsx'},
-  {...invoice,id:'ago',period_id:'2026-07',due_date:'2026-08-20',source_name:'08-PLANILHA AGOSTO- 2026.xlsx'},
+  {...invoice,id:'out',period_id:'2026-10',due_date:'2026-11-20',source_name:'10-PLANILHA OUTUBRO- 2026.xlsx'},
+  {...invoice,id:'ago',period_id:'2026-08',due_date:'2026-09-20',source_name:'08-PLANILHA AGOSTO- 2026.xlsx'},
  ];
  d.periods=[{id:'2026-10',status:'closed',due_date:'2026-11-20'}];
  d.invoices=[{id:'issued',owner_id:'a',period_id:'2026-10',current_amount:100,snapshot:{imported_debt_id:'out'}}];
@@ -131,7 +131,7 @@ test('planilha histórica mostra a competência da origem e preserva os abatimen
  assert.equal(set.title,'Setembro de 2026');
  assert.equal(set.rows.length,1);
  assert.deepEqual(set.rows[0].slice(2),[100,100,55,45,'Parcial']);
- assert.ok(set.notes.includes('Vencimento registrado em 20/09/2026.'));
+ assert.ok(set.notes.includes('Vencimento registrado em 20/10/2026.'));
  const august=adminReport(d,'worksheetCompact','2026-08','2026-11-01');
  assert.deepEqual(august.rows[0].slice(2),[100,25,75,'Parcial']);
  assert.equal(adminReport(d,'receiptsByPeriod','2026-09','2026-11-01').totalRow[4],30);
