@@ -20,6 +20,7 @@ import {buildCouncilAudit,councilAuditHtml} from './conferencia-conselho.js';
 import {NOTE_STATUS,noteErrors,noteText,notesHtml,pendingNotesText,noteReleaseUpdates} from './melhorias.js';
 import {supportsPasskeys,signInPasskey,registerPasskey,listPasskeys,removePasskey} from './seguranca.js';
 import {reopeningBlockers,simulationHtml} from './fechamento.js';
+import './pontal-conecta.js';
 import {COMMUNITY_CATEGORIES,DOCUMENT_KINDS,communityErrors,communityView,monthlyDocumentsHtml,investmentDocumentsHtml} from './vida-pontal.js';
 /* Pontal da Serra Web — aplicação e navegação. */
 import {accountIds,accountBadge,inviteStatus,invitationText,householdInviteFields,householdInviteLabel,householdInviteRelationship} from './gestao-acessos.js';
@@ -32,7 +33,9 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.29';
+const VERSION='0.3.30';
+let conectaPilot=false;
+const showConecta=()=>conectaPilot&&!DEMO&&!previewAsOwner&&!collectorScreen;
 initTheme();
 const DEMO=!(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey);
 const LS='pontal_da_serra_demo_v031'; // Base nova de demonstração; a v0.1 permanece intacta no navegador
@@ -100,7 +103,7 @@ function syncSelectedCompetence(){
 }
 async function load(){
  if(DEMO){try{store=JSON.parse(localStorage.getItem(LS))||freshDemo()}catch{store=freshDemo()}for(const t of TABLES)store[t]??=[];currentOwnerId??=store.owners[0]?.id||null;governance=store.governance||={available:true};release0316=store.roundMonthlyInvoices=true;if(role==='admin'){syncSelectedCompetence();await syncNoteResults();}return true}
- revisionPeriods=[];referralsEnabled=false;
+ revisionPeriods=[];referralsEnabled=false;conectaPilot=false;
  if(!navigator.onLine){
   preparedRonda=await currentOfflineRoute();
   if(preparedRonda){collectorScreen=true;hasOwnArea=false;return true;}
@@ -133,6 +136,7 @@ async function load(){
   hasOwnArea=hasResident===true;collectorScreen=true;return true;
  }
  role=accountIsAdmin&&!individualMode?'admin':'owner';previewAsOwner=false;
+ try{const pilot=await sb.rpc('pontal_conecta_pilot_enabled');conectaPilot=!pilot.error&&pilot.data===true;}catch{conectaPilot=false;}
  const names=role==='admin'?TABLES:['owners','lots','meter_readings','invoices','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','financial_links','solar_participants','solar_transactions','community_items','month_explanations'];
  missingFeatures=[];
  const optional=new Set(['historical_invoices','historical_payment_links','payment_requests','payment_adjustments','financial_links','fee_rules','solar_participants','solar_transactions','expenses','employee_payouts','allocation_rules','import_batches','community_items','month_reopen_events','improvement_notes','month_explanations',...financeTables]);
@@ -273,12 +277,12 @@ function calcMonth(p){return calculate(store,p)}
 function monthSummary(){const inv=monthlyInvoices(),receipts=receiptSummary(store,receiptMonth,todayISO());return {billed:sum(inv,i=>i.current_amount),received:receipts.received,receiptMonth,receipts,debt:sum(store.owners,o=>Math.max(0,ownerBalance(o.id))),owners:store.owners.length}}
 function receiptMonthControl(){return `<label class="receipt-month-control">Mês dos recebimentos<input id="receipt-month" type="month" value="${h(receiptMonth)}" aria-label="Mês dos recebimentos, independente da competência das faturas"></label>`;}
 const sharedNav=[['estatuto','▤','Estatuto'],['gestao','♙','Gestão'],['projetos','▦','Projetos']];
-function navItems(){return role==='admin'?[
+function navItems(){const items=role==='admin'?[
  ['dashboard','◈','Painel'],['estatuto','▤','Estatuto'],['gestao','♙','Gestão'],['cadastros','♙','Cadastros'],
  ['leituras','◷','Leituras'],['cobrancas','▤','Fechamento'],['financeiro','▧','Financeiro'],['relatorios','▦','Relatórios'],['mensagens','✉','Avisos'],
  ['projetos','▦','Projetos'],['solar','☀','Energia Solar'],['vida','⌂','Vida no Pontal'],['ajustes','⚙','Configurações']
-]:[['inicio','◈','Início'],['carteirinha','▣','Minha carteirinha'],['faturas','▤','Faturas'],['consumo','◷','Meu consumo'],['explicacao','▦','Explicação do mês'],['pagamentos','◉','Pagamentos'],['solar','☀','Meu investimento'],['avisos','✉','Avisos'],...sharedNav,['vida','⌂','Vida no Pontal']]}
-function titleOf(view){return ({estatuto:'Estatuto',gestao:'Gestão',projetos:'Projetos',dashboard:'Visão geral',cobrancas:'Fechamento mensal',leituras:'Leituras de medidores',cadastros:'Proprietários e lotes',pagamentos:'Registro de pagamentos',financeiro:'Financeiro',mensagens:'Avisos',relatorios:'Relatórios e prestação de contas',vida:'Vida no Pontal',ajustes:'Configurações',inicio:'Minha área',carteirinha:'Minha carteirinha',faturas:'Minhas faturas',consumo:'Meu consumo',explicacao:'Explicação do mês',solar:'Energia Solar',avisos:'Mural de avisos'})[view]}
+]:[['inicio','◈','Início'],['carteirinha','▣','Minha carteirinha'],['faturas','▤','Faturas'],['consumo','◷','Meu consumo'],['explicacao','▦','Explicação do mês'],['pagamentos','◉','Pagamentos'],['solar','☀','Meu investimento'],['avisos','✉','Avisos'],...sharedNav,['vida','⌂','Vida no Pontal']];if(showConecta())items.push(['conecta','🌿','Pontal Conecta']);return items;}
+function titleOf(view){return ({conecta:'Pontal Conecta • Piloto',estatuto:'Estatuto',gestao:'Gestão',projetos:'Projetos',dashboard:'Visão geral',cobrancas:'Fechamento mensal',leituras:'Leituras de medidores',cadastros:'Proprietários e lotes',pagamentos:'Registro de pagamentos',financeiro:'Financeiro',mensagens:'Avisos',relatorios:'Relatórios e prestação de contas',vida:'Vida no Pontal',ajustes:'Configurações',inicio:'Minha área',carteirinha:'Minha carteirinha',faturas:'Minhas faturas',consumo:'Meu consumo',explicacao:'Explicação do mês',solar:'Energia Solar',avisos:'Mural de avisos'})[view]}
 function render(){
  if(collectorScreen){openCollector({offline:preparedRonda,standalone:true}).catch(fail);return;}
  if(!DEMO&&profileRequired)return renderRequiredProfile();
@@ -300,7 +304,7 @@ function render(){
   </div></div>
   ${previewAsOwner?'<div class="note alert no-print" style="margin-bottom:16px">PRÉVIA ADMINISTRATIVA. Você continua conectado como administrador e pode apenas conferir a aparência da área individual. Isto NÃO testa as permissões do banco. Não compartilhe esta tela se estiver exibindo dados reais.</div>':DEMO?'<div class="note alert no-print" style="margin-bottom:16px">Este é um protótipo de teste, com dados fictícios salvos apenas neste navegador. NÃO insira dados pessoais reais até configurar o Supabase e os acessos protegidos.</div>':''}
   <section class="system-banner no-print" aria-label="Pontal da Serra"><div><span>ASSOCIAÇÃO DOS CONDÔMINOS</span><strong>Pontal da Serra</strong><p class="pontal-public-address">${h(PONTAL_ADDRESS)}</p></div><img src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre as águas do lago" width="160" height="160"></section>
-  ${missingFeatures.length&&role==='admin'?'<div class="note alert">Atualização do banco pendente: consulta disponível; gravações bloqueadas até aplicar e homologar a migração preparada.</div>':''}${ownerSelector()}${!previewAsOwner&&['dashboard','inicio'].includes(active)?'<div id="navigation-alert" aria-live="polite"></div>':''}${role==='admin'?renderAdminView(ap):renderOwnerView()}
+  ${missingFeatures.length&&role==='admin'?'<div class="note alert">Atualização do banco pendente: consulta disponível; gravações bloqueadas até aplicar e homologar a migração preparada.</div>':''}${ownerSelector()}${!previewAsOwner&&['dashboard','inicio'].includes(active)?'<div id="navigation-alert" aria-live="polite"></div>':''}${showConecta()&&['dashboard','inicio'].includes(active)?'<pontal-conecta compact></pontal-conecta>':''}${role==='admin'?renderAdminView(ap):renderOwnerView()}
   <footer class="app-help no-print">${adminAllowed()?'<button class="btn primary" data-action="notes">✎ Melhorias</button>':''}<a href="instalar.html" target="_blank" rel="noopener">Instalação e primeiro acesso</a><button class="btn sm light" data-action="installapp">Instalar aplicativo</button><button class="btn sm light" data-action="security">Digital / Face ID</button><button class="btn sm light" data-action="checkupdate">Verificar atualização</button><span class="mini muted">Versão ${VERSION}</span></footer></div>${navHtml('mobile')}</div><div id="modal-root"></div>`;
  if(!DEMO&&!previewAsOwner&&active==='consumo'&&rondaPermissions!==null){
   const host=$('#ronda-resident');
@@ -325,8 +329,8 @@ function archivedCompetenceView(){
  <tbody>${report.rows.map(row=>`<tr>${row.map((value,column)=>`<td>${report.moneyColumns.includes(column)?brl(value):h(value)}</td>`).join('')}</tr>`).join('')}</tbody>
  <tfoot><tr>${report.totalRow.map((value,column)=>`<th>${report.moneyColumns.includes(column)?brl(value):h(value)}</th>`).join('')}</tr></tfoot></table></div></section>`;
 }
-function renderAdminView(p){if(archivePeriodId&&['dashboard','cobrancas'].includes(active))return archivedCompetenceView();switch(active){case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,adminAllowed(),{h,fmtDate});case'dashboard':return dashboard(p);case'cobrancas':return closingView(p);case'leituras':return readingsView(p);case'cadastros':return ownersView();case'pagamentos':financeSection='receipts';return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'financeiro':return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'mensagens':return announcementsView();case'relatorios':return reportsView();case'ajustes':return settingsView();case'solar':return solarView();default:return dashboard(p)}}
-function renderOwnerView(){switch(active){case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,false,{h,fmtDate});case'inicio':return portalHome();case'carteirinha':return portalMemberCard();case'faturas':return portalInvoices();case'consumo':return portalConsumption();case'explicacao':return portalExplanation();case'solar':return solarView();case'pagamentos':return portalPayments();case'avisos':return portalNotices();default:return portalHome()}}
+function renderAdminView(p){if(archivePeriodId&&['dashboard','cobrancas'].includes(active))return archivedCompetenceView();switch(active){case'conecta':return showConecta()?'<pontal-conecta></pontal-conecta>':'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,adminAllowed(),{h,fmtDate});case'dashboard':return dashboard(p);case'cobrancas':return closingView(p);case'leituras':return readingsView(p);case'cadastros':return ownersView();case'pagamentos':financeSection='receipts';return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'financeiro':return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'mensagens':return announcementsView();case'relatorios':return reportsView();case'ajustes':return settingsView();case'solar':return solarView();default:return dashboard(p)}}
+function renderOwnerView(){switch(active){case'conecta':return showConecta()?'<pontal-conecta></pontal-conecta>':'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,false,{h,fmtDate});case'inicio':return portalHome();case'carteirinha':return portalMemberCard();case'faturas':return portalInvoices();case'consumo':return portalConsumption();case'explicacao':return portalExplanation();case'solar':return solarView();case'pagamentos':return portalPayments();case'avisos':return portalNotices();default:return portalHome()}}
 function rowStatus(id){const balance=ownerBalance(id);return `<span class="pill ${balance>0.009?'red':'green'}">${balance>0.009?'Em aberto':'Em dia'}</span>`}
 function dashboard(p){const s=monthSummary(),latest=monthlyInvoices().sort((a,b)=>b.current_amount-a.current_amount);
  return `<div class="hero"><div><p>Organização e transparência</p><h2>Seu condomínio, em boas mãos.</h2><div>Controle de água, energia, taxas, pagamentos e comunicados em um só lugar.</div></div><button data-action="newmonth" class="btn gold">＋ Abrir novo mês</button></div>
