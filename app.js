@@ -277,7 +277,6 @@ function monetaryRow(label,value,detail=''){return{label,amount:round(value),det
 function calcMonth(p){return calculate(store,p)}
 function monthSummary(){const inv=monthlyInvoices(),receipts=receiptSummary(store,receiptMonth,todayISO());return {billed:sum(inv,i=>i.current_amount),received:receipts.received,receiptMonth,receipts,debt:sum(store.owners,o=>Math.max(0,ownerBalance(o.id))),owners:store.owners.length}}
 function receiptMonthControl(){return `<label class="receipt-month-control">Mês dos recebimentos<input id="receipt-month" type="month" value="${h(receiptMonth)}" aria-label="Mês dos recebimentos, independente da competência das faturas"></label>`;}
-const sharedNav=[['estatuto','▤','Estatuto'],['gestao','♙','Gestão'],['projetos','▦','Projetos']];
 function navItems(){const items=role==='admin'?[
  ['dashboard','◈','Painel'],['estatuto','▤','Estatuto'],['gestao','♙','Gestão'],['cadastros','♙','Cadastros'],
  ['leituras','◷','Leituras'],['cobrancas','▤','Fechamento'],['financeiro','▧','Financeiro'],['relatorios','▦','Relatórios'],['mensagens','✉','Avisos'],
@@ -1567,6 +1566,17 @@ async function openCollector({offline,standalone=false}={}){
  if(standalone)$('#app').innerHTML='<div id="ronda-collector">Preparando ronda…</div>';
  else showModal('Coleta em campo','<div id="ronda-collector">Preparando ronda…</div>',true);
  const host=$('#ronda-collector');
+ if(standalone&&rondaPermissions?.caretaker&&!offline&&!DEMO){
+  const card=document.createElement('section');card.className='card ronda-shell';
+  card.innerHTML='<details><summary>Meu consumo — casa do caseiro</summary><div data-caretaker-consumption>Abra para consultar.</div></details>';
+  host.before(card);const details=card.querySelector('details'),target=card.querySelector('[data-caretaker-consumption]');
+  details.addEventListener('toggle',async()=>{if(!details.open)return;target.textContent='Consultando…';try{
+   const {data,error}=await sb.rpc('pontal_caretaker_consumption');if(error)throw Error(error.message);
+   if(!card.isConnected)return;
+   const value=(v,format=nf)=>v==null?'—':h(format(v));
+   target.innerHTML='<div class="table-wrap"><table><thead><tr><th>Competência</th><th>Energia: leituras</th><th>kWh</th><th>Valor energia</th><th>Água: leituras</th><th>m³</th><th>Valor água</th></tr></thead><tbody>'+ (data||[]).map(p=>`<tr><td>${h(labelMonth(p.period))}${p.final?'':' (provisório)'}</td><td>${value(p.energy_previous)} → ${value(p.energy_current)}</td><td>${value(p.energy)}</td><td>${value(p.energy_value,brl)}</td><td>${value(p.water_previous)} → ${value(p.water_current)}</td><td>${value(p.water)}</td><td>${value(p.water_value,brl)}</td></tr>`).join('')+'</tbody></table></div><p class="mini">Valores indisponíveis ou não apurados aparecem como —.</p>';
+   }catch(e){target.textContent='Não foi possível consultar o consumo. Feche e abra novamente para tentar.';}});
+ }
  try{
   await mountCollector(host,{sb,user:offline?.user||remoteUser?.id||'demo-pontal',access:rondaPermissions,offline,demo:DEMO,
    onBack:!standalone?()=>hideModal():hasOwnArea&&!offline?async()=>{residentAfterRonda=true;await refresh();}:null,
