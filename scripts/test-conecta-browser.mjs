@@ -68,7 +68,7 @@ try{
  await page.locator('pontal-conecta input[type=file]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2xkAAAAASUVORK5CYII=','base64')});
  await page.getByRole('button',{name:'Publicar',exact:true}).click();
  await page.getByText('Publicação enviada com sucesso.',{exact:true}).waitFor();
- const photo=page.getByRole('button',{name:'Ampliar foto'});await page.getByRole('button',{name:'Carregar foto',exact:true}).scrollIntoViewIfNeeded().catch(()=>{});await photo.waitFor();await photo.click();await page.getByAltText('Foto ampliada').waitFor();await page.getByRole('button',{name:'Fechar foto'}).click();
+ const photo=page.getByRole('button',{name:'Ampliar foto'});await page.locator('pontal-conecta article[data-kind=mural]').scrollIntoViewIfNeeded();await photo.waitFor();await photo.click();await page.getByAltText('Foto ampliada').waitFor();await page.getByRole('button',{name:'Fechar foto'}).click();
  const economy=page.getByRole('checkbox',{name:/Economia de internet/});await economy.check();await page.getByRole('button',{name:'Ver foto',exact:true}).waitFor();await page.getByRole('button',{name:'Ver foto',exact:true}).click();await photo.waitFor();
  const calls=await page.evaluate(()=>window.mockCalls);
  assert.ok(calls.some(c=>c.name==='pontal_conecta_action'&&c.args.p_kind==='here'));
