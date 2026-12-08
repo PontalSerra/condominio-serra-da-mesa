@@ -337,3 +337,6 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
  body.printing-invoice-single > :not(.invoice-print-sheet){display:none!important}
  body.printing-invoice-single > .invoice-print-sheet{position:relative;left:0;top:0;margin:0;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+/* Saída acessível no celular, sem duplicar o menu de desktop. */
+.mobile-logout{display:none!important}@media(max-width:760px){.mobile-logout{display:inline-flex!important}}

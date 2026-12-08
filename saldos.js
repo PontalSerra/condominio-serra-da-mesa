@@ -12,18 +12,8 @@ export function paymentMovements(data){
 export function paymentNet(data,payment,until='9999-12-31'){
  return (cents(payment.amount)-(data.payment_adjustments||[]).filter(e=>e.payment_id===payment.id&&e.effective_on<=until).reduce((n,e)=>n+cents(e.amount),0))/100;
 }
-const sourceMonths=['JANEIRO','FEVEREIRO','MARCO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
-export function historicalPeriod(invoice){
- const [year,month]=String(invoice.due_date||'').slice(0,7).split('-').map(Number);
- if(!year||month<1||month>12)return invoice.period_id;
- const source=String(invoice.source_name||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toUpperCase();
- const current=String(month).padStart(2,'0');
- const format=new RegExp('^'+current+'-PLANILHA[ -]+'+sourceMonths[month-1]+'[ -]+'+year+'\\.XLSX$');
- const previous=(month===1?year-1:year)+'-'+String(month===1?12:month-1).padStart(2,'0');
- // As planilhas mensais deste histórico foram importadas com a competência
- // deslocada um mês. O título identifica o mês da planilha original.
- return format.test(source)&&invoice.period_id===previous?year+'-'+current:invoice.period_id;
-}
+// A competência persistida foi conferida e corrigida no banco; nunca inferir pelo nome do arquivo.
+export function historicalPeriod(invoice){return invoice.period_id;}
 // A cobrança emitida pode incorporar uma cobrança importada da mesma planilha.
 function importedDebts(data,ownerId){
  return new Map((data.invoices||[]).filter(i=>i.owner_id===ownerId&&i.snapshot?.imported_debt_id)
