@@ -1210,7 +1210,7 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='manual-reset'){if(confirm('Voltar ao cálculo automático e retirar a planilha manual salva?'))await resetManualBilling();return;}
  if(action==='caretaker-account'){await showCaretakerAccount();return;}
  if(action==='caretaker-revoke'){if(confirm('Revogar a conta do caseiro?'))await changeCaretaker('revoke');return;}
- if(action==='referral-new'){if(referralsEnabled&&!previewAsOwner)showModal('Indicar profissional',referralForm());return;}
+ if(action==='referral-new'){if(referralsEnabled&&!previewAsOwner){showModal('Indicar profissional',referralForm());const form=$('#referral-form');if(form&&navigator.contacts?.select){const button=document.createElement('button');button.type='button';button.className='btn outline';button.textContent='Escolher contato do celular';form.prepend(button);button.addEventListener('click',async()=>{try{const properties=await navigator.contacts.getProperties();const fields=['name','tel'].filter(p=>properties.includes(p));if(!fields.length)throw Error('Contato indisponível');const [contact]=await navigator.contacts.select(fields,{multiple:false});if(contact){if(contact.name?.[0])form.elements.name.value=contact.name[0].slice(0,100);if(contact.tel?.[0])form.elements.phone.value=contact.tel[0].slice(0,24);}}catch{message('Não foi possível escolher um contato. Preencha os campos manualmente.');}});}}return;}
  if(action==='referral-remove'){if(confirm('Retirar esta indicação?'))await removeReferral(id);return;}
  if(action==='myarea'){await switchMyArea();return;}
  if(action==='rondacenter'){await showRonda();return;}
