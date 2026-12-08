@@ -56,7 +56,7 @@ test('eleição oficial protege a urna e valida mandato menor, candidatura e acl
 
     await db.query(`INSERT INTO public.pontal_deliberations
       (kind,title,body,document_hash,notice,ends_at,minimum_present,minimum_yes,created_by,closed_at,effective_on,result)
-      VALUES('statute','Estatuto de teste','Regulamento de teste','exemplo','Convocação de teste',now()-interval '1 day',1,1,$1,now(),CURRENT_DATE,'{"status":"approved"}')`,[technical]);
+      VALUES('statute','Estatuto de teste','Regulamento de teste','exemplo','Convocação de teste',now()-interval '1 day',1,1,$1,now(),(now() AT TIME ZONE 'America/Sao_Paulo')::date,'{"status":"approved"}')`,[technical]);
     await manage('nominations',election,minutes);
     await assert.rejects(manage('draft',election,{...draft,short_reason:'Substituição após vacância'}),/prazo de inscrição/);
     const app = (await as('authenticated',voter,()=>db.query('SELECT public.pontal_official_election_apply($1) AS id',[election]))).rows[0].id;
