@@ -7,6 +7,9 @@ on:
       - 'otimizar-imagens.js'
       - 'supabase/migrations/*pontal_conecta*'
       - 'app.js'
+      - 'sw.js'
+      - 'report-pdf.js'
+      - 'tests/access-and-cache.test.js'
   workflow_dispatch:
 permissions:
   contents: read

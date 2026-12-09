@@ -1,3 +1,8 @@
+# 0.3.34 — Atualização do PDF no app instalado
+
+- O aplicativo volta a instalar a versão com o botão Baixar PDF. O cabeçalho e o nome dos relatórios continuam como estão.
+- O teste de instalação confere os arquivos do pacote e rejeita o PDF de uma versão anterior. Nenhuma alteração em cobranças ou dados do condomínio.
+
 # 0.3.29 — Faturas por e-mail
 
 - Em Relatórios → Faturas por e-mail, a administração revisa destinatários confirmados, mensagem e anexos individuais. Cadastros sem e-mail aparecem à parte e não recebem nada.
