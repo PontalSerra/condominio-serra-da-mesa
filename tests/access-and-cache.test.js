@@ -20,22 +20,24 @@ test('cache entrega a mesma versão, ignora dados e só ativa atualização por 
 test('service worker não ativa pacote novo com script antigo no cache HTTP',async()=>{
  const script=await fs.readFile(new URL('../sw.js',import.meta.url),'utf8');
  const scope='https://example.invalid/pontal/', handlers={}, commits=new Map(), requests=[];
- let stale=true;
+ let stale='app.js';
  const context={URL,Uint8Array,crypto:globalThis.crypto,self:{registration:{scope},addEventListener:(key,fn)=>handlers[key]=fn},
   caches:{open:async()=>({put:async(k,v)=>commits.set(k,await v.text())})},
   fetch:async(url,opt)=>{
    const path=url.pathname.slice(new URL(scope).pathname.length)||'index.html';
    requests.push([url.searchParams.get('pontal-release'),opt.cache]);
-   if(stale&&path==='app.js')return new Response("const VERSION='0.3.25';");
+   if(stale===path)return new Response('Arquivo de uma versão anterior');
    return new Response(await fs.readFile(new URL('../'+path,import.meta.url)));
   }
  };
  vm.runInNewContext(script,context);
  let pending; const event={waitUntil:p=>pending=p};
  handlers.install(event); await assert.rejects(pending,/versão anterior de .\/app\.js/);assert.equal(commits.size,0);
- stale=false;handlers.install(event);await pending;
- assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.33'/);
+ stale='report-pdf.js';handlers.install(event);await assert.rejects(pending,/versão anterior de .\/report-pdf\.js/);assert.equal(commits.size,0);
+ stale=null;handlers.install(event);await pending;
+ assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.34'/);
  assert.ok(commits.has(scope+'invoice-print.js'));
- assert.ok(requests.every(([release,policy])=>release?.includes('v0333')&&policy==='reload'));
+ assert.match(commits.get(scope+'report-pdf.js'),/PONTAL DA SERRA · RELATÓRIO/);
+ assert.ok(requests.every(([release,policy])=>release?.includes('v0334')&&policy==='reload'));
  assert.ok([...commits.keys()].every(k=>!k.includes('?')));
 });
