@@ -57,7 +57,7 @@ export function makeReportPdf(report){
   const startPage=()=>{
    if(ops.length)pages.push(ops);
    ops=[];y=top;rowCount=0;
-   put(left,y,'PONTAL DA SERRA · RELATÓRIO',13,true);y-=20;
+   put(left,y,'PONTAL DA SERRA',13,true);y-=20;
    put(left,y,crop(section.title||'Relatório mensal',usable,11),11,true);y-=17;
    put(left,y,'Competência: '+String(section.period||'')+'   |   '+String(section.privacy||''),8);y-=20;
    if(!headers.length)return;
