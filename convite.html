@@ -96,7 +96,7 @@
   const help=document.getElementById('install-help');
   const status=document.getElementById('install-invite-status');
   const notice=text=>{status.hidden=false;status.textContent=text;};
-  const updates=watchUpdates({version:'0.3.24',notify:notice});
+  const updates=watchUpdates({version:'0.3.35',notify:notice});
   const platform=installPlatform(navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
   const installed=()=>installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true);
   const declined=Number(localStorage.getItem(INSTALL_SKIP_KEY));
