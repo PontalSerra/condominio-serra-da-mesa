@@ -36,7 +36,8 @@
   <section class="invitation-copy">
    <div class="invitation-heading"><img src="assets/icon-192-v0314.png" alt="" width="54" height="54"><h1>Aplicativo do Pontal</h1></div>
    <div class="invitation-actions">
-    <button class="btn primary" id="install-invite" type="button" aria-controls="install-help" aria-expanded="false" hidden>Instalar no celular</button>
+    <button class="btn primary" id="install-invite" type="button" aria-controls="install-help" aria-expanded="false" hidden>Sim, instalar</button>
+    <button class="btn outline" id="install-invite-later" type="button" hidden>Agora não</button>
     <a class="btn outline" id="create-invite-account" href="index.html#primeiro-acesso">Criar minha conta</a>
     <a class="btn outline" id="enter-invite-account" href="index.html">Já tenho conta</a>
    </div>
@@ -61,7 +62,7 @@
     <a href="instalar.html" data-install-computer>Ver instruções de instalação</a>
    </section>
    <p id="install-invite-status" role="status" hidden></p>
-   <p id="install-invite-hint">Você também pode abrir o Pontal pelo navegador e instalar depois.</p>
+   <p id="install-invite-hint">Primeiro crie sua conta. Depois, instale o ícone com poucos toques.</p>
    <p class="muted" id="invite-instructions">Para criar sua conta, use o código que a administração mandou no particular.</p>
    <noscript><p><a href="instalar.html">Como instalar no celular</a></p></noscript>
   </section>
@@ -69,7 +70,9 @@
  <script type="module">
   import {watchUpdates} from './atualizacoes.js';
   import {codeFromInviteLink,inviteLink} from './convite-link.js';
+  import {installPlatform,installedAsApp,offerInstall,installHelpHtml,INSTALL_SKIP_KEY} from './instalacao-facil.js';
   const button=document.getElementById('install-invite');
+  const later=document.getElementById('install-invite-later');
   const create=document.getElementById('create-invite-account');
   const enter=document.getElementById('enter-invite-account');
   const hint=document.getElementById('install-invite-hint');
@@ -81,10 +84,10 @@
    button.className='btn '+(code?'outline':'primary');
    if(code){
     button.before(create);
-    hint.textContent='Você pode instalar depois de criar sua conta.';
+    hint.textContent='Crie sua senha. Depois, toque em “Sim, instalar” para colocar o ícone no celular.';
    }else{
     create.before(button);
-    hint.textContent='Você também pode abrir o Pontal pelo navegador e instalar depois.';
+    hint.textContent='Você pode criar sua conta e instalar o aplicativo depois.';
    }
    document.getElementById('invite-instructions').textContent=code?'Seu código de convite já está preenchido ao abrir o cadastro.':'Para criar sua conta, use o código que a administração mandou no particular.';
   }
@@ -93,15 +96,14 @@
   const help=document.getElementById('install-help');
   const status=document.getElementById('install-invite-status');
   const notice=text=>{status.hidden=false;status.textContent=text;};
-  const updates=watchUpdates({version:'0.3.24',notify:notice});
-  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  const android=/Android/i.test(navigator.userAgent);
-  const installed=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-  button.hidden=installed();
-  help.querySelector('[data-install-ios]').hidden=!ios;
-  help.querySelector('[data-install-android]').hidden=!android;
-  help.querySelector('[data-install-computer]').hidden=ios||android;
-  for(const element of help.querySelectorAll('[data-install-phone]'))element.hidden=!ios&&!android;
+  const updates=watchUpdates({version:'0.3.35',notify:notice});
+  const platform=installPlatform(navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
+  const installed=()=>installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true);
+  const declined=Number(localStorage.getItem(INSTALL_SKIP_KEY));
+  button.hidden=!offerInstall({installed:installed(),declinedAt:declined});
+  later.hidden=button.hidden;
+  const title='Como colocar o Pontal na tela inicial';
+  help.innerHTML='<h2 id="install-help-title" tabindex="-1">'+title+'</h2>'+installHelpHtml(platform);
   const showHelp=()=>{
    button.setAttribute('aria-expanded','true');
    help.hidden=false;
@@ -109,8 +111,10 @@
   };
   window.addEventListener('appinstalled',()=>{
    button.hidden=true;
+   later.hidden=true;
    help.hidden=true;
   });
+  later.addEventListener('click',()=>{localStorage.setItem(INSTALL_SKIP_KEY,String(Date.now()));button.hidden=true;later.hidden=true;help.hidden=true;hint.textContent='Sem problema. Você pode instalar depois pelo próprio aplicativo.';});
   button.addEventListener('click',async()=>{
    if(!updates.hasInstallPrompt()){showHelp();return;}
    button.disabled=true;
