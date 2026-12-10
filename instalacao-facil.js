@@ -14,11 +14,10 @@ export function offerInstall({installed=false,declinedAt=0,now=Date.now()}={}){
  return !installed&&(!Number(declinedAt)||now-Number(declinedAt)>90*86400000);
 }
 export function installChoiceHtml(){
- return '<aside class="card easy-install no-print" role="region" aria-label="Adicionar Pontal da Serra à tela inicial">'+
-  '<strong>Quer colocar o ícone do Pontal na tela inicial?</strong>'+
-  '<p>Assim você abre o aplicativo como os outros apps do celular.</p>'+
-  '<div class="actions"><button class="btn primary" type="button" data-action="installapp">Sim, instalar</button>'+
-  '<button class="btn light" type="button" data-action="installlater">Agora não</button></div></aside>';
+ return '<aside class="card easy-install no-print" role="region" aria-label="Instalar o Pontal da Serra">'+
+  '<strong>Próximo passo: colocar o Pontal na tela inicial</strong>'+
+  '<p>Use o ícone para abrir o Pontal diretamente, sem procurar links ou mensagens.</p>'+
+  '<div class="actions"><button class="btn primary" type="button" data-action="installapp">Instalar aplicativo</button></div></aside>';
 }
 export function installHelpHtml(kind){
  if(kind==='ios')return '<p><strong>No iPhone, o Safari precisa confirmar a instalação.</strong></p>'+
@@ -29,6 +28,6 @@ export function installHelpHtml(kind){
  if(kind==='android')return '<p><strong>No Android, o Chrome pode instalar com um toque.</strong></p>'+
   '<ol class="install-short-steps"><li>Se abriu pelo WhatsApp, toque em <b>Abrir no Chrome</b> pelo menu.</li>'+
   '<li>No Chrome, procure <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b> no menu ⋮ e confirme.</li></ol>'+
-  '<p class="mini">Quando o Chrome oferecer instalação direta, o botão “Sim, instalar” abre a confirmação automaticamente.</p>';
+  '<p class="mini">Quando o Chrome oferecer instalação direta, o botão “Instalar aplicativo” abre a confirmação do próprio Android.</p>';
  return '<p>No Chrome ou Edge, abra o menu do navegador e escolha <b>Instalar aplicativo</b>.</p>';
 }
