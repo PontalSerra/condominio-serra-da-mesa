@@ -80,6 +80,7 @@ let accessOverview=[],accessLoadedAt='',accessLoading=false;
 let collectiveReports=[],reportLoadError='',openedReport=null;
 let reportIncludeNames=false; // opção voluntária; padrão sem nomes
 const updates=watchUpdates({version:VERSION,notify:t=>message(t)});
+window.addEventListener('appinstalled',()=>{localStorage.setItem(INSTALL_SKIP_KEY,String(Date.now()));document.querySelectorAll('.easy-install').forEach(node=>node.remove());});
 function mobileInstallOffer(){
  const platform=installPlatform(navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
  if(!['android','ios'].includes(platform))return '';
