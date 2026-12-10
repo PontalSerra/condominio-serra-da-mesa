@@ -14,7 +14,7 @@ export function offerInstall({installed=false,declinedAt=0,now=Date.now()}={}){
  return !installed&&(!Number(declinedAt)||now-Number(declinedAt)>90*86400000);
 }
 export function installChoiceHtml(){
- return '<aside class="easy-install no-print" role="region" aria-label="Adicionar Pontal da Serra à tela inicial">'+
+ return '<aside class="card easy-install no-print" role="region" aria-label="Adicionar Pontal da Serra à tela inicial">'+
   '<strong>Quer colocar o ícone do Pontal na tela inicial?</strong>'+
   '<p>Assim você abre o aplicativo como os outros apps do celular.</p>'+
   '<div class="actions"><button class="btn primary" type="button" data-action="installapp">Sim, instalar</button>'+
