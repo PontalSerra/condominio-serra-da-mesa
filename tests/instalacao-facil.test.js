@@ -17,9 +17,9 @@ test('instalação não é oferecida de novo se instalada ou recusada recentemen
  assert.equal(offerInstall({declinedAt:now-10*86400000,now}),false);
  assert.equal(offerInstall({declinedAt:now-91*86400000,now}),true);
 });
-test('convite fácil exibe Sim e Agora não e não promete instalação automática no iPhone',()=>{
- assert.match(installChoiceHtml(),/Sim, instalar/);
- assert.match(installChoiceHtml(),/Agora não/);
+test('instalação é etapa direta sem pergunta Sim ou Agora não',()=>{
+ assert.match(installChoiceHtml(),/Instalar aplicativo/);
+ assert.doesNotMatch(installChoiceHtml(),/Agora não|Sim, instalar/);
  const ios=installHelpHtml('ios');
  assert.match(ios,/Safari/);
  assert.match(ios,/Adicionar à Tela de Início/);
