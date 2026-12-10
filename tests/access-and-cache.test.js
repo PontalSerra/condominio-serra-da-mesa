@@ -38,6 +38,6 @@ test('service worker não ativa pacote novo com script antigo no cache HTTP',asy
  assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.35'/);
  assert.ok(commits.has(scope+'invoice-print.js'));
  assert.match(commits.get(scope+'report-pdf.js'),/PONTAL DA SERRA · RELATÓRIO/);
- assert.ok(requests.every(([release,policy])=>release?.includes('v0335')&&policy==='reload'));
+ assert.ok(requests.every(([release,policy])=>release?.includes('v0336')&&policy==='reload'));
  assert.ok([...commits.keys()].every(k=>!k.includes('?')));
 });
