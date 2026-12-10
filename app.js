@@ -89,7 +89,13 @@ function mobileInstallOffer(){
 }
 function showInstallInstructions(){
  const platform=installPlatform(navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
- showModal('Colocar ícone na tela inicial',installHelpHtml(platform)+'<p><a href="instalar.html" target="_blank" rel="noopener">Ver guia completo, se precisar</a></p>');
+ const body=installHelpHtml(platform)+'<p><a href="instalar.html" target="_blank" rel="noopener">Ver guia completo, se precisar</a></p>';
+ if($('#modal-root')){showModal('Colocar ícone na tela inicial',body);return;}
+ // A tela de cadastro não possui modal-root; mantenha os passos na própria página.
+ const offer=document.querySelector('.easy-install');if(!offer)return;
+ let help=offer.querySelector('.install-inline-help');
+ if(!help){help=document.createElement('div');help.className='note install-inline-help';offer.append(help);}
+ help.innerHTML=body;help.scrollIntoView({block:'nearest'});
 }
 let missingFeatures=[], approvedInvoices=new Map(), pendingImport=null;
 const financeTables=['finance_suppliers','finance_entries','finance_settlements'];
