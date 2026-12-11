@@ -420,3 +420,5 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
 .noticia h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;margin:.5rem 0;line-height:1.4}
 .noticia time{font-size:.82em;color:var(--muted)}
 .noticia:hover h3,.noticia:focus-visible h3{text-decoration:underline}
+.noticia-destaque:not(:empty){margin:.6rem 0}
+.noticia-destaque .noticia{border-inline-start:4px solid var(--ink)}
