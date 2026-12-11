@@ -22,3 +22,9 @@ Chaves de acesso já configuradas no serviço de autenticação; cada pessoa cad
 
 Melhoria ainda não incluída nesta versão: controle de ordenação de relatórios por nome ou número de lote.
 
+
+## Portal do morador · candidato 0.3.37
+
+Controle de melhorias em andamento. Integrar a tela inicial aprovada aos saldos por responsável, ao Conecta liberado por conta e às eleições oficiais. A consulta nominal usa as presenças que o servidor entrega ao participante do piloto. A ação Eleições em Mais abre o módulo oficial. O aviso inicial de urna aberta depende da visibilidade concedida pelo servidor. Na política vigente, moradores comuns consultam candidaturas abertas e resultados. A assembleia distribui os códigos anônimos da urna.
+
+A publicação aguarda a definição de quem pode receber o aviso e a validação do comportamento correspondente. O protótipo com nomes de exemplo e cédula simulada pertence à homologação visual.

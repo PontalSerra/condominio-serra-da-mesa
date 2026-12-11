@@ -27,19 +27,46 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
  async load(note=''){if(!this.isConnected)return;this.photoObserver?.disconnect();this.media=null;this.replaceChildren(el('h2','Pontal Conecta'),el('p','Carregando comunidade…'));try{this.state=await this.rpc('pontal_conecta_read');this.polls=this.compact?[]:await this.rpc('pontal_conecta_poll_read');if(!this.isConnected)return;this.render(note);if(!this.compact){try{this.media=await this.rpc('pontal_conecta_media_list');if(!this.isConnected)return;const used=Number(this.media.used_slots||0)*150000/1000000;if(used>=70){this.manualPhotos=true;const c=this.querySelector('input[type=checkbox]');if(c)c.checked=true;this.append(el('p','Reserva de fotos acima de 70 MB: modo econômico ativado.','conecta-notice'));}this.showPhotos();const meter=el('p','Reserva de fotos sociais: '+used.toFixed(1)+' / 99,9 MB (limite máximo reservado).','mini muted');this.append(meter);if(this.media.expired?.length){const {error}=await this.api.storage.from('pontal-conecta').remove(this.media.expired);if(!error)await this.rpc('pontal_conecta_cleanup',{p_paths:this.media.expired});}}catch{this.append(el('p','Fotos temporariamente indisponíveis.','mini muted'));}}}catch{if(this.isConnected)this.replaceChildren(el('h2','Pontal Conecta'),el('p','Comunidade indisponível. Verifique a conexão ou suas permissões.','mini'),btn('Tentar novamente',()=>this.load()));}}
  async perform(node,fn){node.disabled=true;try{const note=await fn();await this.load(note||'Atualizado.');}catch(e){this.notice.textContent=e.message||'Não foi possível concluir.';node.disabled=false;}}
  render(note){
+  if(this.compact){this.replaceChildren();this.renderPresence();return;}
   const hero=el('header','','conecta-hero');hero.append(el('span','🌿 PILOTO PRIVADO','conecta-badge'),el('h2','Pontal Conecta'),el('p','Nossa vida no rancho, mais perto de todos.'),el('p','🌊 Serra da Mesa • Presença voluntária, sem GPS.'));this.replaceChildren(hero);
   this.notice=el('p',note,'conecta-notice');this.notice.setAttribute('role','status');this.append(this.notice);
   if(this.state.can_publish){const box=el('div','','conecta-presence');box.append(el('h3','🏡 Minha situação agora'));const row=el('div','','conecta-status');for(const [k,label] of Object.entries(statuses)){const b=btn(label,n=>this.perform(n,()=>this.action('presence',null,k)),'btn '+k);b.setAttribute('aria-pressed',String((this.state.mine||'none')===k));row.append(b);}box.append(row);this.append(box);}
   else this.append(el('p','Para participar, publique seu cartão de morador adulto no Diretório de moradores.','mini'));
-  const presence=this.state.presence||[];
-  this.append(el('h3','Quem está pelo Pontal'));const counts=el('div','','conecta-counts');for(const [k,label] of [['here','🟢 No rancho'],['going','🔵 A caminho'],['returning','🟠 Voltando']]){const cell=el('div');cell.append(el('strong',String(presence.filter(p=>p.status===k).length)),el('span',label));counts.append(cell);}this.append(counts);if(!presence.length)this.append(el('p','Nenhuma presença informada agora.','mini'));
-  for(const p of presence){const line=el('div','','community-item');line.append(el('strong',statuses[p.status]+' — '+p.name),el('p','Lote(s): '+(p.lots||[]).join(', ')+' • '+date(p.updated_at),'mini'));
-   if(/^\d{10,11}$/.test(p.whatsapp||'')){const a=el('a','WhatsApp','btn outline');a.href='https://wa.me/55'+p.whatsapp;a.target='_blank';a.rel='noopener noreferrer';line.append(a);}this.append(line);}
-  if(this.compact){const go=el('button','Abrir Pontal Conecta','btn outline');go.type='button';go.dataset.action='nav';go.dataset.id='conecta';this.append(go);return;}
+  this.renderPresence();
   if(this.state.can_publish)this.composer();
   const economy=el('label',' Economia de internet — carregar fotos só ao tocar','field');const checkbox=el('input');checkbox.type='checkbox';checkbox.checked=this.manualPhotos;checkbox.style.cssText='width:auto;min-height:0;margin:0 6px 0 0';economy.prepend(checkbox);checkbox.addEventListener('change',()=>{this.manualPhotos=checkbox.checked;this.showPhotos();});this.append(economy);
   const filter=select({all:'Todas as publicações',...kinds},this.filter);filter.addEventListener('change',()=>{this.filter=filter.value;this.renderPosts();this.showPhotos();});this.append(filter);
   this.feed=el('div');this.append(this.feed);this.renderPosts();
+ }
+ renderPresence(){
+  const groups=[['here','No rancho'],['going','Indo ao rancho'],['returning','Voltando para casa']];
+  const counts=el('div','','resident-counts');
+  const list=el('section','','resident-names');
+  list.hidden=true;
+  for(const [key,label] of groups){
+   const people=(this.state.presence||[]).filter(person=>person.status===key);
+   const toggle=btn('',button=>{
+    const wasOpen=button.getAttribute('aria-expanded')==='true';
+    for(const other of counts.children)other.setAttribute('aria-expanded','false');
+    list.hidden=wasOpen;
+    if(wasOpen)return;
+    button.setAttribute('aria-expanded','true');
+    list.replaceChildren(el('h3',label));
+    if(!people.length)list.append(el('p','Ninguém informou essa situação.'));
+    for(const person of people){
+     const line=el('p',person.name);
+     if(!this.compact&&/^\d{10,11}$/.test(person.whatsapp||'')){
+      const contact=el('a','WhatsApp','btn outline');contact.href='https://wa.me/55'+person.whatsapp;
+      contact.target='_blank';contact.rel='noopener noreferrer';line.append(' ',contact);
+     }
+     if(!this.compact)line.append(el('small','Lote(s): '+(person.lots||[]).join(', ')+' · '+date(person.updated_at)));
+     list.append(line);
+    }
+   },'resident-count');
+   toggle.setAttribute('aria-expanded','false');toggle.append(el('strong',String(people.length)),el('span',label));counts.append(toggle);
+  }
+  this.append(counts,list);
+  if(this.compact){const go=el('button','Abrir Pontal Conecta','btn light');go.type='button';go.dataset.action='nav';go.dataset.id='conecta';this.append(go);}
  }
  composer(){
   const form=el('form');form.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();});const category=select(kinds,'mural'),body=el('textarea');body.placeholder='O que deseja compartilhar? (legenda opcional para fotos)';body.maxLength=1500;body.rows=3;body.required=false;

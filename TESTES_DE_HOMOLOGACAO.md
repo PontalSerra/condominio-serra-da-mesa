@@ -55,3 +55,9 @@ Dados reais, planilhas, diagnósticos de importação e cópias de segurança n�
 - [ ] Testar aplicação em rascunho, soma de medidores do mesmo responsável, leitura anterior divergente e ausência justificada. Testar impressão e ZIP. Confirmar leitura e foto somente dos lotes vinculados.
 - [ ] Após habilitar o agendamento na base de homologação, confirmar exclusão dos arquivos vencidos com retenção das leituras e da trilha de conferência.
 - [ ] Conferir PG, pagamento parcial, estorno e totais da competência. Conferir o Estatuto e alternar entre Administração e Minha área no celular e no computador.
+
+## Portal do morador · candidato 0.3.37
+
+A suíte Node passou em 182 testes. Em Chromium local, a navegação do morador, os lotes múltiplos, o acesso a faturas e a busca foram verificados em 320, 390, 768 e 1280 px. O teste de navegador do Conecta usa dados sintéticos para simular mudança de situação, consultar o nome no novo grupo e abrir um grupo vazio. A consulta à definição da função de eleições no banco hospedado confirmou que o registro de urna aberta é restrito na área individual. O ensaio de navegador usou dados de teste e não realizou votos nem cobranças no condomínio.
+
+No navegador, uma única fatura em aberto apareceu com o valor do respectivo titular e já selecionada ao abrir o formulário de Pix. Com quitação integral de exemplo, o mesmo cartão passou a “Tudo em dia” e abriu o histórico de pagamentos.
