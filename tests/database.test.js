@@ -1100,3 +1100,32 @@ test('destaque exige mandato ou perfil técnico, respeita datas e pode ser encer
  await write(admin,id,1,{...future,starts_on:'2000-01-01'});assert.equal((await view(userB)).records.length,1);
  await assert.rejects(()=>view(userB,true),/Somente/);await write(admin,id,2,{action:'stop'});assert.equal((await view(userB)).records.length,0);
 });
+
+test('0.3.45 conserva baixas, protege destinatários e usa o calendário local',async()=>{
+ for(const file of ['migracao_v0_3_45_comunidade_caixa.sql','migracao_v0_3_45_alertas.sql']){
+  const migration=await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8');
+  await db.exec(migration);await db.exec(migration);
+ }
+ const id='45000000-0000-4000-8000-000000000001',popup='45000000-0000-4000-8000-000000000002';
+ await asUser(admin,()=>db.query("insert into public.finance_entries(id,direction,description,category,issued_on,due_on,amount) values ($1,'payable','Exemplo','Teste','2024-01-01','2024-01-20',100)",[id]));
+ await asUser(admin,()=>db.query("select public.pontal_finance_settle(gen_random_uuid(),$1,'2024-01-05',25)",[id]));
+ const change=who=>asUser(who,()=>db.query("select public.pontal_finance_due_date($1,'2024-01-20','2024-02-01')",[id]));
+ await assert.rejects(()=>change(userA),/administrativo/);await change(admin);await change(admin);
+ await assert.rejects(()=>asUser(admin,()=>db.query("select public.pontal_finance_due_date($1,'2024-01-20','2024-03-02')",[id])),/mudou/);
+ const rows=await db.query("select due_on::text,e.amount::int,s.amount::int as paid from public.finance_entries e join public.finance_settlements s on e.id=s.entry_id where e.id=$1",[id]);
+ assert.deepEqual(rows.rows,[{due_on:'2024-02-01',amount:100,paid:25}]);
+ const open=who=>asUser(who,()=>db.query('select public.pontal_alertas_painel() as panel'));
+ await assert.rejects(()=>open(userA),/exclusivo/);
+ assert.equal((await open(admin)).rows[0].panel.items.filter(i=>i.whatsapp).length,3);
+ await asUser(admin,()=>db.query("select public.pontal_alertas_criar($1,'Exemplo','Aviso pessoal','popup',null,'account',$2,false)",[popup,userA]));
+ const inbox=who=>asUser(who,()=>db.query('select public.pontal_alertas_receber() as msgs')).then(r=>r.rows[0].msgs);
+ const msg=(await inbox(userA)).find(x=>x.id===popup);assert.ok(msg);
+ assert.ok(!(await inbox(userB)).some(x=>x.id===popup));
+ await asUser(userA,()=>db.query('select public.pontal_alertas_receber($1,$2)',[popup,msg.occurrence]));
+ assert.ok(!(await inbox(userA)).some(x=>x.id===popup));
+ await assert.rejects(()=>asUser(admin,()=>db.query('select public.pontal_alertas_whatsapp_claim()')),/permission denied/);
+ assert.deepEqual((await db.query("select pontal_alertas.occurrence('last','2020-01-01','2024-02-29')::text as last,pontal_alertas.occurrence('penultimate','2020-01-01','2025-02-27')::text as prep")).rows,[{last:'2024-02-29',prep:'2025-02-27'}]);
+ await db.query("update public.pontal_personal_profiles set birth_date=date_trunc('month',pontal_alertas.today()::timestamp)::date+13 where user_id=$1",[userA]);
+ const birthday=await asUser(admin,()=>db.query('select * from public.pontal_aniversariantes_mes()'));
+ assert.ok(birthday.rows.some(r=>r.dia===14&&r.nome));assert.deepEqual(birthday.fields.map(f=>f.name),['nome','dia','mes']);
+});

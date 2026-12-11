@@ -1,3 +1,4 @@
+import {openAlerts,watchAlerts} from './alertas.js';
 import {homeFeatures,manageFeatures} from './destaques.js';
 import {backArrow,installNavigation,watchEdits,dirtyForm} from './saida.js';
 import {mountCommunity} from './comunidade.js';
@@ -44,7 +45,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.44';
+const VERSION='0.3.45';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!previewAsOwner&&!collectorScreen;
@@ -231,13 +232,13 @@ async function load(){
   const {data:cap,error:capError}=await sb.rpc('pontal_capabilities');
   if(capError||cap?.version!=='0.3.6')missingFeatures.push('atualização consolidada 0.3.6');
   if(!release0316)missingFeatures.push('atualização 0.3.16');
-  else await syncNoteResults();
+
  }
  reportLoadError='';collectiveReports=[];const published=await sb.rpc('pontal_month_reports');if(published.error){reportLoadError='O demonstrativo mensal depende da atualização do banco para 0.3.2.';}else collectiveReports=published.data||[];
  if(role==='admin'){
   const [profile,access]=await Promise.all([sb.rpc('pontal_minha_conta_tecnica'),sb.rpc('pontal_access_overview')]);
   store.isTechnical=profile.data===true&&!profile.error;
-  if(store.isTechnical){const usage=await sb.rpc('pontal_app_usage_report');store.appUsage=usage.data||null;}
+  if(store.isTechnical){if(release0316)await syncNoteResults();const usage=await sb.rpc('pontal_app_usage_report');store.appUsage=usage.data||null;}
   accessOverview=[];accessLoadedAt='';if(access.error)missingFeatures.push('painel de acessos 0.3.6');else{accessOverview=access.data||[];accessLoadedAt=new Date().toISOString();}}
  if(role==='admin')syncSelectedCompetence();
  return true;
@@ -371,6 +372,9 @@ function rememberPage(){
  else if(lastPage&&JSON.stringify(lastPage)!==JSON.stringify(current)){pageTrail.push(lastPage);if(pageTrail.length>40)pageTrail.shift();}
  lastPage=current;modalTrail.length=0;modalOpen=false;
 }
+const checkAlerts=watchAlerts(()=>!DEMO&&sb&&remoteUser&&!previewAsOwner&&!workingProfile&&navigator.onLine&&
+ (document.querySelector('.system-banner')||collectorScreen&&document.querySelector('#ronda-collector'))?{id:remoteUser.id,sb}:null);
+function alertPanel(){return openAlerts({sb,h,today:todayISO(),fmtDate,showModal,technical:technicalArea});}
 function render(){
  if(collectorScreen){openCollector({offline:preparedRonda,standalone:true}).catch(fail);return;}
  if(!DEMO&&profileRequired)return renderRequiredProfile();
@@ -394,14 +398,15 @@ function render(){
     ${owner&&!home&&!previewAsOwner?'<button class="btn outline" data-action="nav" data-id="carteirinha">Carteirinha</button>':''}${themeMenu()}
     ${!previewAsOwner&&!individualMode&&(rondaPermissions?.collector||(!adminAllowed()&&rondaPermissions?.manager))?'<button class="btn outline" data-action="rondacenter">Fazer leituras</button>':''}
     ${!workingProfile&&!previewAsOwner&&accountIsAdmin&&hasOwnArea?`<button class="btn outline area-switch" data-action="myarea">${individualMode?'Administração':'Minha área'}</button>`:''}
-    ${role==='admin'?'<button class="btn primary" data-action="notes">✎ Melhorias</button><button class="btn light" data-action="previewselect">👁 Prévia do condômino</button>':previewAsOwner?'<button class="btn light" data-action="previewselect">Trocar condômino</button>':''}
+    ${technicalArea()?'<button class="btn primary" data-action="notes">✎ Melhorias</button>':''}${role==='admin'?'<button class="btn light" data-action="previewselect">👁 Prévia do condômino</button>':previewAsOwner?'<button class="btn light" data-action="previewselect">Trocar condômino</button>':''}
     ${role==='owner'&&currentOwnerId&&!previewAsOwner?'<button class="btn outline" data-action="personalprofile">Meu cadastro</button>':''}
     ${role==='admin'?sortControl():''}${role==='admin'?`<select id="period-select" class="btn outline" aria-label="Competência">${competenceOptions()}</select>`:''}
   </div></div>
   ${previewAsOwner?'<div class="note alert no-print" style="margin-bottom:16px">PRÉVIA ADMINISTRATIVA. Você continua conectado como administrador e pode apenas conferir a aparência da área individual. Isto NÃO testa as permissões do banco. Não compartilhe esta tela se estiver exibindo dados reais.</div>':DEMO?'<div class="note alert no-print" style="margin-bottom:16px">Este é um protótipo de teste, com dados fictícios salvos apenas neste navegador. NÃO insira dados pessoais reais até configurar o Supabase e os acessos protegidos.</div>':''}
-  <section class="system-banner no-print" aria-label="Pontal da Serra"><div><span>ASSOCIAÇÃO DOS CONDÔMINOS</span><strong>Pontal da Serra</strong><p class="pontal-public-address">${h(PONTAL_ADDRESS)}</p></div><img src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre as águas do lago" width="160" height="160"></section>
+  <section class="system-banner no-print" data-opening-user="${h(!DEMO&&!previewAsOwner&&!workingProfile?remoteUser?.id||'':'')}" aria-label="Pontal da Serra"><div><span>ASSOCIAÇÃO DOS CONDÔMINOS</span><strong>Pontal da Serra</strong><p class="pontal-public-address">${h(PONTAL_ADDRESS)}</p></div><img src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre as águas do lago" width="160" height="160"></section>
   ${missingFeatures.length&&role==='admin'?'<div class="note alert">Atualização do banco pendente: consulta disponível; gravações bloqueadas até aplicar e homologar a migração preparada.</div>':''}${role==='owner'&&!previewAsOwner?mobileInstallOffer():''}${guideReturn&&adminAllowed()?'<button class="btn outline" data-action="guide-return">Voltar ao fechamento</button>':''}${ownerSelector()}${!previewAsOwner&&['dashboard','inicio'].includes(active)?'<div id="navigation-alert" aria-live="polite"></div>':''}${active==='mais'?residentMenu(allItems):role==='admin'?renderAdminView(ap):renderOwnerView()}
-  <footer class="app-help no-print">${adminAllowed()?'<button class="btn primary" data-action="notes">✎ Melhorias</button>':''}<a href="instalar.html" target="_blank" rel="noopener">Instalação e primeiro acesso</a><button class="btn sm light" data-action="installapp">Instalar aplicativo</button><button class="btn sm light" data-action="security">Digital / Face ID</button><button class="btn sm light" data-action="checkupdate">Verificar atualização</button><span class="mini muted">Versão ${VERSION}</span></footer></div>${navHtml('mobile')}</div><div id="modal-root"></div>`;
+  <footer class="app-help no-print">${technicalArea()?'<button class="btn primary" data-action="notes">✎ Melhorias</button>':''}<a href="instalar.html" target="_blank" rel="noopener">Instalação e primeiro acesso</a><button class="btn sm light" data-action="installapp">Instalar aplicativo</button><button class="btn sm light" data-action="security">Digital / Face ID</button><button class="btn sm light" data-action="checkupdate">Verificar atualização</button><span class="mini muted">Versão ${VERSION}</span></footer></div>${navHtml('mobile')}</div><div id="modal-root"></div>`;
+ setTimeout(checkAlerts,800);
  refreshHomeFeatures();
  mobileCards($('#app'));
  const communityHost=$('#community-services');
@@ -454,6 +459,7 @@ function supportPanel(){
  <div class="support-links">
  <button class="btn outline" data-action="support-access">Acessos e convites<small>${accessLoadedAt?invites.length+' convite(s) aguardando vínculo':'Consultar por lote'}</small></button>
  <button class="btn outline" data-action="registry-section" data-id="owners">Pedidos de cadastro<small>${profileEditRequests.length} para analisar</small></button>
+ ${DEMO?'':'<button class="btn outline" data-action="alert-panel">Alertas e avisos</button>'}
  <button class="btn outline" data-action="notes">Melhorias<small>${pending} em aberto</small></button>
  <button class="btn outline" data-action="support-usage">Uso do aplicativo<small>${usage?(usage.active?'Acompanhamento ativo':'Acompanhamento inativo'):'Consultar atividade registrada'}</small></button></div>
  ${usage?.email?`<p>Último cadastro registrado · ${h(adminTime(usage.email.last_account_created))}<br>Último e-mail de acesso registrado · ${h(adminTime(usage.email.last_send))}</p>`:''}
@@ -689,7 +695,7 @@ function paymentHistoryHtml(ownerId,admin=false){
  }).join('')||`<tr><td colspan="${admin?6:5}">Nenhum pagamento.</td></tr>`}</tbody></table></div>`+archived;
 }
 function announcementsView(){return `<section class="card"><h2>Revisar envios de ${h(labelMonth(periodId))}</h2>${invoiceExportRows(periodId)}<p>O PDF é individual. No envio manual por WhatsApp, confira o destinatário e anexe o arquivo da pessoa.</p></section><div class="sect"><p>Comunicados sobre pagamentos, uso do porto, área de banho, convivência e obras.</p><button class="btn primary" data-action="noticenew">＋ Novo comunicado</button></div><section class="card"><div class="sect"><h2>Comunicados registrados</h2><span class="pill">${store.announcements.length}</span></div>
- ${scopedAnnouncements().map(a=>`<div class="listitem notice"><span class="circle">✉</span><div><div class="spaced"><strong>${h(a.title)}</strong><span class="mini muted">${fmtDate(a.created_at)}</span></div><p class="muted" style="margin:8px 0;white-space:pre-wrap">${h(a.body)}</p><span class="pill gray">${a.audience==='all'?'Todos':'Destinatários selecionados'}</span> <button class="btn sm light" data-action="noticewa" data-id="${a.id}">Preparar envios por WhatsApp</button></div></div>`).join('')||'<div class="empty">Nenhum comunicado.</div>'}</section>
+ ${scopedAnnouncements().map(a=>`<div class="listitem notice"><span class="circle">✉</span><div><div class="spaced"><strong>${h(a.title)}</strong><span class="mini muted">${fmtDate(a.created_at)}</span></div><p class="muted" style="margin:8px 0;white-space:pre-wrap">${h(a.body)}</p><span class="pill gray">${a.audience==='all'?'Todos':'Destinatários selecionados'}</span> <button class="btn sm light" data-action="noticewa" data-id="${a.id}">Preparar envios por WhatsApp</button> <button class="btn sm outline" data-action="notice-remove" data-id="${h(a.id)}">Excluir do mural</button></div></div>`).join('')||'<div class="empty">Nenhum comunicado.</div>'}</section>
  <section class="card"><div class="sect"><h2>Faturas e lembretes por WhatsApp</h2><span class="pill yellow">Integração oficial exige configuração</span></div>
  <p>O envio manual abre o WhatsApp com a mensagem pronta. O disparo automático real será feito pela API oficial do WhatsApp Business, após configurar o serviço e os modelos aprovados.</p>
  <div class="note">Programação prevista: emissão das faturas após o fechamento e lembrete no dia <b>19</b>, para quem ainda tiver saldo a pagar, antes do vencimento no dia <b>20</b> do mês seguinte ao consumo.</div>
@@ -782,7 +788,7 @@ function portalHome(){
  const lots=permittedLots(o.id).slice().sort((a,b)=>compareLots(a.number,b.number)).map(l=>l.number);
  const notices=scopedAnnouncements(),urgent=notices.filter(a=>a.urgent_until&&a.urgent_until>=todayISO()),notice=notices.find(a=>!urgent.includes(a));
  const reviewEntry=!previewAsOwner&&councilReviews.find(r=>r.can_review);
- return `<header class="resident-cover"><div><b><img src="assets/icon-192.png" alt="">Pontal da Serra</b>${!previewAsOwner?'<button class="btn outline" data-action="nav" data-id="carteirinha">▣ Carteirinha</button>':''}</div><h1>Olá, ${h(name)}!</h1><strong>${lots.length>1?'Lotes':'Lote'} ${h(lots.join(' e ')||'—')}</strong>${myRanch?.name&&!previewAsOwner?`<p>${h(myRanch.name)}</p>`:''}</header>
+ return `<header class="resident-cover"><div><b><img src="assets/icon-192.png" alt="">Pontal da Serra</b>${!previewAsOwner?'<button class="btn outline" data-action="nav" data-id="carteirinha">▣ Carteirinha</button>':''}</div><h1>Olá, ${h(name)}!</h1><strong>${lots.length>1?'Lotes':'Lote'} ${h(lots.join(' e ')||'—')}</strong>${myRanch?.name&&!previewAsOwner?`<p>${h(/^rancho(?:\s|$)/i.test(myRanch.name.trim())?myRanch.name.trim():'Rancho '+myRanch.name.trim())}</p>`:''}</header>
  <div class="resident-stack">${urgent.map(a=>`<section class="card"><b>Aviso urgente da administração</b><h2>${h(a.title)}</h2><p>${h(a.body)}</p><small>Até ${h(fmtDate(a.urgent_until))}</small></section>`).join('')}
  <div id="home-features"></div>
  ${reviewEntry?`<section class="card"><h2>Conselho Fiscal</h2><p>${h(labelMonth(reviewEntry.period_id))} · ${reviewEntry.decisions.filter(d=>d.decision==='approve').length} de ${h(reviewEntry.required)} aprovações</p><button class="btn primary" data-action="govreview" data-id="${h(reviewEntry.id)}">Consultar planilha</button> <button class="btn outline" data-action="nav" data-id="gestao">Revisar e decidir</button></section>`:''}<section class="card resident-invoice"><div class="resident-heading"><h2>${h(title)}</h2>${single&&!review?'<span>Em aberto</span>':''}</div>${!review&&total?`<b class="resident-amount">${brl(total)}</b>`:''}
@@ -988,7 +994,7 @@ function invoiceExportRows(month){
  const count=candidates.filter(i=>open.get(i.owner_id)?.has(i.id)).length;
  return `<div class="actions"><button class="btn primary" data-action="invoicepack" data-id="${h(month)}" ${count?'':'disabled'}>Baixar faturas em aberto (ZIP)${count?' · '+count:''}</button> <button class="btn outline" data-action="invoiceemail" data-id="${h(month)}" ${count?'':'disabled'}>Faturas por e-mail</button></div><div class="table-wrap"><table><thead><tr><th>Responsável</th><th>Lote(s)</th><th>Fatura</th></tr></thead><tbody>${candidates.map(i=>{
   const owner=store.owners.find(o=>o.id===i.owner_id),row=ownerLedger(store,i.owner_id,todayISO()).rows.find(r=>r.id===i.id);
-  return `<tr><td>${h(i.snapshot?.owner_name||owner?.name||'Cadastro histórico')}</td><td>${h((i.snapshot?.lot_numbers||ownLots(i.owner_id).map(l=>l.number)).join(' / ')||'—')}</td><td>${invoiceBadge(row,i)}<button class="btn sm light" data-action="invoice" data-id="${h(i.id)}">Abrir fatura</button></td></tr>`;
+  return `<tr><td>${h(i.snapshot?.owner_name||owner?.name||'Cadastro histórico')}</td><td>${h((i.snapshot?.lot_numbers||ownLots(i.owner_id).map(l=>l.number)).join(' / ')||'—')}</td><td>${invoiceBadge(row,i)}<button class="btn sm light" data-action="invoice" data-id="${h(i.id)}">Abrir fatura</button> ${open.get(i.owner_id)?.has(i.id)?`<button class="btn sm outline" data-action="paydebt" data-id="${h(i.id)}" data-owner="${h(i.owner_id)}">Pix Copia e Cola</button>`:''}</td></tr>`;
  }).join('')||'<tr><td colspan="3">Sem faturas emitidas nesta competência.</td></tr>'}</tbody></table></div>`;
 }
 const cleanInvoiceText=e=>e?.textContent?.replace(/\s+/g,' ').trim()||'';
@@ -1246,6 +1252,12 @@ async function openFinancialAction(action,id,kind){
  }
  assertAdmin();
  switch(action){
+  case 'finance-due':{
+   const entry=findFinancialEntry(id);
+   if(entry.direction!=='payable'||entry.cancelled_at)throw Error('Conta a pagar indisponível.');
+   showModal('Alterar vencimento',`<form id="finance-due-form" data-id="${h(id)}" data-previous="${h(entry.due_on)}"><p>${h(entry.description)}</p><label class="field">Novo vencimento<input name="due_on" type="date" value="${h(entry.due_on)}" min="${h(entry.issued_on)}" required></label><button class="btn primary" type="submit">Salvar vencimento</button></form>`);
+   return;
+  }
   case 'finance-new':
    if(!['payable','receivable'].includes(id))return;
    showModal(id==='payable'?'Nova conta a pagar':'Nova conta a receber',financialEntryForm(id,store.finance_suppliers,ui));return;
@@ -1393,6 +1405,13 @@ async function saveReadings(form){
 }
 async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))return;
  e.preventDefault();const button=form.querySelector('[type=submit]');if(form.dataset.saving)return;form.dataset.saving='1';if(button)button.disabled=true;try{
+ if(['alert-popup','alert-reminder'].includes(form.id)){
+  if(!technicalArea())throw Error('Acesso exclusivo do perfil técnico.');
+  const d=getForm(form),popup=form.id==='alert-popup',all=popup&&d.recipient==='all';
+  if(all&&!confirm('Enviar este aviso para todos os cadastrados?'))return;
+  const {error}=await sb.rpc('pontal_alertas_criar',{p_id:form.dataset.itemId||=uuid(),p_title:d.title,p_body:d.body,p_mode:popup?'popup':d.mode,p_date:popup?null:d.date,p_audience:popup?(all?'all':'account'):d.audience,p_account:popup&&!all?d.recipient:null,p_whatsapp:!popup&&d.whatsapp==='on'});
+  if(error)throw Error(error.message);hideModal();await alertPanel();message(popup?'Aviso enviado.':'Lembrete salvo.');return;
+ }
  if(form.id==='guide-receipt'){
   assertAdmin();const id=form.dataset.id,row=activeExpenses(periodId).find(e=>e.id===id);
   if(!row||row.receipt_name)throw Error('Confira a despesa novamente.');
@@ -1426,6 +1445,14 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
    const {from,to}=getForm(form);
    if(!validFinancialRange(from,to,todayISO()))throw Error('Informe um período válido até hoje.');
    financeRange={from,to};render();break;
+  }
+  case 'finance-due-form':{
+   assertAdmin();
+   const entry=findFinancialEntry(form.dataset.id),date=getForm(form).due_on;
+   if(entry.direction!=='payable'||entry.cancelled_at||!date||date<entry.issued_on)throw Error('Confira a conta e o vencimento.');
+   if(DEMO)await saveRow('finance_entries',{id:entry.id,due_on:date});
+   else {const {error}=await sb.rpc('pontal_finance_due_date',{p_id:entry.id,p_previous:form.dataset.previous,p_due:date});if(error)throw Error(error.message);}
+   hideModal();await refresh();message('Vencimento atualizado.');break;
   }
   case 'finance-entry-form':await saveFinancialEntry(form);break;
   case 'finance-supplier-form':await saveFinancialSupplier(form);break;
@@ -1528,6 +1555,21 @@ async function scanCouncil(){
 }
 async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el)return;const action=el.dataset.action,id=el.dataset.id;
  if(el.dataset.busy)return;el.dataset.busy='1';const oldDisabled=el.disabled;if('disabled' in el)el.disabled=true;try{
+ if(action==='alert-panel'){await alertPanel();return;}
+ if(action==='alert-toggle'){
+  if(!technicalArea())return;
+  const {error}=await sb.rpc('pontal_alertas_ativar',{p_id:id,p_enabled:el.dataset.enabled==='true'});
+  if(error)throw Error(error.message);hideModal();await alertPanel();return;
+ }
+ if(action.startsWith('note')&&!technicalArea())return;
+ if(action==='notice-remove'){
+  assertAdmin();
+  const notice=store.announcements.find(row=>row.id===id);
+  if(!notice||!confirm('Excluir do mural o aviso “'+notice.title+'”?'))return;
+  if(DEMO)await deleteRow('announcements',id);
+  else {const {error}=await sb.from('announcements').delete().eq('id',id).select('id').single();if(error)throw Error(error.message);}
+  await refresh();message('Aviso excluído do mural.');return;
+ }
  if(action==='conecta-directory'&&showConecta()){active='vida';render();document.querySelector('pontal-resident-directory')?.scrollIntoView();return;}
  if(action==='lost-conecta'){if(showConecta()){lostPosts=true;active='conecta';render();}return;}
  if(action==='nav'){lostPosts=false;guideReturn=false;}
@@ -1903,7 +1945,7 @@ async function openCommunityDocument(id){const c=store.community_items.find(c=>c
 async function signOutCurrent(){
  stopActiveCamera();
  if(!sb)return;
- workingProfile=null;receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});const result=await sb.auth.signOut({scope:'local'});if(result.error)throw Error(result.error.message);residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;previewAsOwner=false;hideModal();renderLogin();
+ workingProfile=null;receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});const result=await sb.auth.signOut({scope:'local'});if(result.error)throw Error(result.error.message);window.dispatchEvent(new Event('pontal-signout'));residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;previewAsOwner=false;hideModal();renderLogin();
  lastPage=null;pageTrail.length=0;approvedInvoices.clear();councilAudits.clear();
 }
 function stopActiveCamera(){
@@ -2023,6 +2065,7 @@ async function openCollector({offline,standalone=false}={}){
  if(standalone)$('#app').innerHTML='<div id="ronda-collector">Preparando ronda…</div>';
  else showModal('Coleta em campo','<div id="ronda-collector">Preparando ronda…</div>',true);
  const host=$('#ronda-collector');
+ if(standalone&&!offline)setTimeout(checkAlerts,800);
  try{
   await mountCollector(host,{sb,user:offline?.user||remoteUser?.id||'demo-pontal',access:rondaPermissions,offline,demo:DEMO,
    onBack:workingProfile==='caretaker'?exitWorkingProfile:!standalone?()=>hideModal():hasOwnArea&&!offline?async()=>{residentAfterRonda=true;await refresh();}:null,
@@ -2394,7 +2437,7 @@ async function syncNoteResults(){
 }
 function showNotes(){assertAdmin();showModal('Minhas melhorias',notesHtml(ownNotes(),{h,fmtDate}),true);}
 function showNoteForm(id){assertAdmin();const n=id?ownNotes().find(n=>n.id===id):{status:'pending',app_version:VERSION,context:titleOf(active)};if(!n)throw Error('Anotação não encontrada.');showModal(id?'Editar melhoria':'Nova melhoria',`<form id="note-form" data-entry-id="${h(n.id||uuid())}"><div class="field"><label>Título</label><input name="title" required maxlength="160" value="${h(n.title)}"></div><div class="field"><label>Problema encontrado</label><textarea name="problem" rows="4" required maxlength="6000">${h(n.problem)}</textarea></div><div class="field"><label>Alteração desejada / objetivo</label><textarea name="suggestion" rows="4" maxlength="6000">${h(n.suggestion)}</textarea></div><div class="form-grid"><div class="field"><label>Situação</label><select name="status">${Object.entries(NOTE_STATUS).map(([v,l])=>`<option value="${v}" ${n.status===v?'selected':''}>${h(l)}</option>`).join('')}</select></div>${field('context','Tela em que ocorreu',n.context||'')}${field('app_version','Versão em uso no registro',n.app_version||VERSION)}${field('resolved_version','Versão da conclusão, se concluída',n.resolved_version||'')}</div><div class="field"><label>Resultado / motivo da pendência</label><textarea name="resolution" maxlength="6000">${h(n.resolution)}</textarea></div><p class="note">Use o identificador incluído no texto copiado para vincular a melhoria à versão em que for implementada.</p><div class="actions"><button class="btn primary" type="submit">Salvar melhoria</button><button class="btn light" type="button" data-action="notes">Voltar às minhas melhorias</button></div></form>`,true);}
-async function saveNote(form){assertAdmin();const row={id:form.dataset.entryId,user_id:remoteUser?.id||'DEMO',...getForm(form),updated_at:new Date().toISOString()};for(const key of ['title','problem','suggestion','resolution','resolved_version','context','app_version'])row[key]=(row[key]||'').trim();const errors=noteErrors(row);if(errors.length)throw Error(errors.join(' '));if(DEMO&&!ownNotes().some(n=>n.id===row.id)){store.lastImprovementNumber=Math.max(store.lastImprovementNumber||0,...ownNotes().map(n=>n.note_number||0))+1;row.note_number=store.lastImprovementNumber;}await saveRow('improvement_notes',row);hideModal();await refresh();showNotes();message('Melhoria salva na sua conta.');}
+async function saveNote(form){assertAdmin();if(!technicalArea())throw Error('Acesso exclusivo do perfil técnico.');const row={id:form.dataset.entryId,user_id:remoteUser?.id||'DEMO',...getForm(form),updated_at:new Date().toISOString()};for(const key of ['title','problem','suggestion','resolution','resolved_version','context','app_version'])row[key]=(row[key]||'').trim();const errors=noteErrors(row);if(errors.length)throw Error(errors.join(' '));if(DEMO&&!ownNotes().some(n=>n.id===row.id)){store.lastImprovementNumber=Math.max(store.lastImprovementNumber||0,...ownNotes().map(n=>n.note_number||0))+1;row.note_number=store.lastImprovementNumber;}await saveRow('improvement_notes',row);hideModal();await refresh();showNotes();message('Melhoria salva na sua conta.');}
 
 async function publishExplanations(){
  assertAdmin();const p=activePeriod();if(!p||p.status!=='draft')throw Error('Selecione um mês em rascunho.');

@@ -85,10 +85,16 @@ export function createOpeningNotices(app,getClient) {
   let generation = 0;
   let dialog, saving;
   const main = () => app.querySelector('.main .system-banner');
+  let account;
+  const visitKey=id=>'pontal-opening-visit:'+id;
+  function visited(id){try{return sessionStorage.getItem(visitKey(id))==='1';}catch{return false;}}
+  function markVisit(id,seen){try{if(seen)sessionStorage.setItem(visitKey(id),'1');else sessionStorage.removeItem(visitKey(id));}catch{}}
   async function check() {
-    if (!main() || loading || checked || dialog) return;
+    const id=main()?.dataset.openingUser;
+    if (!id || document.hidden || loading || checked || dialog || visited(id)) return;
     entry ??= crypto.randomUUID();
     checked = true;
+    markVisit(id,true);
     const current = generation;
     loading = true;
     try {
@@ -96,7 +102,7 @@ export function createOpeningNotices(app,getClient) {
       await saving;
       const {data,error} = await client.rpc('pontal_opening_campaign_entry',{p_entry:entry});
       if (error) throw error;
-      if (data == null || current !== generation || !main()) return;
+      if (data == null || current !== generation || main()?.dataset.openingUser!==id || document.hidden) return;
       if (Array.isArray(data) && data.length === 0) return;
       if (!data.id) throw Error('Aviso de abertura incompleto.');
       dialog = showOpeningNotice(data,() => {
@@ -110,9 +116,6 @@ export function createOpeningNotices(app,getClient) {
       });
     } catch {
       console.warn('Avisos de abertura indisponíveis.');
-      if (current === generation && main()) {
-        dialog = showOpeningNotice({},() => { dialog = null; });
-      }
     } finally {
       if (current===generation) loading = false;
     }
@@ -207,29 +210,27 @@ export function createOpeningNotices(app,getClient) {
     }
   }
 
-  function resume() {
-    if (dialog || loading) return;
-    checked = false;
-    entry = undefined;
-    check();
+  function reset(){
+    generation++;
+    checked=false;
+    entry=undefined;
+    loading=false;
+    dialog?.close();
   }
-  document.addEventListener('visibilitychange',() => {
-    if (document.visibilityState==='visible') resume();
+  window.addEventListener('pontal-signout',()=>{
+    if(account)markVisit(account,false);
+    account=null;
+    reset();
   });
-  window.addEventListener('pageshow',event => {
-    if (event.persisted) resume();
+  // A câmera, o Pix e a navegação entre telas podem ocultar temporariamente o app.
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted&&account){markVisit(account,false);reset();check();}
   });
   return () => {
-    if (!main()) {
-      if (checked || loading || dialog) {
-        generation++;
-        checked = false;
-        entry = undefined;
-        loading = false;
-        dialog?.close();
-      }
-      return;
-    }
+    const id=main()?.dataset.openingUser;
+    if(!id)return;
+    if(account!==id){reset();account=id;}
     check();
     mountCampaignManager();
     manageNotices();
