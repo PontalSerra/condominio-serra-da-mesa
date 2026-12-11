@@ -1,7 +1,18 @@
-// A barra fica fora das telas redesenhadas pelo aplicativo.
+export const backArrow = '<button class="pontal-arrow" type="button" data-pontal-back aria-label="Voltar ou abrir opções de saída" title="Voltar ou fechar"><span aria-hidden="true"></span></button>';
 const navStyle=`
-.pontal-navigation{position:sticky;top:0;z-index:1100;display:flex;justify-content:space-between;gap:12px;padding:5px max(12px,env(safe-area-inset-right)) 11px max(12px,env(safe-area-inset-left));background:#123d49;color:white}
-.pontal-navigation button,.pontal-exit button{min-height:44px;min-width:78px;border:1px solid #416773;border-radius:10px;padding:6px 13px;cursor:pointer;font:inherit;font-weight:650;background:#fff;color:#133e45}
+.pontal-navigation{position:absolute;z-index:25;top:max(2px,env(safe-area-inset-top));left:max(2px,env(safe-area-inset-left));margin:0;padding:0}
+body :is(.pontal-navigation,.modal) .pontal-arrow:not(:disabled){display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:50%;color:var(--dark,#123d49);cursor:pointer;line-height:1}
+body :is(.pontal-navigation,.modal) .pontal-arrow:not(:disabled):is(:active,.touch-down){transform:translateY(2px);box-shadow:none}
+.pontal-arrow span{position:relative;display:block;width:27px;height:27px;border-radius:50%;background:var(--bg,#f5f7f7);color:var(--ink,#183c44);border:1px solid var(--line,#d1dcdf);font:600 18px/1 Arial,sans-serif}
+.pontal-arrow span::before,.pontal-arrow span::after{content:"";position:absolute;top:50%;left:50%;box-sizing:border-box}
+.pontal-arrow span::before{width:12px;border-top:2px solid currentColor;transform:translate(-50%,-50%)}
+.pontal-arrow span::after{width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translate(-65%,-50%) rotate(45deg)}
+.pontal-arrow:hover span,.pontal-arrow:focus-visible span{border-color:var(--gold,#caa16b)}
+body:has(#modal-root .modal)>.pontal-navigation{display:none}
+@media(min-width:761px){.shell .sidebar .brand{padding-left:32px}}
+@media(max-width:760px){.shell .main>.top,.resident-cover>div:first-child{padding-inline-start:36px}}
+body:has(>.pontal-navigation)>main>header:first-child{padding-inline-start:max(44px,4vw)}
+.pontal-exit button{min-height:44px;border:1px solid #416773;border-radius:10px;padding:6px 13px;cursor:pointer;font:inherit;font-weight:650;background:#fff;color:#133e45}
 .pontal-exit{max-width:min(420px,90vw);padding:20px;border:1px solid #9db2af;border-radius:16px;color:#193c42;background:#fff;box-shadow:0 8px 36px #0004}
 .pontal-exit::backdrop{background:#102d36b3}
 .pontal-exit h2{margin:0 0 12px;font-size:1.35rem}
@@ -14,8 +25,8 @@ const navStyle=`
 export function installNavigation({back,signOut,signedIn,confirmLeave,stopCamera}){
  if(document.querySelector('.pontal-navigation'))return;
  const style=document.createElement('style');style.textContent=navStyle;document.head.append(style);
- const bar=document.createElement('nav');bar.setAttribute('aria-label','Voltar e sair');bar.className='pontal-navigation no-print';
- bar.innerHTML='<button type="button" data-pontal-back>‹ Voltar</button><button type="button" data-pontal-exit>Sair</button>';
+ const bar=document.createElement('nav');bar.setAttribute('aria-label','Navegação');bar.className='pontal-navigation no-print';
+ bar.innerHTML=backArrow;
  document.body.prepend(bar);
  let menu=null;
  function dismiss(){if(menu){const dialog=menu;menu=null;dialog.close();dialog.remove();}}
@@ -48,7 +59,6 @@ export function installNavigation({back,signOut,signedIn,confirmLeave,stopCamera
 
  }
  document.addEventListener('click',async e=>{
-  if(e.target.closest('[data-pontal-exit]')){exitMenu();return;}
   if(!e.target.closest('[data-pontal-back]')||!confirmLeave())return;
   if(!await back())exitMenu();
  });

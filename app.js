@@ -1,5 +1,5 @@
 import {homeFeatures,manageFeatures} from './destaques.js';
-import {installNavigation,watchEdits,dirtyForm} from './saida.js';
+import {backArrow,installNavigation,watchEdits,dirtyForm} from './saida.js';
 import {mountCommunity} from './comunidade.js';
 import {closingGuide,reviewQueue,reviewBoard} from './roteiro.js';
 import {preferenciasDeToque,preferenciaDeLetras} from './botoes.js';
@@ -30,6 +30,7 @@ import {NOTE_STATUS,noteErrors,noteText,notesHtml,pendingNotesText,noteReleaseUp
 import {supportsPasskeys,signInPasskey,registerPasskey,listPasskeys,removePasskey} from './seguranca.js';
 import {reopeningBlockers,simulationHtml} from './fechamento.js';
 import './pontal-conecta.js';
+import './noticias-regiao.js';
 import {COMMUNITY_CATEGORIES,DOCUMENT_KINDS,communityErrors,communityView,monthlyDocumentsHtml,investmentDocumentsHtml} from './vida-pontal.js';
 /* Pontal da Serra Web — aplicação e navegação. */
 import {accountIds,accountBadge,inviteStatus,invitationText,householdInviteFields,householdInviteLabel,householdInviteRelationship} from './gestao-acessos.js';
@@ -43,7 +44,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.42';
+const VERSION='0.3.43';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!previewAsOwner&&!collectorScreen;
@@ -390,7 +391,7 @@ function render(){
   <div class="sidefoot"><span class="tag">${DEMO?'DEMONSTRAÇÃO LOCAL':'ACESSO ONLINE'}</span><div>${role==='admin'?adminRoleLabel():'Espaço do condômino'} • ${VERSION}</div><div>${previewAsOwner?'Simulação administrativa — não é um login real de condômino':DEMO?'Dados fictícios de teste':h(remoteUser?.email||'')}</div>${previewAsOwner?'<button data-action="previewexit">Voltar à administração</button>':DEMO?'<button data-action="toggle">Alternar visão de teste</button>':'<button data-action="logout">Sair da conta</button>'}</div></aside>
   <div class="main"><div class="top"><div><div class="eyebrow">Condomínio Pontal da Serra</div><h1>${h(active==='dashboard'&&role==='admin'?(technicalArea()?'Administração técnica':adminRoleLabel()==='Síndico'?'Painel do síndico':'Administração'):titleOf(active))}</h1></div>
   <div class="top-actions">${workingProfile?profileReturn():''}${previewAsOwner?'<span class="chip warn">⚠️ Prévia do síndico, não login individual</span>':DEMO?'<span class="chip warn">⚠️ Testes — sem nuvem</span>':`<span class="chip">${role==='admin'?adminRoleLabel():'Acesso individual'}</span>`}
-    ${owner&&!home&&!previewAsOwner?'<button class="btn outline" data-action="nav" data-id="carteirinha">Carteirinha</button>':''}${themeMenu()}${!DEMO&&!previewAsOwner?'<button class="btn sm outline mobile-logout" data-action="logout">Sair da conta</button>':''}
+    ${owner&&!home&&!previewAsOwner?'<button class="btn outline" data-action="nav" data-id="carteirinha">Carteirinha</button>':''}${themeMenu()}
     ${!previewAsOwner&&!individualMode&&(rondaPermissions?.collector||(!adminAllowed()&&rondaPermissions?.manager))?'<button class="btn outline" data-action="rondacenter">Fazer leituras</button>':''}
     ${!workingProfile&&!previewAsOwner&&accountIsAdmin&&hasOwnArea?`<button class="btn outline area-switch" data-action="myarea">${individualMode?'Administração':'Minha área'}</button>`:''}
     ${role==='admin'?'<button class="btn primary" data-action="notes">✎ Melhorias</button><button class="btn light" data-action="previewselect">👁 Prévia do condômino</button>':previewAsOwner?'<button class="btn light" data-action="previewselect">Trocar condômino</button>':''}
@@ -434,9 +435,9 @@ function archivedCompetenceView(){
  if(!entries.length)return '<div class="note">Nenhuma cobrança histórica nesta competência.</div>';
  return `<section class="card"><h2>Histórico de ${h(labelMonth(archivePeriodId))}</h2><p>O resumo mensal por lote e a planilha completa ficam na aba <strong>Relatórios</strong>. Acesse o resumo para compartilhar somente números dos lotes, ou escolha incluir nomes para conferência administrativa.</p><button class="btn primary" data-action="nav" data-id="relatorios">Abrir Relatórios</button></section>`;
 }
-function renderAdminView(p){if(archivePeriodId&&['dashboard','cobrancas'].includes(active))return archivedCompetenceView();switch(active){case'conecta':return showConecta()?(lostPosts?'<pontal-conecta initial-filter="perdido"></pontal-conecta>':'<pontal-conecta></pontal-conecta>'):'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return (previewAsOwner?'':'<section id="community-services" class="card"></section>')+'<div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,adminAllowed(),{h,fmtDate});case'dashboard':return dashboard(p);case'cobrancas':return closingView(p);case'leituras':return readingsView(p);case'cadastros':return ownersView();case'pagamentos':financeSection='receipts';return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'financeiro':return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'mensagens':return announcementsView();case'relatorios':return reportsView();case'ajustes':return settingsView();case'solar':return solarView();default:return dashboard(p)}}
+function renderAdminView(p){if(archivePeriodId&&['dashboard','cobrancas'].includes(active))return archivedCompetenceView();switch(active){case'conecta':return showConecta()?(lostPosts?'<pontal-conecta initial-filter="perdido"></pontal-conecta>':'<pontal-conecta></pontal-conecta>'):'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<pontal-noticias></pontal-noticias>'+(previewAsOwner?'':'<section id="community-services" class="card"></section>')+'<div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,adminAllowed(),{h,fmtDate});case'dashboard':return dashboard(p);case'cobrancas':return closingView(p);case'leituras':return readingsView(p);case'cadastros':return ownersView();case'pagamentos':financeSection='receipts';return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'financeiro':return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'mensagens':return announcementsView();case'relatorios':return reportsView();case'ajustes':return settingsView();case'solar':return solarView();default:return dashboard(p)}}
 function portalMemberReports(){return '<section class="card"><h2>Relatório mensal por lote</h2><p>O resumo público contém apenas números dos lotes e as rubricas, sem nomes de condôminos. Disponível quando a administração liberar o fechamento.</p><div id="member-reports-mount"></div></section>';}
- function renderOwnerView(){switch(active){case'conecta':return showConecta()?(lostPosts?'<pontal-conecta initial-filter="perdido"></pontal-conecta>':'<pontal-conecta></pontal-conecta>'):'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return (previewAsOwner?'':'<section id="community-services" class="card"></section>')+'<div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,false,{h,fmtDate});case'inicio':return portalHome();case'carteirinha':return portalMemberCard();case'faturas':return portalInvoices();case'relatorios':return portalMemberReports();case'consumo':return portalConsumption();case'explicacao':return portalExplanation();case'solar':return solarView();case'pagamentos':return portalPayments();case'avisos':return portalNotices();default:return portalHome()}}
+ function renderOwnerView(){switch(active){case'conecta':return showConecta()?(lostPosts?'<pontal-conecta initial-filter="perdido"></pontal-conecta>':'<pontal-conecta></pontal-conecta>'):'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<pontal-noticias></pontal-noticias>'+(previewAsOwner?'':'<section id="community-services" class="card"></section>')+'<div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,false,{h,fmtDate});case'inicio':return portalHome();case'carteirinha':return portalMemberCard();case'faturas':return portalInvoices();case'relatorios':return portalMemberReports();case'consumo':return portalConsumption();case'explicacao':return portalExplanation();case'solar':return solarView();case'pagamentos':return portalPayments();case'avisos':return portalNotices();default:return portalHome()}}
 function rowStatus(id){const balance=ownerBalance(id);return `<span class="pill ${balance>0.009?'red':'green'}">${balance>0.009?'Em aberto':'Em dia'}</span>`}
 function technicalArea(){return !workingProfile&&adminAllowed()&&(DEMO||store.isTechnical===true);}
 function adminRoleLabel(){
@@ -832,7 +833,7 @@ function portalPayments(){if(!currentOwnerId)return '<p>Conta não vinculada.</p
 function portalNotices(){if(!currentOwnerId)return '<div class="note">Conta não vinculada.</div>';return `<section class="card"><h2>Comunicados do condomínio</h2>${scopedAnnouncements().map(a=>`<div class="listitem notice"><div class="circle">✉</div><div><strong>${h(a.title)}</strong><div class="mini muted">${fmtDate(a.created_at)} • ${h(a.category)}</div><p style="white-space:pre-wrap;margin-top:10px">${h(a.body)}</p></div></div>`).join('')||'<div class="empty">Nenhum comunicado.</div>'}</section>`}
 function showModal(title,body,wide=false){const root=$('#modal-root');if(!root)return;
  if(root.firstChild){const pages=document.createDocumentFragment();while(root.firstChild)pages.append(root.firstChild);modalTrail.push(pages);}
- root.innerHTML=`<div class="modal-back" id="modal-back"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><header><h2>${h(title)}</h2><div class="actions"><button type="button" data-pontal-back>‹ Voltar</button><button type="button" data-pontal-exit>Sair</button><button data-action="closemodal" aria-label="Fechar" class="close">×</button></div></header>${body}</div></div>`;modalOpen=true;}
+ root.innerHTML=`<div class="modal-back" id="modal-back"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><header><h2>${h(title)}</h2>${backArrow}</header>${body}</div></div>`;modalOpen=true;}
 function hideModal(){modalTrail.length=0;const root=$('#modal-root');if(root)root.innerHTML='';modalOpen=false}
 function showOwnerForm(id){const o=store.owners.find(x=>x.id===id)||{id:uuid(),name:'',whatsapp:'',monthly_fee:null,opening_balance:0,login_user_id:''};showModal(id?'Editar condômino':'Cadastrar condômino',`<form id="owner-form"><input name="id" type="hidden" value="${o.id}"><div class="form-grid two">${field('name','Nome do condômino / titular',o.name)}${field('whatsapp','WhatsApp (DDD + número)',o.whatsapp||'')}
  <div class="field full"><label><input type="checkbox" name="is_syndic" ${o.is_syndic?'checked':''}> Este proprietário exerce a função de síndico</label><small>A identificação aparece no cadastro. A permissão de gestão é individual por conta; familiares do mesmo lote continuam com seus próprios acessos.</small></div>
@@ -1930,6 +1931,7 @@ async function goBack(){
   if(!remoteUser&&document.querySelector('#signup-form,#ronda-signup-form')){renderLogin();return true;}
   return false;
  }
+ if(!workingProfile&&!previewAsOwner&&!individualMode&&active===(role==='admin'?'dashboard':'inicio')){pageTrail.length=0;return false;}
  const previous=pageTrail.pop();
  if(previous){
   active=previous.active;financeSection=previous.financeSection;

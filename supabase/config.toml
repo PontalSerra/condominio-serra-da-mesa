@@ -9,3 +9,7 @@ verify_jwt = false
 
 [functions.monthly-closing]
 verify_jwt = true
+
+[functions.noticias-regiao]
+# A função valida a chave pública do aplicativo e só consulta um feed público fixo.
+verify_jwt = false
