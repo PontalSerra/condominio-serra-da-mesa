@@ -34,3 +34,11 @@ A publicação aguarda a definição de quem pode receber o aviso e a validaçã
 Melhoria nº 54. A área Eleições permite ao gestor confirmar o quórum à distância e escolher os titulares habilitados na convocação. Cada titular ocupa uma vaga eleitoral, ainda que tenha vários lotes. A conta de voto usa o representante cadastrado ou, em sua ausência, o titular com conta confirmada. O cadastro de pagador ou familiar por si só não concede voto. O aviso de urna remota aparece para moradores com acesso, e a cédula aparece para quem recebeu habilitação.
 
 Aplicar supabase/migracao_eleicoes_remotas.sql após a migração das eleições oficiais e antes da liberação dos arquivos web 0.3.38. O banco preserva apurações e urnas antigas abertas por código. Os dados de participação contêm eleitor e horário, e as escolhas alteram somente os totais agregados. A apuração é exibida após o encerramento. A implantação requer verificar a política de logs do serviço para evitar retenção de corpos de requisições de voto. O Estatuto vigente e os requisitos da convocação continuam condicionando a abertura de cada eleição.
+
+## Repaginação · 0.3.39
+
+O painel técnico identifica a própria conta pelo servidor e reúne acessos por lote, situação dos convites, registros de uso, pedidos de cadastro e melhorias. A prévia do painel do síndico utiliza a apresentação do fechamento e do caixa com os comandos desativados. O painel do síndico prioriza o mês em elaboração e a próxima leitura pendente. A tela pessoal e a simulação continuam separadas.
+
+Na área do morador, as leituras de água mostram o visor e o volume em m³ pela escala confirmada da competência. Os relatórios e exportações incluem as leituras convertidas. O painel reúne os atalhos de consumo e solar e distingue as situações de presença por texto, cor e símbolo. A fatura individual reúne os recursos de pagamento, PDF e memória disponível do mês.
+
+A revisão da proposta inclui cinco destinos administrativos, relatórios agrupados por finalidade, seleção explícita do titular do recebimento, avisos urgentes com data final, entrada do Conselho para a planilha pendente e situação do envio das fotos da ronda. O controle de melhorias nº 94 acompanha a revisão integral, incluindo as pendências descritas em REVISAO_DA_PROPOSTA.md.

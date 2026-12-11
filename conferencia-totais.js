@@ -1,3 +1,4 @@
+import {metrosCubicos} from './agua.js';
 /* Conferência administrativa: usa os valores do cálculo ou do fechamento preservado.
  * A separação interna de água/energia não altera rubricas nem faturas. */
 import {allocate, calculate, cents, money} from './finance.js';
@@ -125,7 +126,8 @@ export function checkReport(data, kind, ym, today) {
     return [row.name,row.lots,row.reading.water_prev ?? null,row.reading.water_curr ?? null,raw,volume === null || !(w.total>0) ? null : volume/w.total*100,itemAmount(row,'water')];
   });
   waterRows.push(['CASA DO CASEIRO','Uso coletivo',k.water_previous ?? null,k.water_current ?? null,delta(k.water_previous,k.water_current),w.total>0 ? k.water_m3/w.total*100 : null,k.water_cost]);
-  const waterDetail = totalize({title:'1. Custo da bomba dividido por todos os hidrômetros, incluindo o caseiro',headers:['Unidade','Lotes','Leitura anterior','Leitura atual','Consumo (diferença das leituras)','Participação (%)','Água atribuída (R$)'],moneyColumns:[6],rows:waterRows},[4,5,6]);
+  for(const row of waterRows)row.push(...row.slice(2,5).map(v=>metrosCubicos(v,w.confirmed?w.divisor:null)));
+  const waterDetail = totalize({title:'1. Custo da bomba dividido por todos os hidrômetros, incluindo o caseiro',headers:['Unidade','Lotes','Leitura anterior','Leitura atual','Consumo (diferença das leituras)','Participação (%)','Água atribuída (R$)','Anterior (m³)','Atual (m³)','Consumo (m³)'],moneyColumns:[6],rows:waterRows},[4,5,6,9]);
   waterDetail.notes = ['Parcela = custo da bomba × consumo da unidade ÷ soma dos consumos, incluindo a casa do caseiro. Todas as leituras devem estar na mesma escala. Converter todas por um mesmo fator não muda a proporção. As leituras ausentes aparecem como —.'];
   const waterControl = controls('Conciliação do custo da bomba',[
     ['Água dos ranchos',money(e.pump_cost-k.water_cost),amount('water')],

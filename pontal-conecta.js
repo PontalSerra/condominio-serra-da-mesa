@@ -39,11 +39,11 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
   this.feed=el('div');this.append(this.feed);this.renderPosts();
  }
  renderPresence(){
-  const groups=[['here','No rancho'],['going','Indo ao rancho'],['returning','Voltando para casa']];
+  const groups=[['here','No rancho','🏡'],['going','Indo para o rancho','🚙'],['returning','Voltando para casa','🏠']];
   const counts=el('div','','resident-counts');
   const list=el('section','','resident-names');
   list.hidden=true;
-  for(const [key,label] of groups){
+  for(const [key,label,symbol] of groups){
    const people=(this.state.presence||[]).filter(person=>person.status===key);
    const toggle=btn('',button=>{
     const wasOpen=button.getAttribute('aria-expanded')==='true';
@@ -63,7 +63,9 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
      list.append(line);
     }
    },'resident-count');
-   toggle.setAttribute('aria-expanded','false');toggle.append(el('strong',String(people.length)),el('span',label));counts.append(toggle);
+   toggle.dataset.status=key;
+   const icon=el('span',symbol,'presence-icon');icon.setAttribute('aria-hidden','true');
+   toggle.setAttribute('aria-expanded','false');toggle.append(icon,el('strong',String(people.length)),el('span',label));counts.append(toggle);
   }
   this.append(counts,list);
   if(this.compact){const go=el('button','Abrir Pontal Conecta','btn light');go.type='button';go.dataset.action='nav';go.dataset.id='conecta';this.append(go);}

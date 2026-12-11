@@ -1,3 +1,11 @@
+# 0.3.39 · Painéis por perfil e leituras de água
+
+A tela técnica reúne suporte, indicadores e prévias do síndico, Conselho, titular, familiar e caseiro. O painel de gestão prioriza o mês e as pendências. As leituras apresentam a conversão em m³. Os botões têm relevo, movimento ao pressionar e som baixo ligado por padrão, ajustável por aparelho.
+
+# 0.3.38 · Portal do morador e eleição a distância
+
+Nova entrada do morador, consulta da presença no rancho e votação pelo aplicativo para eleitores habilitados.
+
 # 0.3.34 — Atualização do PDF no app instalado
 
 - O aplicativo volta a instalar a versão com o botão Baixar PDF. O cabeçalho e o nome dos relatórios continuam como estão.

@@ -1,3 +1,5 @@
+import {somAtivo} from './botoes.js';
+import {leituraAgua, metrosCubicos, volumeAgua} from './agua.js';
 import {compareLots} from './ordenacao.js';
 import {runCamera,speakRonda,offlineVoiceReady} from './ronda-camera.js';
 import {routeGet,routeSave,routeForget,queueGet,queueSave,queueRemove} from './ronda-local.js';
@@ -75,6 +77,21 @@ function mount(host,act){
  };
 }
 
+export function collectorHome({route,ready,todo,queued,unknown,error='',completion='',onBack=false,onLogout=false,voiceReady=true}){
+ return `<section class="ronda-shell"><header><p class="eyebrow">Pontal da Serra</p><h1>Fazer leituras</h1>
+   <p>${route?'Competência '+h(route.period):'Nenhuma ronda aberta pelo síndico.'} · ${navigator.onLine?'Com conexão':'Sem internet'}</p></header>
+   ${!voiceReady?'<p class="note">Para ouvir sem internet, confira se há uma voz em português instalada no aparelho. Teste em modo avião antes de sair.</p>':''}
+   <p class="ronda-error" data-ronda-error role="status">${h(error)}</p>
+   ${ready?`<div class="ronda-progress"><strong>${todo.length}</strong> por fotografar · ${queued.filter(q=>!q.unknown).length} aguardando envio · ${route.targets.filter(t=>t.photo?.received_at).length} recebidas pela administração</div>
+    ${todo.length?`<p>Próximo medidor · <strong>${h(todo[0].label)}</strong></p>`:''}
+    ${!todo.length?`<p class="note">${h(completion)}</p>`:''}
+    <div class="actions ronda-controls">${todo.length?button('camera','📷 Fotografar medidor','','primary'):''}
+     ${todo.length?button('unidentified','📷 Etiqueta sem leitura'):''}
+     ${button('pending','🔊 '+(todo.length?'Ouvir pendências':'Conferir ronda'))}${button('sync','Enviar fotos')}${button('prepare','Atualizar ronda')}</div>
+    ${unknown.length?`<p class="note">${unknown.length} foto(s) aguardam identificação. Peça ajuda para identificar o medidor antes de enviá-las.</p><div class="ronda-items">${unknown.map(q=>button('identify','Identificar foto pendente',q.id)).join('')}</div>`:''}
+    <h2>Pendências</h2><ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')||'<li>Todos os medidores esperados foram fotografados.</li>'}</ul>`:button('prepare','Preparar ronda','','primary')}
+   <label><input type="checkbox" data-button-sound ${somAtivo()?'checked':''}> Som de toque baixo</label><div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
+}
 export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,demo=false}){
  let route=offline||await offlineRoute(user), queued=[], current, cameraStop, syncing=false, screen='main';
  const sync=async()=>{
@@ -140,18 +157,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   screen='main';
   const todo=remaining(), unknown=queued.filter(q=>q.unknown);
   const ready=route&&(!route.expires||Date.parse(route.expires)>Date.now());
-  host.innerHTML=`<section class="ronda-shell"><header><p class="eyebrow">Pontal da Serra</p><h1>Fazer leituras</h1>
-   <p>${route?'Competência '+h(route.period):'Nenhuma ronda aberta pelo síndico.'} · ${navigator.onLine?'Com conexão':'Sem internet'}</p></header>
-   ${!offlineVoiceReady()?'<p class="note">Para ouvir sem internet, confira se há uma voz em português instalada no aparelho. Teste em modo avião antes de sair.</p>':''}
-   <p class="ronda-error" data-ronda-error role="status">${h(error)}</p>
-   ${ready?`<div class="ronda-progress"><strong>${todo.length}</strong> medidor(es) por fotografar · ${queued.length} foto(s) no aparelho</div>
-    ${!todo.length?`<p class="note">${h(report())}</p>`:''}
-    <div class="actions ronda-controls">${todo.length?button('camera','📷 Fotografar medidor','','primary'):''}
-     ${todo.length?button('unidentified','📷 Etiqueta sem leitura'):''}
-     ${button('pending','🔊 '+(todo.length?'Ouvir pendências':'Conferir ronda'))}${button('sync','Enviar fotos')}${button('prepare','Atualizar ronda')}</div>
-    ${unknown.length?`<p class="note">${unknown.length} foto(s) aguardam identificação. Peça ajuda para identificar o medidor antes de enviá-las.</p><div class="ronda-items">${unknown.map(q=>button('identify','Identificar foto pendente',q.id)).join('')}</div>`:''}
-    <h2>Pendências</h2><ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')||'<li>Todos os medidores esperados foram fotografados.</li>'}</ul>`:button('prepare','Preparar ronda','','primary')}
-   <div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
+  host.innerHTML=collectorHome({route,ready,todo,queued,unknown,error,completion:todo.length?'':report(),onBack,onLogout,voiceReady:offlineVoiceReady()});
  }
  const reconnect=()=>{if(host.isConnected)sync().catch(error=>{if(screen==='main')paint(error.message);});};
  window.addEventListener('online',reconnect);
@@ -165,7 +171,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   if(action==='prepare'){await reload();paint();reconnect();return;}
   if(action==='sync'){await sync();return;}
   if(action==='pending'){speakRonda(report());return;}
-  if(action==='back'||action==='logout'){cameraStop?.();window.removeEventListener('online',reconnect);await (action==='back'?onBack:onLogout)?.();return;}
+  if(action==='back'||action==='logout'){if(queued.length&&!confirm('Ainda há fotos neste aparelho. Deseja sair da ronda?'))return;cameraStop?.();window.removeEventListener('online',reconnect);await (action==='back'?onBack:onLogout)?.();return;}
   if(action==='camera'||action==='unidentified'){
    if(route.expires&&Date.parse(route.expires)<=Date.now())throw Error('A sua autorização para a ronda expirou.');
    screen='camera';
@@ -176,7 +182,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     async capture(t,blob,date){
      const row={id:crypto.randomUUID(),user,period:route.period,meter:t?.meter_id||null,unknown:!t,captured:date.toISOString(),offset:-date.getTimezoneOffset(),blob};
      await queueSave(row);await loadQueue();
-     const phrase=t?'Foto aprovada.'+(navigator.onLine?'':' Aguardando envio.'):'Foto aprovada. Aguardando identificação.';
+     const phrase=t?'Foto salva no aparelho. Aguardando envio.':'Foto salva no aparelho. Aguardando identificação.';
      if(!t||remaining().length)speakRonda(phrase);else speakRonda(phrase+' '+report());
      paint();reconnect();
     },cancel:()=>paint()
@@ -220,16 +226,18 @@ function showPhoto(host,blob,label){
  dialog.showModal();
 }
 
-async function backup(sb,data){
+const isWater=kind=>kind==='water'||kind==='caretaker_water';
+const readingText=(kind,value,divisor)=>isWater(kind)?leituraAgua(value,divisor):String(value??'—');
+async function backup(sb,data,divisor){
  if(!globalThis.XLSX)throw Error('Reabra o aplicativo para carregar a biblioteca de planilhas.');
- const files=[], table=[['Competência','Lote','Medidor','Leitura anterior','Leitura aprovada','Captura (hora local e fuso)','Recebida em (Brasília)','Conferida em (Brasília)','Conta que conferiu','Arquivo','Situação']];
+ const files=[], table=[['Competência','Lote','Medidor','Leitura anterior','Leitura aprovada','Captura (hora local e fuso)','Recebida em (Brasília)','Conferida em (Brasília)','Conta que conferiu','Arquivo','Situação','Água anterior (m³)','Água aprovada (m³)']];
  for(const t of sortTargets(data.targets)){
   const f=t.photo;
   const retained=f?.received_at&&!f.deleted_at&&(!data.round.published_at||Date.now()<Date.parse(data.round.published_at)+2592000000);
   const path=retained?`${t.lot_number?'Lote '+safeFile(t.lot_number):'Medidores comuns'}/${safeFile(t.label)}-${t.meter_id}.jpg`:'';
   if(path)files.push({name:path,bytes:new Uint8Array(await (await photoBlob(sb,f.path)).arrayBuffer())});
   table.push([data.period,t.lot_number||'',t.label,f?.previous_value??'',f?.approved_value??'',f?capturedTime(f):'',
-   datestr(f?.received_at),datestr(f?.reviewed_at),f?.reviewer||f?.reviewed_by||'',path,t.absence_reason||(!f?.received_at?'Pendente':f.reviewed_at?'Conferida':'A conferir')]);
+   datestr(f?.received_at),datestr(f?.reviewed_at),f?.reviewer||f?.reviewed_by||'',path,t.absence_reason||(!f?.received_at?'Pendente':f.reviewed_at?'Conferida':'A conferir'),...([f?.previous_value,f?.approved_value].map(v=>isWater(t.kind)?metrosCubicos(v,divisor):null))]);
  }
  const book=XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(table),'Leituras');
@@ -239,15 +247,15 @@ async function backup(sb,data){
  setTimeout(()=>URL.revokeObjectURL(zip),3000);
 }
 
-export async function mountResidentPhotos(host,sb){
+export async function mountResidentPhotos(host,sb,divisorAgua=()=>null){
  const photos=await rpc(sb,'my_photos');
  if(!host.isConnected)return;
  host.innerHTML=`<section class="card"><h2>Fotos das leituras publicadas</h2><p>As fotos ficam disponíveis por 30 dias após a publicação.</p><p class="ronda-error" data-ronda-error role="status"></p>
-  ${photos.map((f,i)=>`<div class="balance-row"><div><strong>Lote ${h(f.lot_number)} · ${h(kinds[f.kind])}</strong><p>${h(f.period)} · ${h(capturedTime(f))}</p><p>Leitura anterior ${h(f.previous)} · Leitura aprovada ${h(f.current)}</p><small>Disponível até ${h(datestr(f.expires_at))} (Brasília)</small></div>${button('photo','Ver foto',i)}</div>`).join('')||'<p>Nenhuma foto publicada para seus lotes no prazo de consulta.</p>'}</section>`;
+  ${photos.map((f,i)=>`<div class="balance-row"><div><strong>Lote ${h(f.lot_number)} · ${h(kinds[f.kind])}</strong><p>${h(f.period)} · ${h(capturedTime(f))}</p><p>Leitura anterior ${h(readingText(f.kind,f.previous,divisorAgua(f.period)))} · Leitura aprovada ${h(readingText(f.kind,f.current,divisorAgua(f.period)))}</p><small>Disponível até ${h(datestr(f.expires_at))} (Brasília)</small></div>${button('photo','Ver foto',i)}</div>`).join('')||'<p>Nenhuma foto publicada para seus lotes no prazo de consulta.</p>'}</section>`;
  mount(host,async(action,id)=>{if(action==='photo'&&photos[id])showPhoto(host,await photoBlob(sb,photos[id].path),photos[id].meter);});
 }
 
-export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied}){
+export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,divisorAgua=()=>null}){
  let feed,pane='review';
  const get=()=>rpc(sb,'feed',{p_period:period||null});
  const manage=(action,data)=>rpc(sb,'manage',{p_operation:action,p_data:{...data,period:feed.period||period}});
@@ -284,7 +292,7 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied}){
      const f=t.photo,retained=f?.received_at&&!f.deleted_at&&(!expiry||expiry>Date.now());
      return `<tr><td><strong>${h(t.label)}</strong><small>${h(t.lot_number?'Lote '+t.lot_number:kinds[t.kind])}</small></td>
       <td>${retained?button('photo','Ampliar foto',t.meter_id,'sm outline'):t.absence_reason?'Ausência justificada':f?.received_at?'Prazo encerrado':f?'Envio pendente':'Aguardando foto'}${f?`<small>Captura ${h(capturedTime(f))}</small>`:''}</td>
-      <td>${f?.reviewed_at?`${h(f.previous_value)} → ${h(f.approved_value)}`:t.previous!=null?'Anterior '+h(t.previous):'—'}</td><td>
+      <td>${f?.reviewed_at?`${h(readingText(t.kind,f.previous_value,divisorAgua(feed.period)))} → ${h(readingText(t.kind,f.approved_value,divisorAgua(feed.period)))}`:t.previous!=null?'Anterior '+h(readingText(t.kind,t.previous,divisorAgua(feed.period))):'—'}</td><td>
        ${f?.reviewed_at?`<small>Conferida em ${h(datestr(f.reviewed_at))}${f.reviewer?' · '+h(f.reviewer):''}</small>`:''}
        ${t.absence_reason?`<small>${h(t.absence_reason)}</small>`:''}
        ${r.applied_at?'':f?`${f.received_at?button('review','Conferir número',t.meter_id,'sm primary'):''} ${button('redo','Solicitar nova foto',t.meter_id,'sm outline')}`:t.absence_reason?button('restore','Voltar à ronda',t.meter_id,'sm outline'):button('exempt','Justificar ausência',t.meter_id,'sm outline')}</td></tr>`;
@@ -361,11 +369,19 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied}){
   if(action==='review'&&target?.photo){
    const photo=target.photo;
    const img=URL.createObjectURL(await photoBlob(sb,photo.path));
-   form('Conferir '+h(target.label),`<p>Captura ${h(capturedTime(photo))}</p><a href="${img}" target="_blank" rel="noopener"><img class="ronda-photo" src="${img}" alt="Visor do medidor"></a>`+
+   const review=form('Conferir '+h(target.label),`<p>Captura ${h(capturedTime(photo))}</p><a href="${img}" target="_blank" rel="noopener"><img class="ronda-photo" src="${img}" alt="Visor do medidor"></a>`+
     field('Leitura anterior',`<input name="previous" type="number" step="0.001" min="0" required value="${h(photo.previous_value??target.previous)}">`)+
     field('Leitura desta foto',`<input name="current" type="number" step="0.001" min="0" required value="${h(photo.approved_value)}">`)+
     field('Observação de conferência','<textarea name="note" maxlength="500"></textarea>'),
     values=>manage('review',{...values,id:photo.id}));
+   if(isWater(target.kind)){
+    for(const key of ['previous','current']){
+     const input=review.elements[key],output=document.createElement('small');
+     input.after(output);
+     const update=()=>{output.textContent=volumeAgua(input.value,divisorAgua(feed.period));};
+     input.addEventListener('input',update);update();
+    }
+   }
    setTimeout(()=>URL.revokeObjectURL(img),900000);
   }
   if(['redo','exempt'].includes(action)&&target){
@@ -374,15 +390,15 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied}){
     values=>manage(action,{...values,id:action==='redo'?target.photo.id:target.meter_id}));
   }
   if(action==='restore'&&target){await manage('restore',{id});await refresh();}
-  if(action==='backup'){await backup(sb,feed);}
+  if(action==='backup'){await backup(sb,feed,divisorAgua(feed.period));}
   if(action==='preview'){
    const snapshot=await transfer('preview');
    const rows=[...snapshot.common,...snapshot.individual];
-   const values=(previous,current)=>h(previous??'—')+' → '+h(current??'—');
+   const values=(kind,previous,current)=>[previous,current].map(v=>h(readingText(kind,v,divisorAgua(feed.period)))).join(' → ');
    const changed=rows.filter(r=>r.complete!==false&&(r.old_previous!=null||r.old_current!=null)&&(r.old_previous!==r.previous||r.old_current!==r.current));
    form('Aplicar leituras conferidas',`<p>Confira os valores que alimentarão o rascunho da competência. Nenhuma fatura é emitida nesta etapa.</p>
     <div class="table-wrap report-scroll"><table><thead><tr><th>Destino</th><th>No fechamento</th><th>Da ronda</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td>${h(r.label||r.owner+' · '+kinds[r.kind])}</td><td>${values(r.old_previous,r.old_current)}</td><td>${r.complete===false?'Conferência manual':values(r.previous,r.current)}</td></tr>`).join('')}</tbody></table></div>
+    ${rows.map(r=>`<tr><td>${h(r.label||r.owner+' · '+kinds[r.kind])}</td><td>${values(r.kind,r.old_previous,r.old_current)}</td><td>${r.complete===false?'Conferência manual':values(r.kind,r.previous,r.current)}</td></tr>`).join('')}</tbody></table></div>
     ${changed.length?'<p class="note alert">Há valores diferentes já lançados. Confirme a substituição dos campos indicados.</p><label><input type="checkbox" required> Conferi as diferenças e autorizo a aplicação destes valores</label>':''}`,
     async()=>{await transfer('apply',snapshot);await onApplied?.();});
   }
