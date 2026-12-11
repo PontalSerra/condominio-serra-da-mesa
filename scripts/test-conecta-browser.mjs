@@ -46,7 +46,7 @@ try{
    if(name==='pontal_conecta_read')return{data:state};
    if(name==='pontal_conecta_poll_read')return{data:[]};
    if(name==='pontal_conecta_media_list')return{data:{used_slots:photos.length,photos,expired:[]}};
-   if(name==='pontal_conecta_action'&&args.p_op==='presence'){state.mine=args.p_kind;return{data:null};}
+   if(name==='pontal_conecta_action'&&args.p_op==='presence'){state.mine=args.p_kind;state.presence=args.p_kind==='none'?[]:[{status:args.p_kind,name:'Morador de teste',lots:['4','5'],updated_at:new Date().toISOString()}];return{data:null};}
    if(name==='pontal_conecta_publish'){const id='test'+(++seq);const paths=Array.from({length:args.p_count},(_,i)=>id+'/'+i+'.jpg');for(const path of paths)photos.push({post_id:id,path});state.posts.unshift({id,name:'Vizinho teste',kind:args.p_kind,body:args.p_text,created_at:new Date().toISOString(),can_delete:true,likes:0,comments:[]});return{data:{id,paths}};}
    return{data:null};
   }};
@@ -55,6 +55,16 @@ try{
  });
  await page.getByRole('button',{name:'🟢 Estou no Pontal'}).click();
  await page.getByText('Atualizado.',{exact:true}).waitFor();
+ const groups=page.locator('.resident-count');
+ await groups.nth(0).click();
+ assert.match(await page.locator('.resident-names').innerText(),/Morador de teste/);
+ await page.getByRole('button',{name:'🔵 Estou indo para o Pontal'}).click();
+ await page.getByText('Atualizado.',{exact:true}).waitFor();
+ assert.equal(await groups.nth(0).locator('strong').innerText(),'0');
+ await groups.nth(1).click();
+ assert.match(await page.locator('.resident-names').innerText(),/Morador de teste/);
+ await groups.nth(2).click();
+ assert.match(await page.locator('.resident-names').innerText(),/Ninguém/);
  await page.locator('pontal-conecta select').first().selectOption('ajuda');
  await page.getByPlaceholder('O que deseja compartilhar? (legenda opcional para fotos)').fill('Preciso de gelo');
  await page.getByRole('button',{name:'Publicar',exact:true}).click();

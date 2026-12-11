@@ -340,3 +340,17 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 
 /* Saída acessível no celular, sem duplicar o menu de desktop. */
 .mobile-logout{display:none!important}@media(max-width:760px){.mobile-logout{display:inline-flex!important}}
+
+/* Área do morador. As ações de conta e a troca de cadastro continuam acessíveis. */
+.resident-directory [data-entry]{display:block;width:100%;text-align:left;background:var(--bg);color:var(--ink);padding:14px;font-weight:700;margin-top:4px;border-radius:10px}
+.resident-directory [hidden],pontal-official-election-link[hidden]{display:none}
+.resident-cover{background:linear-gradient(110deg,#06243199,#102e3e55),url('assets/boas-vindas/lago.webp') center 53%/cover;color:white;border-radius:22px 22px 0 0;padding:22px clamp(16px,4vw,32px) 78px}
+.resident-cover>div,.resident-cover b{display:flex;align-items:center;gap:9px}.resident-cover>div{justify-content:space-between}.resident-cover img{width:38px;height:38px;border-radius:10px}.resident-cover h1{margin:22px 0 4px;font-size:clamp(29px,5vw,42px);color:white}
+.resident-cover .btn{border-radius:24px;background:white;color:#093240}.resident-home .main>.system-banner,.resident-home .top>div:first-child{display:none}
+.resident-stack{position:relative;margin:-56px clamp(10px,3vw,24px) 20px;display:grid;gap:14px}.resident-stack .card{margin:0;border:0;border-radius:18px}.resident-invoice{padding:22px}.resident-invoice h2{margin-bottom:6px}.resident-amount{display:block;font:800 36px Manrope,sans-serif}.resident-invoice .primary{width:100%;background:#006b64;color:white;margin-top:12px}
+.resident-shortcuts{display:flex}.resident-shortcuts button{flex:1;background:transparent;color:var(--ink);font-weight:bold;min-height:44px}.resident-shortcuts button+button{border-left:1px solid var(--line)}
+.resident-notice{display:grid;width:100%;text-align:left;color:var(--ink);gap:4px}.resident-stack pontal-conecta[compact]{margin:0;width:100%;max-width:none;border:0;background:#d6efea;border-radius:18px;color:#005e57}
+.resident-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#d6efea;border-radius:14px;padding:5px}.resident-counts button{background:transparent;color:#005e57;font-weight:700;min-height:48px}.resident-count strong,.resident-names small{display:block}.resident-count strong{font-size:20px}.resident-counts button+button{border-left:1px solid #b8d9d0}.resident-counts [aria-expanded=true]{text-decoration:underline}.resident-names{padding:12px}.resident-names p{overflow-wrap:anywhere}
+@media(max-width:760px){.resident-shell .nav.mobile{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:0;overflow:visible}.resident-shell .nav.mobile button{min-width:0;width:auto;padding-inline:0}.resident-home .top{margin-bottom:8px}.resident-home .main{padding-inline:8px}.resident-cover{border-radius:16px 16px 0 0}}
+.resident-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.resident-heading span{background:#ffefce;color:#854600;border-radius:18px;padding:4px 10px;font-weight:bold}.resident-shell .nav .ico{display:inline-grid;place-items:center}
+@media(max-width:760px){.resident-home .main{display:flex;flex-direction:column}.resident-home .main>.top{order:2}.resident-home .main>.app-help{order:3}.resident-home .main>.easy-install{order:1}.resident-stack .resident-cover{margin:0}}

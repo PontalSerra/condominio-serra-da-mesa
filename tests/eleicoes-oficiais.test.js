@@ -82,6 +82,9 @@ test('eleição oficial protege a urna e valida mandato menor, candidatura e acl
     await assert.rejects(cast(codes[0],[1,2]),/Confira/);
     assert.equal((await cast(codes[0],[1])).rows[0].ok,true);
     await assert.rejects(cast(codes[0],[2]),/já utilizado/);
+    // A atualização precisa preservar urnas com votos já recebidos.
+    await db.exec(await sql('migracao_eleicoes_remotas.sql'));
+    await db.exec(await sql('migracao_eleicoes_remotas.sql'));
     await cast(codes[1],[2]);
     await cast(codes[2],[]);
     await assert.rejects(as('authenticated',technical,()=>db.query('SELECT * FROM public.pontal_official_election_credentials')),/permission denied/);
@@ -98,6 +101,61 @@ test('eleição oficial protege a urna e valida mandato menor, candidatura e acl
     assert.deepEqual(result.tally.map(row=>row.votes),[1,1]);
     assert.equal(records.find(item=>item.id===acclaim).result.method,'acclamation');
     assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.pontal_official_election_credentials')).rows[0].n,0);
+    const remote=await manage('draft',null,{...draft,short_reason:'Substituição após vacância'});
+    const owner=(await db.query('select id from public.owners where login_user_id=$1',[voter])).rows[0].id;
+    const second='30000000-0000-4000-8000-000000000003';
+    const delegate='30000000-0000-4000-8000-000000000004';
+    await db.query('insert into auth.users(id,email_confirmed_at) values ($1,now()),($2,now())',[second,delegate]);
+    await db.query('update auth.users set email_confirmed_at=now() where id in ($1,$2)',[technical,voter]);
+    const addOwner=async(name,user)=>(await db.query('insert into public.owners(name,login_user_id) values ($1,$2) returning id',[name,user])).rows[0].id;
+    const other=await addOwner('Titular B',second),third=await addOwner('Titular C',technical);
+    await db.query("insert into public.lots(number,owner_id) values ('4',$1),('5',$1),('6',$2),('7',$3)",[owner,other,third]);
+    await db.query("insert into public.owner_members(owner_id,user_id) values($1,$2),($3,$4)",[other,delegate,owner,second]);
+    await db.query('update public.owners set voting_contact_user_id=$2 where id=$1',[other,delegate]);
+    await db.query("update public.pontal_official_elections set applications_end=now()-interval '1 minute' where id=$1",[remote]);
+    const config={...minutes,owner_ids:[owner,other,third],vote_ends_at:dates.finish};
+    const roster=await as('authenticated',technical,()=>db.query('select public.pontal_remote_election_roster() as people'));
+    assert.equal(roster.rows[0].people.filter(p=>p.ready).length,3);
+    await assert.rejects(as('authenticated',voter,()=>db.query('select public.pontal_remote_election_roster()')),/exclusivo/);
+    await assert.rejects(manage('open_remote',remote,{...config,owner_ids:[owner,owner,third]}),/lista/);
+    await assert.rejects(manage('open_remote',remote,{...config,owner_ids:[owner,other]}),/quórum/);
+    await manage('open_remote',remote,config);
+    const readRemote=async who=>(await as('authenticated',who,()=>db.query('select public.pontal_official_elections_read() as s'))).rows[0].s.elections.find(e=>e.id===remote);
+    const vote=async(who,seat,choices)=>as('authenticated',who,()=>db.query('select public.pontal_remote_election_cast($1,$2,$3)',[remote,seat,choices]));
+    assert.equal((await readRemote(voter)).my_seats.length,1);
+    assert.equal((await readRemote(second)).my_seats.length,0);
+    assert.equal((await readRemote(delegate)).my_seats[0].owner_id,other);
+    await assert.rejects(vote(second,other,[1]),/indisponível/);
+    await assert.rejects(vote(second,owner,[1]),/indisponível/);
+    await assert.rejects(vote(voter,owner,[2]),/opções/);
+    await assert.rejects(vote(voter,owner,null),/opções/);
+    await assert.rejects(as('anon',null,()=>db.query('select public.pontal_remote_election_cast($1,$2,$3)',[remote,owner,[]])),/permission denied/);
+    await assert.rejects(as('authenticated',technical,()=>db.query('select * from public.pontal_remote_election_seats')),/permission denied/);
+    await vote(voter,owner,[1]);
+    await vote(voter,owner,[]); // confirmação perdida e repetida com outra seleção
+    await vote(delegate,other,[]);
+    const mine=await readRemote(voter);
+    assert.equal(mine.my_seats[0].voted,true);
+    assert.equal(mine.totals,undefined);assert.equal(mine.ballots,undefined);
+    assert.equal(mine.result.tally,undefined);
+    await db.query("update public.pontal_official_elections set vote_ends_at=now()-interval '1 second' where id=$1",[remote]);
+    await assert.rejects(vote(technical,third,[1]),/prazo/);
+    await manage('close',remote,minutes);
+    await vote(voter,owner,[1]); // reconexão depois do encerramento
+    const closed=await readRemote(delegate);
+    assert.equal(closed.result.ballots,2);assert.equal(closed.result.blank,1);
+    assert.equal(closed.result.tally[0].votes,1);assert.equal(closed.my_seats[0].voted,true);
+    const council=await manage('draft',null,{...draft,office:'council',short_reason:'Substituição após vacância',candidates:['A um','B dois','C três','D quatro']});
+    await db.query("update public.pontal_official_elections set applications_end=now()-interval '1 minute' where id=$1",[council]);
+    await assert.rejects(manage('open',council,opening),/Atualize/);
+    await assert.rejects(manage('open_remote',council,{...config,present:2}),/quórum/);
+    await manage('open_remote',council,config);
+    const councilVote=(choices)=>as('authenticated',voter,()=>db.query('select public.pontal_remote_election_cast($1,$2,$3)',[council,owner,choices]));
+    await assert.rejects(councilVote([1,1]),/opções/);
+    await assert.rejects(councilVote([1,2,3,4]),/opções/);
+    await councilVote([1,3,4]);await councilVote([1,3,4]);
+    const tally=(await db.query('select ballots,totals from public.pontal_official_elections where id=$1',[council])).rows[0];
+    assert.equal(tally.ballots,1);assert.deepEqual(tally.totals,[1,0,1,1]);
   } finally {
     await db.close();
   }

@@ -18,7 +18,10 @@ if (globalThis.customElements) {
       try {
         const api = await electionClient();
         const { data } = await api.rpc('pontal_official_elections_read');
-        if (data?.manager || data?.elections?.length) this.hidden = false;
+        if (!this.isConnected) return;
+        this.hidden = this.hasAttribute('open-only')
+          ? !data?.elections?.some(election => election.state === 'open' && Date.parse(election.vote_ends_at) > Date.now())
+          : !(data?.manager || data?.elections?.length);
       } catch {
         this.hidden = true;
       }

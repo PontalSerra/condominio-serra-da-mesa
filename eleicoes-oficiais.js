@@ -13,11 +13,9 @@ const clock = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 
 const inputClock = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 const local = value => inputClock.format(new Date(value)).replace(' ', 'T').slice(0, 16);
 const brasilia = value => value + ':00-03:00';
-const byteHex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 let state = { manager: false, rules_ready: false, elections: [] };
 let currentBallot;
-let currentTicket;
-let openingTickets;
+let roster = [];
 
 async function rpc(name, body) {
   const { data, error } = await client.rpc(name, body);
@@ -54,7 +52,7 @@ function draftForm(election = {}) {
 }
 
 function assemblyForm(election, acclaim = false) {
-  const form = '<form data-op="' + (acclaim ? 'acclaim' : 'open') + '" data-id="' + h(election.id) + '">';
+  const form = '<form data-op="' + (acclaim ? 'acclaim' : 'open_remote') + '" data-id="' + h(election.id) + '">';
   const quorum = field('Presentes habilitados',input('present','number','','min="' + h(election.minimum_present) + '" max="500"'));
   const rules = field('Referência da aprovação das regras eleitorais',input('rules_ref','text','','maxlength="500"'));
   if (acclaim) {
@@ -63,11 +61,16 @@ function assemblyForm(election, acclaim = false) {
       + check('assembly_confirmed','O síndico aceitou a candidatura e a assembleia confirmou a reeleição por aclamação conforme o regulamento aprovado.')
       + submit('Registrar reeleição por aclamação') + '</form>';
   }
-  return form + quorum + rules
-    + field('Fechamento da urna (horário de Brasília)',input('vote_ends_at','datetime-local'))
-    + check('assembly_confirmed','A assembleia foi instalada e os presentes podem votar em sigilo.')
-    + '<p>Imprima e embaralhe os códigos. Entregue um por eleitor sem registrar quem recebeu cada um.</p>'
-    + submit('Abrir urna e gerar códigos') + '</form>';
+  return form + rules
+    + field('Participações já confirmadas à distância',input('present','number','','min="' + h(election.minimum_present) + '" max="500"'))
+    + '<fieldset><legend>Titulares habilitados para votar até o encerramento</legend>'
+    + roster.map(person => '<p><label><input type="checkbox" name="owner_ids" value="' + h(person.id) + '" '
+      + (person.ready ? '' : 'disabled') + '> ' + h(person.name)
+      + (person.ready ? '' : ' · Vincule uma conta de voto confirmada') + '</label></p>').join('')
+    + '</fieldset><p>Quórum mínimo: ' + h(election.minimum_present) + '.</p>'
+    + field('Encerramento da votação (horário de Brasília)',input('vote_ends_at','datetime-local'))
+    + check('assembly_confirmed','Conferi os participantes habilitados e o quórum da assembleia à distância.')
+    + submit('Abrir votação no aplicativo') + '</form>';
 }
 
 function resultText(election) {
@@ -113,7 +116,7 @@ function electionCard(election) {
       ? '<p>Prazo da urna encerrado.</p><form data-op="close" data-id="' + h(election.id) + '">'
         + field('Referência da ata',input('minutes_ref','text','','maxlength="500"')) + submit('Encerrar e apurar') + '</form>'
       : '<p>Urna aberta até ' + h(clock.format(new Date(election.vote_ends_at))) + '.</p>'
-        + '<p><a href="' + h(linkToBallot(election.id)) + '">Abrir página da urna</a></p>';
+        + (election.remote_vote ? '' : '<p><a href="' + h(linkToBallot(election.id)) + '">Abrir página da urna</a></p>');
   } else if (state.manager && !applicationsClosed && !election.applications_opened_at) {
     extras = '<details><summary>Editar preparação</summary>' + draftForm(election) + '</details>'
       + (state.rules_ready ? '<form data-op="nominations" data-id="' + h(election.id) + '">'
@@ -122,6 +125,17 @@ function electionCard(election) {
   } else if (state.manager && state.rules_ready) {
     extras = (uniqueIncumbent ? '<details><summary>Confirmar reeleição por aclamação</summary>' + assemblyForm(election,true) + '</details>' : '')
       + '<details><summary>Abrir votação secreta</summary>' + assemblyForm(election) + '</details>';
+  }
+  if (election.remote_vote) {
+    for (const seat of election.my_seats || []) {
+      if (seat.voted) extras += '<p class="no-print" role="status">Voto registrado · ' + h(seat.name) + '</p>';
+      else if (open && Date.parse(election.vote_ends_at)>Date.now()) {
+        extras += '<p><button type="button" class="btn primary" data-action="remote-ballot" data-id="'
+          + h(election.id) + '" data-owner="' + h(seat.owner_id) + '">Votar agora'
+          + (election.my_seats.length>1 ? ' · ' + h(seat.name) : '') + '</button></p>';
+      }
+    }
+    if(open && !state.manager && !(election.my_seats || []).length) extras += '<p>Seu cadastro não está na lista de eleitores desta votação.</p>';
   }
   return '<article class="card"><h3>' + offices[election.office] + '</h3>'
     + '<p>Mandato de ' + h(date(election.starts_on)) + ' a ' + h(date(election.ends_on)) + '.</p>'
@@ -137,7 +151,7 @@ function render() {
     ? '<p class="note">Abertura de eleições pendente da aprovação e vigência do Estatuto.</p>' : '';
   content.innerHTML = '<div class="sect"><h2>Eleições</h2></div>' + status
     + (state.manager ? '<section class="card"><h3>Regras eleitorais</h3>'
-      + '<p>A urna soma os votos sem usar nomes ou contas dos eleitores. Cada código pode ser usado uma vez.</p>'
+      + '<p>Cada titular habilitado vota uma vez pelo aplicativo. O registro de participação fica separado dos totais da urna.</p>'
       + '<p>O mandato ordinário é de dois anos. Informe a razão de um prazo menor, como a substituição por vacância.</p>'
       + '<p>Se o titular do cargo for o único candidato habilitado ao fim das inscrições, a reeleição pode ser registrada por aclamação na assembleia, conforme as regras aprovadas.</p>'
       + '<details><summary>Preparar eleição</summary>' + draftForm() + '</details></section>' : '')
@@ -162,26 +176,22 @@ async function loadBallot(id, code) {
   const ballot = await rpc('pontal_official_election_ballot',{ p_id:id,p_code:code });
   if (!ballot?.candidates) throw Error('Código inválido, já utilizado ou urna fechada.');
   currentBallot = { id, code, ballot };
+  showBallot(ballot);
+}
+
+function showBallot(ballot) {
+  feedback.textContent='';
   const type = ballot.office === 'syndic' ? 'radio' : 'checkbox';
   content.innerHTML = '<section class="card"><h2>Urna secreta · ' + offices[ballot.office] + '</h2><form data-op="cast">'
     + '<fieldset><legend>' + (type === 'radio' ? 'Escolha uma candidatura ou em branco' : 'Escolha até três candidaturas ou em branco') + '</legend>'
     + [...ballot.candidates,'Em branco'].map((name,index) =>
       '<p><label><input name="choices" type="' + type + '" value="' + (index===ballot.candidates.length ? '' : index+1) + '"> ' + h(name) + '</label></p>').join('')
-    + '</fieldset>' + submit('Confirmar voto secreto') + '</form></section>';
-}
-
-function showTickets(id, codes) {
-  currentTicket = { id, codes };
-  content.insertAdjacentHTML('afterbegin','<section class="card"><h2>Códigos da urna</h2>'
-    + '<p>Embaralhe os códigos e entregue um por eleitor. Guarde as cédulas antes de sair desta tela.</p>'
-    + '<div class="actions">' + button('tickets','Imprimir códigos') + button('discard','Fechar lista de códigos') + '</div></section>');
+    + '</fieldset>' + submit('Confirmar voto secreto') + '</form>'
+    + (!anonymous ? button('cancel-ballot','Voltar às eleições') : '') + '</section>';
 }
 
 async function printBlock(html) {
   printable.innerHTML = html;
-  if (window.QRCode) await Promise.all([...printable.querySelectorAll('canvas[data-url]')].map(canvas => new Promise(resolve => {
-    window.QRCode.toCanvas(canvas,canvas.dataset.url,{width:116,margin:2},resolve);
-  })));
   document.body.dataset.printElection = 'yes';
   window.addEventListener('afterprint',() => { delete document.body.dataset.printElection; printable.innerHTML=''; },{ once:true });
   window.print();
@@ -190,13 +200,14 @@ async function printBlock(html) {
 content.addEventListener('click', event => {
   const node = event.target.closest('[data-action]');
   const action = node?.dataset.action;
-  if (action==='discard') { currentTicket=null; render(); }
-  if (action==='tickets' && currentTicket) {
-    const { id,codes } = currentTicket;
-    printBlock('<h2>Códigos para votação secreta · Pontal da Serra</h2>'
-      + '<p>Embaralhe antes de distribuir. Entregue um por eleitor.</p>'
-      + '<ol class="election-tickets">' + codes.map(code => '<li><canvas data-url="' + h(linkToBallot(id,code)) + '"></canvas><strong>'
-        + h(code) + '</strong><br>' + h(linkToBallot(id,code)) + '</li>').join('') + '</ol>');
+  if(action==='cancel-ballot'){currentBallot=null;feedback.textContent='';render();return;}
+  if(action==='remote-ballot'){
+    const election=state.elections.find(e=>e.id===node.dataset.id);
+    const seat=election?.my_seats?.find(row=>row.owner_id===node.dataset.owner);
+    if(!seat||seat.voted)return;
+    currentBallot={id:election.id,owner:seat.owner_id,ballot:election};
+    showBallot(election);
+    return;
   }
   if (action==='minutes') {
     const election=state.elections.find(e=>e.id===node.dataset.id);
@@ -214,6 +225,8 @@ content.addEventListener('submit', async event => {
   const id=form.dataset.id || null;
   const action=form.dataset.op;
   send.disabled=true;
+  const cancel=content.querySelector('[data-action="cancel-ballot"]');
+  if(cancel)cancel.disabled=true;
   try {
     if (action==='credential') {
       await loadBallot(data.election,data.code.trim().toLowerCase());
@@ -228,9 +241,13 @@ content.addEventListener('submit', async event => {
     if (action==='cast') {
       const choices=new FormData(form).getAll('choices');
       if (!choices.length || choices.includes('') && choices.length>1) throw Error('Selecione candidaturas ou marque somente Em branco.');
-      await rpc('pontal_official_election_cast',{
-        p_id:currentBallot.id,p_code:currentBallot.code,p_choices:choices.filter(Boolean).map(Number)
-      });
+      const picked=choices.filter(Boolean).map(Number);
+      if(currentBallot.ballot.office==='council' && picked.length>3)throw Error('Escolha até três candidaturas.');
+      if(currentBallot.owner){
+        await rpc('pontal_remote_election_cast',{p_id:currentBallot.id,p_owner:currentBallot.owner,p_choices:picked});
+      }else{
+        await rpc('pontal_official_election_cast',{p_id:currentBallot.id,p_code:currentBallot.code,p_choices:picked});
+      }
       currentBallot=null;
       content.innerHTML='<section class="card"><h2>Voto registrado</h2><p>A urna recebeu sua cédula secreta.</p></section>';
       return;
@@ -239,23 +256,32 @@ content.addEventListener('submit', async event => {
       data.applications_end=brasilia(data.applications_end);
       data.candidates=data.candidates.split('\n').map(line=>line.trim()).filter(Boolean);
     }
-    if (action==='open') {
+    if (action==='open_remote') {
       data.vote_ends_at=brasilia(data.vote_ends_at);
-      if (!openingTickets || openingTickets.id!==id || openingTickets.codes.length!==Number(data.present)) {
-        openingTickets={ id,codes:Array.from({length:Number(data.present)},()=>byteHex(crypto.getRandomValues(new Uint8Array(16)))) };
-      }
-      data.credentials=await Promise.all(openingTickets.codes.map(async code=>
-        byteHex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))))));
+      data.owner_ids=new FormData(form).getAll('owner_ids');
     }
 
     await rpc('pontal_official_election_manage',{ p_action:action,p_id:id,p_data:data });
     state=await rpc('pontal_official_elections_read');
     render();
-    if (action==='open') { showTickets(id,openingTickets.codes); openingTickets=null; }
+
   } catch (error) {
+    if(action==='cast' && currentBallot?.owner){
+      try {
+        state=await rpc('pontal_official_elections_read');
+        const election=state.elections.find(item=>item.id===currentBallot.id);
+        if(election?.my_seats?.some(seat=>seat.owner_id===currentBallot.owner && seat.voted)){
+          currentBallot=null;render();feedback.textContent='Voto já registrado.';return;
+        }
+      } catch {
+        feedback.textContent='Sem confirmação. Quando a conexão voltar, reabra Eleições para consultar seu voto. Uma nova tentativa não duplica o voto.';
+        return;
+      }
+    }
     feedback.textContent=error.message;
   } finally {
     send.disabled=false;
+    if(cancel)cancel.disabled=false;
   }
 });
 
@@ -267,6 +293,7 @@ async function start() {
       const { data:{ session } } = await client.auth.getSession();
       if (!session) { content.textContent='Entre no Pontal para consultar a área de Eleições.'; return; }
       state=await rpc('pontal_official_elections_read');
+      if(state.manager)roster=await rpc('pontal_remote_election_roster');
       render();
     }
   } catch (error) {

@@ -22,3 +22,15 @@ Chaves de acesso já configuradas no serviço de autenticação; cada pessoa cad
 
 Melhoria ainda não incluída nesta versão: controle de ordenação de relatórios por nome ou número de lote.
 
+
+## Portal do morador · candidato 0.3.37
+
+Controle de melhorias em andamento. Integrar a tela inicial aprovada aos saldos por responsável, ao Conecta liberado por conta e às eleições oficiais. A consulta nominal usa as presenças que o servidor entrega ao participante do piloto. A ação Eleições em Mais abre o módulo oficial. O aviso inicial de urna aberta depende da visibilidade concedida pelo servidor. Na política vigente, moradores comuns consultam candidaturas abertas e resultados. A assembleia distribui os códigos anônimos da urna.
+
+A publicação aguarda a definição de quem pode receber o aviso e a validação do comportamento correspondente. O protótipo com nomes de exemplo e cédula simulada pertence à homologação visual.
+
+## 0.3.38 · Eleição a distância em homologação
+
+Melhoria nº 54. A área Eleições permite ao gestor confirmar o quórum à distância e escolher os titulares habilitados na convocação. Cada titular ocupa uma vaga eleitoral, ainda que tenha vários lotes. A conta de voto usa o representante cadastrado ou, em sua ausência, o titular com conta confirmada. O cadastro de pagador ou familiar por si só não concede voto. O aviso de urna remota aparece para moradores com acesso, e a cédula aparece para quem recebeu habilitação.
+
+Aplicar supabase/migracao_eleicoes_remotas.sql após a migração das eleições oficiais e antes da liberação dos arquivos web 0.3.38. O banco preserva apurações e urnas antigas abertas por código. Os dados de participação contêm eleitor e horário, e as escolhas alteram somente os totais agregados. A apuração é exibida após o encerramento. A implantação requer verificar a política de logs do serviço para evitar retenção de corpos de requisições de voto. O Estatuto vigente e os requisitos da convocação continuam condicionando a abertura de cada eleição.
