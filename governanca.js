@@ -106,7 +106,7 @@ export function governanceView(view, data, opts) {
     const initialCouncil = !demo && data.available
       ? `<pontal-initial-council${admin ? ' manage' : ''}></pontal-initial-council>`
       : '';
-    return `<section class="card"><div class="sect"><h2>Síndico e Conselho Fiscal</h2>
+    return `${opts.board||''}<section class="card"><div class="sect"><h2>Síndico e Conselho Fiscal</h2>
       <div class="actions">${elections}${admin && data.available ? button('govterm', 'Cadastrar síndico', 'syndic') : ''}</div></div>${notice}
       ${initialCouncil}
       <p class="note">Mandatos de dois anos, de 1º de janeiro a 31 de dezembro do segundo ano. Síndico e Conselho Fiscal tomam posse em anos alternados.</p>
@@ -129,18 +129,7 @@ export function governanceView(view, data, opts) {
        ${report.notes ? `<p class="community-text">${h(report.notes)}</p>` : ''}
        <small>Publicado em ${h(fmtDate(report.created_at))}</small></article>`).join('') || '<p>Nenhum demonstrativo publicado.</p>'}
       </section>
-      <section class="card"><div class="sect"><h2>Conferência da planilha de cobrança</h2>
-      ${admin && data.available ? button('govreviewsubmit','Enviar mês selecionado ao Conselho') : ''}</div>
-      ${demo && admin ? button('govauditdemo','Testar conferência com dados fictícios') : ''}
-      ${(data.reviews || []).slice(0,20).map(review => `<article class="community-item">
-       <h3>${h(review.period_id.split('-').reverse().join('/'))} · ${h(fmtDate(review.created_at))}</h3>
-       <p>${review.decisions.filter(d => d.decision === 'approve').length} de ${h(review.required)} aprovações.</p>
-       <ul>${review.decisions.map(d => `<li>${h(d.name)} · ${d.decision === 'approve' ? 'Aprovou' : 'Devolveu para ajuste'} ${h(d.note)}</li>`).join('')}</ul>
-       <div class="actions">${button('govreview', 'Consultar planilha', h(review.id))}
-        ${review.can_audit ? button('govaudit', 'Conferir cálculos', h(review.id)) : ''}
-        ${review.can_review ? button('govreviewdecision', 'Registrar decisão', h(review.id)) : ''}</div></article>`).join('') ||
-       '<p>As planilhas enviadas aparecem para as contas autorizadas.</p>'}
-      </section>`;
+      `;
   }
 
   const projects = entries.filter(item => item.kind !== 'statute');

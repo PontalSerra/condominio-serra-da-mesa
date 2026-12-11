@@ -9,7 +9,7 @@ const btn=(text,fn,cls='btn outline')=>{const n=el('button',text,cls);n.type='bu
 const select=(choices,value)=>{const n=el('select');for(const [k,v] of Object.entries(choices)){const o=el('option',v);o.value=k;n.append(o);}n.value=value;return n;};
 const date=v=>new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 if(globalThis.customElements)customElements.define('pontal-conecta',class extends HTMLElement{
- connectedCallback(){if(!window.PONTAL_CONFIG?.supabaseUrl)return;installStyle();this.compact=this.hasAttribute('compact');this.className='no-print';this.filter='all';this.photoCache=new Map();this.photoPending=new Map();this.manualPhotos=Boolean(navigator.connection?.saveData);this.load();}
+ connectedCallback(){if(!window.PONTAL_CONFIG?.supabaseUrl)return;installStyle();this.compact=this.hasAttribute('compact');this.className='no-print';this.filter=this.getAttribute('initial-filter')==='perdido'?'perdido':'all';this.photoCache=new Map();this.photoPending=new Map();this.manualPhotos=Boolean(navigator.connection?.saveData);this.load();}
  disconnectedCallback(){this.photoObserver?.disconnect();this.photoCache?.clear();this.photoPending?.clear();this.closePhoto?.();}
  async photoBlob(path){
   const cached=this.photoCache.get(path);
@@ -24,14 +24,17 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
  }
  async rpc(name,args){this.api??=await electionClient();const {data,error}=await this.api.rpc(name,args);if(error)throw error;return data;}
  async action(op,id=null,kind=null,text=null){await this.rpc('pontal_conecta_action',{p_op:op,p_id:id,p_kind:kind,p_text:text});}
- async load(note=''){if(!this.isConnected)return;this.photoObserver?.disconnect();this.media=null;this.replaceChildren(el('h2','Pontal Conecta'),el('p','Carregando comunidade…'));try{this.state=await this.rpc('pontal_conecta_read');this.polls=this.compact?[]:await this.rpc('pontal_conecta_poll_read');if(!this.isConnected)return;this.render(note);if(!this.compact){try{this.media=await this.rpc('pontal_conecta_media_list');if(!this.isConnected)return;const used=Number(this.media.used_slots||0)*150000/1000000;if(used>=70){this.manualPhotos=true;const c=this.querySelector('input[type=checkbox]');if(c)c.checked=true;this.append(el('p','Reserva de fotos acima de 70 MB: modo econômico ativado.','conecta-notice'));}this.showPhotos();const meter=el('p','Reserva de fotos sociais: '+used.toFixed(1)+' / 99,9 MB (limite máximo reservado).','mini muted');this.append(meter);if(this.media.expired?.length){const {error}=await this.api.storage.from('pontal-conecta').remove(this.media.expired);if(!error)await this.rpc('pontal_conecta_cleanup',{p_paths:this.media.expired});}}catch{this.append(el('p','Fotos temporariamente indisponíveis.','mini muted'));}}}catch{if(this.isConnected)this.replaceChildren(el('h2','Pontal Conecta'),el('p','Comunidade indisponível. Verifique a conexão ou suas permissões.','mini'),btn('Tentar novamente',()=>this.load()));}}
+ async load(note=''){if(!this.isConnected)return;this.photoObserver?.disconnect();this.media=null;this.replaceChildren(el('h2','Pontal Conecta'),el('p','Carregando comunidade…'));try{this.state=this.compact?{counts:await this.rpc('pontal_conecta_presence_summary')} :await this.rpc('pontal_conecta_read');this.polls=this.compact?[]:await this.rpc('pontal_conecta_poll_read');if(!this.isConnected)return;this.render(note);if(!this.compact){try{this.media=await this.rpc('pontal_conecta_media_list');if(!this.isConnected)return;const used=Number(this.media.used_slots||0)*150000/1000000;if(used>=70){this.manualPhotos=true;const c=this.querySelector('input[type=checkbox]');if(c)c.checked=true;this.append(el('p','Reserva de fotos acima de 70 MB: modo econômico ativado.','conecta-notice'));}this.showPhotos();const meter=el('p','Reserva de fotos sociais: '+used.toFixed(1)+' / 99,9 MB (limite máximo reservado).','mini muted');this.append(meter);if(this.media.expired?.length){const {error}=await this.api.storage.from('pontal-conecta').remove(this.media.expired);if(!error)await this.rpc('pontal_conecta_cleanup',{p_paths:this.media.expired});}}catch{this.append(el('p','Fotos temporariamente indisponíveis.','mini muted'));}}}catch{if(this.isConnected)this.replaceChildren(el('h2','Pontal Conecta'),el('p','Comunidade indisponível. Verifique a conexão ou suas permissões.','mini'),btn('Tentar novamente',()=>this.load()));}}
  async perform(node,fn){node.disabled=true;try{const note=await fn();await this.load(note||'Atualizado.');}catch(e){this.notice.textContent=e.message||'Não foi possível concluir.';node.disabled=false;}}
  render(note){
   if(this.compact){this.replaceChildren();this.renderPresence();return;}
-  const hero=el('header','','conecta-hero');hero.append(el('span','🌿 PILOTO PRIVADO','conecta-badge'),el('h2','Pontal Conecta'),el('p','Nossa vida no rancho, mais perto de todos.'),el('p','🌊 Serra da Mesa • Presença voluntária, sem GPS.'));this.replaceChildren(hero);
+  const hero=el('header','','conecta-hero');hero.append(el('span','Comunidade do Pontal','conecta-badge'),el('h2','Pontal Conecta'),el('p','Nossa vida no rancho, mais perto de todos.'),el('p','🌊 Serra da Mesa • Presença voluntária, sem GPS.'));this.replaceChildren(hero);
   this.notice=el('p',note,'conecta-notice');this.notice.setAttribute('role','status');this.append(this.notice);
   if(this.state.can_publish){const box=el('div','','conecta-presence');box.append(el('h3','🏡 Minha situação agora'));const row=el('div','','conecta-status');for(const [k,label] of Object.entries(statuses)){const b=btn(label,n=>this.perform(n,()=>this.action('presence',null,k)),'btn '+k);b.setAttribute('aria-pressed',String((this.state.mine||'none')===k));row.append(b);}box.append(row);this.append(box);}
-  else this.append(el('p','Para participar, publique seu cartão de morador adulto no Diretório de moradores.','mini'));
+  else {
+   this.append(el('p','Para publicar, use seu cartão de morador adulto no Diretório de moradores.','mini'));
+   const directory=el('button','Abrir Diretório de moradores','btn outline');directory.type='button';directory.dataset.action='conecta-directory';this.append(directory);
+  }
   this.renderPresence();
   if(this.state.can_publish)this.composer();
   const economy=el('label',' Economia de internet — carregar fotos só ao tocar','field');const checkbox=el('input');checkbox.type='checkbox';checkbox.checked=this.manualPhotos;checkbox.style.cssText='width:auto;min-height:0;margin:0 6px 0 0';economy.prepend(checkbox);checkbox.addEventListener('change',()=>{this.manualPhotos=checkbox.checked;this.showPhotos();});this.append(economy);
@@ -44,14 +47,21 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
   const list=el('section','','resident-names');
   list.hidden=true;
   for(const [key,label,symbol] of groups){
-   const people=(this.state.presence||[]).filter(person=>person.status===key);
-   const toggle=btn('',button=>{
+   let people=(this.state.presence||[]).filter(person=>person.status===key);
+   const toggle=btn('',async button=>{
     const wasOpen=button.getAttribute('aria-expanded')==='true';
     for(const other of counts.children)other.setAttribute('aria-expanded','false');
     list.hidden=wasOpen;
     if(wasOpen)return;
     button.setAttribute('aria-expanded','true');
     list.replaceChildren(el('h3',label));
+    if(this.compact){
+     const waiting=el('p','Consultando nomes…');list.append(waiting);
+     try{people=await this.rpc('pontal_conecta_presence_summary',{p_status:key});}
+     catch{waiting.textContent='Não foi possível consultar os nomes.';return;}
+     if(!waiting.isConnected||button.getAttribute('aria-expanded')!=='true')return;
+     waiting.remove();
+    }
     if(!people.length)list.append(el('p','Ninguém informou essa situação.'));
     for(const person of people){
      const line=el('p',person.name);
@@ -65,7 +75,7 @@ if(globalThis.customElements)customElements.define('pontal-conecta',class extend
    },'resident-count');
    toggle.dataset.status=key;
    const icon=el('span',symbol,'presence-icon');icon.setAttribute('aria-hidden','true');
-   toggle.setAttribute('aria-expanded','false');toggle.append(icon,el('strong',String(people.length)),el('span',label));counts.append(toggle);
+   toggle.setAttribute('aria-expanded','false');toggle.append(icon,el('strong',String(this.compact?this.state.counts?.[key]||0:people.length)),el('span',label));counts.append(toggle);
   }
   this.append(counts,list);
   if(this.compact){const go=el('button','Abrir Pontal Conecta','btn light');go.type='button';go.dataset.action='nav';go.dataset.id='conecta';this.append(go);}

@@ -1,4 +1,4 @@
-import {preferenciasDeToque} from './botoes.js';
+import {preferenciasDeToque,preferenciaDeLetras} from './botoes.js';
 import {leituraAgua, metrosCubicos, volumeAgua} from './agua.js';
 import {compareLots} from './ordenacao.js';
 import {runCamera,speakRonda,offlineVoiceReady} from './ronda-camera.js';
@@ -63,6 +63,8 @@ export async function currentOfflineRoute(){
 export function clearOfflineAccount(){localStorage.removeItem(offlineAccountKey);}
 export async function forgetRonda(user){
  if(localStorage.getItem(offlineAccountKey)===user)clearOfflineAccount();
+ const saved=await routeGet(user);
+ if(saved&&(await queueGet(user,saved.period)).length)return;
  await routeForget(user);
 }
 
@@ -90,7 +92,7 @@ export function collectorHome({route,ready,todo,queued,unknown,error='',completi
      ${button('pending','🔊 '+(todo.length?'Ouvir pendências':'Conferir ronda'))}${button('sync','Enviar fotos')}${button('prepare','Atualizar ronda')}</div>
     ${unknown.length?`<p class="note">${unknown.length} foto(s) aguardam identificação. Peça ajuda para identificar o medidor antes de enviá-las.</p><div class="ronda-items">${unknown.map(q=>button('identify','Identificar foto pendente',q.id)).join('')}</div>`:''}
     <h2>Pendências</h2><ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')||'<li>Todos os medidores esperados foram fotografados.</li>'}</ul>`:button('prepare','Preparar ronda','','primary')}
-   ${preferenciasDeToque()}<div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
+   ${preferenciasDeToque()}${preferenciaDeLetras()}<div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
 }
 export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,demo=false}){
  let route=offline||await offlineRoute(user), queued=[], current, cameraStop, syncing=false, screen='main';
@@ -418,4 +420,24 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
   if(action==='publish'&&confirm('Publicar as fotos aprovadas para os moradores vinculados por 30 dias?')){await transfer('publish');await refresh();}
  });
  await refresh();
+}
+
+export async function showInvoicePhotos(button,sb,month,lots,kind){
+ const previous=button.parentElement.querySelector('[data-bill-photos]');
+ if(previous){previous.remove();return;}
+ const allowedLots=new Set(lots.map(String));
+ const photos=(await rpc(sb,'my_photos')).filter(p=>p.period===month&&p.kind===kind&&allowedLots.has(String(p.lot_number)));
+ if(!button.isConnected)return;
+ const host=document.createElement('div');host.dataset.billPhotos='';button.after(host);
+ if(!photos.length){host.textContent='Nenhuma foto publicada disponível para esta leitura.';return;}
+ async function display(photo){
+  const blob=await photoBlob(sb,photo.path);
+  if(host.isConnected)showPhoto(host,blob,photo.meter);
+ }
+ if(photos.length===1){try{await display(photos[0]);}finally{if(!host.querySelector('dialog'))host.remove();}return;}
+ for(const photo of photos){
+  const choice=document.createElement('button');choice.type='button';choice.className='btn outline';choice.textContent=photo.meter;
+  choice.onclick=async()=>{choice.disabled=true;try{await display(photo);}catch{host.append(document.createTextNode('Foto indisponível.'));}finally{choice.disabled=false;}};
+  host.append(choice);
+ }
 }

@@ -108,3 +108,18 @@ if(typeof document!=='undefined'){
   });
  },true);
 }
+
+const sizes={normal:'Padrão',grande:'Grande',maior:'Extra grande'};
+const sizeKey='pontal_tamanho_do_texto';
+export function preferenciaDeLetras(){
+ const selected=document.documentElement.dataset.texto||'normal';
+ return `<label class="touch-preferences">Tamanho das letras <select data-text-size>${Object.entries(sizes).map(([k,name])=>`<option value="${k}" ${k===selected?'selected':''}>${name}</option>`).join('')}</select></label>`;
+}
+if(typeof document!=='undefined'){
+ try{const stored=localStorage.getItem(sizeKey);if(Object.hasOwn(sizes,stored))document.documentElement.dataset.texto=stored;}catch{}
+ document.addEventListener('change',event=>{
+  if(!event.target.matches('[data-text-size]')||!Object.hasOwn(sizes,event.target.value))return;
+  document.documentElement.dataset.texto=event.target.value;
+  try{localStorage.setItem(sizeKey,event.target.value);}catch{}
+ });
+}

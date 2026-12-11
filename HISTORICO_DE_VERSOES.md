@@ -1,3 +1,11 @@
+# 0.3.42 · Conecta para os moradores e destaques no início
+
+- O Pontal Conecta abre para as contas com vínculo ativo. A presença é voluntária. Toque no número de uma situação para consultar os nomes.
+- O síndico em exercício e o administrador técnico podem destacar uma funcionalidade na tela inicial por um período e encerrar o destaque a qualquer momento.
+- O Fechamento ganhou um roteiro de sete etapas. O Conselho pode consultar as competências, decisões e conferências. As faturas dão acesso às fotos disponíveis e aos pagamentos vinculados.
+- Vida no Pontal reúne agenda, visitas, interrupções, caronas, encomendas, ocorrências, obras e achados e perdidos.
+- A navegação inclui Voltar e Sair. Os menus usam Caixa e Entenda sua fatura. O tamanho da letra é ajustável nas preferências.
+
 # 0.3.41 · Visões de trabalho e volume inicial
 
 - O painel técnico abre a administração do síndico, a Gestão do Conselho Fiscal, a área individual do titular ou familiar e a coleta de campo. A conta que entrou continua identificada nas operações.
