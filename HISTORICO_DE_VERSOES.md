@@ -1,3 +1,7 @@
+# 0.3.44 · Primeira manchete da região
+
+- Melhoria 99. A primeira manchete de Vida no Pontal prioriza notícias recentes sobre Serra da Mesa, pescaria, interdições de acessos, festas e clima. Na falta delas, usa outras notícias da região. Os portais continuam acessíveis e as demais manchetes seguem por data.
+
 # 0.3.43 · Notícias da região e navegação compacta
 
 - Vida no Pontal reúne manchetes de Niquelândia e da Serra da Mesa, atalhos para quatro portais e atualização manual. O aparelho conserva as manchetes para consulta offline.

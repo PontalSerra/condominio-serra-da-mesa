@@ -31,7 +31,48 @@ function normalizar(items) {
     const id = item.title.toLocaleLowerCase('pt-BR') + '|' + item.source;
     if (vistos.has(item.url) || vistos.has(id)) return false;
     vistos.add(item.url); vistos.add(id); return true;
-  }).slice(0,10);
+  });
+}
+
+// O feed já é regional. Só a manchete de abertura recebe prioridade editorial.
+const lago = /\bserra (?:da|de) mesa\b/;
+const municipio = /\b(?:niquelandia|muquem)\b/;
+const entorno = /\b(?:uruacu|colinas do sul|minacu|campinorte|campinacu|barro alto|goianesia|nova iguacu de goias)\b/;
+const pesca = /\b(?:pesc(?:a|as|aria|arias|ador(?:es)?|adora(?:s)?|ar)|piracema|tucunare(?:s)?|pesqueiro(?:s)?)\b/;
+const vias = /\b(?:acessos?|estradas?|rodovias?|pontes?|trechos?|trafego|transito|vias?|pistas?|br[- ]?\d+|go[- ]?\d+)\b/;
+const bloqueio = /\b(?:interdi[ct]\w*|bloque\w*|desbloque\w*|atol\w*|intransitav\w*|libera\w*|desvio\w*|isolad\w*|rompid\w*|caiu|queda)\b/;
+const eventos = /\b(?:festas?|festejos?|festivais|festival|cavalgadas?|folias?|shows?|romarias?|arraia|exposic(?:ao|oes) agropecuarias?|aniversario da cidade)\b/;
+const tempo = /\b(?:clima|previsao do tempo|meteorolog\w*|chuvas?|temporais|temporal|estiagem|alagamentos?|enchentes?|ventania|frente fria|onda de calor|umidade|seca)\b/;
+const dia = 86400000;
+
+function prioridade(item, agora) {
+  const idade = agora - Date.parse(item.date);
+  if (idade < 0 || idade > 30 * dia) return 0;
+  const titulo = item.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const noLago = lago.test(titulo);
+  const local = noLago || municipio.test(titulo);
+  const vizinho = entorno.test(titulo);
+  const transitorio = tempo.test(titulo) || (vias.test(titulo) && bloqueio.test(titulo));
+  if (transitorio && idade > 3 * dia) return 0;
+  const tema = noLago || pesca.test(titulo) || eventos.test(titulo) || transitorio;
+  if (tema && local) return 5;
+  if (tema && vizinho) return 4;
+  if (tema) return 3;
+  if (local) return 2;
+  if (vizinho) return 1;
+  return 0.5;
+}
+
+export function manchetesDaRegiao(rows, agora = Date.now()) {
+  const items = normalizar(rows);
+  if (!items.length) return [];
+  let melhor = 0, maior = -1;
+  for (const [index, item] of items.entries()) {
+    const pontos = prioridade(item, agora);
+    if (pontos > maior) { melhor = index; maior = pontos; }
+  }
+  const [primeira] = items.splice(melhor, 1);
+  return [primeira, ...items.slice(0, 9)];
 }
 
 function salvas() {
@@ -101,7 +142,7 @@ function linkExterno(texto, url, classe) {
 if (globalThis.customElements) customElements.define('pontal-noticias', class extends HTMLElement {
   connectedCallback() {
     this.className = 'card noticias-regiao';
-    this.innerHTML = '<div class="sect"><h2>Notícias da Região — Niquelândia &amp; Serra da Mesa</h2><button type="button" class="btn sm outline">Atualizar</button></div><nav aria-label="Portais da região" class="noticias-portais"></nav><p class="mini muted" role="status"></p><div class="noticias-lista"></div>';
+    this.innerHTML = '<div class="sect"><h2>Notícias da Região — Niquelândia &amp; Serra da Mesa</h2><button type="button" class="btn sm outline">Atualizar</button></div><div class="noticias-lista noticia-destaque"></div><nav aria-label="Portais da região" class="noticias-portais"></nav><p class="mini muted" role="status"></p><div class="noticias-lista noticias-demais"></div>';
     const nav = this.querySelector('nav');
     for (const [nome,url] of Object.entries(PORTAIS_REGIONAIS)) {
       const link = linkExterno(nome,url,'pill');
@@ -112,14 +153,16 @@ if (globalThis.customElements) customElements.define('pontal-noticias', class ex
     this.carregar(false);
   }
   mostrar(data) {
-    const cards = data.items.map(item => {
+    const cards = manchetesDaRegiao(data.items).map(item => {
       const a = linkExterno('',item.url,'community-item noticia');
       const badge = document.createElement('span'); badge.className = 'pill'; badge.textContent = item.source;
       const title = document.createElement('h3'); title.textContent = item.title;
       const date = document.createElement('time'); date.dateTime = item.date; date.textContent = dataLocal.format(new Date(item.date));
       a.append(badge,title,date); return a;
     });
-    this.querySelector('.noticias-lista').replaceChildren(...cards);
+    const primeira = cards.shift();
+    this.querySelector('.noticia-destaque').replaceChildren(...(primeira ? [primeira] : []));
+    this.querySelector('.noticias-demais').replaceChildren(...cards);
   }
   async carregar(forcar) {
     const status = this.querySelector('[role=status]'), btn = this.querySelector('button');
