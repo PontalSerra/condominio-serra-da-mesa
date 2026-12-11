@@ -1,3 +1,11 @@
+# 0.3.45 · Orientações, comunidade e caixa
+
+- Uma orientação por visita. A navegação interna e a troca temporária de aplicativo preservam a visita.
+- Comunidade mostra nome e data dos aniversariantes do mês, em ordem de dia (#76). O painel identifica o rancho pelo nome (#38).
+- O administrativo pode alterar o vencimento da conta a pagar (#100) e abrir o Pix Copia e Cola diretamente na revisão de faturas (#88).
+- Melhorias e gestão de lembretes ficam no perfil técnico. Avisos individuais ou coletivos aparecem no app. O mural e o Conecta têm ações de moderação.
+- Migrações incrementais desta versão: `supabase/migracao_v0_3_45_alertas.sql` e `supabase/migracao_v0_3_45_comunidade_caixa.sql`.
+
 # 0.3.44 · Primeira manchete da região
 
 - Melhoria 99. A primeira manchete de Vida no Pontal prioriza notícias recentes sobre Serra da Mesa, pescaria, interdições de acessos, festas e clima. Na falta delas, usa outras notícias da região. Os portais continuam acessíveis e as demais manchetes seguem por data.

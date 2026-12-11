@@ -54,3 +54,9 @@ O recurso **Relatórios → Faturas por e-mail** mostra somente responsáveis co
 - Para enviar no próprio app, habilite a Gmail API no projeto Google Cloud, configure a tela de consentimento e crie um cliente OAuth do tipo **Aplicativo da Web**. Cadastre a origem JavaScript `https://pontalserra.github.io` (sem a pasta do projeto). Em modo de teste, autorize o remetente como usuário de teste, conforme o tipo de publicação do consentimento.
 - Informe somente o **ID público do cliente** em **Configurar remetente Gmail**. O app não solicita chave secreta, não guarda senha e mantém o token apenas na sessão atual. Confira o remetente antes de confirmar o envio.
 - Se o Gmail responder de forma inconclusiva, confira a pasta **Enviados** antes de repetir. Uma aceitação pela API não garante entrega na caixa de entrada.
+
+### WhatsApp dos lembretes pessoais
+
+A função agendada `navigation-alert` também processa os lembretes a partir das 8h de Brasília na data escolhida. Após habilitar a Cloud API, configure `WHATSAPP_TEMPLATE_PERSONAL_ALERT` com o nome de um modelo aprovado em pt_BR com um parâmetro no corpo, o título do lembrete. Exemplo de corpo: “Lembrete do Pontal: {{1}}. Abra Alertas e avisos no aplicativo para conferir.” Use o agendamento autenticado da função descrito acima. Os três lembretes iniciais têm o canal selecionado. O destino do WhatsApp é o telefone cadastrado do administrador técnico que criou o lembrete. A opção de compartilhar com o síndico se aplica ao aviso no aplicativo.
+
+Se o projeto ainda não tiver agendamento no Supabase, o fluxo GitHub Actions “Lembretes pessoais do Pontal” pode chamar a mesma função. Configure a variável PONTAL_NAVIGATION_ALERT_URL com o endereço HTTPS da função publicada e o segredo NAVIGATION_CRON_SECRET igual ao da função. O fluxo verifica a fila a cada meia hora, das 8h07 às 19h37 de Brasília. Chamadas simultâneas reservam cada ocorrência apenas uma vez. Mantenha uma rotina por integração.

@@ -144,7 +144,7 @@ function entriesTable(entries,overview,{h,brl,fmtDate}){
  return `<div class="table-wrap"><table><thead><tr><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Saldo</th><th>Situação</th><th></th></tr></thead>
  <tbody>${entries.map(row=>`<tr><td><strong>${h(row.description)}</strong><small class="invoice-competence">${h(row.supplier||row.category)}</small></td>
  <td>${h(fmtDate(row.due_on))}</td><td class="amount">${brl(row.amount)}</td><td class="amount">${amount(row.balance,brl)}</td>
- <td>${h(status(row,overview.today))}</td><td><button class="btn sm outline" data-action="finance-entry" data-id="${h(row.id)}">Abrir</button></td></tr>`).join('')||
+ <td>${h(status(row,overview.today))}</td><td><button class="btn sm outline" data-action="finance-entry" data-id="${h(row.id)}">Abrir</button> ${dueDateButton(row,h)}</td></tr>`).join('')||
  '<tr><td colspan="6">Nenhuma conta lançada.</td></tr>'}</tbody></table></div>`;
 }
 
@@ -216,12 +216,17 @@ export function financialSettlementForm(entry,{h,brl,today}){
   <button class="btn primary" type="submit">Confirmar baixa</button></form>`;
 }
 
+function dueDateButton(entry,h){
+ return entry.direction==='payable'&&!entry.cancelled_at?`<button class="btn sm outline" data-action="finance-due" data-id="${h(entry.id)}">Alterar vencimento</button>`:'';
+}
+
 export function financialEntryDetails(entry,{h,brl,fmtDate,today}){
  const payable=entry.direction==='payable',recording=payable?'Registrar pagamento':'Registrar recebimento';
  return `<p>${h(entry.category)}${entry.supplier?' · '+h(entry.supplier):''} · Vencimento ${h(fmtDate(entry.due_on))} · ${h(status(entry,today))}</p>
   <p>Valor total <strong>${brl(entry.amount)}</strong> · Saldo <strong>${amount(entry.balance,brl)}</strong></p>
   ${entry.cancellation_reason?`<p class="note">${h(entry.cancellation_reason)}</p>`:''}
   ${entry.balance>0?`<button class="btn primary" data-action="finance-settle" data-id="${h(entry.id)}">${recording}</button>`:''}
+  ${dueDateButton(entry,h)}
   <h3>Histórico de baixas</h3>
   ${entry.payments.filter(row=>!row.reversed_at).map(row=>`<div class="balance-row"><div><strong>${brl(row.amount)}</strong> · ${h(fmtDate(row.settled_on))}
    ${row.reference?`<small class="invoice-competence">${h(row.reference)}</small>`:''}

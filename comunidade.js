@@ -1,7 +1,7 @@
 import {optimizeImage} from './otimizar-imagens.js';
 
-const names={calendario:'Consultar calendário por data',agenda:'Agenda do Pontal',interrupcao:'Interrupções programadas',visita:'Visitas ao rancho',carona:'Caronas',encomenda:'Pequenas encomendas',ocorrencia:'Central de ocorrências',obra:'Obras e melhorias',achado:'Achados e perdidos'};
-const groups={'Calendário':['calendario','agenda','interrupcao','visita'],'Viagens e encomendas':['carona','encomenda'],'Convivência':['achado'],'Administração e manutenção':['ocorrencia','obra']};
+const names={aniversarios:'Aniversariantes do mês',calendario:'Consultar calendário por data',agenda:'Agenda do Pontal',interrupcao:'Interrupções programadas',visita:'Visitas ao rancho',carona:'Caronas',encomenda:'Pequenas encomendas',ocorrencia:'Central de ocorrências',obra:'Obras e melhorias',achado:'Achados e perdidos'};
+const groups={'Calendário':['calendario','agenda','interrupcao','visita'],'Viagens e encomendas':['carona','encomenda'],'Convivência':['aniversarios','achado'],'Administração e manutenção':['ocorrencia','obra']};
 const states={aberto:'Aberto',andamento:'Em andamento',encerrado:'Encerrado'};
 const official=['agenda','interrupcao','obra'];
 const tracked=['obra','ocorrencia'];
@@ -34,6 +34,15 @@ export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,co
  async function load(){
   const ticket=++generation;
   host.innerHTML=`<h2>${names[kind]}</h2>${command('home','Voltar à comunidade')} <p role="status">Carregando…</p>`;
+  if(kind==='aniversarios'){
+   const result=sb?await sb.rpc('pontal_aniversariantes_mes'):{data:[]};
+   if(ticket!==generation||!host.isConnected)return;
+   if(result.error)throw Error('Não foi possível consultar os aniversariantes. Volte e tente novamente.');
+   const month=number=>new Intl.DateTimeFormat('pt-BR',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2000,number-1,1)));
+   const rows=result.data||[];
+   host.innerHTML=`<div class="sect"><h2>Aniversariantes do mês</h2>${command('home','Voltar à comunidade')}</div>${rows.length?`<ul>${rows.map(r=>`<li><strong>${h(r.dia)} de ${h(month(r.mes))}</strong> — ${h(r.nome)}</li>`).join('')}</ul>`:'<p>Nenhum aniversário cadastrado para este mês.</p>'}`;
+   return;
+  }
   let rows;
   if(sb){
    let query=sb.from('pontal_community_records').select('*');
