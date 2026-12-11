@@ -410,8 +410,8 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 #home-features:not(:empty){margin-bottom:14px}
 
 pontal-noticias.noticias-regiao{display:block;min-width:0}
-.noticias-regiao .sect{align-items:baseline;flex-wrap:wrap;gap:.5rem}
-.noticias-regiao .sect h2{flex:1 1 14rem;margin:0}
+.noticias-regiao .sect{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.65rem}
+.noticias-regiao .sect h2{margin:0;overflow-wrap:anywhere}
 .noticias-portais{display:flex;overflow-x:auto;gap:.5rem;padding:.4rem .15rem .6rem;max-width:100%}
 .noticias-portais .pill{flex:none;display:inline-flex;align-items:center;gap:.35rem;min-height:32px;color:var(--ink);background:var(--bg);border:1px solid var(--line)}
 .noticias-portais .pill span{color:var(--muted)}
