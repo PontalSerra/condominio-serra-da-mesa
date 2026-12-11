@@ -1,3 +1,4 @@
+import {leituraAgua} from './agua.js';
 import {calculate, cents, financialLots, money, validNumber} from './finance.js';
 import {adminReport} from './relatorios.js';
 import {CATEGORIES, effectiveRule} from './rateios.js';
@@ -98,13 +99,13 @@ function inputChecks(data, period, applied, asOf) {
   const ym = monthBefore(period.id);
   const priorPeriod = data.periods.find(p => p.id === ym);
   const priorReadings = new Map(data.meter_readings.filter(r => r.period_id === ym).map(r => [r.owner_id,r]));
-  const continuity = (previous, current, label) => {
+  const continuity = (previous, current, label, water=false) => {
     if (validNumber(previous) && validNumber(current) && Number(previous) !== Number(current)) {
-      notices.push(label+': a leitura anterior informada ('+current+') difere da leitura final do mês anterior ('+previous+'). Confira continuidade, troca de medidor ou ajuste.');
+      notices.push(label+': a leitura anterior informada ('+(water?leituraAgua(current,period.water_unit_confirmed?period.water_divisor:null):current)+') difere da leitura final do mês anterior ('+(water?leituraAgua(previous,priorPeriod?.water_unit_confirmed?priorPeriod.water_divisor:null):previous)+'). Confira continuidade, troca de medidor ou ajuste.');
     }
   };
   for (const [key,label] of [['general','Medidor geral'],['pump','Bomba'],['caretaker_energy','Energia da casa do caseiro'],['caretaker_water','Água da casa do caseiro']]) {
-    continuity(priorPeriod?.[key+'_curr'],period[key+'_prev'],label);
+    continuity(priorPeriod?.[key+'_curr'],period[key+'_prev'],label,key==='caretaker_water');
   }
   if (applied.energyKwh > 0 && Number(period.energy_rate) > 0 &&
       Math.abs((Number(period.energy_rate) - Number(period.general_invoice)/applied.energyKwh) * applied.energyKwh) > 0.010001) {
@@ -119,7 +120,7 @@ function inputChecks(data, period, applied, asOf) {
   for (const r of applied.result) {
     const prior = priorReadings.get(r.owner.id);
     continuity(prior?.energy_curr,r.row.energy_prev,r.owner.name+' · Energia');
-    continuity(prior?.water_curr,r.row.water_prev,r.owner.name+' · Água');
+    continuity(prior?.water_curr,r.row.water_prev,r.owner.name+' · Água',true);
     if (r.missing) notices.push(r.owner.name+': faltam leituras necessárias à cobrança.');
   }
   const activeOwners = new Set(applied.result.filter(r => r.lots.length).map(r => r.owner.id));

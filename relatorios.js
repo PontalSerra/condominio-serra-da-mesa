@@ -1,3 +1,4 @@
+import {metrosCubicos} from './agua.js';
 import {competenceText} from './cobrancas-individuais.js';
 import {receiptSummary} from './recebimentos.js';
 import {paymentMovements,ownerLedger,visibleHistoricalInvoices} from './saldos.js';
@@ -108,9 +109,9 @@ export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}
    return [o.name,lots(o.id),sum(invoices.filter(i=>i.owner_id===o.id&&i.period_id===ym).map(i=>i.current_amount)),Number(o.opening_balance||0),paid,bal,o.opening_balance_reviewed===false?'A conferir':overdue,o.opening_balance_reviewed===false?'A conferir':Math.max(0,money(bal-overdue)),o.opening_balance_reviewed===false?'Saldo inicial pendente':'Conferido'];
   }).filter(row=>kind!=='overdue'||row[6]==='A conferir'||Number(row[5])>0);
  }else if(kind==='readings'){
-  base.headers=['Responsável','Lotes','Energia anterior','Energia atual','kWh','Água anterior','Água atual','Diferença bruta','Divisor por m³','m³'];base.notes=['Células vazias indicam leitura ausente. A conversão só é definitiva após a confirmação da unidade dos hidrômetros.'];
+  base.headers=['Responsável','Lotes','Energia anterior','Energia atual','kWh','Água anterior','Água atual','Diferença bruta','Divisor por m³','Consumo (m³)','Água anterior (m³)','Água atual (m³)'];base.notes=['Células vazias indicam leitura ausente. A conversão só é definitiva após a confirmação da unidade dos hidrômetros.'];
   const delta=(a,b)=>a==null||b==null?null:Number(b)-Number(a);
-  base.rows=(data.meter_readings||[]).filter(r=>r.period_id===ym).map(r=>{const w=delta(r.water_prev,r.water_curr);return[name(r.owner_id),lots(r.owner_id),r.energy_prev,r.energy_curr,delta(r.energy_prev,r.energy_curr),r.water_prev,r.water_curr,w,period?.water_divisor??null,w===null||!period?.water_unit_confirmed?null:w/Number(period.water_divisor)];});
+  base.rows=(data.meter_readings||[]).filter(r=>r.period_id===ym).map(r=>{const w=delta(r.water_prev,r.water_curr);return[name(r.owner_id),lots(r.owner_id),r.energy_prev,r.energy_curr,delta(r.energy_prev,r.energy_curr),r.water_prev,r.water_curr,w,period?.water_divisor??null,...[w,r.water_prev,r.water_curr].map(v=>metrosCubicos(v,period?.water_unit_confirmed?period.water_divisor:null))];});
  }else if(kind==='receiptsByPeriod'){
   const paymentById=new Map((data.payments||[]).map(p=>[p.id,p]));
   const invoiceById=new Map([...invoices,...(data.historical_invoices||[]).map(i=>({...i,id:'history:'+i.id}))].map(i=>[i.id,i]));
