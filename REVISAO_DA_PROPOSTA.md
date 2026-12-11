@@ -1,6 +1,12 @@
 # Pontal da Serra · Revisão da proposta inicial
 
-**11 de dezembro de 2026 · versão de referência 0.3.39**
+## Atualização em 11 de dezembro de 2026 · 0.3.42
+
+As versões 0.3.40 a 0.3.42 trouxeram as visões operacionais do administrador com autoria própria, ajustes de som e letra, retorno entre telas, roteiro de fechamento, consulta do Conselho, fotos disponíveis pela rubrica e pagamentos por fatura. A agenda e os serviços comunitários ficam em Vida no Pontal. O Conecta atende os moradores com vínculo ativo e a administração pode programar destaques para a tela inicial.
+
+O teste em campo com o aparelho do caseiro continua pendente. Fotos e discriminações históricas dependem do que foi registrado em cada competência.
+
+## Levantamento original · versão de referência 0.3.39
 
 A revisão confronta as 17 páginas da proposta visual e os dez blocos do texto original com os fluxos do aplicativo. Os números apresentados nos desenhos eram fictícios. Os painéis de gestão usam a competência selecionada e os dados disponíveis para a conta. As demonstrações de perfis indicam quando usam exemplos.
 
