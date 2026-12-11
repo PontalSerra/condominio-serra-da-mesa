@@ -1,3 +1,8 @@
+# 0.3.40 · Botões e som de toque
+
+- Os botões têm relevo de 8 px e afundam 7 px ao toque. O movimento também aparece em toques rápidos que abrem outra tela.
+- Em Mais → Preferências e na tela de leituras, escolha baixo, médio, alto ou desligado. O som começa no baixo e o botão Ouvir toque permite conferir o volume no próprio aparelho.
+
 # 0.3.39 · Painéis por perfil e leituras de água
 
 A tela técnica reúne suporte, indicadores e prévias do síndico, Conselho, titular, familiar e caseiro. O painel de gestão prioriza o mês e as pendências. As leituras apresentam a conversão em m³. Os botões têm relevo, movimento ao pressionar e som baixo ligado por padrão, ajustável por aparelho.

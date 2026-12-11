@@ -1,4 +1,4 @@
-import {somAtivo} from './botoes.js';
+import {preferenciasDeToque} from './botoes.js';
 import {debtOverview,delinquencyChartHtml,dueSoonContent} from './visao-debitos.js';
 import {leituraAgua, volumeAgua, detalheLeitura} from './agua.js';
 import {invoiceEmailRecipient,invoiceEmailMime,connectInvoiceGmail,preloadInvoiceGmail,sendInvoiceGmail,isGmailClientId} from './invoice-email.js';
@@ -39,7 +39,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.39';
+const VERSION='0.3.40';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!previewAsOwner&&!collectorScreen;
@@ -682,7 +682,7 @@ const residentNavIcons={
 };
 function residentMenu(items){
  const links=items.filter(([id])=>id!=='inicio').map(([id,icon,label])=>`<button data-entry data-action="nav" data-id="${h(id)}"><span aria-hidden="true">${residentNavIcons[id]||icon}</span> ${h(label)}</button>`).join('');
- return `<section class="card resident-directory"><label class="field">Buscar no aplicativo<input id="resident-search" type="search" placeholder="Ex.: eleições, consumo ou estatuto"></label>${role==='owner'&&currentOwnerId&&!previewAsOwner&&!DEMO?'<a data-entry href="eleicoes.html">Eleições</a>':''}${links}</section><section class="card"><h2>Preferências</h2><label><input type="checkbox" data-button-sound ${somAtivo()?'checked':''}> Som de toque baixo</label></section>`;
+ return `<section class="card resident-directory"><label class="field">Buscar no aplicativo<input id="resident-search" type="search" placeholder="Ex.: eleições, consumo ou estatuto"></label>${role==='owner'&&currentOwnerId&&!previewAsOwner&&!DEMO?'<a data-entry href="eleicoes.html">Eleições</a>':''}${links}</section><section class="card"><h2>Preferências</h2>${preferenciasDeToque()}</section>`;
 }
 function portalHome({example}={}){
  const o=example?{id:'preview-only',name:example}:store.owners.find(x=>x.id===currentOwnerId);

@@ -363,10 +363,20 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 .support-panel,.management-month,.management-cash{margin-bottom:14px}.support-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.support-links button{display:grid;gap:4px;text-align:left;white-space:normal}.support-links small{font-weight:normal}.management-month details{margin:12px 0}.syndic-preview{margin-top:14px}.syndic-preview button:disabled{opacity:.8}
 
 @media screen {
- body :is(button,.btn[href]):not(:disabled){--button-edge:color-mix(in srgb,currentColor 42%,#1f383e);box-shadow:inset 0 1px 0 #ffffff52,inset 0 -1px 0 #0002,0 4px 0 var(--button-edge),0 5px 6px #001c2729;transition:transform 75ms ease,box-shadow 75ms ease;touch-action:manipulation}
- body :is(button,.btn[href]):not(:disabled):active{transform:translateY(3px);box-shadow:inset 0 2px 3px #001c2745,0 1px 0 var(--button-edge)}
+ body :is(button,.btn[href]):not(:disabled),body .touch-face{
+  --button-edge:color-mix(in srgb,currentColor 34%,#203238);
+  box-shadow:inset 0 2px 1px #fff9,inset 0 -2px 1px #0003,0 4px 0 var(--button-edge),0 8px 0 var(--button-edge),0 10px 6px #001c2754;
+  transition:transform 165ms ease-out,box-shadow 165ms ease-out;touch-action:manipulation;
+ }
+ body :is(button,.btn[href]):not(:disabled):is(:active,.touch-down),body .touch-face.touch-down{
+  transform:translateY(7px);box-shadow:inset 0 3px 5px #001c2755,0 1px 0 var(--button-edge),0 2px 2px #001c2733;transition-duration:32ms;
+ }
+ .touch-preferences{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 16px}
+ .touch-preferences label{display:flex;align-items:center;gap:8px}
+ .touch-preferences select{font:inherit;padding:7px}
+ .support-links{row-gap:14px}.actions{row-gap:14px}
  body :is(button,.btn[href]):focus-visible{outline:3px solid #c78400;outline-offset:4px}
  .support-panel h3{margin-top:16px}.tech-diagnostics dt{font-weight:700}.tech-diagnostics dd{margin:3px 0 12px}
 }
 @media(max-width:760px){.shell .nav.mobile{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;width:100%;gap:2px}.shell .nav.mobile button{min-width:0;width:100%;font-size:12px;min-height:44px;padding-inline:0}.shell .nav.mobile .ico{display:block}}
-@media(prefers-reduced-motion:reduce){body :is(button,.btn[href]):not(:disabled){transition:none}body :is(button,.btn[href]):not(:disabled):active{transform:none}}
+@media(prefers-reduced-motion:reduce){body :is(button,.btn[href]):not(:disabled),body :is(button,.btn[href]):not(:disabled):is(:active,.touch-down){transition:none;transform:none}}
