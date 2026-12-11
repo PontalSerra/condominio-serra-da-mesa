@@ -1,3 +1,4 @@
+import {somAtivo} from './botoes.js';
 import {leituraAgua, metrosCubicos, volumeAgua} from './agua.js';
 import {compareLots} from './ordenacao.js';
 import {runCamera,speakRonda,offlineVoiceReady} from './ronda-camera.js';
@@ -76,6 +77,21 @@ function mount(host,act){
  };
 }
 
+export function collectorHome({route,ready,todo,queued,unknown,error='',completion='',onBack=false,onLogout=false,voiceReady=true}){
+ return `<section class="ronda-shell"><header><p class="eyebrow">Pontal da Serra</p><h1>Fazer leituras</h1>
+   <p>${route?'Competência '+h(route.period):'Nenhuma ronda aberta pelo síndico.'} · ${navigator.onLine?'Com conexão':'Sem internet'}</p></header>
+   ${!voiceReady?'<p class="note">Para ouvir sem internet, confira se há uma voz em português instalada no aparelho. Teste em modo avião antes de sair.</p>':''}
+   <p class="ronda-error" data-ronda-error role="status">${h(error)}</p>
+   ${ready?`<div class="ronda-progress"><strong>${todo.length}</strong> por fotografar · ${queued.filter(q=>!q.unknown).length} aguardando envio · ${route.targets.filter(t=>t.photo?.received_at).length} recebidas pela administração</div>
+    ${todo.length?`<p>Próximo medidor · <strong>${h(todo[0].label)}</strong></p>`:''}
+    ${!todo.length?`<p class="note">${h(completion)}</p>`:''}
+    <div class="actions ronda-controls">${todo.length?button('camera','📷 Fotografar medidor','','primary'):''}
+     ${todo.length?button('unidentified','📷 Etiqueta sem leitura'):''}
+     ${button('pending','🔊 '+(todo.length?'Ouvir pendências':'Conferir ronda'))}${button('sync','Enviar fotos')}${button('prepare','Atualizar ronda')}</div>
+    ${unknown.length?`<p class="note">${unknown.length} foto(s) aguardam identificação. Peça ajuda para identificar o medidor antes de enviá-las.</p><div class="ronda-items">${unknown.map(q=>button('identify','Identificar foto pendente',q.id)).join('')}</div>`:''}
+    <h2>Pendências</h2><ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')||'<li>Todos os medidores esperados foram fotografados.</li>'}</ul>`:button('prepare','Preparar ronda','','primary')}
+   <label><input type="checkbox" data-button-sound ${somAtivo()?'checked':''}> Som de toque baixo</label><div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
+}
 export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,demo=false}){
  let route=offline||await offlineRoute(user), queued=[], current, cameraStop, syncing=false, screen='main';
  const sync=async()=>{
@@ -141,19 +157,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   screen='main';
   const todo=remaining(), unknown=queued.filter(q=>q.unknown);
   const ready=route&&(!route.expires||Date.parse(route.expires)>Date.now());
-  host.innerHTML=`<section class="ronda-shell"><header><p class="eyebrow">Pontal da Serra</p><h1>Fazer leituras</h1>
-   <p>${route?'Competência '+h(route.period):'Nenhuma ronda aberta pelo síndico.'} · ${navigator.onLine?'Com conexão':'Sem internet'}</p></header>
-   ${!offlineVoiceReady()?'<p class="note">Para ouvir sem internet, confira se há uma voz em português instalada no aparelho. Teste em modo avião antes de sair.</p>':''}
-   <p class="ronda-error" data-ronda-error role="status">${h(error)}</p>
-   ${ready?`<div class="ronda-progress"><strong>${todo.length}</strong> por fotografar · ${queued.filter(q=>!q.unknown).length} aguardando envio · ${route.targets.filter(t=>t.photo?.received_at).length} recebidas pela administração</div>
-    ${todo.length?`<p>Próximo medidor · <strong>${h(todo[0].label)}</strong></p>`:''}
-    ${!todo.length?`<p class="note">${h(report())}</p>`:''}
-    <div class="actions ronda-controls">${todo.length?button('camera','📷 Fotografar medidor','','primary'):''}
-     ${todo.length?button('unidentified','📷 Etiqueta sem leitura'):''}
-     ${button('pending','🔊 '+(todo.length?'Ouvir pendências':'Conferir ronda'))}${button('sync','Enviar fotos')}${button('prepare','Atualizar ronda')}</div>
-    ${unknown.length?`<p class="note">${unknown.length} foto(s) aguardam identificação. Peça ajuda para identificar o medidor antes de enviá-las.</p><div class="ronda-items">${unknown.map(q=>button('identify','Identificar foto pendente',q.id)).join('')}</div>`:''}
-    <h2>Pendências</h2><ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')||'<li>Todos os medidores esperados foram fotografados.</li>'}</ul>`:button('prepare','Preparar ronda','','primary')}
-   <div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
+  host.innerHTML=collectorHome({route,ready,todo,queued,unknown,error,completion:todo.length?'':report(),onBack,onLogout,voiceReady:offlineVoiceReady()});
  }
  const reconnect=()=>{if(host.isConnected)sync().catch(error=>{if(screen==='main')paint(error.message);});};
  window.addEventListener('online',reconnect);
