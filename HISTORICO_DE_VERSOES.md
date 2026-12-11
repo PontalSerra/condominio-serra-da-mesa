@@ -1,3 +1,8 @@
+# 0.3.43 · Notícias da região e navegação compacta
+
+- Vida no Pontal reúne manchetes de Niquelândia e da Serra da Mesa, atalhos para quatro portais e atualização manual. O aparelho conserva as manchetes para consulta offline.
+- Uma seta no alto permite voltar. Na tela inicial principal, ela abre as opções para fechar o aplicativo ou sair da conta.
+
 # 0.3.42 · Conecta para os moradores e destaques no início
 
 - O Pontal Conecta abre para as contas com vínculo ativo. A presença é voluntária. Toque no número de uma situação para consultar os nomes.
