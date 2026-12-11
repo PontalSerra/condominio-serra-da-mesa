@@ -35,9 +35,9 @@ test('service worker não ativa pacote novo com script antigo no cache HTTP',asy
  handlers.install(event); await assert.rejects(pending,/versão anterior de .\/app\.js/);assert.equal(commits.size,0);
  stale='report-pdf.js';handlers.install(event);await assert.rejects(pending,/versão anterior de .\/report-pdf\.js/);assert.equal(commits.size,0);
  stale=null;handlers.install(event);await pending;
- assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.37'/);
+ assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.38'/);
  assert.ok(commits.has(scope+'invoice-print.js'));
  assert.match(commits.get(scope+'report-pdf.js'),/PONTAL DA SERRA · RELATÓRIO/);
- assert.ok(requests.every(([release,policy])=>release?.includes('v0337')&&policy==='reload'));
+ assert.ok(requests.every(([release,policy])=>release?.includes('v0338')&&policy==='reload'));
  assert.ok([...commits.keys()].every(k=>!k.includes('?')));
 });

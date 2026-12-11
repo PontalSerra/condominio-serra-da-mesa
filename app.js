@@ -36,7 +36,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.37';
+const VERSION='0.3.38';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!previewAsOwner&&!collectorScreen;
@@ -578,7 +578,7 @@ function portalHome(){
  ${notice?`<button class="card resident-notice" data-action="nav" data-id="avisos"><b>${h(notice.title)}</b><span>${h(notice.body.slice(0,100))}</span></button>`:'<p class="card">Nenhum aviso no momento.</p>'}</section>
  ${settled?'<section class="card"><h2>Vai ao rancho?</h2><button class="btn outline" data-action="nav" data-id="vida">Vida no Pontal · Barco e profissionais</button></section>':''}
  ${showConecta()?'<pontal-conecta compact></pontal-conecta>':''}
- ${currentOwnerId&&!previewAsOwner&&!DEMO?'<pontal-official-election-link open-only hidden><a class="btn outline" href="eleicoes.html">Consultar eleição aberta</a></pontal-official-election-link>':''}</div>`;
+ ${currentOwnerId&&!previewAsOwner&&!DEMO?'<pontal-official-election-link open-only hidden><a class="btn outline" href="eleicoes.html">Abrir votação</a></pontal-official-election-link>':''}</div>`;
 }
 function allOwnerInvoices(ownerId){return [...ownerInvoices(ownerId),...visibleHistoricalInvoices(store,ownerId).map(i=>({...i,id:'history:'+i.id,historical:true,current_amount:i.original_amount}))].sort((a,b)=>b.due_date.localeCompare(a.due_date)||b.period_id.localeCompare(a.period_id));}
 const revising=period=>(store.periods||[]).some(p=>p.id===period&&p.revision_open)||revisionPeriods.includes(period);
