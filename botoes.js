@@ -8,7 +8,8 @@ export function volumeDoToque(){
  let saved=levelInMemory;
  try{saved=localStorage.getItem(storageKey)??saved;}catch{}
  if(saved==='não')return 'desligado';
- return Object.hasOwn(levels,saved)?saved:'baixo';
+ if(saved==='sim')return 'baixo';
+ return Object.hasOwn(levels,saved)?saved:'médio';
 }
 export function preferenciasDeToque(){
  const selected=volumeDoToque();

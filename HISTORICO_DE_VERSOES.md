@@ -1,3 +1,9 @@
+# 0.3.41 · Visões de trabalho e volume inicial
+
+- O painel técnico abre a administração do síndico, a Gestão do Conselho Fiscal, a área individual do titular ou familiar e a coleta de campo. A conta que entrou continua identificada nas operações.
+- As fotos de leitura usam a ronda aberta. Na conferência e na planilha de backup aparece a pessoa que fez a coleta. As leituras conferidas entram no rascunho real ao aplicar a ronda.
+- O som começa em médio. Cada pessoa pode escolher baixo, médio, alto ou desligado no aparelho.
+
 # 0.3.40 · Botões e som de toque
 
 - Os botões têm relevo de 8 px e afundam 7 px ao toque. O movimento também aparece em toques rápidos que abrem outra tela.

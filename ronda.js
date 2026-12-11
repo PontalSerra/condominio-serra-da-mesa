@@ -139,8 +139,14 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     {meter_id:'b',lot_number:'4',kind:'energy',label:'Lote 4 · Energia',spoken_name:'do Fábio',code:'EXEMPLO-4-ENERGIA'},
     {meter_id:'c',kind:'general',label:'Relógio geral',code:'EXEMPLO-GERAL'}],expires:null};
   }else{
-   const feed=await rpc(sb,'feed',{p_period:null});
-   if(!feed.round)return false;
+   const feed=await rpc(sb,'collection_feed');
+   if(!feed.period){
+    if(!route||(await queueGet(user,route.period)).length===0){
+     if(route)await routeForget(user);
+     route=null;queued=[];
+    }
+    return false;
+   }
    if(route&&route.period!==feed.period&&(await queueGet(user,route.period)).length)
     throw Error('Esta conta ainda tem fotos locais de '+route.period+'. Envie ou peça a conferência administrativa antes de trocar de competência.');
    route={user,period:feed.period,expires:access?.expires_at||null,targets:feed.targets};
@@ -149,7 +155,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   if(!demo)localStorage.setItem(offlineAccountKey,user);
   await loadQueue();return true;
  };
- if(!route&&navigator.onLine)await reload();
+ if(navigator.onLine&&!offline)await reload();
  if(route)await loadQueue();
 
  function paint(error=''){
@@ -230,14 +236,14 @@ const isWater=kind=>kind==='water'||kind==='caretaker_water';
 const readingText=(kind,value,divisor)=>isWater(kind)?leituraAgua(value,divisor):String(value??'—');
 async function backup(sb,data,divisor){
  if(!globalThis.XLSX)throw Error('Reabra o aplicativo para carregar a biblioteca de planilhas.');
- const files=[], table=[['Competência','Lote','Medidor','Leitura anterior','Leitura aprovada','Captura (hora local e fuso)','Recebida em (Brasília)','Conferida em (Brasília)','Conta que conferiu','Arquivo','Situação','Água anterior (m³)','Água aprovada (m³)']];
+ const files=[], table=[['Competência','Lote','Medidor','Leitura anterior','Leitura aprovada','Captura (hora local e fuso)','Recebida em (Brasília)','Conferida em (Brasília)','Conta que conferiu','Arquivo','Situação','Água anterior (m³)','Água aprovada (m³)','Registrada por']];
  for(const t of sortTargets(data.targets)){
   const f=t.photo;
   const retained=f?.received_at&&!f.deleted_at&&(!data.round.published_at||Date.now()<Date.parse(data.round.published_at)+2592000000);
   const path=retained?`${t.lot_number?'Lote '+safeFile(t.lot_number):'Medidores comuns'}/${safeFile(t.label)}-${t.meter_id}.jpg`:'';
   if(path)files.push({name:path,bytes:new Uint8Array(await (await photoBlob(sb,f.path)).arrayBuffer())});
   table.push([data.period,t.lot_number||'',t.label,f?.previous_value??'',f?.approved_value??'',f?capturedTime(f):'',
-   datestr(f?.received_at),datestr(f?.reviewed_at),f?.reviewer||f?.reviewed_by||'',path,t.absence_reason||(!f?.received_at?'Pendente':f.reviewed_at?'Conferida':'A conferir'),...([f?.previous_value,f?.approved_value].map(v=>isWater(t.kind)?metrosCubicos(v,divisor):null))]);
+   datestr(f?.received_at),datestr(f?.reviewed_at),f?.reviewer||f?.reviewed_by||'',path,t.absence_reason||(!f?.received_at?'Pendente':f.reviewed_at?'Conferida':'A conferir'),...([f?.previous_value,f?.approved_value].map(v=>isWater(t.kind)?metrosCubicos(v,divisor):null)),f?.captured_name||f?.captured_by||'']);
  }
  const book=XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(table),'Leituras');
@@ -257,7 +263,14 @@ export async function mountResidentPhotos(host,sb,divisorAgua=()=>null){
 
 export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,divisorAgua=()=>null}){
  let feed,pane='review';
- const get=()=>rpc(sb,'feed',{p_period:period||null});
+ const get=async()=>{
+  const data=await rpc(sb,'feed',{p_period:period||null});
+  if(data.targets.some(t=>t.photo)){
+   const authors=await rpc(sb,'capture_authors',{p_period:data.period});
+   for(const target of data.targets)if(target.photo)target.photo.captured_name=authors[target.photo.id];
+  }
+  return data;
+ };
  const manage=(action,data)=>rpc(sb,'manage',{p_operation:action,p_data:{...data,period:feed.period||period}});
  const transfer=(action,expected=null)=>rpc(sb,'transfer',{p_period:feed.period,p_operation:action,p_expected:expected});
  const refresh=async()=>{feed=await get();render();};
@@ -291,7 +304,7 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
     ${sortTargets(feed.targets).map(t=>{
      const f=t.photo,retained=f?.received_at&&!f.deleted_at&&(!expiry||expiry>Date.now());
      return `<tr><td><strong>${h(t.label)}</strong><small>${h(t.lot_number?'Lote '+t.lot_number:kinds[t.kind])}</small></td>
-      <td>${retained?button('photo','Ampliar foto',t.meter_id,'sm outline'):t.absence_reason?'Ausência justificada':f?.received_at?'Prazo encerrado':f?'Envio pendente':'Aguardando foto'}${f?`<small>Captura ${h(capturedTime(f))}</small>`:''}</td>
+      <td>${retained?button('photo','Ampliar foto',t.meter_id,'sm outline'):t.absence_reason?'Ausência justificada':f?.received_at?'Prazo encerrado':f?'Envio pendente':'Aguardando foto'}${f?`<small>Captura ${h(capturedTime(f))} · ${h(f.captured_name||f.captured_by)}</small>`:''}</td>
       <td>${f?.reviewed_at?`${h(readingText(t.kind,f.previous_value,divisorAgua(feed.period)))} → ${h(readingText(t.kind,f.approved_value,divisorAgua(feed.period)))}`:t.previous!=null?'Anterior '+h(readingText(t.kind,t.previous,divisorAgua(feed.period))):'—'}</td><td>
        ${f?.reviewed_at?`<small>Conferida em ${h(datestr(f.reviewed_at))}${f.reviewer?' · '+h(f.reviewer):''}</small>`:''}
        ${t.absence_reason?`<small>${h(t.absence_reason)}</small>`:''}
