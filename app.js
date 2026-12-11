@@ -11,7 +11,7 @@ import {caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
 import {financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
  financialEntryForm,financialEntryDetails,financialSettlementForm,financialSupplierForm} from './financeiro-admin.js';
 import {initTheme,themeMenu} from './temas.js';
-import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,collectorHome,mountCollector,mountRondaAdmin,mountResidentPhotos} from './ronda.js';
+import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
 import {receiptSummary} from './recebimentos.js';
 import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices} from './saldos.js';
@@ -39,7 +39,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.40';
+const VERSION='0.3.41';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!previewAsOwner&&!collectorScreen;
@@ -72,6 +72,8 @@ let sb=null,role='admin',active='dashboard',periodId='',currentOwnerId=null,remo
 let release0316=false, profileEditRequests=[], rondaPermissions=null, preparedRonda=null, collectorScreen=false, residentAfterRonda=false;
 let revisionPeriods=[],referralsEnabled=false;
 let myProfile={},portraitUrls=new Map(),portraitUrlExpirations=new Map(),portraitProfiles=[],profileRequired=false,identityRequired=false,ranchRequired=false,myRanch=null;
+const profileNames={syndic:'Síndico',council:'Conselho Fiscal',owner:'Titular',family:'Familiar ou autorizado',caretaker:'Caseiro'};
+let workingProfile=null;
 let memberCard=null,memberCardError='',ownerships=[];
 let receiptMonth=monthToday();
 let financeSection='summary',financeRange=null;
@@ -134,8 +136,8 @@ async function load(){
   if(preparedRonda){collectorScreen=true;hasOwnArea=false;return true;}
  }
  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
- if(!session){clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
- if(remoteUser?.id!==session.user.id){periodId='';archivePeriodId=null;}
+ if(!session){workingProfile=null;clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
+ if(remoteUser?.id!==session.user.id){workingProfile=null;individualMode=false;periodId='';archivePeriodId=null;}
  remoteUser=session.user;
  collectorScreen=false;
  preparedRonda=null;
@@ -331,10 +333,10 @@ function render(){
  $('#app').innerHTML=`<div class="shell ${owner?'resident-shell':''} ${home?'resident-home':''}"><aside class="sidebar"><div class="brand"><div class="mark"><img src="assets/icon-192.png" alt="" width="45" height="45"></div><div><strong>PONTAL DA SERRA</strong><small>Serra da Mesa • GO</small></div></div>${navHtml('')}
   <div class="sidefoot"><span class="tag">${DEMO?'DEMONSTRAÇÃO LOCAL':'ACESSO ONLINE'}</span><div>${role==='admin'?adminRoleLabel():'Espaço do condômino'} • ${VERSION}</div><div>${previewAsOwner?'Simulação administrativa — não é um login real de condômino':DEMO?'Dados fictícios de teste':h(remoteUser?.email||'')}</div>${previewAsOwner?'<button data-action="previewexit">Voltar à administração</button>':DEMO?'<button data-action="toggle">Alternar visão de teste</button>':'<button data-action="logout">Sair da conta</button>'}</div></aside>
   <div class="main"><div class="top"><div><div class="eyebrow">Condomínio Pontal da Serra</div><h1>${h(active==='dashboard'&&role==='admin'?(technicalArea()?'Administração técnica':adminRoleLabel()==='Síndico'?'Painel do síndico':'Administração'):titleOf(active))}</h1></div>
-  <div class="top-actions">${previewAsOwner?'<span class="chip warn">⚠️ Prévia do síndico, não login individual</span>':DEMO?'<span class="chip warn">⚠️ Testes — sem nuvem</span>':`<span class="chip">${role==='admin'?adminRoleLabel():'Acesso individual'}</span>`}
+  <div class="top-actions">${workingProfile?profileReturn():''}${previewAsOwner?'<span class="chip warn">⚠️ Prévia do síndico, não login individual</span>':DEMO?'<span class="chip warn">⚠️ Testes — sem nuvem</span>':`<span class="chip">${role==='admin'?adminRoleLabel():'Acesso individual'}</span>`}
     ${owner&&!home&&!previewAsOwner?'<button class="btn outline" data-action="nav" data-id="carteirinha">Carteirinha</button>':''}${themeMenu()}${!DEMO&&!previewAsOwner?'<button class="btn sm outline mobile-logout" data-action="logout">Sair da conta</button>':''}
     ${!previewAsOwner&&!individualMode&&(rondaPermissions?.collector||(!adminAllowed()&&rondaPermissions?.manager))?'<button class="btn outline" data-action="rondacenter">Fazer leituras</button>':''}
-    ${!previewAsOwner&&accountIsAdmin&&hasOwnArea?`<button class="btn outline area-switch" data-action="myarea">${individualMode?'Administração':'Minha área'}</button>`:''}
+    ${!workingProfile&&!previewAsOwner&&accountIsAdmin&&hasOwnArea?`<button class="btn outline area-switch" data-action="myarea">${individualMode?'Administração':'Minha área'}</button>`:''}
     ${role==='admin'?'<button class="btn primary" data-action="notes">✎ Melhorias</button><button class="btn light" data-action="previewselect">👁 Prévia do condômino</button>':previewAsOwner?'<button class="btn light" data-action="previewselect">Trocar condômino</button>':''}
     ${role==='owner'&&currentOwnerId&&!previewAsOwner?'<button class="btn outline" data-action="personalprofile">Meu cadastro</button>':''}
     ${role==='admin'?sortControl():''}${role==='admin'?`<select id="period-select" class="btn outline" aria-label="Competência">${competenceOptions()}</select>`:''}
@@ -372,9 +374,10 @@ function renderAdminView(p){if(archivePeriodId&&['dashboard','cobrancas'].includ
 function portalMemberReports(){return '<section class="card"><h2>Relatório mensal por lote</h2><p>O resumo público contém apenas números dos lotes e as rubricas, sem nomes de condôminos. Disponível quando a administração liberar o fechamento.</p><div id="member-reports-mount"></div></section>';}
  function renderOwnerView(){switch(active){case'conecta':return showConecta()?'<pontal-conecta></pontal-conecta>':'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,false,{h,fmtDate});case'inicio':return portalHome();case'carteirinha':return portalMemberCard();case'faturas':return portalInvoices();case'relatorios':return portalMemberReports();case'consumo':return portalConsumption();case'explicacao':return portalExplanation();case'solar':return solarView();case'pagamentos':return portalPayments();case'avisos':return portalNotices();default:return portalHome()}}
 function rowStatus(id){const balance=ownerBalance(id);return `<span class="pill ${balance>0.009?'red':'green'}">${balance>0.009?'Em aberto':'Em dia'}</span>`}
-function technicalArea(){return adminAllowed()&&(DEMO||store.isTechnical===true);}
+function technicalArea(){return !workingProfile&&adminAllowed()&&(DEMO||store.isTechnical===true);}
 function adminRoleLabel(){
  if(technicalArea())return 'Administrador técnico';
+ if(workingProfile==='syndic')return 'Síndico';
  return (governance.terms||[]).some(t=>t.my_syndic_term&&t.starts_on<=todayISO()&&todayISO()<t.ends_on)?'Síndico':'Administração';
 }
 const adminTime=value=>value?new Date(value).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}):'Sem registro';
@@ -439,33 +442,29 @@ function managementSummary(p){
  <div class="actions"><button class="btn primary" data-action="finance-section" data-id="receipts">Registrar recebimento</button><button class="btn outline" data-action="finance-section" data-id="owner-debts">Ver saldos por condômino</button><button class="btn outline" data-action="nav" data-id="relatorios">Relatórios</button><button class="btn outline" data-action="nav" data-id="mensagens">Envios</button></div></section>
  <details class="card"><summary>Inadimplência e vencimentos nos próximos 7 dias</summary>${delinquencyChartHtml(overview.delinquency,{h,brl})}${dueSoonContent(overview,{h,brl})}</details>`;
 }
-function showReadOnlyPreview(title,html,explanation=''){
- if(!technicalArea())return;
- const view=document.createElement('template');
- view.innerHTML=html;
- for(const node of view.content.querySelectorAll('pontal-conecta,pontal-official-election-link,pontal-initial-council,pontal-resident-directory'))node.remove();
- for(const el of view.content.querySelectorAll('[data-action],button,input,select,textarea,a')){
-  el.removeAttribute('data-action');el.removeAttribute('href');el.disabled=true;
- }
- for(const el of view.content.querySelectorAll('[id]'))el.removeAttribute('id');
- showModal(title+' · Somente leitura','<p>'+h(explanation)+'</p><button class="btn outline" data-action="closemodal">Voltar ao painel técnico</button><div class="syndic-preview">'+view.innerHTML+'</div>',true);
+function profileReturn(){
+ return `<button class="btn outline" data-action="profile-exit">Voltar ao painel técnico</button><span class="chip">Visão: ${h(profileNames[workingProfile])}</span>`;
 }
-function showSyndicPreview(){
- showReadOnlyPreview('Visão do síndico',dashboard(activePeriod(),false),'Competência selecionada no painel. Os comandos de alteração estão bloqueados.');
+async function openWorkingProfile(profile){
+ if(!technicalArea()||!Object.hasOwn(profileNames,profile))return;
+ const personal=['owner','family','council'].includes(profile);
+ if(personal&&!DEMO&&!hasOwnArea)throw Error('Sua conta precisa de um vínculo individual para abrir a área de morador.');
+ workingProfile=profile;
+ try{
+  if(profile==='caretaker'){
+   if(!DEMO&&!rondaPermissions?.manager)throw Error('Sua conta precisa de acesso à ronda.');
+   await openCollector({standalone:true});
+  }else if(personal){
+   individualMode=true;role='owner';active=profile==='council'?'gestao':'inicio';
+   currentOwnerId=rememberedPersonalOwner;
+   await refresh();
+  }else{active='dashboard';render();}
+ }catch(error){await exitWorkingProfile();throw error;}
 }
-function showProfilePreview(profile){
- if(!technicalArea())return;
- if(profile==='caretaker'){
-  const todo=[{kind:'water',label:'Lote de exemplo · Hidrômetro'},{kind:'energy',label:'Lote de exemplo · Energia'}];
-  const html=collectorHome({route:{period:periodId,targets:todo},ready:true,todo,queued:[],unknown:[]});
-  showReadOnlyPreview('Visão do caseiro',html,'Demonstração da primeira ronda com medidores fictícios. Nenhuma foto ou atividade do caseiro é consultada.');
- }else if(profile==='council'){
-  const data={...governance,reviews:councilReviews.map(r=>({...r,can_review:false,can_audit:false})),deliberations:[]};
-  showReadOnlyPreview('Visão do Conselho Fiscal',governanceView('gestao',data,{h,brl,fmtDate,today:todayISO(),admin:false,demo:true}),'Consulta das planilhas e decisões disponíveis à administração. A prévia não registra votos ou aprovações.');
- }else if(profile==='owner'||profile==='family'){
-  const title=profile==='owner'?'Titular':'Familiar ou autorizado';
-  showReadOnlyPreview('Visão de '+title,portalHome({example:title}),'Demonstração da tela inicial com vínculo e lotes fictícios. Na conta real, a carteirinha e o acesso ao lote dependem do cadastro individual.');
- }
+async function exitWorkingProfile(){
+ if(!workingProfile)return;
+ workingProfile=null;individualMode=false;previewAsOwner=false;collectorScreen=false;
+ role='admin';active='dashboard';currentOwnerId=null;hideModal();await refresh();
 }
 async function showTechnicalDiagnostics(){
  if(!technicalArea())return;
@@ -684,22 +683,22 @@ function residentMenu(items){
  const links=items.filter(([id])=>id!=='inicio').map(([id,icon,label])=>`<button data-entry data-action="nav" data-id="${h(id)}"><span aria-hidden="true">${residentNavIcons[id]||icon}</span> ${h(label)}</button>`).join('');
  return `<section class="card resident-directory"><label class="field">Buscar no aplicativo<input id="resident-search" type="search" placeholder="Ex.: eleições, consumo ou estatuto"></label>${role==='owner'&&currentOwnerId&&!previewAsOwner&&!DEMO?'<a data-entry href="eleicoes.html">Eleições</a>':''}${links}</section><section class="card"><h2>Preferências</h2>${preferenciasDeToque()}</section>`;
 }
-function portalHome({example}={}){
- const o=example?{id:'preview-only',name:example}:store.owners.find(x=>x.id===currentOwnerId);
+function portalHome(){
+ const o=store.owners.find(x=>x.id===currentOwnerId);
  if(!o)return claimHtml(remoteUser?.email,h);
- const invoices=example?[]:allOwnerInvoices(o.id),debts=example?[]:openDebts(o.id);
- const balance=example?0:ownerLedger(store,o.id,todayISO()).balance;
+ const invoices=allOwnerInvoices(o.id),debts=openDebts(o.id);
+ const balance=ownerLedger(store,o.id,todayISO()).balance;
  const review=o.opening_balance_reviewed===false||invoices.some(i=>!i.historical&&revising(i.period_id));
  const single=debts.length===1?debts[0]:null;
  const settled=!review&&!debts.length&&balance===0&&invoices.length>0;
  const title=review?'Em conferência':single?.period?'Fatura de '+labelMonth(single.period):debts.length||balance>0?'Saldo em aberto':balance<0?'Crédito disponível':settled?'Tudo em dia':'Aguardando a primeira fatura';
  const total=single?.remaining??Math.abs(balance);
- const first=(!example&&!previewAsOwner&&memberCard?.full_name||o.name).trim().split(/\s+/)[0];
+ const first=(!previewAsOwner&&memberCard?.full_name||o.name).trim().split(/\s+/)[0];
  const name=first===first.toLocaleUpperCase('pt-BR')?first.charAt(0)+first.slice(1).toLocaleLowerCase('pt-BR'):first;
- const lots=example?['1']:permittedLots(o.id).slice().sort((a,b)=>compareLots(a.number,b.number)).map(l=>l.number);
- const notices=example?[]:scopedAnnouncements(),urgent=notices.filter(a=>a.urgent_until&&a.urgent_until>=todayISO()),notice=notices.find(a=>!urgent.includes(a));
- const reviewEntry=!example&&!previewAsOwner&&councilReviews.find(r=>r.can_review);
- return `<header class="resident-cover"><div><b><img src="assets/icon-192.png" alt="">Pontal da Serra</b>${!previewAsOwner?'<button class="btn outline" data-action="nav" data-id="carteirinha">▣ Carteirinha</button>':''}</div><h1>Olá, ${h(name)}!</h1><strong>${lots.length>1?'Lotes':'Lote'} ${h(lots.join(' e ')||'—')}</strong>${!example&&myRanch?.name&&!previewAsOwner?`<p>${h(myRanch.name)}</p>`:''}</header>
+ const lots=permittedLots(o.id).slice().sort((a,b)=>compareLots(a.number,b.number)).map(l=>l.number);
+ const notices=scopedAnnouncements(),urgent=notices.filter(a=>a.urgent_until&&a.urgent_until>=todayISO()),notice=notices.find(a=>!urgent.includes(a));
+ const reviewEntry=!previewAsOwner&&councilReviews.find(r=>r.can_review);
+ return `<header class="resident-cover"><div><b><img src="assets/icon-192.png" alt="">Pontal da Serra</b>${!previewAsOwner?'<button class="btn outline" data-action="nav" data-id="carteirinha">▣ Carteirinha</button>':''}</div><h1>Olá, ${h(name)}!</h1><strong>${lots.length>1?'Lotes':'Lote'} ${h(lots.join(' e ')||'—')}</strong>${myRanch?.name&&!previewAsOwner?`<p>${h(myRanch.name)}</p>`:''}</header>
  <div class="resident-stack">${urgent.map(a=>`<section class="card"><b>Aviso urgente da administração</b><h2>${h(a.title)}</h2><p>${h(a.body)}</p><small>Até ${h(fmtDate(a.urgent_until))}</small></section>`).join('')}
  ${reviewEntry?`<section class="card"><h2>Conselho Fiscal</h2><p>${h(labelMonth(reviewEntry.period_id))} · ${reviewEntry.decisions.filter(d=>d.decision==='approve').length} de ${h(reviewEntry.required)} aprovações</p><button class="btn primary" data-action="govreview" data-id="${h(reviewEntry.id)}">Consultar planilha</button> <button class="btn outline" data-action="nav" data-id="gestao">Revisar e decidir</button></section>`:''}<section class="card resident-invoice"><div class="resident-heading"><h2>${h(title)}</h2>${single&&!review?'<span>Em aberto</span>':''}</div>${!review&&total?`<b class="resident-amount">${brl(total)}</b>`:''}
  ${single?.due_date&&!review?`<p>Vence em ${h(fmtDate(single.due_date))}</p>`:''}
@@ -1401,9 +1400,10 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='ownroles'){showOwnerRoles(id);return;}
  if(action==='profileauthorize'){await authorizeProfileEdit(el.dataset.owner,id);return;}
  if(action==='paydebt'){await generateSelectedPayment([id],el.dataset.owner);return;}
- if(action==='profile-preview'){showProfilePreview(id);return;}
+ if(action==='profile-exit'){await exitWorkingProfile();return;}
+ if(action==='profile-preview'){await openWorkingProfile(id);return;}
  if(action==='support-diagnostics'){await showTechnicalDiagnostics();return;}
- if(action==='syndic-preview'){showSyndicPreview();return;}
+ if(action==='syndic-preview'){await openWorkingProfile('syndic');return;}
  if(action==='support-access'||action==='support-usage'){
   if(!technicalArea())return;
   if(action==='support-access')showSupportAccess();else showSupportUsage();
@@ -1457,7 +1457,7 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='caretaker-revoke'){if(confirm('Revogar a conta do caseiro?'))await changeCaretaker('revoke');return;}
  if(action==='referral-new'){if(referralsEnabled&&!previewAsOwner){showModal('Indicar profissional',referralForm());const form=$('#referral-form');if(form&&navigator.contacts?.select){const button=document.createElement('button');button.type='button';button.className='btn outline';button.textContent='Escolher contato do celular';form.prepend(button);button.addEventListener('click',async()=>{try{const properties=await navigator.contacts.getProperties();const fields=['name','tel'].filter(p=>properties.includes(p));if(!fields.length)throw Error('Contato indisponível');const [contact]=await navigator.contacts.select(fields,{multiple:false});if(contact){if(contact.name?.[0])form.elements.name.value=contact.name[0].slice(0,100);if(contact.tel?.[0])form.elements.phone.value=contact.tel[0].slice(0,24);}}catch{message('Não foi possível escolher um contato. Preencha os campos manualmente.');}});}}return;}
  if(action==='referral-remove'){if(confirm('Retirar esta indicação?'))await removeReferral(id);return;}
- if(action==='myarea'){await switchMyArea();return;}
+ if(action==='myarea'){if(workingProfile)await exitWorkingProfile();else await switchMyArea();return;}
  if(action==='rondacenter'){await showRonda();return;}
  if(action==='rondasignup'){renderRondaSignup();return;}
  const readActions=['nav','closemodal','invoice','printinvoice','print','copy','previewselect','previewowner','previewexit','toggle','logout','ownerchoose','solarstatement','signupview','loginview','checkupdate','installapp','monthlyreport','printreport','paymentreceipt','adminreport','reportcsv','reportxlsx','reportpdf','passkeylogin','security','passkeyregister','passkeyremove','communitydocument'];if(!readActions.includes(action))assertAdmin();switch(action){case 'notes':showNotes();break;case 'notenew':showNoteForm();break;case 'noteedit':showNoteForm(id);break;case 'notecopyall':{const pending=pendingNotesText(ownNotes());if(pending)await copyText(pending);break;}case 'notecopy':{const n=ownNotes().find(n=>n.id===id);if(!n)throw Error('Anotação não encontrada.');await copyText(noteText(n));break;}case 'notedelete':if(confirm('Excluir esta anotação?')){if(!ownNotes().some(n=>n.id===id))throw Error('Anotação não encontrada.');await deleteRow('improvement_notes',id);await refresh();showNotes();}break;case 'viewarchive':showArchive(id);break;case 'security':await showSecurity();break;case 'passkeylogin':await passkeyLogin();break;case 'passkeyregister':await activatePasskey();break;case 'passkeyremove':if(confirm('Remover esta chave? Você continuará podendo entrar com sua senha.')){await removePasskey(sb,id);await showSecurity();}break;case 'solardocument':showCommunityForm(null,null,'solar');break;case 'monthdocument':showCommunityForm(null,el.dataset.month);break;case 'communitynew':showCommunityForm();break;case 'communityedit':showCommunityForm(id);break;case 'communitydocument':await openCommunityDocument(id);break;case 'publishexplanation':await publishExplanations();break;
@@ -1475,7 +1475,7 @@ case 'print':window.print();break;case 'copy':await copyText(el.dataset.text);br
  case 'previewowner':{if(role!=='admin'&&!previewAsOwner)break;const owner=store.owners.find(o=>o.id===id);if(!owner)throw Error('Condômino não encontrado');currentOwnerId=owner.id;previewAsOwner=true;role='owner';active='inicio';hideModal();render();break}
  case 'previewexit':if(!previewAsOwner)break;previewAsOwner=false;role='admin';currentOwnerId=null;active='dashboard';render();break;
  case 'toggle':if(!DEMO)throw Error('Alternância disponível somente na demonstração.');previewAsOwner=false;role=role==='admin'?'owner':'admin';if(role==='owner'){currentOwnerId=store.owners[0]?.id;active='inicio'}else active='dashboard';render();break;
- case 'logout':receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});await sb.auth.signOut();residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;previewAsOwner=false;hideModal();renderLogin();break;
+ case 'logout':workingProfile=null;receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});await sb.auth.signOut();residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;previewAsOwner=false;hideModal();renderLogin();break;
  }}catch(err){fail(err)}finally{delete el.dataset.busy;if('disabled' in el)el.disabled=oldDisabled}
 }
 function authLayout(content){$('#app').innerHTML=`<div class="login"><div class="login-art"><div class="login-brand">PONTAL DA SERRA</div><img class="login-lake" src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre o lago da Serra da Mesa" width="360" height="360"><div><h1>Seu condomínio, em dia.</h1><p>Água, energia, faturas e avisos. Cada responsável consulta seus próprios dados.</p></div><small>Serra da Mesa · Niquelândia / Goiás</small></div><div class="login-form"><div class="login-box"><div class="auth-brand"><img src="assets/icon-192.png" alt="" width="54" height="54"><div><strong>PONTAL DA SERRA</strong><span>Serra da Mesa · Goiás</span></div></div><p class="login-community-address">${h(PONTAL_ADDRESS)}</p>${content}<p><a href="instalar.html" target="_blank" rel="noopener">Como instalar e criar meu acesso</a></p></div></div></div>`;}
@@ -1501,8 +1501,8 @@ async function showPersonalProfile(){
  const info=ownerships.find(o=>o.owner_id===owner.id);
  const linked=linkedPeopleHtml(info?.users?.filter(p=>p.user_id!==remoteUser?.id));
  const ranch=role==='owner'&&!DEMO?`<p>Rancho: ${h(myRanch?.name||'Sem nome específico')}</p><p><button class="btn outline" data-action="edit-ranch">Alterar nome do rancho</button></p>`:'';
- const invite=info?.can_manage&&!DEMO?'<p class="actions"><button class="btn outline" data-action="householdinvite">Adicionar pessoa autorizada / coproprietário</button></p>':'';
- if(!DEMO&&profileComplete(profile)&&!accountIsAdmin){
+ const invite=workingProfile!=='family'&&info?.can_manage&&!DEMO?'<p class="actions"><button class="btn outline" data-action="householdinvite">Adicionar pessoa autorizada / coproprietário</button></p>':'';
+ if(!DEMO&&profileComplete(profile)&&(!accountIsAdmin||individualMode)){
   if(!release0316){
    showModal('Meu cadastro','<p>Alterações cadastrais estarão disponíveis após a atualização do sistema.</p>'+invite);
    return;
@@ -1615,7 +1615,7 @@ async function saveRanch(form){
 function showOwnerRoles(ownerId){assertAdmin();const info=ownerships.find(o=>o.owner_id===ownerId);if(!info?.can_manage)throw Error('Cadastro indisponível.');showModal('Contatos de cobrança e votação',`${linkedPeopleHtml(info.users)}<form id="owner-roles-form" data-owner="${h(ownerId)}">${['billing','voting'].map(kind=>`<div class="field"><label>${kind==='billing'?'Contato para cobrança':'Representante para votação'}</label><select name="${kind}_user_id"><option value="">Conta principal</option>${info.users.map(u=>`<option value="${h(u.user_id)}" ${info[kind+'_user_id']===u.user_id?'selected':''}>${h(u.full_name)}</option>`).join('')}</select></div>`).join('')}<p>Os contatos podem ser diferentes. A escolha não transfere a responsabilidade financeira. Consultas já abertas conservam os representantes registrados na abertura.</p><button class="btn primary" type="submit">Salvar representantes</button></form>`);}
 async function showHouseholdInvite(){
  const owner=profileOwner();
- if(DEMO||!ownerships.find(o=>o.owner_id===owner.id)?.can_manage)throw Error('Uma conta de proprietário pode gerar convites.');
+ if(DEMO||workingProfile==='family'||!ownerships.find(o=>o.owner_id===owner.id)?.can_manage)throw Error('Uma conta de proprietário pode gerar convites.');
  if(!release0316)throw Error('A emissão de convites será retomada após atualizar o banco.');
  const {data:slots,error}=await sb.rpc('pontal_household_invite_slots',{p_owner:owner.id});
  if(error)throw Error(error.message);
@@ -1636,7 +1636,7 @@ async function showHouseholdInvite(){
 
 async function issueHouseholdInvite(form){
  const owner=profileOwner(),d=getForm(form);
- if(DEMO||!ownerships.find(o=>o.owner_id===owner.id)?.can_manage)throw Error('Uma conta de proprietário pode gerar convites.');
+ if(DEMO||workingProfile==='family'||!ownerships.find(o=>o.owner_id===owner.id)?.can_manage)throw Error('Uma conta de proprietário pode gerar convites.');
  const {label,relationship,kinship}=householdInviteRelationship(d.relationship,d.kinship);
  const phone=d.phone.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
  if(!/^\d{10,11}$/.test(phone))throw Error('Informe um telefone com DDD.');
@@ -1811,24 +1811,11 @@ async function openCollector({offline,standalone=false}={}){
  if(standalone)$('#app').innerHTML='<div id="ronda-collector">Preparando ronda…</div>';
  else showModal('Coleta em campo','<div id="ronda-collector">Preparando ronda…</div>',true);
  const host=$('#ronda-collector');
- if(standalone&&rondaPermissions?.caretaker&&!offline&&!DEMO){
-  const card=document.createElement('section');card.className='card ronda-shell';
-  card.innerHTML='<details><summary>Meu consumo — casa do caseiro</summary><div data-caretaker-consumption>Abra para consultar.</div></details>';
-  host.before(card);const details=card.querySelector('details'),target=card.querySelector('[data-caretaker-consumption]');
-  details.addEventListener('toggle',async()=>{if(!details.open)return;target.textContent='Consultando…';try{
-   const {data,error}=await sb.rpc('pontal_caretaker_consumption');if(error)throw Error(error.message);
-   const scales=await sb.rpc('pontal_unidades_agua');
-   const scale=month=>scales.data?.find(p=>p.period_id===month&&p.confirmed)?.divisor;
-   if(!card.isConnected)return;
-   const value=(v,format=nf)=>v==null?'—':h(format(v));
-   target.innerHTML='<div class="table-wrap"><table><thead><tr><th>Competência</th><th>Energia: leituras</th><th>kWh</th><th>Valor energia</th><th>Água: leituras</th><th>m³</th><th>Valor água</th></tr></thead><tbody>'+ (data||[]).map(p=>`<tr><td>${h(labelMonth(p.period))}${p.final?'':' (provisório)'}</td><td>${value(p.energy_previous)} → ${value(p.energy_current)}</td><td>${value(p.energy)}</td><td>${value(p.energy_value,brl)}</td><td>${leituraAgua(p.water_previous,scale(p.period))} → ${leituraAgua(p.water_current,scale(p.period))}</td><td>${value(p.water)}</td><td>${value(p.water_value,brl)}</td></tr>`).join('')+'</tbody></table></div><p class="mini">Valores indisponíveis ou não apurados aparecem como —.</p>';
-   }catch(e){target.textContent='Não foi possível consultar o consumo. Feche e abra novamente para tentar.';}});
- }
  try{
   await mountCollector(host,{sb,user:offline?.user||remoteUser?.id||'demo-pontal',access:rondaPermissions,offline,demo:DEMO,
-   onBack:!standalone?()=>hideModal():hasOwnArea&&!offline?async()=>{residentAfterRonda=true;await refresh();}:null,
-   onLogout:standalone?async()=>{await forgetRonda(offline?.user||remoteUser.id).catch(()=>{});await sb.auth.signOut({scope:'local'});collectorScreen=false;remoteUser=null;residentAfterRonda=false;renderLogin();}:null});
- }catch(error){host.textContent=error.message;}
+   onBack:workingProfile==='caretaker'?exitWorkingProfile:!standalone?()=>hideModal():hasOwnArea&&!offline?async()=>{residentAfterRonda=true;await refresh();}:null,
+   onLogout:standalone&&!DEMO?async()=>{await forgetRonda(offline?.user||remoteUser.id).catch(()=>{});await sb.auth.signOut({scope:'local'});collectorScreen=false;remoteUser=null;residentAfterRonda=false;renderLogin();}:null});
+ }catch(error){if(workingProfile==='caretaker')throw error;host.textContent=error.message;}
 }
 function renderRondaSignup(){
  authLayout('<h2>Conta para fazer leituras</h2><p>Crie uma conta com o seu e-mail. Depois da confirmação, o síndico ou o técnico poderá autorizar a coleta.</p><form id="ronda-signup-form"><label class="field">E-mail<input name="email" type="email" autocomplete="email" required></label><label class="field">Senha com pelo menos 12 caracteres<input name="password" type="password" minlength="12" autocomplete="new-password" required></label><label class="field">Confirme a senha<input name="confirmation" type="password" minlength="12" autocomplete="new-password" required></label><button class="btn primary" type="submit">Criar conta</button></form><button class="btn light" data-action="loginview">Já tenho conta</button>');
