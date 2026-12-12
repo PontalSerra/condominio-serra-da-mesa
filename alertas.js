@@ -1,22 +1,45 @@
 const rhythms={once:'Uma vez',monthly:'Todo mês, no dia escolhido',penultimate:'Penúltimo dia do mês',last:'Último dia do mês'};
 
-export async function openAlerts({sb,h,today,fmtDate,showModal,technical}){
+function alertFields(h,{title='',body=''}={}){
+ return `<label class="field">Título<input name="title" maxlength="120" value="${h(title)}" required></label>
+  <label class="field">Mensagem<textarea name="body" maxlength="2000" required>${h(body)}</textarea></label>`;
+}
+
+function reminderFields(h,today,item){
+ return `<label class="field">Quando<select name="mode">${Object.entries(rhythms).map(([value,label])=>`<option value="${value}" ${item?.mode===value?'selected':''}>${label}</option>`).join('')}</select></label>
+  <label class="field">A partir de<input type="date" name="date" ${item?'':`min="${h(today)}"`} value="${h(item?.starts_on||today)}" required></label>
+  <label class="field">Quem recebe<select name="audience"><option value="self">Somente eu</option><option value="shared" ${item?.shared?'selected':''}>Eu e o síndico</option></select></label>
+  <label><input type="checkbox" name="whatsapp" ${(item?.whatsapp??true)?'checked':''}> Receber também no meu WhatsApp quando a integração estiver ativa</label>`;
+}
+
+export async function openAlerts({sb,h,today,fmtDate,showModal,technical,editId}){
  if(!technical())return;
- const {data,error}=await sb.rpc('pontal_alertas_painel');
+ const {data,error}=await sb.rpc('pontal_alertas_painel_edicao');
  if(error)throw Error(error.message);
  if(!technical())return;
- const fields='<label class="field">Título<input name="title" maxlength="120" required></label><label class="field">Mensagem<textarea name="body" maxlength="2000" required></textarea></label>';
+ if(editId){
+  const item=data.items.find(row=>row.id===editId);
+  if(!item)throw Error('Este aviso ou lembrete já saiu da lista. Reabra Alertas e avisos.');
+  const popup=item.mode==='popup';
+  showModal(popup?'Editar aviso':'Editar lembrete',`
+   ${popup?'<p>A alteração vale para quem ainda vai abrir este aviso.</p>':''}
+   <form id="alert-edit" data-item-id="${h(item.id)}">${alertFields(h,item)}
+   ${popup?'':reminderFields(h,today,item)}
+   <button class="btn primary" type="submit">Salvar alterações</button></form>`);
+  return;
+ }
  const accounts=data.accounts.map(a=>`<option value="${h(a.id)}">${h(a.label)}</option>`).join('');
+ const reminders=data.items.filter(row=>row.mode!=='popup');
+ const popups=data.items.filter(row=>row.mode==='popup');
  const labels=r=>r.mode==='monthly'?'Todo mês, dia '+Number(r.starts_on.slice(-2)):r.mode==='once'?fmtDate(r.starts_on):rhythms[r.mode];
+ const editButton=r=>`<button class="btn outline" data-action="alert-edit" data-id="${h(r.id)}" aria-label="Editar ${h(r.title)}">Editar</button>`;
  showModal('Alertas e avisos',`
-  <h3>Meus lembretes</h3>${data.items.map(r=>`<div class="balance-row"><div><strong>${h(r.title)}</strong><small>${h(labels(r))} · ${r.shared?'Eu e o síndico':'Somente eu'}${r.whatsapp?' · Meu WhatsApp':''}${r.enabled?'':' · Pausado'}</small></div><button class="btn outline" data-action="alert-toggle" data-id="${h(r.id)}" data-enabled="${!r.enabled}">${r.enabled?'Pausar':'Ativar'}</button></div>`).join('')||'<p>Nenhum lembrete cadastrado.</p>'}
-  <details><summary>Criar lembrete</summary><form id="alert-reminder">${fields}
-  <label class="field">Quando<select name="mode">${Object.entries(rhythms).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
-  <label class="field">A partir de<input type="date" name="date" min="${h(today)}" value="${h(today)}" required></label>
-  <label class="field">Quem recebe<select name="audience"><option value="self">Somente eu</option><option value="shared">Eu e o síndico</option></select></label>
-  <label><input type="checkbox" name="whatsapp" checked> Receber também no meu WhatsApp quando a integração estiver ativa</label>
+  <h3>Meus lembretes</h3>${reminders.map(r=>`<div class="balance-row"><div><strong>${h(r.title)}</strong><small>${h(labels(r))} · ${r.shared?'Eu e o síndico':'Somente eu'}${r.whatsapp?' · Meu WhatsApp':''}${r.enabled?'':' · Pausado'}</small></div><div class="actions">${editButton(r)}<button class="btn outline" data-action="alert-toggle" data-id="${h(r.id)}" data-enabled="${!r.enabled}">${r.enabled?'Pausar':'Ativar'}</button></div></div>`).join('')||'<p>Nenhum lembrete cadastrado.</p>'}
+  <details><summary>Criar lembrete</summary><form id="alert-reminder">${alertFields(h)}
+  ${reminderFields(h,today)}
   <button class="btn primary" type="submit">Salvar lembrete</button></form></details>
-  <details><summary>Enviar aviso pop-up</summary><form id="alert-popup">${fields}
+  ${popups.length?`<details><summary>Avisos aguardando leitura</summary>${popups.map(r=>`<div class="balance-row"><div><strong>${h(r.title)}</strong><small>Enviado em ${h(fmtDate(r.starts_on))}</small></div>${editButton(r)}</div>`).join('')}</details>`:''}
+  <details><summary>Enviar aviso pop-up</summary><form id="alert-popup">${alertFields(h)}
   <label class="field">Enviar para<select name="recipient" required><option value="">Escolha o destinatário</option>${accounts}<option value="all">Todos os cadastrados</option></select></label>
   <button class="btn primary" type="submit">Enviar aviso</button></form></details>
   <p class="mini muted">Os avisos aparecem quando o destinatário usa o aplicativo.</p>`);
