@@ -437,6 +437,10 @@ test('histórico preserva fatura e caixa, é atômico, idempotente e respeita RL
  assert.equal(Number((await db.query('SELECT amount FROM public.payments WHERE id=$1',[cash])).rows[0].amount),50);
  assert.equal((await asUser(u,()=>db.query('SELECT * FROM public.historical_invoices'))).rows.length,1);assert.equal((await asUser(userB,()=>db.query('SELECT * FROM public.historical_invoices'))).rows.length,0);
  await assert.rejects(()=>asUser(admin,()=>db.query('UPDATE public.historical_invoices SET original_amount=1 WHERE id=$1',[old])),/permission denied/);await assert.rejects(()=>db.query('UPDATE public.historical_invoices SET original_amount=1 WHERE id=$1',[old]),/preservado/);
+ const assisted=await asUser(admin,()=>db.query('SELECT public.pontal_create_payment_request($1,$2,$3,$4) AS r',[o,[bill],100,[{id:bill,amount:100}]]));
+ assert.equal(assisted.rows[0].r.owner_id,o);
+ assert.equal(assisted.rows[0].r.created_by,admin);
+ await assert.rejects(()=>asUser(admin,()=>db.query('SELECT public.pontal_create_payment_request($1,$2,$3,$4)',[ownerB,[bill],100,[{id:bill,amount:100}]])),/selecionadas/);
  const lines=[{id:bill,amount:100}];const request=(await asUser(u,()=>db.query('SELECT public.pontal_create_payment_request($1,$2,$3,$4) r',[o,[bill],100,lines]))).rows[0].r;
  await assert.rejects(()=>asUser(userB,()=>db.query('SELECT public.pontal_create_payment_request($1,$2,$3,$4)',[o,[bill],100,lines])),/autorizado/);
  await assert.rejects(()=>asUser(u,()=>db.query('SELECT public.pontal_record_payment($1,$2,$3,$4,$5,$6,$7,$8)',['14000000-0000-4000-8000-000000000006',o,'2024-03-20',100,'Pix','Teste',[],request.id])),/administrativo/);

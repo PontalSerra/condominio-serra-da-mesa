@@ -14,7 +14,7 @@ export function pdfFilename(title){
   .replace(/^_+|_+$/g,'').slice(0,100)+'.pdf';
 }
 
-export function pdfActions(makeBytes,filename,{shareLabel}={}){
+export function pdfActions(makeBytes,filename,{shareLabel,shareText}={}){
  const actions=document.createElement('div');
  actions.className='actions no-print pdf-actions';
  const status=document.createElement('p');
@@ -64,7 +64,8 @@ export function pdfActions(makeBytes,filename,{shareLabel}={}){
      return;
     }
     share.disabled=true;
-    await navigator.share({files});
+    const payload=shareText?{files,text:shareText}:{files};
+    await navigator.share(shareText&&navigator.canShare(payload)?payload:{files});
    }catch(error){
     if(error.name!=='AbortError')say('Use Baixar PDF e anexe o arquivo à conversa no WhatsApp.');
    }finally{share.disabled=false;}

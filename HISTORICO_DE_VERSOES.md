@@ -1,3 +1,7 @@
+# 0.3.48 · Faturas e Pix na tela inicial da administração
+
+- Melhoria 106. O síndico e o administrador técnico escolhem um responsável e as competências para baixar, imprimir ou compartilhar a fatura, o Pix ou ambos. Várias faturas do mesmo responsável podem sair em um PDF com um único Pix pelo saldo selecionado.
+
 # 0.3.47 · Comprovantes e relatórios no celular
 
 - Melhoria 105. O comprovante abre após o registro confirmado do pagamento, com ações para baixar o arquivo, abrir para impressão ou compartilhar o PDF pelo menu do celular.
