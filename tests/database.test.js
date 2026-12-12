@@ -1200,6 +1200,86 @@ test('retratos da Gestão seguem o vínculo do cargo e a permissão do retrato',
   syndic_account_id,council,council_accounts,minutes_ref,created_by) VALUES('syndic','2090-01-01','2092-01-01',
   'Síndico de exemplo',$1,'{}','{}','Ata de teste',$2) RETURNING id`,[member,admin])).rows[0].id;
  assert.deepEqual((await read(userA)).find(row=>row.person_key===`term:${term}:0`),{person_key:`term:${term}:0`,photo_path:path});
+ await db.query('DELETE FROM public.pontal_management_terms WHERE id=$1',[term]);
  await asUser(admin,()=>db.query("SELECT public.pontal_initial_council_save(2,'Outro conselheiro',2)"));
  assert.ok(!(await read(admin)).some(row=>row.person_key==='initial:2'));
+});
+
+test('Gestão exige cadastros confirmados, usa os nomes oficiais e reserva o CPF à seleção administrativa',async()=>{
+ const migrate=async name=>db.exec(await fs.readFile(new URL('../supabase/migracao_v0_3_'+name+'.sql',import.meta.url),'utf8'));
+ await migrate('24_conselho_inicial');
+ await migrate('51_retratos_gestao');
+ await migrate('52_gestao_cadastrada');
+ await migrate('52_gestao_cadastrada');
+ const ids=[], names=['PESSOA ALFA','PESSOA BETA','PESSOA GAMA','PERFIL INVÁLIDO'];
+ for(let i=0;i<4;i++){
+  const id='00000000-0000-4352-8000-00000000000'+i;
+  ids.push(id);
+  let cpf=String(813700110+i);
+  while(cpf.length<11)cpf+=(Array.from(cpf).reduce((sum,d,j)=>sum+Number(d)*(cpf.length+1-j),0)*10%11)%10;
+  if(i===3)cpf=cpf.slice(0,10)+(Number(cpf[10])+1)%10;
+  await db.query('INSERT INTO auth.users(id,email,email_confirmed_at) VALUES($1,$2,now())',[id,'perfil'+i+'@example.invalid']);
+  await db.query('INSERT INTO public.owner_members(owner_id,user_id) VALUES($1,$2)',[ownerA,id]);
+  await db.query("INSERT INTO public.pontal_personal_profiles(user_id,full_name,cpf,phone) VALUES($1,$2,$3,'11900000000')",[id,names[i],cpf]);
+ }
+ const candidates=async user=>(await asUser(user,()=>db.query('SELECT * FROM public.pontal_management_candidates()'))).rows;
+ const people=(await candidates(admin)).filter(p=>ids.includes(p.user_id));
+ assert.equal(people.length,3);
+ assert.ok(people.every(p=>p.cpf_tail.length===4&&!('cpf' in p)));
+ assert.deepEqual(await candidates(userA),[]);
+ const vacancy=(await db.query('SELECT revision FROM public.pontal_initial_council_members WHERE seat=1')).rows[0]?.revision??null;
+ const save=account=>asUser(admin,()=>db.query("SELECT public.pontal_initial_council_save(1,'Texto livre',$1,$2)",[vacancy,account]));
+ await assert.rejects(()=>save(null),/CPF/);
+ await assert.rejects(()=>save(ids[3]),/CPF/);
+ await assert.rejects(()=>asUser(admin,()=>db.query("SELECT public.pontal_initial_council_save(1,'Texto livre',$1)",[vacancy])),/CPF/);
+ await save(ids[0]);
+ assert.deepEqual((await db.query('SELECT full_name, account_id FROM public.pontal_initial_council_members WHERE seat=1')).rows[0],{full_name:names[0],account_id:ids[0]});
+ const register=data=>asUser(admin,()=>db.query('SELECT public.pontal_record_term($1) AS id',[data]));
+ const year=Number((await db.query("SELECT extract(year FROM starts_on)::int y FROM public.pontal_management_terms WHERE kind='syndic' ORDER BY starts_on LIMIT 1")).rows[0]?.y??2026);
+ const start=2100+year%2;
+ const term={kind:'syndic',starts_on:start+'-01-01',ends_on:(start+2)+'-01-01',syndic:'Texto livre',syndic_lot_id:'20000000-0000-4000-8000-000000000001',syndic_account_id:ids[0],minutes_ref:'Ata de teste'};
+ await assert.rejects(()=>register({...term,syndic_account_id:null}),/CPF/);
+ const id=(await register(term)).rows[0].id;
+ assert.equal((await db.query('SELECT syndic FROM public.pontal_management_terms WHERE id=$1',[id])).rows[0].syndic,names[0]);
+ const council={kind:'council',starts_on:(start+1)+'-01-01',ends_on:(start+3)+'-01-01',account_1:ids[2],account_2:ids[0],account_3:ids[1],member_1:'Texto livre',minutes_ref:'Ata de teste',approval_required:2};
+ await assert.rejects(()=>register({...council,account_1:null}),/distintos/);
+ await assert.rejects(()=>register({...council,account_1:ids[1]}),/distintos/);
+ await assert.rejects(()=>register({...council,account_1:ids[3]}),/CPF/);
+ const councilId=(await register(council)).rows[0].id;
+ assert.deepEqual((await db.query('SELECT council FROM public.pontal_management_terms WHERE id=$1',[councilId])).rows[0].council,[names[2],names[0],names[1]]);
+});
+
+test('Cargos adicionais preservam os acessos e permitem abrir, preencher e desocupar uma função',async()=>{
+ for(const file of ['24_conselho_inicial','51_retratos_gestao','52_gestao_cadastrada']){
+  await db.exec(await fs.readFile(new URL('../supabase/migracao_v0_3_'+file+'.sql',import.meta.url),'utf8'));
+ }
+ const person='00000000-0000-4352-8000-000000000098';
+ await db.query("INSERT INTO auth.users(id,email,email_confirmed_at) VALUES($1,'novo-cargo@example.invalid',now())",[person]);
+ await db.query('INSERT INTO public.owner_members(owner_id,user_id) VALUES($1,$2)',[ownerA,person]);
+ await db.query("INSERT INTO public.pontal_personal_profiles(user_id,full_name,cpf,phone) VALUES($1,'PESSOA TESTE','39053344705','11900000000')",[person]);
+ const save=async (uid,id,rev,title,account)=>(await asUser(uid,()=>db.query('SELECT public.pontal_board_post_save($1,$2,$3,$4) id',[id,rev,title,account]))).rows[0].id;
+ const state=async uid=>(await asUser(uid,()=>db.query('SELECT public.pontal_initial_council_read() result'))).rows[0].result;
+ const deputy=(await state(admin)).posts[0];
+ assert.equal(deputy.title,'Subsíndico');
+ assert.equal(deputy.name,null);
+ await assert.rejects(()=>save(person,null,null,'Secretário',person),/administrativo/);
+ await assert.rejects(()=>save(admin,null,null,'Sub sindico',null),/seção própria/);
+ await assert.rejects(()=>save(admin,null,null,'Síndico',null),/seção própria/);
+ await assert.rejects(()=>save(admin,null,null,'Tesoureiro','00000000-0000-4352-8000-000000000099'),/CPF/);
+ await save(admin,deputy.id,1,'Nome alterado',person);
+ const id=await save(admin,null,null,'Secretário',null);
+ await assert.rejects(()=>save(admin,null,null,'  secretario ',null),/já está/);
+ await save(admin,id,1,'Tesoureiro',person);
+ await assert.rejects(()=>save(admin,id,1,'Tesoureiro',null),/cargo mudou/);
+ const data=await state(person);
+ assert.equal(data.posts[0].title,'Subsíndico');
+ assert.equal(data.posts[0].name,'PESSOA TESTE');
+ assert.equal(data.posts[1].title,'Tesoureiro');
+ assert.equal(data.posts[1].name,'PESSOA TESTE');
+ assert.ok(data.posts.every(p=>!('account_id' in p)&&!('revision' in p)&&!('cpf' in p)));
+ await save(admin,id,2,'Tesoureiro',null);
+ assert.equal((await state(admin)).posts[1].name,null);
+ assert.equal((await asUser(person,()=>db.query('SELECT public.is_admin() ok'))).rows[0].ok,false);
+ assert.equal((await db.query('SELECT count(*)::int n FROM public.pontal_board_history')).rows[0].n,4);
+ for(const table of ['pontal_board_posts','pontal_board_history'])await assert.rejects(()=>asUser(person,()=>db.query('SELECT * FROM public.'+table)),/permission denied/);
 });

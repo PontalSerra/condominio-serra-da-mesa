@@ -1,3 +1,11 @@
+# 0.3.52 · Cadastro obrigatório em Gestão
+
+- Melhoria 112. Gestão mostra o síndico primeiro e inclui subsíndico e cargos adicionais. A nota informa as indicações temporárias e as eleições previstas para o fim de 2027 e o fim de 2028.
+
+- Melhoria 111. Ao cadastrar síndico ou conselheiro, a administração seleciona o perfil com nome completo e CPF válido. Apenas os quatro últimos dígitos aparecem na seleção.
+- A composição inicial aceita o vínculo com uma conta já cadastrada. O registro anterior permanece visível até a gestão confirmar a pessoa correta.
+- Aplicar `supabase/migracao_v0_3_52_gestao_cadastrada.sql` após a migração de retratos e antes da publicação da interface.
+
 # 0.3.51 · Caseiro em Pessoas e retratos em Gestão
 
 - Melhoria 110. Pessoas mostra o cadastro do caseiro em seção própria acima dos proprietários e responsáveis. Identificação, conta e salário por competência continuam acessíveis.
