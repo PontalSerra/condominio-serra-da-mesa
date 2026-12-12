@@ -1,3 +1,8 @@
+## Pessoas e Gestão · 0.3.51
+
+- Em Pessoas, conferir o cadastro existente do caseiro antes da tabela dos proprietários e a abertura da identificação pela ação da linha. No Fechamento, conferir que Cadastro do caseiro abre Pessoas com Salário por competência expandido. Conferir a tabela e a contagem de proprietários nas duas telas.
+- Em Gestão, conferir os conselheiros antes do síndico em mandatos independentes e legados. Testar com a conta vinculada, sem retrato e após a troca do vínculo de um conselheiro inicial. Conferir o resultado na visão administrativa e na visão de um morador com acesso.
+
 ## Área de Eleições
 
 - Preparar uma eleição futura e um mandato menor. Conferir a exibição da justificativa e a restrição à gestão antes da publicação.

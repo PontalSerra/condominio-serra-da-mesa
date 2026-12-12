@@ -28,3 +28,16 @@ test('cadastro incompleto não libera o primeiro acesso; foto é exigida em cada
  assert.match(profileForm(profile,options),/id="profile-name"[^>]*value="Nome Completo"/);
  assert.ok(form.includes('Tirar selfie'));assert.ok(form.includes('name="cpf"'));assert.ok(form.includes('name="phone"'));assert.ok(form.includes('name="full_name"'));assert.ok(form.includes('4, 5'));
 });
+
+test('Gestão apresenta as pessoas do Conselho antes do síndico com posições próprias para os retratos',()=>{
+ const council=['Nome A','Nome B','Nome C'];
+ const syndic={id:'s',kind:'syndic',syndic:'Nome do síndico',syndic_lot_number:'9-A',...termDates(2026)};
+ const term={id:'c',kind:'council',council,...termDates(2027)};
+ const opts={h,fmtDate:s=>s,today:'2027-04-01',brl:String,admin:true};
+ const html=governanceView('gestao',{terms:[syndic,term],available:true},opts);
+ assert.ok(html.indexOf('Nome C')<html.indexOf('Nome do síndico'));
+ for(const key of ['term:c:1','term:c:2','term:c:3','term:s:0'])assert.ok(html.includes(`data-management-portrait="${key}"`));
+ assert.match(html,/Lote 9-A/);
+ const legacy=governanceView('gestao',{terms:[{...syndic,kind:'legacy',council}]},opts);
+ assert.ok(legacy.indexOf('Nome C')<legacy.indexOf('Nome do síndico'));
+});

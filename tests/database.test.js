@@ -1170,3 +1170,36 @@ test('o autor pode editar lembretes e corrigir avisos sem repetir confirmações
   select unnest(recipients),id,starts_on from pontal_alertas.items where id=$1 on conflict do nothing`,[popup]);
  await assert.rejects(()=>edit(admin,popup,'Outro título','Outra mensagem'),/confirmaram/);
 });
+
+test('retratos da Gestão seguem o vínculo do cargo e a permissão do retrato',async()=>{
+ const migration=async name=>db.exec(await fs.readFile(new URL('../supabase/'+name,import.meta.url),'utf8'));
+ await migration('migracao_v0_3_24_conselho_inicial.sql');
+ await asUser(admin,()=>db.query("SELECT public.pontal_initial_council_save(2,'Conselheiro de exemplo',NULL)"));
+ await migration('migracao_v0_3_51_retratos_gestao.sql');
+ await migration('migracao_v0_3_51_retratos_gestao.sql');
+ const member='00000000-0000-4351-8000-000000000001',outsider='00000000-0000-4351-8000-000000000002';
+ const path=member+'/10000000-0000-4000-8000-000000000001.jpg';
+ await db.query("INSERT INTO auth.users(id,email) VALUES($1,'conselheiro@example.invalid'),($2,'visitante@example.invalid')",[member,outsider]);
+ await db.query('INSERT INTO public.owner_members(owner_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[ownerA,userA]);
+ await db.query('INSERT INTO public.owner_members(owner_id,user_id) VALUES($1,$2)',[ownerA,member]);
+ await db.query("INSERT INTO public.pontal_personal_profiles(user_id,full_name,cpf,phone,photo_path) VALUES($1,'Nome de perfil','00000003510','11900000000',$2)",[member,path]);
+ const read=async user=>(await asUser(user,()=>db.query('SELECT * FROM public.pontal_management_portraits()'))).rows;
+ const save=(user,seat,name,revision,account)=>asUser(user,()=>db.query('SELECT public.pontal_initial_council_save($1,$2,$3,$4)',[seat,name,revision,account]));
+ assert.ok(!(await read(admin)).some(row=>row.person_key==='initial:2'));
+ await assert.rejects(()=>save(member,2,'Conselheiro de exemplo',1,member),/administrativo/);
+ await assert.rejects(()=>save(admin,2,'Conselheiro de exemplo',1,outsider),/conta ativa/);
+ await save(admin,2,'Conselheiro de exemplo',1,member);
+ const seatOne=(await db.query('SELECT revision FROM public.pontal_initial_council_members WHERE seat=1')).rows[0];
+ await assert.rejects(()=>save(admin,1,'Outra vaga',seatOne?.revision??null,member),/outra vaga/);
+ assert.deepEqual((await read(userA)).find(row=>row.person_key==='initial:2'),{person_key:'initial:2',photo_path:path});
+ assert.deepEqual(await read(outsider),[]);
+ await db.exec('SET ROLE anon');
+ try{await assert.rejects(()=>db.query('SELECT * FROM public.pontal_management_portraits()'),/permission denied/);}
+ finally{await db.exec('RESET ROLE');}
+ const term=(await db.query(`INSERT INTO public.pontal_management_terms(kind,starts_on,ends_on,syndic,
+  syndic_account_id,council,council_accounts,minutes_ref,created_by) VALUES('syndic','2090-01-01','2092-01-01',
+  'Síndico de exemplo',$1,'{}','{}','Ata de teste',$2) RETURNING id`,[member,admin])).rows[0].id;
+ assert.deepEqual((await read(userA)).find(row=>row.person_key===`term:${term}:0`),{person_key:`term:${term}:0`,photo_path:path});
+ await asUser(admin,()=>db.query("SELECT public.pontal_initial_council_save(2,'Outro conselheiro',2)"));
+ assert.ok(!(await read(admin)).some(row=>row.person_key==='initial:2'));
+});

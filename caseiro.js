@@ -7,6 +7,11 @@ const images=[
  {name:'back',suffix:'verso',label:'Verso do documento de identidade',prepare:prepareIdentityPhoto},
 ];
 
+export async function caretakerPhotoUrl(client,path){
+ const {data}=await client.storage.from(bucketName).createSignedUrl(path,300);
+ return data?.signedUrl||'';
+}
+
 export async function caretakerProfileForm(client,profile,h){
  const paths=images.map(({name})=>profile[name+'_path']).filter(Boolean);
  const links=paths.length?await client.storage.from(bucketName).createSignedUrls(paths,300):null;
