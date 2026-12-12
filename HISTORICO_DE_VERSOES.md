@@ -1,3 +1,9 @@
+# 0.3.51 · Caseiro em Pessoas e retratos em Gestão
+
+- Melhoria 110. Pessoas mostra o cadastro do caseiro em seção própria acima dos proprietários e responsáveis. Identificação, conta e salário por competência continuam acessíveis.
+- Gestão mostra os conselheiros antes do síndico e usa os retratos das contas vinculadas. A gestão pode vincular a conta de quem compõe o Conselho Fiscal inicial.
+- Banco de dados: aplicar `supabase/migracao_v0_3_51_retratos_gestao.sql` antes de publicar a interface.
+
 # 0.3.50 · Edição de alertas e avisos
 
 - Melhoria 109. O autor pode editar o conteúdo, a programação e as opções de recebimento dos seus lembretes. Avisos enviados com leitura pendente permitem corrigir o título e a mensagem. As confirmações já feitas continuam registradas.

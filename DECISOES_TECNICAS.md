@@ -1,3 +1,7 @@
+## 0.3.51 · Fotos na gestão
+
+Os retratos usam o vínculo explícito com a conta e as permissões atuais. A exibição da foto não concede direitos de gestão ou de votação. Os links privados valem cinco minutos. A listagem do caseiro pede somente o link do retrato, e os documentos continuam restritos ao formulário de identificação.
+
 ## Cadastros e operação financeira na versão 0.3.19
 
 As imagens da identidade usam um bucket privado, com acesso do titular da conta e da administração autorizada. Os retratos têm permissões próprias para as listas de vínculos e de contatos. A consulta pública da carteira continua limitada à verificação de autenticidade.

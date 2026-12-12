@@ -1,3 +1,7 @@
+## 0.3.51 · Pessoas e Gestão
+
+A melhoria 110 apresenta o caseiro antes da lista de proprietários e o Conselho Fiscal antes do síndico. A migração incremental de retratos preserva as vagas atuais. O administrador escolhe a conta em Gestão, na edição da vaga, quando o conselheiro inicial ainda não tem vínculo. Para reverter a interface, restaurar os arquivos da versão 0.3.50. A função de gravação anterior permanece disponível.
+
 ## 0.3.19
 
 Menu, cadastros, leituras, recebimentos por competência e adendos solares atualizados. Os pedidos desta versão têm registros individuais no Controle de Melhorias. A atualização do Supabase usa `migracao_v0_3_19.sql`; o instalador integral também inclui essa etapa.

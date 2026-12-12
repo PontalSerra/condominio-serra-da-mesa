@@ -14,7 +14,7 @@ import {documentBytes,pdfActions,pdfFilename} from './pdf-acoes.js';
 import {mountMemberClosing} from './fechamento-individual.js';
 import {navigationForm,navigationView} from './navegacao.js';
 import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
-import {caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
+import {caretakerPhotoUrl,caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
 import {financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
  financialEntryForm,financialEntryDetails,financialSettlementForm,financialSupplierForm} from './financeiro-admin.js';
 import {initTheme,themeMenu} from './temas.js';
@@ -27,7 +27,7 @@ import {comparePeople,compareLots,sortReport} from './ordenacao.js';
 import {addressFromForm,bindAddress} from './endereco.js';
 import {profileComplete,profileErrors,profileForm,bindPortrait,compressPortrait,PORTRAITS_BUCKET,IDENTITY_BUCKET,identityForm,prepareIdentityPhoto} from './cadastro-pessoal.js';
 import {memberCardHtml,cardVerificationURL,formatCPF} from './carteirinha.js';
-import {termDates,validateTerm,governanceView,governanceForm,demoGovernance,statuteSeat} from './governanca.js';
+import {termDates,validateTerm,governanceView,governanceForm,demoGovernance,statuteSeat,mountGovernancePortraits} from './governanca.js';
 import {buildCouncilAudit,councilAuditHtml} from './conferencia-conselho.js';
 import {NOTE_STATUS,noteErrors,noteText,notesHtml,pendingNotesText,noteReleaseUpdates} from './melhorias.js';
 import {supportsPasskeys,signInPasskey,registerPasskey,listPasskeys,removePasskey} from './seguranca.js';
@@ -47,7 +47,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.50';
+const VERSION='0.3.51';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -413,6 +413,8 @@ function render(){
  setTimeout(checkAlerts,800);
  refreshHomeFeatures();
  mobileCards($('#app'));
+ if(!DEMO&&active==='gestao')mountGovernancePortraits($('#management-team'),sb,adminAllowed()?portraitProfiles:[]);
+ if(!DEMO&&adminAllowed())void loadCaretakerCard();
  mountMonthlyPdfs($('#app'));
  const communityHost=$('#community-services');
  if(communityHost)mountCommunity(communityHost,{sb,admin:adminAllowed(),user:remoteUser?.id||'demo',h,brl,fmtDate,today:todayISO(),events:store.community_items,conecta:showConecta()});
@@ -724,9 +726,11 @@ function showReadingTotals(form){
  });
 }
 let registrySection='owners';
+let caretakerCardRequest=0;
 function ownersView(){
- const tabs=[['owners','Proprietários Responsáveis'],['lots','Cadastro de Lotes'],['caretaker','Caseiro']];
- return `<div class="actions" aria-label="Seções do cadastro">${tabs.map(([id,label])=>`<button class="btn ${registrySection===id?'primary':'outline'}" data-action="registry-section" data-id="${id}" aria-pressed="${registrySection===id}">${label}</button>`).join('')}</div>`+(registrySection==='lots'?lotRegistry():registrySection==='caretaker'?caretakerRegistry():ownerRegistry());
+ const selected=registrySection==='lots'?'lots':'owners';
+ const tabs=[['owners','Proprietários Responsáveis'],['lots','Cadastro de Lotes']];
+ return `<div class="actions" aria-label="Seções do cadastro">${tabs.map(([id,label])=>`<button class="btn ${selected===id?'primary':'outline'}" data-action="registry-section" data-id="${id}" aria-pressed="${selected===id}">${label}</button>`).join('')}</div>`+(selected==='lots'?lotRegistry():ownerRegistry());
 }
 function registryLinked(owner){
  const group=ownerships.find(p=>p.owner_id===owner.id), primary=owner.login_user_id;
@@ -736,13 +740,44 @@ function registryLinked(owner){
 }
 function caretakerRegistry(){
  const p=activePeriod(),closed=!p||p.status==='closed';
- return `<section class="card"><div class="sect"><h2>Cadastro do caseiro</h2><button class="btn outline" data-action="caretaker-account">Identificação e conta</button></div>
+ return `<section class="card" aria-labelledby="caretaker-title">
+ <h2 id="caretaker-title">Caseiro do condomínio</h2>
+ <div class="caretaker-row">
+  <div class="owner-identity" id="caretaker-person" aria-live="polite">${DEMO?caretakerPerson({full_name:'Caseiro de demonstração'}):'Consultando cadastro…'}</div>
+  ${rondaPermissions?.manager?'<button class="btn sm outline" data-action="caretaker-account">Identificação e conta</button>':''}
+ </div>
+ <details${registrySection==='caretaker'?' open':''}><summary id="caretaker-salary">Salário por competência</summary>
  ${p?`<p>Competência selecionada: ${h(labelMonth(p.id))}</p><form id="caretaker-salary-form" data-period="${h(p.id)}">
  ${field('caretaker','Salário-base mensal (R$)',p.caretaker,'number',closed,'required min="0" step="0.01"')}
  <p><label><input type="checkbox" name="included" ${p.caretaker_salary_in_fee?'checked':''} ${closed?'disabled':''}> Salário já incluído nas taxas de condomínio</label></p>
- ${closed?'<p>Competência fechada.</p>':'<button class="btn primary" type="submit">Salvar salário do caseiro</button>'}</form>`:'<p>Crie uma competência para informar o salário.</p>'}</section>`;
+ ${closed?'<p>Competência fechada.</p>':'<button class="btn primary" type="submit">Salvar salário do caseiro</button>'}</form>`:'<p>Crie uma competência para informar o salário.</p>'}</details></section>`;
+}
+function caretakerPerson(profile,photoUrl=''){
+ return `${photoUrl?`<img class="profile-portrait portrait-thumb" src="${h(photoUrl)}" alt="" width="45" height="60" referrerpolicy="no-referrer">`:`<span class="portrait-placeholder mini">${profile.photo_path?'Foto indisponível':'Foto pendente'}</span>`}
+ <strong>${h(profile.full_name||'Identificação pendente')}</strong>`;
+}
+async function loadCaretakerCard(profile){
+ const host=$('#caretaker-person');
+ if(!host)return;
+ if(!rondaPermissions?.manager){host.textContent='Identificação disponível para a gestão da ronda.';return;}
+ const request=++caretakerCardRequest;
+ try{
+  if(!profile){
+   const {data,error}=await sb.rpc('pontal_caretaker_identification');
+   if(error)throw error;
+   profile=data||{};
+  }
+  if(!host.isConnected||request!==caretakerCardRequest)return;
+  host.innerHTML=caretakerPerson(profile);
+  if(!profile.photo_path)return;
+  const photoUrl=await caretakerPhotoUrl(sb,profile.photo_path);
+  if(host.isConnected&&request===caretakerCardRequest&&photoUrl)host.innerHTML=caretakerPerson(profile,photoUrl);
+ }catch{
+  if(host.isConnected&&request===caretakerCardRequest&&!profile)host.textContent='Não foi possível consultar a identificação.';
+ }
 }
 function ownerRegistry(){return `${profileEditRequests.length?`<section class="card"><h2>Pedidos de alteração cadastral</h2>${profileEditRequests.map(r=>`<div class="balance-row"><div><strong>${h(r.name)}</strong><div>${h(r.reason)}</div><small>${h(r.owner_name)} · ${fmtDate(r.requested_at)}</small></div><button class="btn sm outline" data-action="profiledata" data-owner="${h(r.owner_id)}" data-id="${h(r.user_id)}">Analisar pedido</button></div>`).join('')}</section>`:''}<div class="sect"><p>Cadastre os titulares de cobrança, os lotes e os números do WhatsApp.</p><div class="actions"><button class="btn light" data-action="importxlsx">⬆ Importar Excel do síndico</button><button class="btn primary" data-action="ownernew">＋ Condômino</button><button class="btn gold" data-action="registry-section" data-id="lots">Ver lotes</button></div></div>
+ ${caretakerRegistry()}
  <section class="card"><div class="sect"><h2>Proprietários e responsáveis</h2>${store.owners.some(o=>o.id==='46785172-f607-463c-92ef-bf2ffa60e3ae')?'<button class="btn outline" data-action="removehomologation">Excluir teste de homologação</button>':''}<button class="btn sm light" data-action="refreshaccess">Atualizar acessos</button><span class="pill">${store.owners.length} cadastros</span></div><div class="table-wrap"><table><thead><tr><th>Nome</th><th>Lotes</th><th>WhatsApp</th><th class="right">Taxa mensal</th><th class="right">Saldo histórico</th><th>Contas vinculadas</th><th>Ação</th></tr></thead><tbody>
  ${orderedOwners().map(o=>`<tr><td><div class="owner-identity">${userPortrait(o.login_user_id)}<div><strong>${h(o.name)}</strong>${o.is_syndic?'<span class="pill green">Síndico</span>':''}</div></div></td><td>${h(ownLots(o.id).map(l=>l.number).join(', ')||'—')}</td><td>${h(o.whatsapp||'Não cadastrado')}</td><td class="amount">${brl(feeDue(o))}</td><td class="amount">${brl(ownerBalance(o.id))}</td><td>${accountBadge(o,store.owner_members,h)}</td><td><button class="btn sm light" data-action="owneredit" data-id="${o.id}">Editar</button> <button class="btn sm outline" data-action="members" data-id="${o.id}">Acessos</button> <button class="btn sm outline" data-action="allocationrule" data-id="${o.id}">Regras de cobrança</button></td></tr>${registryLinked(o)}`).join('')}
  </tbody></table></div></section>`}
@@ -1810,7 +1845,11 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action.startsWith('gov')){await showGovernanceForm(action,id);return;}
  if(action==='solar-addendum'){showSolarAddendum();return;}
  if(action==='edit-ranch'){if(role!=='owner'||!currentOwnerId)throw Error('Abra seu cadastro pessoal.');showModal('Nome do rancho',ranchForm());return;}
- if(action==='registry-section'){assertAdmin();registrySection=id;active='cadastros';render();return;}
+ if(action==='registry-section'){
+  assertAdmin();registrySection=id;active='cadastros';render();
+  if(id==='caretaker')$('#caretaker-salary')?.focus();
+  return;
+ }
  if(action.startsWith('finance-')){await openFinancialAction(action,id,el.dataset.kind);return;}
  if(action==='navigation-depart'){
   const {contacts}=await readNavigation(true);
@@ -2736,6 +2775,7 @@ async function showCaretakerAccount(){
  assertCaretakerAccess();
  const {data:profile,error}=await sb.rpc('pontal_caretaker_identification');
  if(error)throw Error(error.message);
+ void loadCaretakerCard(profile);
  const signupUrl=new URL('index.html#cadastro-leituras',location.href).href;
  const identification=await caretakerProfileForm(sb,profile,h);
  showModal('Identificação e conta do caseiro',`<h3>Identificação do caseiro</h3>

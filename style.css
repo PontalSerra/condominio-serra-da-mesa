@@ -122,6 +122,15 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 @media print{.debt-ledger .table-wrap{max-height:none;overflow:visible}.debt-ledger thead{display:table-header-group}.debt-ledger th{position:static!important}}
 
 .owner-identity{display:flex;align-items:center;gap:10px}.portrait-thumb{flex-shrink:0;object-fit:cover}.portrait-placeholder{display:inline-flex;align-items:center;justify-content:center;width:45px;min-height:60px;border-radius:6px;background:var(--pale);color:var(--muted);text-align:center}.hero .portrait-thumb{width:60px;height:80px;margin-bottom:8px}.profile-current-photo{margin-bottom:12px}
+.caretaker-row,.management-person{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px}
+.caretaker-row{background:var(--paid-bg,#e4f1eb);border:1px solid var(--line);margin-bottom:12px}
+.caretaker-row strong,.management-person strong{overflow-wrap:anywhere}
+.management-people{display:grid;gap:6px;list-style:none;padding:0;margin:10px 0}
+.management-person{justify-content:flex-start;background:var(--surface,var(--bg));border:1px solid var(--line)}
+.management-person:has(>button){justify-content:space-between}
+.management-person small{display:block;margin-top:3px}
+.management-portrait{display:flex;flex:none}
+@media(max-width:480px){.management-person>.owner-identity{flex:1 1 140px}}
 
 /* Carteirinha pessoal: o conteúdo privado permanece somente na sessão autenticada. */
 .member-card-area{max-width:640px;margin:16px auto 36px}
