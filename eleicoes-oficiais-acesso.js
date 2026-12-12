@@ -19,6 +19,11 @@ if (globalThis.customElements) {
         const api = await electionClient();
         const { data } = await api.rpc('pontal_official_elections_read');
         if (!this.isConnected) return;
+        if (Array.isArray(data?.elections) && this.closest('#management-team')) {
+          this.dispatchEvent(new CustomEvent('elections-loaded', {detail:data.elections.filter(e => e.state === 'closed' && e.result?.winners?.length).map(e => ({
+            office:e.office, assemblyDay:e.result.assembly_day
+          }))}));
+        }
         this.hidden = this.hasAttribute('open-only')
           ? !data?.elections?.some(election => election.state === 'open' && Date.parse(election.vote_ends_at) > Date.now())
           : !(data?.manager || data?.elections?.length);

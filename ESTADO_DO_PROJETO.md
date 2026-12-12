@@ -1,3 +1,9 @@
+## 0.3.52 · Cadastro pessoal na Gestão
+
+O painel mostra o síndico, o subsíndico e o Conselho Fiscal. O calendário de transição informa eleições em anos alternados sem modificar os mandatos registrados. Em Gestão, a administração pode usar Novo cargo e deixar a função em aberto ou selecionar uma pessoa.
+
+Para associar uma vaga anterior sem conta, abrir Gestão, escolher Vincular cadastro e selecionar a pessoa. O cadastro precisa ter nome completo, CPF válido, conta confirmada e vínculo ativo. O síndico mantém a exigência de vínculo com o lote. O histórico dos mandatos fica preservado.
+
 ## 0.3.51 · Pessoas e Gestão
 
 A melhoria 110 apresenta o caseiro antes da lista de proprietários e o Conselho Fiscal antes do síndico. A migração incremental de retratos preserva as vagas atuais. O administrador escolhe a conta em Gestão, na edição da vaga, quando o conselheiro inicial ainda não tem vínculo. Para reverter a interface, restaurar os arquivos da versão 0.3.50. A função de gravação anterior permanece disponível.

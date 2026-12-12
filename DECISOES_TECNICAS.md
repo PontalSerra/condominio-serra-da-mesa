@@ -1,3 +1,11 @@
+## 0.3.52 · Identidade de síndico e conselheiros
+
+O cadastro de cargos adicionais não muda permissões, mandatos ou votos. Alterações de ocupante têm histórico privado. A indicação temporária vale para a composição inicial do Conselho até a eleição prevista em 2027 e para o subsíndico até a de 2028. A nota é retirada por etapa ao apurar vencedores ou ao virar o respectivo ano.
+
+O servidor obtém os nomes pelo identificador da conta. O cadastro pessoal continua sendo a única origem do CPF. O formulário de seleção administrativo recebe o nome e os quatro dígitos finais. A validação dos dígitos verificadores segue a do cadastro pessoal. Os mandatos guardam o nome na data do registro, sem atualização retroativa.
+
+Para reverter a interface, restaurar a 0.3.51. A validação do servidor continuará exigindo contas. Se for necessário restaurar as regras anteriores, recuperar as funções de gravação de mandato e de composição inicial das migrações 0.3.12 de mandatos e 0.3.51 de retratos, respectivamente.
+
 ## 0.3.51 · Fotos na gestão
 
 Os retratos usam o vínculo explícito com a conta e as permissões atuais. A exibição da foto não concede direitos de gestão ou de votação. Os links privados valem cinco minutos. A listagem do caseiro pede somente o link do retrato, e os documentos continuam restritos ao formulário de identificação.

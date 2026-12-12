@@ -27,6 +27,7 @@ import {comparePeople,compareLots,sortReport} from './ordenacao.js';
 import {addressFromForm,bindAddress} from './endereco.js';
 import {profileComplete,profileErrors,profileForm,bindPortrait,compressPortrait,PORTRAITS_BUCKET,IDENTITY_BUCKET,identityForm,prepareIdentityPhoto} from './cadastro-pessoal.js';
 import {memberCardHtml,cardVerificationURL,formatCPF} from './carteirinha.js';
+import {managementCandidates} from './conselho-inicial.js';
 import {termDates,validateTerm,governanceView,governanceForm,demoGovernance,statuteSeat,mountGovernancePortraits} from './governanca.js';
 import {buildCouncilAudit,councilAuditHtml} from './conferencia-conselho.js';
 import {NOTE_STATUS,noteErrors,noteText,notesHtml,pendingNotesText,noteReleaseUpdates} from './melhorias.js';
@@ -47,7 +48,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.51';
+const VERSION='0.3.52';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -413,7 +414,7 @@ function render(){
  setTimeout(checkAlerts,800);
  refreshHomeFeatures();
  mobileCards($('#app'));
- if(!DEMO&&active==='gestao')mountGovernancePortraits($('#management-team'),sb,adminAllowed()?portraitProfiles:[]);
+ if(!DEMO&&active==='gestao')mountGovernancePortraits($('#management-team'),sb);
  if(!DEMO&&adminAllowed())void loadCaretakerCard();
  mountMonthlyPdfs($('#app'));
  const communityHost=$('#community-services');
@@ -2371,9 +2372,15 @@ async function showGovernanceForm(action,id){
    if(!item)throw Error('Registro indisponível.');
    subject={item,owner};
  }
- const accounts=[...new Map(accessOverview.flatMap(o=>o.users||[])
-   .map(user=>[user.user_id,{id:user.user_id,label:user.name||user.email}])).values()];
- const syndicLots=action==='govterm'?syndicAccountLots():[];
+ let accounts=[],syndicLots=[];
+ if(action==='govterm'){
+   assertAdmin();
+   accounts=DEMO?orderedOwners().filter(o=>o.active!==false).map(o=>({id:o.id,label:o.name})):await managementCandidates(sb);
+   if(active!=='gestao'||!adminAllowed())return;
+   const eligible=new Map(accounts.map(person=>[person.id,person]));
+   syndicLots=syndicAccountLots().map(lot=>({...lot,accounts:lot.accounts.map(a=>eligible.get(a.id)).filter(Boolean)})).filter(lot=>lot.accounts.length);
+   if(id==='council'?accounts.length<3:!syndicLots.length)throw Error('Cadastros insuficientes. Confira o nome completo, o CPF e os vínculos em Pessoas.');
+ }
  showModal(titles[action],governanceForm(action,subject,{h,accounts,syndicLots,terms:governance.terms,today:todayISO()}),true);
 }
 
@@ -2439,7 +2446,10 @@ async function saveGovernance(form){
    delete d.syndic_link;
    d.syndic_lot_id=lotId;
    d.syndic_account_id=accountId;
-   if(DEMO)d.syndic_lot_number=lot.number;
+   if(DEMO){d.syndic_lot_number=lot.number;d.syndic=lot.accounts.find(a=>a.id===accountId).label;}
+ }
+ if(DEMO&&operation==='term'&&d.kind==='council'){
+   for(const n of [1,2,3])d['member_'+n]=store.owners.find(o=>o.id===d['account_'+n])?.name;
  }
  if(DEMO){
    demoGovernance(governance,orderedOwners().filter(o=>o.active!==false&&permittedLots(o.id).length),operation,d);

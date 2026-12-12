@@ -1,3 +1,11 @@
+## Gestão · 0.3.52
+
+- Conferir síndico com mandato regular, subsíndico e vagas do Conselho. Simular as viradas de 2027 e 2028, criação de cargo aberto, nomeação, alteração concorrente e remoção de ocupante sem alteração das permissões.
+
+- Conferir a seleção obrigatória de pessoas para o síndico e os três conselheiros, inclusive a edição de vaga inicial. Conferir o lote do síndico, a ordem da eleição e a ausência de campos de nome livre.
+- No banco de teste, conferir rejeição de conta inválida, CPF inconsistente, conselheiros repetidos e cadastro sem vínculo. Confirmar que o servidor usa o nome do perfil e que a listagem administrativa não retorna o CPF completo.
+- Conferir os fluxos em larguras de 390 e 1280 pixels e verificar a atualização do aplicativo instalado.
+
 ## Pessoas e Gestão · 0.3.51
 
 - Em Pessoas, conferir o cadastro existente do caseiro antes da tabela dos proprietários e a abertura da identificação pela ação da linha. No Fechamento, conferir que Cadastro do caseiro abre Pessoas com Salário por competência expandido. Conferir a tabela e a contagem de proprietários nas duas telas.

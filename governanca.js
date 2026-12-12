@@ -16,9 +16,18 @@ const field = (label, markup) => `<label class="field"><span>${label}</span>${ma
 const button = (action, label, id = '') => `<button type="button" class="btn outline" data-action="${action}" data-id="${id}">${label}</button>`;
 const submit = label => `<button type="submit" class="btn primary">${label}</button>`;
 
-export function mountGovernancePortraits(host, client, profiles) {
+export function mountGovernancePortraits(host, client) {
   if (!host) return;
   const council = host.querySelector('pontal-initial-council');
+  const calendar = host.querySelector('pontal-official-election-link');
+  calendar?.addEventListener('elections-loaded', event => {
+    const state = transitionNotice(host.dataset.day, Boolean(council?.hasAttribute('current-council')), event.detail);
+    host.querySelector('[data-transition-note]').innerHTML = state.html;
+    for (const key of ['deputy','council']) {
+      council?.toggleAttribute('interim-' + key,state[key]);
+      if (!state[key]) council?.querySelector('[data-interim="' + key + '"]')?.remove();
+    }
+  }, {once:true});
   let request = 0;
   const reload = async () => {
     const current = ++request;
@@ -30,14 +39,13 @@ export function mountGovernancePortraits(host, client, profiles) {
       if (!host.isConnected || request !== current) return;
       const urls = new Map((links.data ?? []).map(row => [row.path, row.signedUrl]));
       const portraits = new Map(data.map(item => [item.person_key, urls.get(item.photo_path)]));
-      fillGovernancePortraits(host.querySelector('#management-terms'), portraits);
+      for (const term of host.querySelectorAll('#management-terms > article, #management-terms > details')) fillGovernancePortraits(term, portraits);
       council?.setPortraits(portraits);
     } catch {
       // Continue mostrando os nomes e os espaços reservados quando as fotos estiverem indisponíveis.
     }
   };
   if (council) {
-    council.profiles = profiles;
     council.reloadPortraits = reload;
   }
   void reload();
@@ -128,6 +136,23 @@ function statuteView(items, available, { h, fmtDate, admin, demo, today }) {
   </section>`;
 }
 
+export function transitionNotice(today, hasCouncil, elections = []) {
+  const elected = (office, year) => elections.some(e => e.office === office && e.assemblyDay >= year + '-01-01' && e.assemblyDay <= today);
+  const council = !hasCouncil && today < '2028-01-01' && !elected('council', 2027);
+  const deputy = today < '2029-01-01' && !elected('syndic', 2028);
+  const text = council && deputy
+    ? 'O síndico exerce seu mandato regular. Apenas nesta transição, ele indica o subsíndico e os conselheiros fiscais até as respectivas eleições.'
+    : council ? 'O síndico indica temporariamente os conselheiros fiscais até a próxima eleição do Conselho.'
+    : 'O síndico indica temporariamente o subsíndico até a próxima eleição.';
+  const html = council || deputy ? `<aside class="note" aria-label="Composição da gestão">
+    <strong>As eleições ocorrem em anos alternados</strong>
+    <p>${text}</p>
+    ${council ? '<div><strong>Fim de 2027</strong> · Eleição prevista para os conselheiros fiscais.</div>' : ''}
+    ${deputy ? '<div><strong>Fim de 2028</strong> · Eleição prevista para síndico e subsíndico.</div>' : ''}
+  </aside>` : '';
+  return {council, deputy, html};
+}
+
 export function governanceView(view, data, opts) {
   const { h, fmtDate, admin, demo, today, brl } = opts;
   const entries = data.deliberations || [];
@@ -136,24 +161,36 @@ export function governanceView(view, data, opts) {
     return statuteView(entries.filter(item => item.kind === 'statute'), data.available, opts);
   }
   if (view === 'gestao') {
-    const terms = (data.terms || []).slice().sort((a, b) => Number(a.kind === 'syndic') - Number(b.kind === 'syndic'));
+    const terms = data.terms || [];
+    const current = t => t.starts_on <= today && today < t.ends_on;
+    const adminTeam = admin && data.available;
     const elections = demo ? '' : '<pontal-official-election-link hidden><a class="btn outline" href="eleicoes.html">Eleições</a></pontal-official-election-link>';
-    const initialCouncil = !demo && data.available
-      ? `<pontal-initial-council${admin ? ' manage' : ''}></pontal-initial-council>`
-      : '';
-    return `${opts.board||''}<section class="card" id="management-team"><div class="sect"><h2>Conselho Fiscal e Síndico</h2>
+    const renderTerm = (term, syndic) => `<article class="community-item">
+      <h3>${syndic ? 'Síndico' : 'Conselho Fiscal'}${current(term) ? ' · Mandato vigente' : term.starts_on > today ? ' · Futuro' : ' · Encerrado'}</h3>
+      ${syndic ? `<ul class="management-people" aria-label="Síndico">${termPerson(term.syndic, `term:${term.id}:0`, h, term.syndic_lot_number)}</ul>` :
+       `<ul class="management-people" aria-label="Conselho Fiscal">${term.council.map((name, index) => termPerson(name, `term:${term.id}:${index + 1}`, h)).join('')}</ul>`}
+      <details><summary>Datas e ata do mandato</summary><p>${h(fmtDate(term.starts_on))} a ${h(fmtDate(termLastDay(term.ends_on)))}</p>
+      ${syndic && term.my_syndic_term ? '<p class="mini">Sua conta está vinculada a este mandato como síndico.</p>' : ''}
+      <p>Ata de eleição: ${h(term.minutes_ref)}</p></details></article>`;
+    const mandate = terms.find(t => current(t) && t.kind !== 'council');
+    const council = terms.find(t => current(t) && t.kind !== 'syndic');
+    const transition = transitionNotice(today, Boolean(council));
+    const other = terms.flatMap(t => [
+      t !== mandate && t.kind !== 'council' ? renderTerm(t,true) : '',
+      t !== council && t.kind !== 'syndic' ? renderTerm(t,false) : ''
+    ]).join('');
+    return `<section class="card" id="management-team" data-day="${h(today)}"><div class="sect"><h2>Gestão do condomínio</h2>
       ${elections}</div>${notice}
-      ${initialCouncil}
-      <p class="note">Mandatos de dois anos, de 1º de janeiro a 31 de dezembro do segundo ano. Síndico e Conselho Fiscal tomam posse em anos alternados.</p>
-      ${admin && data.available ? `<div class="actions">${button('govterm', 'Registrar mandato do Conselho Fiscal', 'council')}${button('govterm', 'Cadastrar síndico', 'syndic')}</div>` : ''}
-      <div id="management-terms">${terms.length ? terms.map(term => `<article class="community-item">
-      <h3>${term.kind === 'council' ? 'Conselho Fiscal' : term.kind === 'syndic' ? 'Síndico' : 'Mandato anterior'} · ${term.starts_on <= today && today < term.ends_on ? 'Vigente' : term.starts_on > today ? 'Futuro' : 'Encerrado'}</h3>
-      <p>${h(fmtDate(term.starts_on))} a ${h(fmtDate(termLastDay(term.ends_on)))}</p>
-      ${term.kind !== 'syndic' ? `<ul class="management-people" aria-label="Conselho Fiscal">${term.council.map((name, index) => termPerson(name, `term:${term.id}:${index + 1}`, h)).join('')}</ul>` : ''}
-      ${term.kind !== 'council' ? `${term.kind !== 'syndic' ? '<h4>Síndico</h4>' : ''}<ul class="management-people" aria-label="Síndico">${termPerson(term.syndic, `term:${term.id}:0`, h, term.syndic_lot_number)}</ul>` : ''}
-      ${term.my_syndic_term ? '<p class="mini">Sua conta está vinculada a este mandato como síndico.</p>' : ''}
-      <p>Ata de eleição: ${h(term.minutes_ref)}</p></article>`).join('') : '<p>Nenhum mandato cadastrado.</p>'}</div>
-      </section>
+      <div data-transition-note>${transition.html}</div>
+      <div id="management-terms">
+      ${mandate ? renderTerm(mandate,true) : '<h3>Síndico</h3><p>Em aberto</p>'}
+      ${!demo && data.available ? `<pontal-initial-council${adminTeam ? ' manage' : ''}${council ? ' current-council' : ''}${transition.deputy ? ' interim-deputy' : ''}${transition.council ? ' interim-council' : ''}></pontal-initial-council>` : ''}
+      ${council ? renderTerm(council,false) : ''}
+      ${other ? `<details><summary>Outros mandatos</summary>${other}</details>` : ''}
+      </div>
+      ${adminTeam ? `<div class="actions">${button('govterm', 'Cadastrar síndico', 'syndic')}${button('govterm', 'Registrar mandato do Conselho Fiscal', 'council')}</div>` : ''}
+
+      </section>${opts.board||''}
       <section class="card"><div class="sect"><h2>Demonstrativos mensais</h2>
       ${admin && data.available ? button('govcash', 'Publicar demonstrativo') : ''}</div>
       <p>Resumo do caixa. Os comprovantes ficam disponíveis para consulta com a administração.</p>
@@ -195,7 +232,7 @@ export function governanceForm(action, subject, { h, accounts = [], syndicLots =
       ${submit(statute ? 'Abrir registro' : 'Abrir consulta')}</form>`;
   }
   if (action === 'govterm') {
-    const options = '<option value="">Sem conta vinculada</option>' + accounts
+    const options = '<option value="">Selecione uma pessoa</option>' + accounts
       .map(user => `<option value="${h(user.id)}">${h(user.label)}</option>`).join('');
     const syndicOptions = syndicLots.map(lot => `<optgroup label="Lote ${h(lot.number)}">${lot.accounts
       .map(user => `<option value="${h(lot.id)}:${h(user.id)}">Lote ${h(lot.number)} · ${h(user.label)}</option>`).join('')}</optgroup>`).join('');
@@ -204,10 +241,8 @@ export function governanceForm(action, subject, { h, accounts = [], syndicLots =
     return `<form id="governance-form" data-operation="term">
       <input name="kind" type="hidden" value="${council ? 'council' : 'syndic'}">
       <p>Mandato do ${council ? 'Conselho Fiscal' : 'síndico'} por dois anos, de 1º de janeiro a 31 de dezembro do segundo ano. A posse do outro órgão ocorre em ano alternado.</p>
-      ${council ? [1, 2, 3].map(n => field(`Nome do ${n}º conselheiro`, `<input name="member_${n}" required maxlength="160">`) +
-        field('Conta do conselheiro no aplicativo', `<select name="account_${n}">${options}</select>`)).join('') :
-        field('Nome do síndico', '<input name="syndic" required maxlength="160">') +
-        field('Lote e conta do síndico', `<select name="syndic_link" required><option value="">Escolha o lote e a conta</option>${syndicOptions}</select>`)}
+      ${council ? [1, 2, 3].map(n => field(`${n}º conselheiro`, `<select name="account_${n}" required>${options}</select>`)).join('') :
+        field('Síndico e lote', `<select name="syndic_link" required><option value="">Selecione uma pessoa e o lote</option>${syndicOptions}</select>`)}
       ${field('Ano da posse em 1º de janeiro', `<input name="start_year" type="number" min="2000" max="9997" value="${next??''}" required>`)}
       ${council ? field('Mínimo de aprovações pelo Conselho, conforme deliberação', '<input name="approval_required" type="number" min="1" max="3" required>') : ''}
       ${field('Ata de eleição', '<input name="minutes_ref" required maxlength="500">')}${submit('Registrar mandato')}</form>`;
@@ -335,10 +370,8 @@ export function validateTerm(input, terms) {
   if (terms.some(t => t.kind === input.kind && t.starts_on < input.ends_on && t.ends_on > input.starts_on)) throw Error('Já existe mandato desse órgão nesse intervalo.');
   if (terms.some(t => ['syndic', 'council'].includes(t.kind) && ((Number(t.starts_on.slice(0, 4)) - Number(input.starts_on.slice(0, 4))) % 2 === 0) !== (t.kind === input.kind))) throw Error('Síndico e Conselho Fiscal devem tomar posse em anos alternados.');
   if (input.kind === 'council') {
-    const names = [input.member_1, input.member_2, input.member_3].map(s => (s || '').trim().toLowerCase());
-    if (names.includes('') || new Set(names).size !== 3) throw Error('Informe três conselheiros distintos.');
-    const accounts = [input.account_1, input.account_2, input.account_3].filter(Boolean);
-    if (new Set(accounts).size !== accounts.length) throw Error('Confira as contas dos conselheiros.');
+    const accounts = [input.account_1, input.account_2, input.account_3];
+    if (!accounts.every(Boolean) || new Set(accounts).size !== 3) throw Error('Selecione três conselheiros distintos.');
     if (![1,2,3].includes(Number(input.approval_required))) throw Error('Informe o mínimo de aprovações do Conselho.');
   }
 }
