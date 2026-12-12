@@ -48,7 +48,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.52';
+const VERSION='0.3.53';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -2206,7 +2206,7 @@ setInterval(()=>{
  if(featureDay&&featureDay!==day&&!document.hidden)refreshHomeFeatures();featureDay=day;
 },30000);
 watchEdits();
-installNavigation({back:goBack,signOut:signOutCurrent,signedIn:()=>!!remoteUser,confirmLeave:allowLeave,stopCamera:stopActiveCamera});
+installNavigation({back:goBack,signOut:signOutCurrent,signedIn:()=>!!remoteUser,confirmLeave:allowLeave});
 async function boot(){try{
  if(!DEMO){const mod=await import('./vendor/supabase.js');sb=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}})}
  const ok=await load();if(ok!==false){render();if(location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});

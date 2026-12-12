@@ -1,3 +1,7 @@
+## 0.3.53 · Sair sem desconectar
+
+A navegação deixou de solicitar o fechamento da janela. Os eventos de ocultação da página dispensam apenas o menu de saída. A desconexão continua explícita e local.
+
 ## 0.3.52 · Identidade de síndico e conselheiros
 
 O cadastro de cargos adicionais não muda permissões, mandatos ou votos. Alterações de ocupante têm histórico privado. A indicação temporária vale para a composição inicial do Conselho até a eleição prevista em 2027 e para o subsíndico até a de 2028. A nota é retirada por etapa ao apurar vencedores ou ao virar o respectivo ano.

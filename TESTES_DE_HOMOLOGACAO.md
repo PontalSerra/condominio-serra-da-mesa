@@ -1,3 +1,7 @@
+## 0.3.53 · Sair sem desconectar
+
+Verificar a seta na tela inicial, a volta de segundo plano sem menu, o cancelamento e a desconexão explícita. Verificar também o retorno de telas internas e o aviso de alterações pendentes.
+
 ## Gestão · 0.3.52
 
 - Conferir síndico com mandato regular, subsíndico e vagas do Conselho. Simular as viradas de 2027 e 2028, criação de cargo aberto, nomeação, alteração concorrente e remoção de ocupante sem alteração das permissões.
