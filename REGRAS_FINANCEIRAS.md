@@ -1,3 +1,7 @@
+## 0.3.54 · Controles do Caixa
+
+O saldo bancário de 31/12/2026 abre a conta de 01/01/2027 sem gerar receita. Recursos guardados são partes desse montante. Não geram provisões nem novas cotas. Movimentos solares entram uma vez no banco. Na consulta interna, inadimplência média é a média simples dos saldos ainda vencidos divididos pelos valores originais de cada mês completo de vencimento com cobrança válida. Inclui meses quitados. Sem vencimento ou sob revisão ficam fora. A posição usa as baixas conhecidas hoje.
+
 # Regras financeiras implementadas
 
 Taxa mensal e participação em rateios são dimensões independentes. A existência de taxa de R$ 35não constitui prova de isenção dos demais grupos. O padrão de construção é aplicado somente na ausência de exceção individual válida.

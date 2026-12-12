@@ -431,3 +431,36 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
 .noticia:hover h3,.noticia:focus-visible h3{text-decoration:underline}
 .noticia-destaque:not(:empty){margin:.6rem 0}
 .noticia-destaque .noticia{border-inline-start:4px solid var(--ink)}
+
+.cash-tabs,.cash-links{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:18px}
+.cash-tabs .btn{white-space:normal;min-height:46px;line-height:1.25;padding:8px 5px;overflow-wrap:anywhere}
+.cash-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cash-links button{display:flex;align-items:center;text-align:left;justify-content:space-between;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+.cash-links button:is(:hover,:focus-visible){border-color:var(--gold)}
+.cash-links strong,.cash-links small{display:block;line-height:1.4}
+.cash-links small{margin-top:3px;font-size:.9em;color:inherit}
+.cash-links span[aria-hidden]{font-size:24px}
+#cash-year-form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;border-top:1px solid var(--line);padding-top:16px}
+#cash-year-form .field{flex:1 1 13rem;min-width:0}
+#cash-year-form .btn{min-height:44px}
+@media(min-width:1180px){.cash-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:610px){.cash-links{grid-template-columns:1fr}.cash-links button{padding:12px}.cash-tabs{gap:8px}.cash-tabs .btn{font-size:13px}}
+@media(max-width:374px){.cash-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#cash-query-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;margin:16px 0}
+#cash-query-form [hidden]{display:none!important}
+#cash-query-form :is(label,select,input){min-width:0;width:100%;max-width:100%}
+.cash-query .balance-row small,.cash-query .metric strong{display:block;margin-top:5px}
+.cash-query .balance-row span,.cash-query .metric{min-width:0;overflow-wrap:anywhere}
+.cash-query .balance-row strong{white-space:nowrap}
+.cash-query .metric strong{font-size:1.1rem}
+#bank-opening-form{display:grid;gap:12px}
+#bank-difference{display:block;margin:12px 0}
+@media(max-width:610px){#cash-query-form{grid-template-columns:repeat(2,minmax(0,1fr))}#cash-query-form label:is(:first-child,[data-filter]){grid-column:1/-1}}
+.cash-analysis{margin-block:14px}
+.cash-analysis details{border-block-start:1px solid var(--line);padding-block:12px}
+.cash-analysis summary{cursor:pointer;font-weight:700;line-height:1.5}
+.cash-analysis table{min-width:100%}
+.cash-analysis .table-wrap{margin:10px 0}
+.cash-query [data-query][hidden]{display:none!important}
+.cash-links,.cash-tabs{row-gap:16px}

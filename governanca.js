@@ -251,9 +251,10 @@ export function governanceForm(action, subject, { h, accounts = [], syndicLots =
     return `<form id="governance-form" data-operation="cash">
       <input type="hidden" name="period_id" value="${h(subject.period_id)}">
       <p>Competência ${h(subject.period_id.split('-').reverse().join('/'))}. Confira os valores com os relatórios e os comprovantes antes de publicar.</p>
-      ${field('Saldo inicial (R$)', '<input name="opening" type="number" step="0.01" required>')}
-      ${field('Total efetivamente recebido (R$)', `<input name="receipts" type="number" min="0" step="0.01" value="${h(subject.receipts)}" required>`)}
-      ${field('Total efetivamente pago (R$)', '<input name="paid" type="number" min="0" step="0.01" required>')}
+      ${subject.unified?'<p>Conta única com energia solar. Os valores vêm do Caixa. Confira o extrato antes de divulgar.</p>':''}
+      ${field('Saldo inicial (R$)', `<input name="opening" type="number" step="0.01" value="${h(subject.opening??'')}" ${subject.unified?'readonly':''} required>`)}
+      ${field('Total efetivamente recebido (R$)', `<input name="receipts" type="number" min="0" step="0.01" value="${h(subject.receipts)}" ${subject.unified?'readonly':''} required>`)}
+      ${field('Total efetivamente pago (R$)', `<input name="paid" type="number" min="0" step="0.01" value="${h(subject.paid??'')}" ${subject.unified?'readonly':''} required>`)}
       ${field('Observações e como consultar os comprovantes', '<textarea name="notes" maxlength="1500"></textarea>')}
       ${submit('Publicar demonstrativo')}</form>`;
   }
