@@ -1,3 +1,8 @@
+# 0.3.50 · Edição de alertas e avisos
+
+- Melhoria 109. O autor pode editar o conteúdo, a programação e as opções de recebimento dos seus lembretes. Avisos enviados com leitura pendente permitem corrigir o título e a mensagem. As confirmações já feitas continuam registradas.
+- Banco de dados: aplicar `supabase/migracao_v0_3_50_edicao_alertas.sql` antes de publicar a interface.
+
 # 0.3.49 · Atendimento ao morador
 
 - Melhoria 108. Retirada a simulação de um cadastro de condômino. A administração atende pedidos pelo atalho Faturas e Pix e confere as leituras no painel existente.

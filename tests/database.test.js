@@ -1133,3 +1133,40 @@ test('0.3.45 conserva baixas, protege destinatários e usa o calendário local',
  const birthday=await asUser(admin,()=>db.query('select * from public.pontal_aniversariantes_mes()'));
  assert.ok(birthday.rows.some(r=>r.dia===14&&r.nome));assert.deepEqual(birthday.fields.map(f=>f.name),['nome','dia','mes']);
 });
+
+test('o autor pode editar lembretes e corrigir avisos sem repetir confirmações',async()=>{
+ const migration=await fs.readFile(new URL('../supabase/migracao_v0_3_50_edicao_alertas.sql',import.meta.url),'utf8');
+ await db.exec(migration);
+ await db.exec(migration);
+ const reminder='50000000-0000-4000-8000-000000000001',popup='50000000-0000-4000-8000-000000000002';
+ const edit=(who,id,title,body,mode=null,date=null,audience=null,whatsapp=false)=>asUser(who,()=>db.query(
+  'select public.pontal_alertas_editar($1,$2,$3,$4,$5,$6,$7)',[id,title,body,mode,date,audience,whatsapp]));
+ const inbox=who=>asUser(who,()=>db.query('select public.pontal_alertas_receber() as msgs')).then(r=>r.rows[0].msgs);
+ const today=(await db.query('select pontal_alertas.today()::text as d')).rows[0].d;
+ const future=(await db.query('select (pontal_alertas.today()+3)::text as d')).rows[0].d;
+ await asUser(admin,()=>db.query("select public.pontal_alertas_criar($1,'Título','Mensagem','once',$2,'self')",[reminder,today]));
+ await asUser(admin,()=>db.query('select public.pontal_alertas_receber($1,$2)',[reminder,today]));
+ await edit(admin,reminder,'Novo título','Mensagem editada','once',today,'self',true);
+ assert.ok(!(await inbox(admin)).some(item=>item.id===reminder));
+ await asUser(admin,()=>db.query('select public.pontal_alertas_ativar($1,false)',[reminder]));
+ await edit(admin,reminder,'Nova data','Nova mensagem','monthly',future,'self',false);
+ const panel=await asUser(admin,()=>db.query('select public.pontal_alertas_painel_edicao() as panel')).then(r=>r.rows[0].panel);
+ const edited=panel.items.find(item=>item.id===reminder);
+ assert.equal(edited.body,'Nova mensagem');
+ assert.equal(edited.starts_on,future);
+ assert.equal(edited.mode,'monthly');
+ assert.equal(edited.enabled,false);
+ assert.equal(edited.whatsapp,false);
+ await assert.rejects(()=>edit(userA,reminder,'Alheio','Alheio','once',today,'self'),/perfil técnico/);
+ await asUser(admin,()=>db.query("select public.pontal_alertas_criar($1,'Teste','Primeira versão','popup',null,'all')",[popup]));
+ await asUser(userA,()=>db.query('select public.pontal_alertas_receber($1,$2)',[popup,today]));
+ await edit(admin,popup,'Corrigido','Segunda versão','once',future,'self',true);
+ assert.ok(!(await inbox(userA)).some(item=>item.id===popup));
+ const pending=(await inbox(userB)).find(item=>item.id===popup);
+ assert.equal(pending.body,'Segunda versão');
+ assert.equal(pending.occurrence,today);
+ assert.equal(pending.mode,'popup');
+ await db.query(`insert into pontal_alertas.seen(account,item,occurrence)
+  select unnest(recipients),id,starts_on from pontal_alertas.items where id=$1 on conflict do nothing`,[popup]);
+ await assert.rejects(()=>edit(admin,popup,'Outro título','Outra mensagem'),/confirmaram/);
+});

@@ -47,7 +47,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.49';
+const VERSION='0.3.50';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -377,7 +377,7 @@ function rememberPage(){
 }
 const checkAlerts=watchAlerts(()=>!DEMO&&sb&&remoteUser&&!workingProfile&&navigator.onLine&&
  (document.querySelector('.system-banner')||collectorScreen&&document.querySelector('#ronda-collector'))?{id:remoteUser.id,sb}:null);
-function alertPanel(){return openAlerts({sb,h,today:todayISO(),fmtDate,showModal,technical:technicalArea});}
+function alertPanel(editId){return openAlerts({sb,h,today:todayISO(),fmtDate,showModal,technical:technicalArea,editId});}
 function render(){
  if(collectorScreen){openCollector({offline:preparedRonda,standalone:true}).catch(fail);return;}
  if(!DEMO&&profileRequired)return renderRequiredProfile();
@@ -1542,6 +1542,16 @@ async function saveReadings(form){
 }
 async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))return;
  e.preventDefault();const button=form.querySelector('[type=submit]');if(form.dataset.saving)return;form.dataset.saving='1';if(button)button.disabled=true;try{
+ if(form.id==='alert-edit'){
+  if(!technicalArea())throw Error('Acesso exclusivo do perfil técnico.');
+  const d=getForm(form);
+  const {error}=await sb.rpc('pontal_alertas_editar',{
+   p_id:form.dataset.itemId,p_title:d.title,p_body:d.body,p_mode:d.mode||null,
+   p_date:d.date||null,p_audience:d.audience||null,p_whatsapp:d.whatsapp==='on'
+  });
+  if(error)throw Error(error.message);
+  hideModal();await alertPanel();message('Alteração salva.');return;
+ }
  if(['alert-popup','alert-reminder'].includes(form.id)){
   if(!technicalArea())throw Error('Acesso exclusivo do perfil técnico.');
   const d=getForm(form),popup=form.id==='alert-popup',all=popup&&d.recipient==='all';
@@ -1699,6 +1709,7 @@ async function scanCouncil(){
 async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el)return;const action=el.dataset.action,id=el.dataset.id;
  if(el.dataset.busy)return;el.dataset.busy='1';const oldDisabled=el.disabled;if('disabled' in el)el.disabled=true;try{
  if(action==='alert-panel'){await alertPanel();return;}
+ if(action==='alert-edit'){await alertPanel(id);return;}
  if(action==='alert-toggle'){
   if(!technicalArea())return;
   const {error}=await sb.rpc('pontal_alertas_ativar',{p_id:id,p_enabled:el.dataset.enabled==='true'});
