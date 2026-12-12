@@ -1,3 +1,7 @@
+## 0.3.53 · Sair sem desconectar
+
+A saída pelo gesto do aparelho preserva a sessão. Desconectar minha conta encerra a sessão neste aparelho. A alteração é de interface e pode ser revertida com a versão 0.3.52.
+
 ## 0.3.52 · Cadastro pessoal na Gestão
 
 O painel mostra o síndico, o subsíndico e o Conselho Fiscal. O calendário de transição informa eleições em anos alternados sem modificar os mandatos registrados. Em Gestão, a administração pode usar Novo cargo e deixar a função em aberto ou selecionar uma pessoa.

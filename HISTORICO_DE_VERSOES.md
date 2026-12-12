@@ -1,3 +1,7 @@
+## 0.3.53 · Sair sem desconectar
+
+Melhoria 113. Ao usar a seta na tela inicial, a orientação para sair mantendo a sessão aparece diretamente. O menu desaparece ao deixar o aplicativo. A ação Desconectar minha conta permanece separada.
+
 # 0.3.52 · Cadastro obrigatório em Gestão
 
 - Melhoria 112. Gestão mostra o síndico primeiro e inclui subsíndico e cargos adicionais. A nota informa as indicações temporárias e as eleições previstas para o fim de 2027 e o fim de 2028.

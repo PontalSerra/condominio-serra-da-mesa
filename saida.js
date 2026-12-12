@@ -18,11 +18,21 @@ body:has(>.pontal-navigation)>main>header:first-child{padding-inline-start:max(4
 .pontal-exit h2{margin:0 0 12px;font-size:1.35rem}
 .pontal-exit button{display:block;margin:12px 0;width:100%}
 .pontal-exit [hidden]{display:none!important}.pontal-exit p{line-height:1.45}
-.pontal-close-instructions{margin:0}
+.pontal-exit p{margin:0 0 14px}
+.pontal-exit [value=stay]{background:#16484b;color:white}
+.pontal-exit [value=logout]{margin:14px 0 0;border:0;background:transparent;color:#84362e;font-weight:600;box-shadow:none}
+.pontal-exit [role=status]:empty{display:none}
 @media print{.pontal-navigation,.pontal-exit{display:none!important}}
 `;
 
-export function installNavigation({back,signOut,signedIn,confirmLeave,stopCamera}){
+export function leaveHint(ua, touchPoints, standalone) {
+ if(/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touchPoints>1))
+  return 'Deslize o dedo da borda inferior da tela para cima e solte. Se houver botão de Início, pressione-o.';
+ if(/Android/i.test(ua))return 'Use o gesto ou o botão de Início do celular.';
+ return standalone?'Minimize a janela do Pontal.':'Mude de aba ou minimize o navegador.';
+}
+
+export function installNavigation({back,signOut,signedIn,confirmLeave}){
  if(document.querySelector('.pontal-navigation'))return;
  const style=document.createElement('style');style.textContent=navStyle;document.head.append(style);
  const bar=document.createElement('nav');bar.setAttribute('aria-label','Navegação');bar.className='pontal-navigation no-print';
@@ -30,33 +40,40 @@ export function installNavigation({back,signOut,signedIn,confirmLeave,stopCamera
  document.body.prepend(bar);
  let menu=null;
  function dismiss(){if(menu){const dialog=menu;menu=null;dialog.close();dialog.remove();}}
+ // O sistema controla a saída. Ao voltar, o usuário encontra o painel sem a caixa de diálogo.
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)dismiss();});
+ window.addEventListener('pagehide',dismiss);
  async function exitMenu(){
-  if(menu?.open)return;
-  menu=document.createElement('dialog');menu.className='pontal-exit';menu.setAttribute('aria-label','Sair do Pontal');
-  menu.innerHTML='<h2>Sair do Pontal</h2><button type="button" value="stay" autofocus>Continuar no aplicativo</button><button type="button" value="close">Fechar o aplicativo</button>'+'<button type="button" value="logout" hidden>Sair da minha conta</button>'+'<p role="status"></p>';
-  document.body.append(menu);menu.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
-  menu.onclick=async e=>{
-   const b=e.target.closest('button');if(!b)return;
-   if(b.value==='stay'){dismiss();return;}
-   if(!confirmLeave())return;
-   if(b.value==='logout'){
-    b.disabled=true;
-    try{await signOut();dismiss();}catch(error){if(menu)menu.querySelector('[role=status]').textContent=error.message;b.disabled=false;}
-    return;
+  if(menu?.open||document.hidden)return;
+  const dialog=document.createElement('dialog');
+  menu=dialog;
+  dialog.className='pontal-exit';
+  dialog.setAttribute('aria-labelledby','pontal-exit-heading');
+  dialog.innerHTML='<h2 id="pontal-exit-heading">Sair do Pontal</h2><p></p>'+
+   '<button type="button" value="stay" autofocus>Continuar no Pontal</button>'+
+   '<button type="button" value="logout" hidden>Desconectar minha conta</button><p role="status"></p>';
+  dialog.querySelector('p').textContent=leaveHint(navigator.userAgent,navigator.maxTouchPoints,
+   matchMedia('(display-mode: standalone)').matches||navigator.standalone);
+  document.body.append(dialog);
+  dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+  dialog.onclick=async e=>{
+   const b=e.target.closest('button');
+   if(b?.value==='stay'){dismiss();return;}
+   if(b?.value!=='logout'||b.hidden||b.disabled)return;
+   b.disabled=true;
+   try{await signOut();if(menu===dialog)dismiss();}
+   catch(error){
+    if(menu===dialog)dialog.querySelector('[role=status]').textContent=error.message||'Não foi possível desconectar. Tente novamente.';
+    b.disabled=false;
    }
-   stopCamera?.();
-   try{window.close();}catch{}
-   if(!menu)return;
-   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-   const phone=matchMedia('(pointer: coarse)').matches;
-   const how=standalone&&phone?'Volte à tela inicial do celular. Para encerrar o aplicativo, abra os apps recentes e deslize o Pontal para fora.':standalone?'Use o botão de fechar a janela do Pontal.':'Use o botão de fechar esta aba do navegador.';
-   menu.innerHTML='<h2>Fechar o aplicativo</h2><p class="pontal-close-instructions">'+how+'</p><p>Sua conta continua conectada se você já entrou.</p><button type="button" value="stay">Voltar ao Pontal</button>';
-   menu.querySelector('button').focus();
   };
-  menu.showModal();
-  const logout=menu.querySelector('[value=logout]');
-  try{logout.hidden=!await signedIn();}catch{logout.hidden=true;}
-
+  dialog.showModal();
+  try{
+   if(await signedIn()&&menu===dialog){
+    dialog.querySelector('h2').textContent='Sair sem desconectar';
+    dialog.querySelector('[value=logout]').hidden=false;
+   }
+  }catch{ /* A orientação do aparelho independe da consulta à sessão. */ }
  }
  document.addEventListener('click',async e=>{
   if(!e.target.closest('[data-pontal-back]')||!confirmLeave())return;
