@@ -1,3 +1,7 @@
+## 0.3.55 · WhatsApp em homologação · melhoria 117
+
+Controle mensal do WhatsApp em Comunicados, atalho de reembolso no Caixa, piloto restrito, respostas e avisos financeiros. Homologação sem publicação da interface.
+
 ## 0.3.54 · Controles do Caixa
 
 Caixa → Controles reúne consultas privadas, conta bancária, fornecedores, energia solar, férias e 13º, extras e resumo anual. O demonstrativo da Gestão usa os valores da conta única a partir da abertura. A publicação continua manual.

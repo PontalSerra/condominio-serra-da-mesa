@@ -1,3 +1,7 @@
+## 0.3.55 · WhatsApp em homologação · melhoria 117
+
+Supabase com whatsapp-batch v1 e migração privada instalados e pausados. Tela em homologação. Nenhuma entrega real. Segredos da Meta, webhook, piloto e ativação geral ainda pendentes. Consulte supabase/WHATSAPP_117.md.
+
 ## 0.3.54 · Controles do Caixa
 
 Melhorias 114–116 em homologação. Antes de atualizar a interface, aplicar supabase/abertura_caixa_2027.sql e conferir permissões. Conferir as obrigações com o controle manual e o extrato até 31/12/2026. A abertura depende de confirmação da administração a partir de 01/01/2027. Reverter a interface para 0.3.53 se necessário, conservando a tabela e todas as versões do saldo.

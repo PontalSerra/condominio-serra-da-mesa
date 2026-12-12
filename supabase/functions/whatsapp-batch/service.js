@@ -1,0 +1,168 @@
+import {ownerLedger} from '../../../saldos.js';
+
+export const templates=Object.freeze({
+ invoice:'pontal_fatura_disponivel_v1',
+ reminder:'pontal_lembrete_vencimento_v1',
+ payment:'pontal_pagamento_registrado_v1',
+ pilot:'hello_world'
+});
+const currency=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const formatDate=d=>d.split('-').reverse().join('/');
+const isDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+export function prepare(j){
+ if(!j||!Object.hasOwn(templates,j.kind))return null;
+ const template={name:templates[j.kind],language:{code:j.kind==='pilot'?'en_US':'pt_BR'}};
+ if(j.kind==='pilot')return template;
+ if(!isDate(j.today)||!/^55[1-9]\d9\d{8}$/.test(j.phone))return null;
+ const name=String(j.full_name||'').trim().split(/\s+/)[0];
+ if(!name||name.length>50)return null;
+ const data=j.data;
+ let args;
+ if(j.kind==='payment'){
+  const p=data.payments.find(x=>x.id===j.source_id&&x.owner_id===j.owner_id);
+  if(!p||!isDate(p.paid_at)||p.paid_at>j.today||!(Number(p.amount)>0)||!Number.isFinite(+p.amount)
+    ||data.payment_adjustments.some(x=>x.payment_id===p.id)
+    ||data.historical_payment_links.some(x=>x.payment_id===p.id))return null;
+  args=[name,currency.format(p.amount),formatDate(p.paid_at)];
+ }else{
+  const ledger=ownerLedger(data,j.owner_id,j.today);
+  const inv=ledger.rows.find(x=>x.id===j.source_id&&x.period===j.period_id);
+  if(!inv||ledger.pending||!(inv.remaining>0)||!Number.isFinite(inv.remaining)||!isDate(inv.due_date)||inv.due_date<j.today)return null;
+  if(j.kind==='reminder'){
+   if(!j.today.endsWith('-19')||inv.due_date!==j.today.slice(0,8)+'20')return null;
+   args=[name,currency.format(inv.remaining),formatDate(inv.due_date)];
+  }else{
+   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(j.period_id))return null;
+   const period=new Intl.DateTimeFormat('pt-BR',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(j.period_id+'-01T00:00:00Z'));
+   args=[name,period,currency.format(inv.original),formatDate(inv.due_date)];
+  }
+ }
+ return {...template,components:[{type:'body',parameters:args.map(text=>({type:'text',text}))}]};
+}
+
+export async function processOne(key,{rpc,check,send,actor,testPhone}){
+ const pilot=key==='pilot:1';
+ const j=pilot?{kind:'pilot'}:await rpc('source',{key});
+ const template=prepare(j);
+ if(!template)return 'skipped';
+ if(!await check(template))return 'blocked';
+ const slot=await rpc('reserve',pilot?{key,actor,phone:testPhone}:{key,version:j.version});
+ if(slot.skip)return slot.skip;
+ if(!slot.id||slot.phone!==(pilot?testPhone:j.phone))throw Error('Destinatário não confere');
+ let result={state:'uncertain'};
+ try{
+  const response=await send({messaging_product:'whatsapp',recipient_type:'individual',to:slot.phone,
+    type:'template',template,biz_opaque_callback_data:slot.id});
+  const body=await response.json();
+  const provider=body.messages?.[0]?.id;
+  if(response.ok&&provider)result={state:'accepted',provider};
+  else if(response.status>=400&&response.status<500&&body.error?.code)
+    result={state:'failed',code:String(body.error.code)};
+ }catch{
+  // Uma resposta perdida pode conter uma aceitação. Não reenviar.
+ }
+ if(!await rpc('status',{id:slot.id,...result}))throw Error('Registro pendente de conciliação');
+ return result.state;
+}
+
+export async function validSignature(bytes,signature,secret){
+ if(!secret||!/^sha256=[0-9a-f]{64}$/.test(signature||''))return false;
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+ const sig=Uint8Array.from(signature.slice(7).match(/../g),s=>parseInt(s,16));
+ return crypto.subtle.verify('HMAC',key,sig,bytes);
+}
+export async function ingest(event,config,rpc){
+ if(event.object!=='whatsapp_business_account')return;
+ for(const entry of event.entry||[]){
+  if(entry.id!==config.accountId)continue;
+  for(const {field,value:v} of entry.changes||[]){
+   if(field!=='messages'||v?.metadata?.phone_number_id!==config.phoneId)continue;
+   for(const m of v.messages||[]){
+    if(m.from&&m.id&&m.timestamp)await rpc('inbound',{phone:m.from,id:m.id,time:m.timestamp,body:m.text?.body??m.button?.text??null});
+   }
+   for(const s of v.statuses||[]){
+    if(!s.id||!s.recipient_id||!['sent','delivered','read','failed'].includes(s.status))continue;
+    await rpc('status',{id:s.biz_opaque_callback_data,provider:s.id,phone:s.recipient_id,state:s.status,
+       billable:s.pricing?.billable,category:s.pricing?.category,code:s.errors?.[0]?.code});
+   }
+  }
+ }
+}
+
+export function graphClient(config,request=fetch){
+ const {graph,token,phoneId,accountId}=config;
+ if(!/^v[0-9]{2}\.0$/.test(graph)||!token||!/^\d+$/.test(phoneId)||!/^\d+$/.test(accountId))throw Error('Credenciais ausentes');
+ const api=(path,body)=>request('https://graph.facebook.com/'+graph+'/'+path,{
+   method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(8500),
+   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   body:body?JSON.stringify(body):undefined
+ });
+ const validated=new Set();
+ return {
+  async check(t){
+   const name=t.name;
+   if(!Object.values(templates).includes(name))return false;
+   if(validated.has(name))return true;
+   const r=await api(accountId+'/message_templates?fields=name,status,language,category&name='+encodeURIComponent(name));
+   if(!r.ok)return false;
+   const ok=(await r.json()).data?.some(x=>x.name===name&&x.language===t.language.code&&x.status==='APPROVED'&&x.category==='UTILITY');
+   if(ok)validated.add(name);
+   return !!ok;
+  },
+  send:body=>api(phoneId+'/messages',body)
+ };
+}
+
+const cors={'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info',
+ 'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store'};
+const reply=(obj,status=200)=>Response.json(obj,{status,headers:cors});
+export async function handle(req,{config:c,rpc,getUser,client=graphClient}){
+ try{
+  const url=new URL(req.url);
+  if(req.method==='OPTIONS')return new Response(null,{headers:cors});
+  if(req.method==='GET'){
+   if(!c.verify||url.searchParams.get('hub.mode')!=='subscribe'||url.searchParams.get('hub.verify_token')!==c.verify)return reply({},403);
+   return new Response(url.searchParams.get('hub.challenge'),{headers:{'Content-Type':'text/plain'}});
+  }
+  if(req.method!=='POST')return reply({},405);
+  if(req.headers.has('x-hub-signature-256')){
+   const bytes=await req.arrayBuffer();
+   if(bytes.byteLength>3000000||!await validSignature(bytes,req.headers.get('x-hub-signature-256'),c.appSecret))return reply({},403);
+   if(!c.accountId||!c.phoneId)return reply({},503);
+   await ingest(JSON.parse(new TextDecoder().decode(bytes)),c,rpc);
+   return reply({ok:true});
+  }
+  const cron=c.cron&&req.headers.get('x-cron-secret')===c.cron;
+  const actor=cron?null:await getUser(req.headers.get('authorization'));
+  if(!cron&&!actor)return reply({},401);
+  const role=cron?{}:await rpc('roles',{actor});
+  if(!cron&&!role.admin)return reply({},403);
+  const ready=!!(c.appSecret&&c.verify&&c.accountId&&c.phoneId&&c.graph&&c.token);
+  if(cron){
+   if(c.mode!=='live'||!ready)return reply({error:'Automação desligada'},403);
+   const stats={};
+   const api=client(c);
+   const keys=await rpc('jobs',{});
+   const started=Date.now();
+   for(const key of keys){
+    if(Date.now()-started>70000)break;
+    const state=await processOne(key,{rpc,...api});
+    stats[state]=(stats[state]||0)+1;
+    if(['uncertain','failed','blocked','budget','paused'].includes(state))break;
+   }
+   return reply(stats);
+  }
+  const body=await req.json();
+  if(body.action==='summary'){
+   const summary=await rpc('summary',{month:body.month});
+   return reply({...summary,enabled:ready&&!!c.cron&&c.mode==='live'&&summary.enabled,
+      canPilot:!!(role.technical&&ready&&c.mode==='pilot'&&c.testPhone&&!summary.paused&&!summary.pilot)});
+  }
+  if(body.action==='ack'&&typeof body.id==='string')return reply({ok:await rpc('ack',{actor,id:body.id})});
+  if(body.action!=='pilot'||!role.technical||!ready||c.mode!=='pilot'||!c.testPhone||body.confirm!==true)return reply({},403);
+  return reply({state:await processOne('pilot:1',{actor,testPhone:c.testPhone,rpc,...client(c)})});
+ }catch{
+  // Não expor token, respostas do provedor ou dados pessoais.
+  return reply({error:'Operação não concluída. Verifique o histórico antes de tentar novamente.'},503);
+ }
+}

@@ -1,3 +1,7 @@
+## 0.3.55 · WhatsApp em homologação · melhoria 117
+
+O processamento usa o mesmo ownerLedger da interface, revalida o contexto no banco e reserva o custo antes da chamada. O telefone de teste é fixado pelo servidor e confere com o do técnico. A função pública valida cada forma de acesso. Consulte supabase/WHATSAPP_117.md para instalação, limitações e reversão.
+
 ## 0.3.54 · Controles do Caixa
 
 Consultas filtram o razão por responsável antes de agrupar os títulos já abatidos. Os filtros nunca redistribuem os pagamentos. Abertura administrativa com histórico somente por inclusão, restrição de data no servidor e uma única sucessora por versão. Os movimentos de caixa excluem o histórico anterior ao marco bancário apenas no cálculo do banco. A conferência por saldo não importa o extrato nem faz a conciliação de cada linha.

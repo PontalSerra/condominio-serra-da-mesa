@@ -1,3 +1,7 @@
+## 0.3.55 · WhatsApp em homologação · melhoria 117
+
+Testes locais de estorno, saldo, histórico, concorrência, consentimento, teto, perfis, assinatura e eventos fora de ordem. Conferir no piloto autorizado o retorno de entrega, a fatura da Meta e a supressão após SAIR. A aprovação de modelos não comprova a entrega.
+
 ## 0.3.54 · Controles do Caixa
 
 Testar a virada com base fictícia, conta de dezembro paga em janeiro, estorno, devolução solar, histórico de retificações e perfil sem permissão. Conferir as visões por responsável, último fechamento, vencimento no mês anterior e próximas semanas. Comparar o resultado com PDF e Excel. Antes do uso real, conferir o demonstrativo com o extrato junto ao síndico.
