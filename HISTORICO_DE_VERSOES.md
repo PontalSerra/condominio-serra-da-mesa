@@ -1,3 +1,9 @@
+# 0.3.47 · Comprovantes e relatórios no celular
+
+- Melhoria 105. O comprovante abre após o registro confirmado do pagamento, com ações para baixar o arquivo, abrir para impressão ou compartilhar o PDF pelo menu do celular.
+- Relatórios da Central e do Caixa, planilha e conferência do Conselho, memória de cálculo, simulação, extrato solar, resumo da apuração e relatórios técnicos geram PDF local. As tabelas longas têm paginação e repetição de cabeçalho.
+- A fatura mantém o PDF de uma página. O fechamento por lote do morador continua sujeito à liberação e à anonimização.
+
 # 0.3.46 · Acompanhamento temporário de uso
 
 - Melhoria 81. O Painel técnico consulta visitas, telas e cadastros no período autorizado. A coleta tem duração de 60 dias e o histórico fica disponível por mais sete dias. A área do morador informa o que é registrado.

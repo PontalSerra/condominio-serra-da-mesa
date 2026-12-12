@@ -42,3 +42,20 @@ test('gerador entrega PDF válido sem enviar dados a serviços externos',()=>{
 test('relatório bloqueado não é exportado para PDF',()=>{
  assert.throws(()=>makeReportPdf({blocked:true}),/pendências/);
 });
+
+test('PDF com texto longo mantém todos os dados e repete o cabeçalho da tabela',()=>{
+ const marker='Verificação final da descrição';
+ const pdf=new TextDecoder().decode(makeReportPdf({
+  title:'Conferência',
+  notes:['Primeira nota','Segunda nota','Terceira nota','Quarta nota'],
+  headers:['Referência','Valor'],
+  rows:Array.from({length:45},(_,i)=>[i===44?'Descrição longa '.repeat(60)+marker:'Lançamento '+i,i]),
+  totalRow:['TOTAL',990],
+  moneyColumns:[1],
+ }));
+ const hex=text=>Buffer.from(text,'latin1').toString('hex');
+ assert.ok(pdf.includes(hex('Quarta nota')));
+ assert.ok(pdf.includes(hex('TOTAL')));
+ assert.ok(pdf.includes(hex(marker))||pdf.includes(hex('descrição')));
+ assert.ok(pdf.split(hex('Referência')).length>2);
+});

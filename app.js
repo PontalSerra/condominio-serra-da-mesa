@@ -9,7 +9,8 @@ import {debtOverview,delinquencyChartHtml,dueSoonContent} from './visao-debitos.
 import {leituraAgua, volumeAgua, detalheLeitura} from './agua.js';
 import {invoiceEmailRecipient,invoiceEmailMime,connectInvoiceGmail,preloadInvoiceGmail,sendInvoiceGmail,isGmailClientId} from './invoice-email.js';
 import {invoicePdfFilename,invoicePeriodFileTag,makeInvoicePdf,zipInvoiceFiles} from './invoice-export.js';
-import {makeReportPdf} from './report-pdf.js';
+import {reportFromElement} from './report-pdf.js';
+import {documentBytes,pdfActions,pdfFilename} from './pdf-acoes.js';
 import {mountMemberClosing} from './fechamento-individual.js';
 import {navigationForm,navigationView} from './navegacao.js';
 import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
@@ -46,7 +47,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.46';
+const VERSION='0.3.47';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!previewAsOwner&&!collectorScreen;
@@ -412,6 +413,7 @@ function render(){
  setTimeout(checkAlerts,800);
  refreshHomeFeatures();
  mobileCards($('#app'));
+ mountMonthlyPdfs($('#app'));
  const communityHost=$('#community-services');
  if(communityHost)mountCommunity(communityHost,{sb,admin:adminAllowed(),user:remoteUser?.id||'demo',h,brl,fmtDate,today:todayISO(),events:store.community_items,conecta:showConecta()});
  for(const panel of document.querySelectorAll('[data-guide-step]')){
@@ -498,6 +500,7 @@ async function showSupportUsage(){
  if(badge)badge.textContent=data.active?'Acompanhamento ativo':'Acompanhamento inativo';
  hideModal();
  showModal('Uso do aplicativo',usageReportHtml(data,h),true);
+ appendDocumentPdf($('#modal-root [data-usage-report]'),'Uso do aplicativo');
 }
 function managementSummary(p){
  const calculation=p&&p.status!=='closed'?calcMonth(p):null;
@@ -699,7 +702,7 @@ function paymentHistoryHtml(ownerId,admin=false){
  const archived=audit.length?`<details class="no-print"><summary>Consultar auditoria dos cancelamentos</summary><div class="table-wrap"><table><thead><tr><th>Data</th><th>Responsável</th><th>Valor</th><th>Justificativa</th></tr></thead><tbody>${audit.map(e=>`<tr><td>${fmtDate(e.effective_on)}</td><td>${h(store.owners.find(o=>o.id===e.owner_id)?.name)}</td><td>${brl(e.amount)}</td><td>${h(e.reason)}<small>Registro ${h(e.id)} · ${h(e.created_at)} · ${h(e.created_by)}</small></td></tr>`).join('')}</tbody></table></div></details>`:'';
  return installments+`<div class="table-wrap"><table><thead><tr><th>Data</th>${admin?'<th>Responsável</th>':''}<th>Descrição / referência</th><th>Depósito original</th><th>Valor líquido mantido</th><th>Ações / situação</th></tr></thead><tbody>${original.filter(p=>(admin&&showReceiptReversals)||paymentNet(store,p,today)>0).map(p=>{
  const net=paymentNet(store,p,today),events=adjustments.filter(e=>e.payment_id===p.id&&e.kind==='refund').sort((a,b)=>a.effective_on.localeCompare(b.effective_on)||a.id.localeCompare(b.id));
- return `<tr><td>${fmtDate(p.paid_at)}</td>${admin?`<td>${h(store.owners.find(o=>o.id===p.owner_id)?.name)}</td>`:''}<td>${h(p.method)} · ${h(p.reference||'')}${(allocated.get(p.id)||[]).map(a=>`<small>Abateu ${a.period?h(labelMonth(a.period)):'saldo anterior'} · ${brl(a.amount)}</small>`).join('')}</td><td class="amount">${brl(asMoney(p.amount-(corrections.get(p.id)||0)))}</td><td class="amount">${brl(net)}</td><td>${admin&&net>0?`<button class="btn sm outline" data-action="paymentadjust" data-id="${h(p.id)}">Cancelar / devolver</button>`:net===0?'Integralmente estornado':'Registrado'}</td></tr>${(admin&&showReceiptReversals?events:[]).map(e=>`<tr><td>${fmtDate(e.effective_on)}</td>${admin?'<td></td>':''}<td>${e.kind==='refund'?'Devolução efetiva':'Cancelamento de registro'}: ${h(e.reason)}${e.reference?' · '+h(e.reference):''}<div class="mini muted">Registro ${h(e.id)} · ${h(e.created_at||'')} · responsável ${h(e.created_by||'')}</div></td><td class="amount">− ${brl(e.amount)}</td><td></td><td>Histórico preservado</td></tr>`).join('')}`;
+ return `<tr><td>${fmtDate(p.paid_at)}</td>${admin?`<td>${h(store.owners.find(o=>o.id===p.owner_id)?.name)}</td>`:''}<td>${h(p.method)} · ${h(p.reference||'')}${(allocated.get(p.id)||[]).map(a=>`<small>Abateu ${a.period?h(labelMonth(a.period)):'saldo anterior'} · ${brl(a.amount)}</small>`).join('')}</td><td class="amount">${brl(asMoney(p.amount-(corrections.get(p.id)||0)))}</td><td class="amount">${brl(net)}</td><td><button class="btn sm light no-print" data-action="paymentreceipt" data-id="${h(p.id)}">Comprovante</button> ${admin&&net>0?`<button class="btn sm outline" data-action="paymentadjust" data-id="${h(p.id)}">Cancelar / devolver</button>`:net===0?'Integralmente estornado':'Registrado'}</td></tr>${(admin&&showReceiptReversals?events:[]).map(e=>`<tr><td>${fmtDate(e.effective_on)}</td>${admin?'<td></td>':''}<td>${e.kind==='refund'?'Devolução efetiva':'Cancelamento de registro'}: ${h(e.reason)}${e.reference?' · '+h(e.reference):''}<div class="mini muted">Registro ${h(e.id)} · ${h(e.created_at||'')} · responsável ${h(e.created_by||'')}</div></td><td class="amount">− ${brl(e.amount)}</td><td></td><td>Histórico preservado</td></tr>`).join('')}`;
  }).join('')||`<tr><td colspan="${admin?6:5}">Nenhum pagamento.</td></tr>`}</tbody></table></div>`+archived;
 }
 function announcementsView(){return `<section class="card"><h2>Revisar envios de ${h(labelMonth(periodId))}</h2>${invoiceExportRows(periodId)}<p>O PDF é individual. No envio manual por WhatsApp, confira o destinatário e anexe o arquivo da pessoa.</p></section><div class="sect"><p>Comunicados sobre pagamentos, uso do porto, área de banho, convivência e obras.</p><button class="btn primary" data-action="noticenew">＋ Novo comunicado</button></div><section class="card"><div class="sect"><h2>Comunicados registrados</h2><span class="pill">${store.announcements.length}</span></div>
@@ -847,8 +850,45 @@ function portalPayments(){if(!currentOwnerId)return '<p>Conta não vinculada.</p
 function portalNotices(){if(!currentOwnerId)return '<div class="note">Conta não vinculada.</div>';return `<section class="card"><h2>Comunicados do condomínio</h2>${scopedAnnouncements().map(a=>`<div class="listitem notice"><div class="circle">✉</div><div><strong>${h(a.title)}</strong><div class="mini muted">${fmtDate(a.created_at)} • ${h(a.category)}</div><p style="white-space:pre-wrap;margin-top:10px">${h(a.body)}</p></div></div>`).join('')||'<div class="empty">Nenhum comunicado.</div>'}</section>`}
 function showModal(title,body,wide=false){const root=$('#modal-root');if(!root)return;
  if(root.firstChild){const pages=document.createDocumentFragment();while(root.firstChild)pages.append(root.firstChild);modalTrail.push(pages);}
- root.innerHTML=`<div class="modal-back" id="modal-back"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><header><h2>${h(title)}</h2>${backArrow}</header>${body}</div></div>`;modalOpen=true;}
+ root.innerHTML=`<div class="modal-back" id="modal-back"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><header><h2>${h(title)}</h2>${backArrow}</header>${body}</div></div>`;modalOpen=true;
+ mountMonthlyPdfs(root);
+ const print=root.querySelector('[data-action="print"]');
+ if(print&&!root.querySelector('[data-action="reportpdf"]')){
+  const source=print.closest('.admin-report')||root.querySelector('.council-audit')||root.querySelector('.modal');
+  mountDocumentPdf(print,source,title);
+ }
+}
 function hideModal(){modalTrail.length=0;const root=$('#modal-root');if(root)root.innerHTML='';modalOpen=false}
+function documentActions(source,title){
+ return pdfActions(()=>documentBytes(reportFromElement(source,title)),pdfFilename('Pontal '+title));
+}
+function mountDocumentPdf(button,source,title){
+ const actions=documentActions(source,title);
+ button.replaceWith(actions);
+ return actions;
+}
+function appendDocumentPdf(source,title){
+ source.append(documentActions(source,title));
+}
+function mountMonthlyPdfs(root){
+ for(const button of root.querySelectorAll('[data-action="printreport"]')){
+  const source=button.closest('.monthly-report');
+  mountDocumentPdf(button,source,source.querySelector('h2')?.textContent||'Memória de cálculo do mês');
+ }
+}
+function showTableReport(title,report,prefix=''){
+ showModal(title,prefix+adminReportHtml(report,{h,brl}),true);
+ const modal=$('#modal-root .modal');
+ if(!modal||report.blocked)return;
+ const button=modal.querySelector('[data-action="reportpdf"]');
+ if(!button)return;
+ const name=['Pontal',report.filenamePeriod||report.period,report.kind||report.title,
+  report.kind==='worksheetMobile'?(report.includeNames?'com nomes':'somente lotes'):''].filter(Boolean).join(' ');
+ const actions=pdfActions(()=>documentBytes(report),pdfFilename(name));
+ button.replaceWith(actions);
+ modal.querySelector('[data-action="print"]')?.remove();
+ if(!adminAllowed())modal.querySelectorAll('[data-action="reportxlsx"],[data-action="reportcsv"]').forEach(button=>button.remove());
+}
 function showOwnerForm(id){const o=store.owners.find(x=>x.id===id)||{id:uuid(),name:'',whatsapp:'',monthly_fee:null,opening_balance:0,login_user_id:''};showModal(id?'Editar condômino':'Cadastrar condômino',`<form id="owner-form"><input name="id" type="hidden" value="${o.id}"><div class="form-grid two">${field('name','Nome do condômino / titular',o.name)}${field('whatsapp','WhatsApp (DDD + número)',o.whatsapp||'')}
  <div class="field full"><label><input type="checkbox" name="is_syndic" ${o.is_syndic?'checked':''}> Este proprietário exerce a função de síndico</label><small>A identificação aparece no cadastro. A permissão de gestão é individual por conta; familiares do mesmo lote continuam com seus próprios acessos.</small></div>
  ${field('monthly_fee','Taxa padrão (R$; regras por vigência podem prevalecer)',o.monthly_fee??'','number',false,'min="0" step="0.01"')}
@@ -1048,7 +1088,7 @@ async function printInvoice(id,button){
  const modal=button.closest('[role="dialog"]'),historical=id.startsWith('history:');
  if(!modal?.isConnected)return;
  button.textContent='Conferindo saldo…';
- const oldLink=modal.querySelector('[data-pdf-link]');if(oldLink){URL.revokeObjectURL(oldLink.href);oldLink.remove();}
+ modal.querySelector('[data-invoice-pdf-actions]')?.remove();
  try{
   if(previewAsOwner)throw Error('Para emitir a fatura, abra o documento na área de Administração, fora da prévia do condômino.');
   if(!DEMO){
@@ -1062,10 +1102,12 @@ async function printInvoice(id,button){
   if(!modal.isConnected)return;
   const {filename,data}=prepareInvoicePDF(bill,invoice,pix);
   modal.querySelector('.bill').replaceWith(bill);
-  const pdf=new Blob([data],{type:'application/pdf'});
-  const link=document.createElement('a');link.setAttribute('data-pdf-link','');link.href=URL.createObjectURL(pdf);link.target='_blank';link.rel='noopener';link.className='btn outline';link.textContent='Abrir PDF para imprimir';link.setAttribute('aria-label','Abrir '+filename+' para imprimir');
-  button.after(link);if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)){message('PDF de uma página gerado. Toque em Abrir PDF para imprimir para salvar ou compartilhar no celular.');}else{browserDownload(pdf,filename);message('PDF de uma página pronto. Para imprimir, abra o PDF.');}
- }finally{if(button.isConnected)button.textContent='Baixar PDF da fatura';}
+  const actions=pdfActions(()=>data,filename);
+  actions.dataset.invoicePdfActions='';
+  button.after(actions);
+  if(!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.maxTouchPoints<2)actions.querySelector('a[download]').click();
+  message('PDF de uma página pronto para baixar ou imprimir.');
+ }finally{if(button.isConnected)button.textContent='Gerar PDF da fatura';}
 }
 async function downloadInvoicePack(month,button){
  assertAdmin();
@@ -1228,7 +1270,7 @@ function portalExplanation(){
  return `<section class="card no-print"><h2>Entenda sua fatura</h2><p>Escolha a competência para acompanhar a conta geral, a bomba, o caseiro e os critérios de sua cobrança.</p>${months.length?`<label for="explanation-period">Competência</label><select id="explanation-period" class="btn outline">${months.slice().sort().reverse().map(m=>`<option value="${m}" ${m===chosen?'selected':''}>${h(labelMonth(m))}</option>`).join('')}</select>`:''}</section>${monthlyDocumentsHtml(store.community_items,chosen||periodId,false,{h,fmtDate})}${bill?compareInvoice(bill,bill.historical):''}${report?reportMarkup(report):`<div class="note">${h(reportLoadError||'A administração ainda não publicou a explicação deste mês. Ela pode disponibilizar uma prévia antes do fechamento. Após qualquer alteração nos custos, a prévia precisa ser publicada novamente. Suas leituras continuam disponíveis em Consumo.')}</div>`}`;
 }
 function showMonthlyReport(month){const report=reportFor(month);if(!report)throw Error('Não há demonstrativo disponível para esta competência.');const owner=adminAllowed()?$('#report-owner')?.value:currentOwnerId;showModal('Memória de cálculo do mês',reportMarkup(report,owner||null),true);}
-function showAdminReport(kind){if(!adminAllowed())throw Error('Acesso administrativo necessário');if(!REPORTS[kind])throw Error('Relatório inválido');const owner=$('#report-owner')?.value;if(kind==='statement'&&!owner)throw Error('Selecione o responsável no campo abaixo dos relatórios.');const built=adminReport(store,kind,kind==='receipts'?receiptMonth:archivePeriodId||periodId,todayISO(),owner,{includeNames:kind==='worksheetMobile'&&reportIncludeNames});openedReport={...(kind==='worksheetMobile'?built:sortedReport(built)),kind};showModal(openedReport.title,(kind==='worksheetMobile'?'':sortControl())+adminReportHtml(openedReport,{h,brl}),true);}
+function showAdminReport(kind){if(!adminAllowed())throw Error('Acesso administrativo necessário');if(!REPORTS[kind])throw Error('Relatório inválido');const owner=$('#report-owner')?.value;if(kind==='statement'&&!owner)throw Error('Selecione o responsável no campo abaixo dos relatórios.');const built=adminReport(store,kind,kind==='receipts'?receiptMonth:archivePeriodId||periodId,todayISO(),owner,{includeNames:kind==='worksheetMobile'&&reportIncludeNames});openedReport={...(kind==='worksheetMobile'?built:sortedReport(built)),kind};showTableReport(openedReport.title,openedReport,kind==='worksheetMobile'?'':sortControl());}
 
 function currentFinancialOverview(){
  const today=todayISO(),range=financeRange||{from:today.slice(0,7)+'-01',to:today};
@@ -1249,7 +1291,7 @@ async function openFinancialAction(action,id,kind){
   case 'finance-report':{
    const overview=currentFinancialOverview(),{from,to}=overview.range;
    openedReport={...financialAccountabilityReport(overview),filenamePeriod:from+'_a_'+to};
-   showModal(openedReport.title,adminReportHtml(openedReport,{h,brl}),true);
+   showTableReport(openedReport.title,openedReport);
    return;
   }
   case 'finance-entry':{
@@ -1345,7 +1387,33 @@ async function correctFinancialEntry(form){
 }
 
 function downloadText(name,text,type='text/plain;charset=utf-8'){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-function showPaymentReceipt(id){const p=store.payments.find(p=>p.id===id);if(!p||(role==='owner'&&p.owner_id!==currentOwnerId))throw Error('Recebimento não autorizado');const owner=store.owners.find(o=>o.id===p.owner_id);showModal('Comprovante de recebimento registrado',`<article class="admin-report"><p class="eyebrow">Pontal da Serra</p><h2>Comprovante de recebimento registrado</h2><p>Responsável: <b>${h(owner?.name)}</b></p><p>Valor originalmente registrado: <b>${brl(p.amount)}</b></p><p>Valor líquido atual após cancelamentos e devoluções: <b>${brl(paymentNet(store,p,todayISO()))}</b></p>${(store.payment_adjustments||[]).filter(e=>e.payment_id===p.id).map(e=>`<p>${e.kind==='refund'?'Devolução':'Cancelamento'} de ${brl(e.amount)} em ${fmtDate(e.effective_on)}: ${h(e.reason)}</p>`).join('')}<p>Data: ${h(fmtDate(p.paid_at))} • Meio: ${h(p.method)}</p><p>Referência: ${h(p.reference||'Não informada')}</p><p class="mini">Identificador: ${h(p.id)}</p><p class="note">Este documento reproduz o lançamento feito pela administração. Não declara quitação integral de outras faturas nem substitui o comprovante bancário. Para correção ou confirmação, procure o síndico.</p><p>Emitido em ${h(fmtDate(todayISO()))}.</p><button class="btn primary no-print" data-action="print">Imprimir / salvar PDF</button></article>`,true);}
+function showPaymentReceipt(id,justRecorded=false){
+ const p=store.payments.find(payment=>payment.id===id);
+ if(!p||(!adminAllowed()&&(role!=='owner'||p.owner_id!==currentOwnerId)))throw Error('Recebimento não autorizado.');
+ const owner=store.owners.find(o=>o.id===p.owner_id);
+ const title='Comprovante de recebimento registrado';
+ const today=todayISO();
+ const adjustments=(store.payment_adjustments||[]).filter(e=>e.payment_id===p.id&&e.effective_on<=today);
+ showModal(title,`
+  ${justRecorded?'<p class="note no-print" role="status">Pagamento registrado. O comprovante está pronto.</p>':''}
+  <div data-receipt-pdf-actions></div>
+  <p class="mini muted no-print">Para enviar, escolha WhatsApp no menu do celular e selecione a conversa do morador.</p>
+  <article class="admin-report payment-receipt">
+   <p>Responsável: <b>${h(owner?.name||'Cadastro histórico')}</b></p>
+   <p>Valor originalmente registrado: <b>${brl(p.amount)}</b></p>
+   <p>Valor líquido atual após cancelamentos e devoluções: <b>${brl(paymentNet(store,p,today))}</b></p>
+   ${adjustments.map(e=>`<p>${e.kind==='refund'?'Devolução':'Cancelamento'} de ${brl(e.amount)} em ${h(fmtDate(e.effective_on))}: ${h(e.reason)}</p>`).join('')}
+   <p>Data: ${h(fmtDate(p.paid_at))} • Meio: ${h(p.method)}</p>
+   <p>Referência: ${h(p.reference||'Não informada')}</p>
+   <p class="mini">Identificador: ${h(p.id)}</p>
+   <p class="note">Este documento reproduz o lançamento feito pela administração. Não declara quitação integral de outras faturas nem substitui o comprovante bancário. Para correção ou confirmação, procure o síndico.</p>
+   <p>Emitido em ${h(fmtDate(today))}.</p>
+  </article>`,true);
+ const content=$('#modal-root .payment-receipt');
+ const filename=pdfFilename('Comprovante Pontal '+p.paid_at+' '+p.id);
+ $('[data-receipt-pdf-actions]').replaceWith(pdfActions(()=>documentBytes(reportFromElement(content,title)),filename,
+  {shareLabel:'Enviar pelo WhatsApp'}));
+}
 function readinessView(){const p=activePeriod(),c=p?calcMonth(p):null,pix=store.payment_config?.[0],pending=store.owners.filter(o=>o.active!==false&&o.opening_balance_reviewed===false).length,checks=[
  ['Banco atualizado',!missingFeatures.length,missingFeatures.length?'Atualização do Supabase pendente.':'Estrutura conferida pelo aplicativo.'],
  ['Cadastros e lotes',store.owners.length>0&&store.lots.length>0,`${store.owners.length} responsáveis e ${store.lots.length} lotes; confira a importação e eventuais exemplos antigos.`],
@@ -1494,7 +1562,18 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
    if(request&&request.owner_id!==titular.id)throw Error('A solicitação pertence a outro titular.');
    const lots=permittedLots(titular.id).map(l=>l.number).join(', ');
    if(!confirm('Registrar '+brl(d.amount)+' para '+titular.name+'?\nLotes: '+(lots||'sem lote')+' · '+fmtDate(d.paid_at)))return;
-   if(DEMO)await saveRow('payments',d);else{const {error}=await sb.rpc('pontal_record_payment',{p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}hideModal();await refresh();message('Recebimento registrado nas faturas indicadas.');break}
+   if(DEMO)await saveRow('payments',d);else{const {error}=await sb.rpc('pontal_record_payment',{p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}
+   hideModal();
+   try{
+    const ok=await load();
+    if(ok===false)throw Error('Consulta indisponível');
+    render();
+    showPaymentReceipt(d.id,true);
+   }catch{
+    message('Pagamento registrado. Abra o comprovante em Recebimentos depois de atualizar a consulta.');
+   }
+   break;
+  }
   case 'access-invite-form':{const d=getForm(form);await issueAccessInvite(d.owner_id,d.recipient_label);break}
   case 'member-form':{const d=getForm(form);if(!/^[0-9a-f-]{36}$/i.test(d.user_id))throw Error('UID inválido');if(DEMO){store.owner_members.push({owner_id:d.owner_id,user_id:d.user_id});saveDemo()}else{const {error}=await sb.from('owner_members').insert(d);if(error)throw Error(error.message)}hideModal();await refresh();message('Acesso adicional autorizado.');break}
   case 'lotaccess-form':{const d=getForm(form);if(!d.owner_id)throw Error('Selecione um coproprietário');if(DEMO){store.lot_access.push(d);saveDemo()}else{const {error}=await sb.from('lot_access').insert(d);if(error)throw Error(error.message)}hideModal();await refresh();message('Coproprietário autorizado.');break}
@@ -1621,7 +1700,9 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
    const offset=Math.max(0,Number(el.dataset.offset)||0);
    const {data,error}=await sb.rpc('pontal_app_usage_report',{p_user:id,p_offset:offset});
    if(error)throw Error('Não foi possível abrir o histórico.');
-   showModal('Histórico de '+el.dataset.name,usageHistoryHtml(data.events,id,el.dataset.name,offset,h),true);
+   const title='Histórico de '+el.dataset.name;
+   showModal(title,usageHistoryHtml(data.events,id,el.dataset.name,offset,h),true);
+   appendDocumentPdf($('#modal-root .modal'),title);
    return;
   }
   if(action==='usage-stop'){
@@ -1657,7 +1738,6 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='householdinvite'){await showHouseholdInvite();return;}
  if(action==='profiledata'){await showOwnerProfile(el.dataset.owner,id);return;}
  if(action==='setprimary'){await setPrimaryAccount(el.dataset.owner,id);return;}
- if(action==='govprintstatute'){window.print();return;}
  if(action==='govstatuteapprove'){await recordStatuteVote(id,'yes');return;}
  if(action.startsWith('gov')){await showGovernanceForm(action,id);return;}
  if(action==='solar-addendum'){showSolarAddendum();return;}
@@ -1688,16 +1768,16 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='myarea'){if(workingProfile)await exitWorkingProfile();else await switchMyArea();return;}
  if(action==='rondacenter'){await showRonda();return;}
  if(action==='rondasignup'){renderRondaSignup();return;}
- const readActions=['nav','closemodal','invoice','printinvoice','print','copy','previewselect','previewowner','previewexit','toggle','logout','ownerchoose','solarstatement','signupview','loginview','checkupdate','installapp','monthlyreport','printreport','paymentreceipt','adminreport','reportcsv','reportxlsx','reportpdf','passkeylogin','security','passkeyregister','passkeyremove','communitydocument'];if(!readActions.includes(action))assertAdmin();switch(action){case 'notes':showNotes();break;case 'notenew':showNoteForm();break;case 'noteedit':showNoteForm(id);break;case 'notecopyall':{const pending=pendingNotesText(ownNotes());if(pending)await copyText(pending);break;}case 'notecopy':{const n=ownNotes().find(n=>n.id===id);if(!n)throw Error('Anotação não encontrada.');await copyText(noteText(n));break;}case 'notedelete':if(confirm('Excluir esta anotação?')){if(!ownNotes().some(n=>n.id===id))throw Error('Anotação não encontrada.');await deleteRow('improvement_notes',id);await refresh();showNotes();}break;case 'viewarchive':showArchive(id);break;case 'security':await showSecurity();break;case 'passkeylogin':await passkeyLogin();break;case 'passkeyregister':await activatePasskey();break;case 'passkeyremove':if(confirm('Remover esta chave? Você continuará podendo entrar com sua senha.')){await removePasskey(sb,id);await showSecurity();}break;case 'solardocument':showCommunityForm(null,null,'solar');break;case 'monthdocument':showCommunityForm(null,el.dataset.month);break;case 'communitynew':showCommunityForm();break;case 'communityedit':showCommunityForm(id);break;case 'communitydocument':await openCommunityDocument(id);break;case 'publishexplanation':await publishExplanations();break;
+ const readActions=['nav','closemodal','invoice','printinvoice','copy','previewselect','previewowner','previewexit','toggle','logout','ownerchoose','solarstatement','signupview','loginview','checkupdate','installapp','monthlyreport','paymentreceipt','adminreport','reportcsv','reportxlsx','passkeylogin','security','passkeyregister','passkeyremove','communitydocument'];if(!readActions.includes(action))assertAdmin();switch(action){case 'notes':showNotes();break;case 'notenew':showNoteForm();break;case 'noteedit':showNoteForm(id);break;case 'notecopyall':{const pending=pendingNotesText(ownNotes());if(pending)await copyText(pending);break;}case 'notecopy':{const n=ownNotes().find(n=>n.id===id);if(!n)throw Error('Anotação não encontrada.');await copyText(noteText(n));break;}case 'notedelete':if(confirm('Excluir esta anotação?')){if(!ownNotes().some(n=>n.id===id))throw Error('Anotação não encontrada.');await deleteRow('improvement_notes',id);await refresh();showNotes();}break;case 'viewarchive':showArchive(id);break;case 'security':await showSecurity();break;case 'passkeylogin':await passkeyLogin();break;case 'passkeyregister':await activatePasskey();break;case 'passkeyremove':if(confirm('Remover esta chave? Você continuará podendo entrar com sua senha.')){await removePasskey(sb,id);await showSecurity();}break;case 'solardocument':showCommunityForm(null,null,'solar');break;case 'monthdocument':showCommunityForm(null,el.dataset.month);break;case 'communitynew':showCommunityForm();break;case 'communityedit':showCommunityForm(id);break;case 'communitydocument':await openCommunityDocument(id);break;case 'publishexplanation':await publishExplanations();break;
  case 'removehomologation':await removeHomologation();break;
- case 'simulatemonth':showSimulation();break;case 'reopenmonth':showReopen();break;case 'checkupdate':await updates.check();break;case 'installapp':if(installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true)){message('O Pontal já está instalado neste aparelho.');break;}if(updates.hasInstallPrompt())await updates.install();else showInstallInstructions();break;case 'monthlyreport':showMonthlyReport(id);break;case 'printreport':document.body.classList.add('printing-monthly-report');window.print();setTimeout(()=>document.body.classList.remove('printing-monthly-report'),1000);break;case 'adminreport':showAdminReport(id);break;case 'reportpdf':{if(!adminAllowed()||!openedReport||openedReport.blocked)throw Error('Relatório indisponível para PDF.');const pdf=new Blob([makeReportPdf(openedReport)],{type:'application/pdf'});const filename='Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+(openedReport.includeNames?'_com_nomes':'_somente_lotes')+'.pdf';const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);if(mobile){const old=document.querySelector('[data-report-pdf-link]');if(old){URL.revokeObjectURL(old.href);old.remove();}const link=document.createElement('a');link.href=URL.createObjectURL(pdf);link.target='_blank';link.rel='noopener';link.className='btn primary';link.setAttribute('data-report-pdf-link','');link.textContent='Abrir PDF gerado · salvar ou compartilhar';el.after(link);message('PDF gerado. Toque em Abrir PDF gerado para salvar ou compartilhar pelo celular.');}else{browserDownload(pdf,filename);message('PDF do relatório gerado.');}break;}case 'reportxlsx':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked){if(!window.XLSX)throw Error('A biblioteca do Excel não foi carregada. Reabra o aplicativo.');const bytes=window.XLSX.write(reportWorkbook(openedReport,window.XLSX),{type:'array',bookType:'xlsx'});downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}break;case 'reportcsv':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked)downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.csv',reportCSV(openedReport),'text/csv;charset=utf-8');break;case 'paymentreceipt':showPaymentReceipt(id);break;case 'nav':if(!['dashboard','cobrancas','relatorios'].includes(id))archivePeriodId=null;active=id;if(id==='carteirinha'&&!previewAsOwner)await loadMemberCard();render();if(id==='carteirinha'&&memberCard&&!previewAsOwner)await showFullMemberCard();break;case 'reviewinvoice':reviewInvoice(id);break;case 'approveinvoice':await approveInvoice(id);break;case 'allocationrule':showAllocationRule(id,el.dataset.rule);break;case 'privateimport':preparePrivateImport();break;case 'privatecommit':await commitPrivateImport();break;case 'accessinvite':showAccessInviteForm(id);break;case 'refreshaccess':await reloadAccessData(true);if(el.dataset.owner)showMembers(el.dataset.owner);break;case 'revokeinvite':if(confirm('Revogar este convite ainda não utilizado?')){const {error}=await sb.rpc('pontal_revoke_invite',{p_invite:id});if(error)throw Error(error.message);hideModal();await reloadAccessData(true);}break;case 'signupview':renderSignup();break;case 'loginview':renderLogin();break;case 'financiallink':showFinancialLink(id);break;case 'feerule':showFeeRule(id);break;case 'solarnew':showSolarParticipant();break;case 'solarpayment':showSolarTransaction(id);break;case 'solarcancel':showSolarCorrection(id);break;case 'solarstatement':showSolarStatement(id);break;case 'solarimport':if(DEMO)throw Error('A importação de dados reais exige o banco autenticado.');importSolar();break;case 'solarcommit':await commitSolarImport();break;case 'ownerchoose':if(!accessibleOwners().some(o=>o.id===id))throw Error('Cadastro não autorizado');currentOwnerId=id;if(individualMode)rememberedPersonalOwner=id;render();break;case 'newmonth':showNewMonth();break;case 'ownernew':showOwnerForm();break;case 'owneredit':showOwnerForm(id);break;case 'members':showMembers(id);break;case 'lotaccess':showLotAccess(id);break;case 'lotnew':showLotForm();break;case 'lotedit':showLotForm(id);break;case 'paymentnew':showPaymentForm();break;case 'paymentadjust':showPaymentAdjustment(id);break;case 'openingbreakdown':showOpeningBreakdown(id);break;case 'newexpense':showExpenseForm();break;case 'newpayout':showPayoutForm();break;case 'receipt':await openReceipt(el.dataset.kind,id);break;case 'noticenew':showNoticeForm();break;case 'removemember':if(!confirm('Retirar o acesso adicional?'))break;if(DEMO){store.owner_members=store.owner_members.filter(m=>!(m.owner_id===el.dataset.owner&&m.user_id===id));saveDemo()}else{const {error}=await sb.from('owner_members').delete().match({owner_id:el.dataset.owner,user_id:id});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'removelotaccess':if(!confirm('Retirar o acesso ao lote?'))break;if(DEMO){store.lot_access=store.lot_access.filter(m=>!(m.lot_id===id&&m.owner_id===el.dataset.owner));saveDemo()}else{const {error}=await sb.from('lot_access').delete().match({lot_id:id,owner_id:el.dataset.owner});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'closemodal':if(allowLeave())hideModal();break;case 'closemonth':await closeMonth();break;case 'invoice':showInvoice(id);break;case 'printinvoice':await printInvoice(id,el);break;case 'invoicepack':await downloadInvoicePack(id,el);break;case 'invoiceemail':await openInvoiceEmail(id);break;
+ case 'simulatemonth':showSimulation();break;case 'reopenmonth':showReopen();break;case 'checkupdate':await updates.check();break;case 'installapp':if(installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true)){message('O Pontal já está instalado neste aparelho.');break;}if(updates.hasInstallPrompt())await updates.install();else showInstallInstructions();break;case 'monthlyreport':showMonthlyReport(id);break;case 'adminreport':showAdminReport(id);break;case 'reportxlsx':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked){if(!window.XLSX)throw Error('A biblioteca do Excel não foi carregada. Reabra o aplicativo.');const bytes=window.XLSX.write(reportWorkbook(openedReport,window.XLSX),{type:'array',bookType:'xlsx'});downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}break;case 'reportcsv':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked)downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.csv',reportCSV(openedReport),'text/csv;charset=utf-8');break;case 'paymentreceipt':showPaymentReceipt(id);break;case 'nav':if(!['dashboard','cobrancas','relatorios'].includes(id))archivePeriodId=null;active=id;if(id==='carteirinha'&&!previewAsOwner)await loadMemberCard();render();if(id==='carteirinha'&&memberCard&&!previewAsOwner)await showFullMemberCard();break;case 'reviewinvoice':reviewInvoice(id);break;case 'approveinvoice':await approveInvoice(id);break;case 'allocationrule':showAllocationRule(id,el.dataset.rule);break;case 'privateimport':preparePrivateImport();break;case 'privatecommit':await commitPrivateImport();break;case 'accessinvite':showAccessInviteForm(id);break;case 'refreshaccess':await reloadAccessData(true);if(el.dataset.owner)showMembers(el.dataset.owner);break;case 'revokeinvite':if(confirm('Revogar este convite ainda não utilizado?')){const {error}=await sb.rpc('pontal_revoke_invite',{p_invite:id});if(error)throw Error(error.message);hideModal();await reloadAccessData(true);}break;case 'signupview':renderSignup();break;case 'loginview':renderLogin();break;case 'financiallink':showFinancialLink(id);break;case 'feerule':showFeeRule(id);break;case 'solarnew':showSolarParticipant();break;case 'solarpayment':showSolarTransaction(id);break;case 'solarcancel':showSolarCorrection(id);break;case 'solarstatement':showSolarStatement(id);break;case 'solarimport':if(DEMO)throw Error('A importação de dados reais exige o banco autenticado.');importSolar();break;case 'solarcommit':await commitSolarImport();break;case 'ownerchoose':if(!accessibleOwners().some(o=>o.id===id))throw Error('Cadastro não autorizado');currentOwnerId=id;if(individualMode)rememberedPersonalOwner=id;render();break;case 'newmonth':showNewMonth();break;case 'ownernew':showOwnerForm();break;case 'owneredit':showOwnerForm(id);break;case 'members':showMembers(id);break;case 'lotaccess':showLotAccess(id);break;case 'lotnew':showLotForm();break;case 'lotedit':showLotForm(id);break;case 'paymentnew':showPaymentForm();break;case 'paymentadjust':showPaymentAdjustment(id);break;case 'openingbreakdown':showOpeningBreakdown(id);break;case 'newexpense':showExpenseForm();break;case 'newpayout':showPayoutForm();break;case 'receipt':await openReceipt(el.dataset.kind,id);break;case 'noticenew':showNoticeForm();break;case 'removemember':if(!confirm('Retirar o acesso adicional?'))break;if(DEMO){store.owner_members=store.owner_members.filter(m=>!(m.owner_id===el.dataset.owner&&m.user_id===id));saveDemo()}else{const {error}=await sb.from('owner_members').delete().match({owner_id:el.dataset.owner,user_id:id});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'removelotaccess':if(!confirm('Retirar o acesso ao lote?'))break;if(DEMO){store.lot_access=store.lot_access.filter(m=>!(m.lot_id===id&&m.owner_id===el.dataset.owner));saveDemo()}else{const {error}=await sb.from('lot_access').delete().match({lot_id:id,owner_id:el.dataset.owner});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'closemodal':if(allowLeave())hideModal();break;case 'closemonth':await closeMonth();break;case 'invoice':showInvoice(id);break;case 'printinvoice':await printInvoice(id,el);break;case 'invoicepack':await downloadInvoicePack(id,el);break;case 'invoiceemail':await openInvoiceEmail(id);break;
  case 'invoice-mail-prepare':{const label=el.textContent;try{await prepareInvoiceEmail(invoiceMailPlan,el);}finally{if(el.isConnected)el.textContent=label;}break;}
  case 'invoice-mail-connect':await connectInvoiceMailUi();break;
  case 'invoice-mail-disconnect':invoiceMailSession=null;renderInvoiceMail(invoiceMailPlan);break;
  case 'invoice-mail-pdf':{const r=invoiceMailPlan?.prepared?.find(r=>r.id===id);if(r)browserDownload(new Blob([r.pdf],{type:'application/pdf'}),r.filename);break;}
  case 'invoice-mail-drafts':{const files=(invoiceMailPlan?.prepared||[]).map(r=>({filename:r.filename.replace(/\.pdf$/,'.eml'),data:new TextEncoder().encode(invoiceEmailMime({...r,unsent:true}))}));if(files.length)browserDownload(zipInvoiceFiles(files),'Rascunhos_Faturas_'+invoicePeriodFileTag(invoiceMailPlan.month)+'.zip');break;}
  case 'invoice-mail-send':{const label=el.textContent;try{await dispatchInvoiceEmails(invoiceMailPlan,el);}finally{if(el.isConnected)el.textContent=label;}break;}
-case 'print':window.print();break;case 'copy':await copyText(el.dataset.text);break;case 'whatsapp':{const o=store.owners.find(o=>o.id===id);const url=o&&waLink(o);if(url)window.open(url,'_blank','noopener');else message('Número de WhatsApp inválido');break}
+case 'copy':await copyText(el.dataset.text);break;case 'whatsapp':{const o=store.owners.find(o=>o.id===id);const url=o&&waLink(o);if(url)window.open(url,'_blank','noopener');else message('Número de WhatsApp inválido');break}
  case 'export':exportData(el.dataset.type);break;case 'copygroup':copyGroup();break;case 'downloadwa':downloadWhatsappQueue();break;case 'noticewa':downloadNoticeQueue(id);break;case 'importxlsx':if(DEMO)throw Error('A importação de planilhas reais exige o banco autenticado. A demonstração utiliza somente exemplos fictícios.');importXlsx();break;case 'sendcloud':await cloudSend(el.dataset.kind);break;
  case 'previewselect':previewChooseOwner();break;
  case 'previewowner':{if(role!=='admin'&&!previewAsOwner)break;const owner=store.owners.find(o=>o.id===id);if(!owner)throw Error('Condômino não encontrado');currentOwnerId=owner.id;previewAsOwner=true;role='owner';active='inicio';hideModal();render();break}
@@ -2131,7 +2211,8 @@ async function showGovernanceForm(action,id){
  if(action==='govreview'){
    const review=councilReviews.find(r=>r.id===id);
    if(!review)throw Error('Planilha indisponível para esta conta.');
-   showModal('Planilha enviada ao Conselho',adminReportHtml(review.worksheet,{h,brl}),true);
+   openedReport={...review.worksheet,kind:'worksheet'};
+   showTableReport('Planilha enviada ao Conselho',openedReport);
    return;
  }
  if(action==='govaudit'||action==='govauditdemo'){
@@ -2152,7 +2233,8 @@ async function showGovernanceForm(action,id){
    }
    const audit=buildCouncilAudit(payload);
    if(id&&action==='govaudit')councilAudits.set(id,auditSummary(audit));
-   showModal('Conferência dos cálculos',councilAuditHtml(audit,{h,brl}),true);
+   showModal('Conferência dos cálculos',councilAuditHtml(audit,{h,brl})+
+    '<button class="btn primary no-print" data-action="print">Gerar PDF da conferência</button>',true);
    return;
  }
  if(!['govvote','govreviewdecision','govstatutedecline'].includes(action))assertAdmin();

@@ -101,7 +101,7 @@ export function createUsageTracker(getClient, getUser) {
 export function usageReportHtml(report, h) {
   const {accounts = [], registrations = [], email = {}} = report;
   const accountRows = accounts.map(account => `<tr>
-    <td><button class="btn sm light" data-action="usage-history" data-id="${h(account.user_id)}" data-name="${h(account.name)}">${h(account.name)}</button></td>
+    <td><button class="btn sm light" data-action="usage-history" data-id="${h(account.user_id)}" data-name="${h(account.name)}" data-pdf-text>${h(account.name)}</button></td>
     <td>${h(account.visits)}</td><td>${h(account.logins)}</td><td>${h(account.logouts)}</td>
     <td>${h(formattedDate(account.last_activity))}</td></tr>`).join('');
   const registrationRows = registrations.map(person => `<li>

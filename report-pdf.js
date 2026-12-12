@@ -16,10 +16,28 @@ function latin(value){
 const hex=value=>Array.from(latin(value),ch=>ch.charCodeAt(0).toString(16).padStart(2,'0')).join('');
 const fmt=(value,col,currencies)=>{
  if(value==null)return '—';
- if(typeof value==='number')return value.toLocaleString('pt-BR',currencies.has(col)?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:4});
+ if(typeof value==='number')return value.toLocaleString('pt-BR',currencies.has(col)?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:6});
  return String(value);
 };
-const crop=(value,width,size)=>{const str=String(value??'').replace(/\s+/g,' ').trim();const limit=Math.max(5,Math.floor((width-8)/(size*0.52)));return str.length>limit?str.slice(0,limit-1)+'…':str;};
+function wrap(value,width,size,measure,bold=false){
+ const lines=[];
+ let line='';
+ for(let word of String(value??'').trim().split(/\s+/)){
+  if(!word)continue;
+  const candidate=line?line+' '+word:word;
+  if(measure(candidate,size,bold)<=width){line=candidate;continue;}
+  if(line){lines.push(line);line='';}
+  while(word.length>1&&measure(word,size,bold)>width){
+   let end=1;
+   while(end<word.length&&measure(word.slice(0,end+1),size,bold)<=width)end++;
+   lines.push(word.slice(0,end));
+   word=word.slice(end);
+  }
+  line=word;
+ }
+ if(line)lines.push(line);
+ return lines;
+}
 function pdfDocument(pageStreams,width,height){
  const n=pageStreams.length,objects=[];
  objects.push('<< /Type /Catalog /Pages 2 0 R >>');
@@ -32,52 +50,130 @@ function pdfDocument(pageStreams,width,height){
   objects.push('<< /Length '+encoder.encode(stream).length+' >>\nstream\n'+stream+'\nendstream');
  }
  let pdf='%PDF-1.4\n',offsets=[];
- objects.forEach((obj,i)=>{offsets.push(encoder.encode(pdf).length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
- const xref=encoder.encode(pdf).length;
+ objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
+ const xref=pdf.length;
  pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n'+offsets.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
  pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
  return encoder.encode(pdf);
 }
-export function makeReportPdf(report){
+export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
  if(!report||report.blocked)throw Error('Confira as pendências antes de gerar este relatório.');
- const sections=[report,...(report.sections||[]).map(s=>({...report,...s,notes:s.notes||[]}))];
- const maxCols=Math.max(...sections.map(s=>(s.headers||[]).length),1);
+ const sections=[report,...(report.sections||[]).map(s=>({period:report.period,periodLabel:report.periodLabel,privacy:report.privacy,...s}))];
+ if(sections.some(s=>s.blocked))throw Error('Confira as pendências antes de gerar este relatório.');
+ const maxCols=Math.max(...sections.flatMap(s=>[s.headers?.length||0,...(s.blocks||[]).map(b=>b.headers?.length||0)]),1);
+ const portrait=report.portrait&&maxCols<=4;
  const wide=maxCols>10;
- const width=wide?1190.55:841.89,height=wide?841.89:595.28;
- const left=32,right=32,top=height-34,bottom=34,usable=width-left-right;
+ const width=portrait?595.28:wide?1190.55:841.89,height=portrait||wide?841.89:595.28;
+ const left=32,right=32,top=height-34,bottom=40,usable=width-left-right;
  const pages=[];
- for(const [sectionIndex,section] of sections.entries()){
-  const headers=section.headers||[],values=section.rows||[],all=[...values,...(section.totalRow?[section.totalRow]:[])];
-  const weights=headers.map((label,i)=>/respons[aá]vel|cond[oô]mino/i.test(label)?2.6:/lote/i.test(label)?1.35:/situa[cç][aã]o/i.test(label)?1.6:1.35);
-  const sumWeights=weights.reduce((x,y)=>x+y,0)||1,columns=weights.map(w=>usable*w/sumWeights);
-  const textSize=headers.length>14?6:headers.length>9?7:8;
-  const rowHeight=textSize+10;
-  let ops=[],y=top,rowCount=0;
-  const put=(x,pos,text,size=9,bold=false)=>{ops.push('0.12 0.20 0.24 rg BT /'+(bold?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x.toFixed(2)+' '+pos.toFixed(2)+' Tm <'+hex(text)+'> Tj ET');};
-  const startPage=()=>{
-   if(ops.length)pages.push(ops);
-   ops=[];y=top;rowCount=0;
-   put(left,y,'PONTAL DA SERRA · RELATÓRIO',13,true);y-=20;
-   put(left,y,crop(section.title||'Relatório mensal',usable,11),11,true);y-=17;
-   put(left,y,'Competência: '+String(section.period||'')+'   |   '+String(section.privacy||''),8);y-=20;
-   if(!headers.length)return;
-   let x=left;for(let j=0;j<headers.length;j++){put(x+2,y,crop(headers[j],columns[j],textSize),textSize,true);x+=columns[j];}
-   y-=rowHeight;ops.push('0.55 0.62 0.65 RG 0.5 w '+left+' '+(y+rowHeight-4).toFixed(2)+' m '+(width-right)+' '+(y+rowHeight-4).toFixed(2)+' l S');
-  };
-  startPage();
-  for(let i=0;i<all.length;i++){
-   if(y-rowHeight<bottom+22)startPage();
-   const row=all[i],totals=Boolean(section.totalRow)&&i===all.length-1;
-   let x=left;
-   for(let j=0;j<headers.length;j++){put(x+2,y,crop(fmt(row[j],j,moneyColumns(section)),columns[j],textSize),textSize,totals);x+=columns[j];}
-   if(i%2===1&&!totals)ops.push('0.85 0.88 0.89 RG 0.25 w '+left+' '+(y-5).toFixed(2)+' m '+(width-right)+' '+(y-5).toFixed(2)+' l S');
-   y-=rowHeight;rowCount++;
+ let ops=[],y=top;
+ const put=(x,pos,text,size,bold=false)=>ops.push('0.12 0.20 0.24 rg BT /'+(bold?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x.toFixed(2)+' '+pos.toFixed(2)+' Tm <'+hex(text)+'> Tj ET');
+ const startPage=()=>{
+  if(ops.length)pages.push(ops);
+  ops=[];y=top;
+  put(left,y,'PONTAL DA SERRA · RELATÓRIO',12,true);y-=22;
+  for(const line of wrap(report.title||'Relatório',usable,13,measure,true)){put(left,y,line,13,true);y-=17;}
+  const metadata=[report.period&&((report.periodLabel||'Competência')+': '+report.period),report.privacy].filter(Boolean).join(' · ');
+  for(const line of wrap(metadata,usable,9,measure)){put(left,y,line,9);y-=13;}
+  y-=8;
+ };
+ const paragraph=(text,size=10,bold=false)=>{
+  for(const line of wrap(text,usable,size,measure,bold)){
+   if(y<bottom+size)startPage();
+   put(left,y,line,size,bold);y-=size+4;
   }
-  const note=(section.notes||[]).slice(0,3);
-  for(const line of note){if(y-22<bottom+22)startPage();put(left,y,crop(line,usable,7),7);y-=12;}
-  pages.push(ops);
-  if(sectionIndex<sections.length-1){} 
+  y-=5;
+ };
+ const rule=()=>ops.push('0.76 0.82 0.83 RG 0.45 w '+left+' '+(y+5).toFixed(2)+' m '+(width-right)+' '+(y+5).toFixed(2)+' l S');
+ function table(section){
+  const headers=section.headers||[];
+  if(!headers.length)return;
+  const currencies=moneyColumns(section);
+  const weights=headers.map(label=>/descriç|referência|respons[aá]vel|cond[oô]mino|observaç|verificaç/i.test(label)?2.4:/situa[cç][aã]o/i.test(label)?1.5:1.2);
+  const weightSum=weights.reduce((sum,w)=>sum+w,0);
+  const columns=weights.map(w=>usable*w/weightSum);
+  const size=headers.length>14?7:headers.length>8?8:9;
+  const step=size+4;
+  const cells=(row,bold)=>columns.map((w,j)=>wrap(fmt(row[j],j,currencies),w-8,size,measure,bold));
+  const heading=cells(headers,true);
+  const heightOf=lines=>Math.max(1,...lines.map(c=>c.length));
+  function write(lines,i,bold){
+   let x=left;
+   lines.forEach((cell,j)=>{if(cell[i])put(x+3,y,cell[i],size,bold);x+=columns[j];});
+   y-=step;
+  }
+  function headingOnPage(){
+   for(let i=0;i<heightOf(heading);i++)write(heading,i,true);
+   rule();y-=3;
+  }
+  if(y<(heightOf(heading)+2)*step+bottom)startPage();
+  headingOnPage();
+  const rows=[...(section.rows||[]),...(section.totalRow?[section.totalRow]:[])];
+  if(!rows.length)paragraph('Sem registros neste período.',size);
+  for(const [index,row] of rows.entries()){
+   const bold=Boolean(section.totalRow)&&index===rows.length-1;
+   const data=cells(row,bold);
+   const lines=heightOf(data);
+   const room=Math.floor((top-bottom-125)/step);
+   if(lines<=room&&y<bottom+lines*step){startPage();headingOnPage();}
+   for(let i=0;i<lines;i++){
+    if(y<bottom+step){startPage();headingOnPage();}
+    write(data,i,bold);
+   }
+   rule();y-=3;
+  }
+  y-=9;
  }
+ startPage();
+ for(const [i,section] of sections.entries()){
+  if(i>0&&section.title)paragraph(section.title,11,true);
+  if(i>0&&section.period&&section.period!==report.period)paragraph((section.periodLabel||'Competência')+': '+section.period,9);
+  for(const note of section.notes||[])paragraph(note,9);
+  if(section.blocks){
+   for(const block of section.blocks){
+    if(block.headers)table(block);
+    else paragraph(block.text,block.heading?11:10,block.heading);
+   }
+  }else table(section);
+ }
+ pages.push(ops);
  pages.forEach((ops,i)=>ops.push('0.40 0.46 0.48 rg BT /F1 8 Tf 1 0 0 1 '+(width-right-75).toFixed(2)+' 18 Tm <'+hex('Página '+(i+1)+' de '+pages.length)+'> Tj ET'));
  return pdfDocument(pages,width,height);
+}
+
+// Converte só o conteúdo do documento exibido. Controles e conteúdo oculto ficam fora.
+export function reportFromElement(root,title){
+ if(!root)throw Error('Abra o documento antes de gerar o PDF.');
+ const omit='.no-print,[hidden],button,input,select,textarea,script,style,svg';
+ const clone=root.cloneNode(true);
+ clone.querySelectorAll('button[data-pdf-text]').forEach(el=>el.replaceWith(el.textContent));
+ clone.querySelectorAll('br').forEach(el=>el.replaceWith(' '));
+ clone.querySelectorAll(omit).forEach(el=>el.remove());
+ const plain=el=>(
+  el.matches('.balance-row')?Array.from(el.children,child=>child.textContent).join(' · '):el.textContent
+ ).replace(/\s+/g,' ').trim();
+ const blocks=[];
+ const paragraph=(text,heading=false)=>{
+  if(text&&text!==title)blocks.push({text,heading});
+ };
+ function visit(node){
+  if(node.nodeType===3){paragraph(node.textContent.trim());return;}
+  if(node.nodeType!==1)return;
+  if(node.matches('table')){
+   const rows=Array.from(node.rows);
+   const first=rows.find(r=>r.parentElement.tagName==='THEAD')||rows[0];
+   if(!first)return;
+   const values=row=>Array.from(row.cells).flatMap(cell=>[plain(cell),...Array(cell.colSpan-1).fill('')]);
+   blocks.push({headers:values(first),rows:rows.filter(r=>r!==first).map(values)});
+   return;
+  }
+  if(node.matches('h1,h2,h3,h4,h5,h6,p,summary,dt,dd')||!node.querySelector('h1,h2,h3,h4,h5,h6,p,summary,dt,dd,table,li')){
+   paragraph(plain(node),/^H[1-6]$/.test(node.tagName));
+   return;
+  }
+  for(const child of node.childNodes)visit(child);
+ }
+ visit(clone);
+ if(!blocks.length)throw Error('Documento sem conteúdo para gerar PDF.');
+ return {title,portrait:true,blocks};
 }
