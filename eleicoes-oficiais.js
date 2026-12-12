@@ -1,8 +1,9 @@
 import { electionClient } from './eleicoes-oficiais-acesso.js';
+import { documentBytes, pdfActions, pdfFilename } from './pdf-acoes.js';
+import { reportFromElement } from './report-pdf.js';
 
 const content = document.querySelector('#elections');
 const feedback = document.querySelector('#election-feedback');
-const printable = document.querySelector('#election-print');
 const params = new URLSearchParams(location.hash.slice(1));
 const anonymous = new URL(location.href).searchParams.has('urna') || params.has('urna');
 let client;
@@ -190,13 +191,6 @@ function showBallot(ballot) {
     + (!anonymous ? button('cancel-ballot','Voltar às eleições') : '') + '</section>';
 }
 
-async function printBlock(html) {
-  printable.innerHTML = html;
-  document.body.dataset.printElection = 'yes';
-  window.addEventListener('afterprint',() => { delete document.body.dataset.printElection; printable.innerHTML=''; },{ once:true });
-  window.print();
-}
-
 content.addEventListener('click', event => {
   const node = event.target.closest('[data-action]');
   const action = node?.dataset.action;
@@ -211,7 +205,11 @@ content.addEventListener('click', event => {
   }
   if (action==='minutes') {
     const election=state.elections.find(e=>e.id===node.dataset.id);
-    printBlock('<h2>Resumo da apuração · Pontal da Serra</h2>' + electionCard(election));
+    if(election?.state!=='closed'||!election.result)return;
+    const title='Resumo da apuração';
+    const source=document.createElement('article');
+    source.innerHTML=electionCard(election);
+    node.replaceWith(pdfActions(()=>documentBytes(reportFromElement(source,title)),pdfFilename('Pontal '+title+' '+offices[election.office])));
   }
 });
 

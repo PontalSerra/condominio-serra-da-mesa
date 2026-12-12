@@ -80,7 +80,7 @@ function statuteView(items, available, { h, fmtDate, admin, demo, today }) {
     : open ? '<p class="note">A votação está disponível para a conta habilitada de cada titular.</p>' : '';
   return `<section class="card statute-panel">
     <div class="sect no-print"><div><h2>Estatuto do Pontal da Serra</h2><p>${status}</p></div>
-      <div class="actions">${statuteLink()}${button('govprintstatute', 'Imprimir / salvar em PDF')}</div></div>
+      <div class="actions">${statuteLink()}<a class="btn outline" href="${STATUTE_PDF}" download>Baixar PDF do Estatuto</a></div></div>
     <article class="statute-text" lang="pt-BR" aria-label="Texto integral do Estatuto">${STATUTE_TEXT}</article>
     <div class="statute-actions no-print">
       ${open ? `<p>Aprovação com ${h(current.minimum_yes)} de ${h(current.eligible)} votos habilitados.</p>` : ''}

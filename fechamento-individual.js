@@ -1,6 +1,6 @@
 import {competenceText} from './cobrancas-individuais.js';
 import {monthlyPhoneHtml} from './fechamento-celular.js';
-import {makeReportPdf} from './report-pdf.js';
+import {documentBytes,pdfActions,pdfFilename} from './pdf-acoes.js';
 
 export function mountMemberClosing(app, getClient, {supabaseUrl,supabaseAnonKey}, ui) {
  const form=app.querySelector('#member-reports-mount');
@@ -36,8 +36,8 @@ export function mountMemberClosing(app, getClient, {supabaseUrl,supabaseAnonKey}
   const period=controls.querySelector('select');
   const update=controls.querySelector('button');
   const output=dialog.querySelector('.closing-member-content');
-  let request,generatedLink=null;
-  dialog.addEventListener('close',()=>{request?.abort();if(generatedLink)URL.revokeObjectURL(generatedLink);dialog.remove();},{once:true});
+  let request;
+  dialog.addEventListener('close',()=>{request?.abort();dialog.remove();},{once:true});
 
   async function load(){
    request?.abort();
@@ -68,14 +68,8 @@ export function mountMemberClosing(app, getClient, {supabaseUrl,supabaseAnonKey}
     if(report){
      const expected=['Lote','Energia','Água','Condomínio','Rateios','Total','Situação'];
      if(!expected.every((label,index)=>report.headers?.[index]===label)||report.headers.length!==expected.length)throw Error('O relatório público não está anonimizado. Solicite revisão à administração.');
-     output.innerHTML=monthlyPhoneHtml(report,ui)+'<div class="actions no-print"><button class="btn primary" type="button" data-member-pdf>Gerar PDF para salvar no celular</button></div>';
-     output.querySelector('[data-member-pdf]').addEventListener('click',event=>{
-      if(generatedLink)URL.revokeObjectURL(generatedLink);
-      const pdf=new Blob([makeReportPdf(report)],{type:'application/pdf'});
-      generatedLink=URL.createObjectURL(pdf);
-      const link=document.createElement('a');link.href=generatedLink;link.target='_blank';link.rel='noopener';link.className='btn outline';link.textContent='Abrir PDF · salvar ou compartilhar';
-      event.currentTarget.replaceWith(link);
-     });
+     output.innerHTML=monthlyPhoneHtml(report,ui);
+     if(!report.blocked)output.append(pdfActions(()=>documentBytes(report),pdfFilename('Pontal Fechamento dos lotes '+report.period)));
     }else output.innerHTML='<p>Nenhum fechamento disponível.</p>';
    }catch(error){
     if(active.signal.aborted||!dialog.isConnected)return;
