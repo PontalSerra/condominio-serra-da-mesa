@@ -1,3 +1,7 @@
+## 0.3.54 · Controles do Caixa
+
+Consultas filtram o razão por responsável antes de agrupar os títulos já abatidos. Os filtros nunca redistribuem os pagamentos. Abertura administrativa com histórico somente por inclusão, restrição de data no servidor e uma única sucessora por versão. Os movimentos de caixa excluem o histórico anterior ao marco bancário apenas no cálculo do banco. A conferência por saldo não importa o extrato nem faz a conciliação de cada linha.
+
 ## 0.3.53 · Sair sem desconectar
 
 A navegação deixou de solicitar o fechamento da janela. Os eventos de ocultação da página dispensam apenas o menu de saída. A desconexão continua explícita e local.

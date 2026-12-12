@@ -1,3 +1,7 @@
+## 0.3.54 · Controles do Caixa
+
+Caixa → Controles reúne consultas privadas, conta bancária, fornecedores, energia solar, férias e 13º, extras e resumo anual. O demonstrativo da Gestão usa os valores da conta única a partir da abertura. A publicação continua manual.
+
 ## 0.3.53 · Sair sem desconectar
 
 Melhoria 113. Ao usar a seta na tela inicial, a orientação para sair mantendo a sessão aparece diretamente. O menu desaparece ao deixar o aplicativo. A ação Desconectar minha conta permanece separada.

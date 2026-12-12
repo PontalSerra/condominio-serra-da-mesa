@@ -32,6 +32,21 @@ function historicalWorksheet(data,base,kind,invoices,today){
   notes,
   totalRow:['TOTAL','',...moneyColumns.map(index=>sum(rows.map(row=>row[index]))),'']};
 }
+export function reserveRows(data,ym,today){
+  let reserve13=0,reserveVacation=0;
+  const invoices=data.invoices||[];
+  const months=[...new Set([...(data.periods||[]).filter(p=>p.status==='closed'&&p.id<=ym).map(p=>p.id),...(data.employee_payouts||[]).filter(p=>p.period_id<=ym&&p.paid_at<=today).map(p=>p.period_id)])].sort();
+  return months.map(month=>{
+   const period=(data.periods||[]).find(p=>p.id===month);
+   const {thirteenth,vacation}=closedPeriodProvisions(period,invoices.filter(i=>i.period_id===month));
+   const paid=type=>sum((data.employee_payouts||[]).filter(x=>x.type===type&&x.period_id===month&&x.paid_at<=today).map(x=>x.amount));
+   const paid13=paid('13'),paidVacation=paid('vacation');
+   reserve13=money(reserve13+thirteenth-paid13);
+   reserveVacation=money(reserveVacation+vacation-paidVacation);
+   return[month,thirteenth,vacation,paid13,paidVacation,reserve13,reserveVacation];
+  });
+}
+
 export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}={}){
  if(Object.hasOwn(CHECK_REPORTS,kind))return checkReport(data,kind,ym,today);
  const invoices=data.invoices||[],payments=paymentMovements(data).filter(p=>p.paid_at<=today),owners=data.owners||[],period=(data.periods||[]).find(p=>p.id===ym);
@@ -142,17 +157,8 @@ export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}
  }else if(kind==='expenses'){
   base.headers=['Despesa','Natureza','Modalidade','Início','Fim','Critério','Valor nesta competência','Comprovante cadastrado'];base.rows=(data.expenses||[]).filter(e=>e.start_period<=ym&&e.end_period>=ym).map(e=>[e.title,e.kind,e.mode,e.start_period,e.end_period,e.scope,expenseValue(e,ym),e.receipt_name?'Sim':'Não']);base.notes=['Valores previstos para cobrança; não comprovam saída bancária ou quitação da despesa. Os anexos ficam na administração.'];
  }else if(kind==='provisions'){
-  base.headers=['Competência','Provisão de 13º','Provisão de férias + 1/3','Baixas de 13º registradas','Baixas de férias registradas','Reserva acumulada 13º','Reserva acumulada férias'];let reserve13=0,reserveVacation=0;
-  const months=[...new Set([...(data.periods||[]).filter(p=>p.status==='closed'&&p.id<=ym).map(p=>p.id),...(data.employee_payouts||[]).filter(p=>p.period_id<=ym&&p.paid_at<=today).map(p=>p.period_id)])].sort();
-  base.rows=months.map(month=>{
-   const period=(data.periods||[]).find(p=>p.id===month);
-   const {thirteenth,vacation}=closedPeriodProvisions(period,invoices.filter(i=>i.period_id===month));
-   const paid=type=>sum((data.employee_payouts||[]).filter(x=>x.type===type&&x.period_id===month&&x.paid_at<=today).map(x=>x.amount));
-   const paid13=paid('13'),paidVacation=paid('vacation');
-   reserve13=money(reserve13+thirteenth-paid13);
-   reserveVacation=money(reserveVacation+vacation-paidVacation);
-   return[month,thirteenth,vacation,paid13,paidVacation,reserve13,reserveVacation];
-  });
+  base.headers=['Competência','Provisão de 13º','Provisão de férias + 1/3','Baixas de 13º registradas','Baixas de férias registradas','Reserva acumulada 13º','Reserva acumulada férias'];
+  base.rows=reserveRows(data,ym,today);
   base.notes=['Provisões somente de competências encerradas, até '+ym+'. Baixas são os pagamentos de reservas registrados até '+today+'. Reservas gerenciais não são saldo bancário.'];
  }else if(kind==='solar'){
   base.headers=['Responsável','Cota ajustada','Pagamentos líquidos informados','Saldo ou crédito','Origem / conferência'];base.rows=(data.solar_participants||[]).map(p=>{const ts=(data.solar_transactions||[]).filter(t=>t.paid_at<=today),s=solarBalance(p,ts);return[name(p.owner_id),s.due,s.paid,s.balance,ts.some(t=>t.participant_id===p.id&&t.source_reported)?'Há valores da planilha de origem; conferir banco':'Lançamentos administrativos'];});base.notes=['Razão separada das taxas ordinárias. Posição até '+today+'. Marcações PAGO da planilha não geram pagamentos fictícios.'];

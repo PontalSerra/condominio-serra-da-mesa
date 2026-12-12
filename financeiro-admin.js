@@ -1,11 +1,39 @@
+import {queryView} from './consultas-caixa.js';
 import {ownerLedger} from './saldos.js';
 import {receiptSummary} from './recebimentos.js';
 import {solarVisibleTransactions} from './finance.js';
 import {debtOverview,ownerDebtView} from './visao-debitos.js';
 
-export const financialSections=[
- ['summary','Resumo'],['receipts','Recebimentos'],['solar','Energia solar'],['payable','Contas a pagar'],['receivable','Contas a receber'],['owner-debts','Débitos dos condôminos'],['suppliers','Fornecedores'],
+const tabsCaixa=[
+ ['summary','Resumo'],['receipts','Recebimentos'],['owner-debts','Débitos'],
+ ['payable','Contas a pagar'],['receivable','Contas a receber'],['controls','Controles'],
 ];
+const controls=[
+ ['queries','Consultas financeiras','Pendências, inadimplência e contas por período'],
+ ['bank','Conta bancária','Abertura em 01/01/2027 e conferência do saldo'],
+ ['suppliers','Fornecedores','Cadastro e contatos para as contas a pagar'],
+ ['solar','Energia solar','Recebimentos e saldos das cotas'],
+ ['reserve','Férias e 13º','Reservas e pagamentos do caseiro'],
+ ['extras','Despesas e taxas extras','Rateios e comprovantes do mês'],
+];
+export const financialSections=[...tabsCaixa,...controls];
+
+function cashNav(section){
+ const child=controls.find(([id])=>id===section);
+ const selected=child?'controls':section;
+ const buttons=tabsCaixa.map(([id,label])=>`<button type="button" class="btn ${selected===id?'primary':'outline'}" data-action="finance-section" data-id="${id}" aria-pressed="${selected===id}">${label}</button>`);
+ return `<nav class="cash-tabs no-print" aria-label="Seções do Caixa">${buttons.join('')}</nav>`;
+}
+
+function controlsView(overview){
+ const year=Number(overview.today.slice(0,4));
+ const years=new Set([year,year-1,...overview.years]);
+ const options=[...years].sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}${y===year?' · até hoje':''}</option>`);
+ return `<section class="card cash-controls"><h2>Controles</h2>
+ <div class="cash-links">${controls.map(([id,label,detail])=>`<button type="button" data-action="finance-section" data-id="${id}"><span><strong>${label}</strong><small>${detail}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div>
+ <form id="cash-year-form"><label class="field">Resumo financeiro anual<select name="year">${options.join('')}</select></label>
+ <button type="submit" class="btn primary">Ver resumo</button></form></section>`;
+}
 const categories=['Água e energia','Manutenção','Materiais','Serviços','Pessoal','Tributos e tarifas','Outros'];
 const cents=value=>Math.round(Number(value||0)*100);
 const fromCents=value=>value/100;
@@ -17,7 +45,50 @@ export function validFinancialRange(from,to,today){
  return validDate(from)&&validDate(to)&&from<=to&&to<=today;
 }
 
+export const startDate='2027-01-01';
+export function latestOpening(data){
+ const versions=data.finance_openings||[];
+ const replaced=new Set(versions.map(row=>row.previous_id));
+ return versions.find(row=>!replaced.has(row.id));
+}
+
+export function openingValues(fields,previous,today){
+ if(today<startDate)throw Error('A abertura só pode ser registrada a partir de 01/01/2027.');
+ if((fields.previous_id||null)!==(previous?.id||null))throw Error('A abertura foi alterada. Atualize o Caixa.');
+ const values={previous_id:previous?.id||null,reason:(fields.reason||'').trim()};
+ if(previous&&values.reason.length<10)throw Error('Explique a alteração em pelo menos 10 caracteres.');
+ for(const key of ['balance','solar','thirteenth','vacation','other']){
+  const raw=String(fields[key]??'').trim()||(key==='balance'?'':'0');
+  if(!/^-?\d{1,12}(\.\d{1,2})?$/.test(raw)||(key!=='balance'&&Number(raw)<0))
+   throw Error('Confira os valores da abertura. Informe zero quando não houver saldo.');
+  values[key]=Number(raw);
+ }
+ if(unassigned(values)<Math.min(0,cents(values.balance)))throw Error('A soma das destinações supera o dinheiro em conta. Informe apenas o que está guardado.');
+ return values;
+}
+function unassigned(row){
+ return cents(row.balance)-['solar','thirteenth','vacation','other'].reduce((n,key)=>n+cents(row[key]),0);
+}
+function bankTotals(overview){
+ return {incoming:overview.incoming+sum(overview.solar,'incoming'),outgoing:overview.outgoing+sum(overview.solar,'outgoing')};
+}
+
 export function financialOverview(data,range,today){
+ const overview=periodOverview(data,range,today);
+ const opening=latestOpening(data);
+ if(!opening||range.from<startDate)return overview;
+ let initial=cents(opening.balance);
+ if(range.from>startDate){
+  const before=new Date(range.from+'T00:00:00Z');
+  before.setUTCDate(before.getUTCDate()-1);
+  const prior=bankTotals(periodOverview(data,{from:startDate,to:before.toISOString().slice(0,10)},today));
+  initial+=prior.incoming-prior.outgoing;
+ }
+ const {incoming,outgoing}=bankTotals(overview);
+ return {...overview,bank:{initial,incoming,outgoing,closing:initial+incoming-outgoing}};
+}
+
+function periodOverview(data,range,today){
  const {from,to}=range;
  if(!validFinancialRange(from,to,today))throw Error('Informe um período válido até hoje.');
  const inside=date=>date>=from&&date<=to;
@@ -79,7 +150,11 @@ export function financialOverview(data,range,today){
  const payable=openEntries.filter(row=>row.direction==='payable');
  const otherReceivables=openEntries.filter(row=>row.direction==='receivable');
  const incoming=sum(movements,'incoming'),outgoing=sum(movements,'outgoing');
- return {range,today,entries,ownerDebts,movements,solar,payable,otherReceivables,incoming,outgoing,
+ const years=new Set();
+ for(const [key,field] of [['payments','paid_at'],['payment_adjustments','effective_on'],['finance_settlements','settled_on'],['employee_payouts','paid_at'],['solar_transactions','paid_at']]){
+  for(const row of data[key]||[])if(row[field]&&row[field]<=today)years.add(Number(row[field].slice(0,4)));
+ }
+ return {range,today,years,entries,ownerDebts,movements,solar,payable,otherReceivables,incoming,outgoing,
   result:incoming-outgoing,totalPayable:sum(payable,'balance'),totalReceivable:sum(ownerDebts,'balance')+sum(otherReceivables,'balance')};
 }
 
@@ -120,6 +195,9 @@ export function financialAccountabilityReport(overview){
     rows:operatingRows,totalRow:['TOTAL','','','',fromCents(overview.incoming),fromCents(overview.outgoing)]},
    {title:'Contas em aberto',sheetName:'Contas em aberto',periodLabel:'Posição em',period:dayText(today),
     headers:['Grupo','Saldo (R$)'],moneyColumns:[1],rows:byCategory.map(([label,value])=>[label,fromCents(value)])},
+   ...(overview.bank?[{title:'Conta bancária única',sheetName:'Banco',headers:['Movimentação','Valor (R$)'],moneyColumns:[1],
+    notes:['Inclui as cotas solares uma única vez. Confira os valores calculados com o extrato.'],
+    rows:bankRows(overview.bank).map(([label,value])=>[label,fromCents(value)])}]:[]),
    {title:'Movimentações de Energia Solar',sheetName:'Energia solar',
     headers:['Data','Descrição','Entradas (R$)','Devoluções (R$)'],moneyColumns:[2,3],
     rows:overview.solar.map(row=>[dayText(row.date),row.description,fromCents(row.incoming),fromCents(row.outgoing)]),
@@ -128,11 +206,63 @@ export function financialAccountabilityReport(overview){
  };
 }
 
-function actions(buttons){
- return '<div class="actions">'+buttons.join('')+'</div>';
+export function annualCashReport(data,year,today){
+ if(!/^\d{4}$/.test(year)||year>today.slice(0,4))throw Error('Escolha um ano até o atual.');
+ const range={from:year+'-01-01',to:year===today.slice(0,4)?today:year+'-12-31'};
+ const overview=financialOverview(data,range,today);
+ const report=financialAccountabilityReport(overview);
+ const months=new Map();
+ for(const movement of overview.movements){
+  const month=movement.date.slice(5,7);
+  const line=months.get(month)||{incoming:0,outgoing:0};
+  line.incoming+=movement.incoming;
+  line.outgoing+=movement.outgoing;
+  months.set(month,line);
+ }
+ const rows=Array.from(months,([month,{incoming,outgoing}])=>[month+'/'+year,fromCents(incoming),fromCents(outgoing),fromCents(incoming-outgoing)]);
+ report.sections.unshift({title:'Caixa por mês',sheetName:'Caixa por mês',headers:['Mês','Entradas (R$)','Saídas (R$)','Resultado (R$)'],
+  moneyColumns:[1,2,3],rows,totalRow:['TOTAL',...[overview.incoming,overview.outgoing,overview.result].map(fromCents)],
+  notes:['Apenas meses com movimentação registrada. As cotas de energia solar aparecem separadamente.']});
+ return {...report,privacy:'Administração · uso interno',kind:'resumo_anual',filenamePeriod:year,title:'Resumo financeiro de '+year+(range.to.endsWith('-12-31')?'':' até '+dayText(range.to))};
 }
 
 function amount(value,brl){return brl(fromCents(value));}
+
+const buckets=[['balance','Saldo do extrato em 31/12/2026'],['solar','Energia solar ainda em conta'],['thirteenth','13º guardado'],['vacation','Férias guardadas'],['other','Outras reservas guardadas']];
+const bankRows=bank=>[['Saldo inicial',bank.initial],['Entradas com solar',bank.incoming],['Saídas com devoluções',bank.outgoing],['Saldo final calculado',bank.closing]];
+function bankSummary(bank,brl){
+ return bankRows(bank).map(([label,value])=>`<div class="balance-row"><span>${label}</span><b>${amount(value,brl)}</b></div>`).join('');
+}
+export function openingForm(previous,{h}){
+ return `<form id="bank-opening-form">
+ <input type="hidden" name="previous_id" value="${h(previous?.id||'')}">
+ <p>Use o saldo final do extrato de 31/12, sem limite de crédito. A divisão é opcional. Informe apenas o que está guardado dentro desse saldo. Campos vazios contam como zero.</p>
+ ${buckets.map(([key,label])=>`<label class="field">${label} (R$)<input name="${key}" type="number" step="0.01" ${key==='balance'?'required':'min="0"'} value="${h(previous?.[key]??'')}"></label>`).join('')}
+ ${previous?'<label class="field">Motivo da correção<textarea name="reason" required minlength="10" maxlength="500"></textarea></label>':''}
+ <label><input type="checkbox" required> Conferi o extrato e a divisão com o síndico.</label>
+ <div class="actions"><button class="btn primary">${previous?'Salvar correção':'Registrar saldo inicial'}</button></div></form>`;
+}
+function bankView(data,overview,{brl,h,fmtDate}){
+ const opening=latestOpening(data);
+ const intro='<h2>Conta bancária</h2><p>O saldo final de 31/12/2026 abre o Caixa de 01/01/2027. O histórico anterior continua disponível.</p>';
+ if(!opening)return `<section class="card">${intro}
+ <h3>Antes de começar</h3><ol><li>Confira o extrato e os pagamentos com o controle do síndico.</li>
+ <li>Separe o dinheiro da energia solar, do 13º, das férias e de outras reservas dentro do mesmo saldo.</li>
+ <li>Confira contas em aberto e créditos dos moradores. Cadastre apenas o que faltar.</li></ol>
+ ${overview.today<startDate?'<p class="note">Registro disponível a partir de 01/01/2027.</p>':'<button class="btn primary" data-action="finance-opening">Registrar saldo inicial</button>'}</section>`;
+ const all=financialOverview(data,{from:startDate,to:overview.today},overview.today);
+ return `<section class="card"><h2>Conta bancária até ${h(fmtDate(overview.today))}</h2>
+ <p>Desde 01/01/2027, incluindo energia solar. Confira os movimentos com o extrato.</p>
+ ${bankSummary(all.bank,brl)}
+ <form id="bank-compare-form" class="actions finance-range"><label class="field">Saldo atual do extrato (R$)<input type="number" name="statement" required step="0.01"></label>
+ <button class="btn outline">Comparar</button></form><output id="bank-difference" aria-live="polite"></output>
+ <details><summary>Composição na abertura</summary>
+ ${buckets.map(([key,label])=>`<div class="balance-row"><span>${label}</span><b>${brl(opening[key])}</b></div>`).join('')}
+ <div class="balance-row"><span>Saldo sem divisão informada</span><b>${amount(unassigned(opening),brl)}</b></div>
+ <p>Esses valores mostram a divisão inicial do dinheiro. As provisões trabalhistas são acompanhadas em Férias e 13º.</p>
+ ${data.finance_openings.map(row=>`<p>${h(fmtDate(row.created_at))} · ${brl(row.balance)} · ${h(row.reason||'Registro inicial')}</p>`).join('')}
+ <button data-action="finance-opening" class="btn outline">Corrigir abertura</button></details></section>`;
+}
 
 function cashTable(rows,{h,brl,fmtDate}){
  return `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Entradas</th><th>Saídas</th></tr></thead>
@@ -164,7 +294,11 @@ function supplierTable(suppliers,{h}){
 
 export function financialView(data,section,overview,ui){
  const {h,brl,fmtDate}=ui;
- const tabs=actions(financialSections.map(([id,label])=>`<button class="btn ${section===id?'primary':'outline'}" data-action="finance-section" data-id="${id}" aria-pressed="${section===id}">${label}</button>`));
+ const tabs=cashNav(section);
+ if(section==='queries')return tabs+queryView(data,overview,ui);
+ if(section==='bank')return tabs+bankView(data,overview,ui);
+ if(section==='controls')return tabs+controlsView(overview);
+ if(section==='reserve'||section==='extras')return tabs+ui.periodControl(section);
  if(section==='receipts')return tabs+ui.receiptContent();
  if(section==='solar')return tabs+ui.solarContent();
  if(section==='owner-debts')return tabs+ownerDebtView(debtOverview(data,overview.today),ui);
@@ -181,13 +315,15 @@ export function financialView(data,section,overview,ui){
    <button class="btn outline" data-action="finance-section" data-id="receipts">Registrar recebimento</button></div></div>${ownersTable(overview.ownerDebts,ui)}</section>`:'');
  }
  const metrics=[['Entradas no período',overview.incoming],['Saídas no período',overview.outgoing],['Resultado do período',overview.result],
-  ['A pagar hoje',overview.totalPayable],['A receber hoje',overview.totalReceivable]];
+  ['Total a pagar',overview.totalPayable],['Total a receber',overview.totalReceivable]];
  const range=overview.range;
  return tabs+`<section class="card">
   <div class="sect"><h2>Movimentações do condomínio</h2><button class="btn primary" data-action="finance-report">Prestação de contas</button></div>
   <form id="finance-range-form" class="actions finance-range"><label class="field">De<input type="date" name="from" value="${h(range.from)}" max="${h(overview.today)}" required></label>
    <label class="field">Até<input type="date" name="to" value="${h(range.to)}" max="${h(overview.today)}" required></label><button class="btn outline" type="submit">Consultar</button></form>
+  <p class="mini">As entradas e saídas abaixo não incluem cotas solares. As pendências mostram a posição de hoje.</p>
   <div class="finance-metrics">${metrics.map(([label,value])=>`<div class="metric"><small>${label}</small><div class="num">${amount(value,brl)}</div></div>`).join('')}</div>
+  ${overview.bank?`<h3>Conta única com energia solar</h3>${bankSummary(overview.bank,brl)}<h3>Movimentações sem as cotas solares</h3>`:''}
   ${cashTable(overview.movements,ui)}</section>`;
 }
 

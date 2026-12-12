@@ -1,3 +1,4 @@
+import {mountQuery} from './consultas-caixa.js';
 import {createUsageTracker,usageReportHtml,usageHistoryHtml} from './uso-temporario.js';
 import {openAlerts,watchAlerts} from './alertas.js';
 import {homeFeatures,manageFeatures} from './destaques.js';
@@ -15,7 +16,7 @@ import {mountMemberClosing} from './fechamento-individual.js';
 import {navigationForm,navigationView} from './navegacao.js';
 import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
 import {caretakerPhotoUrl,caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
-import {financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
+import {openingValues,openingForm,latestOpening,startDate,annualCashReport,financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
  financialEntryForm,financialEntryDetails,financialSettlementForm,financialSupplierForm} from './financeiro-admin.js';
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
@@ -39,16 +40,16 @@ import {COMMUNITY_CATEGORIES,DOCUMENT_KINDS,communityErrors,communityView,monthl
 /* Pontal da Serra Web — aplicação e navegação. */
 import {accountIds,accountBadge,inviteStatus,invitationText,householdInviteFields,householdInviteLabel,householdInviteRelationship} from './gestao-acessos.js';
 import {monthlyReport,reportHtml} from './transparencia.js';
-import {REPORTS,adminReport,adminReportHtml,reportCSV,reportWorkbook} from './relatorios.js';
+import {REPORTS,reserveRows,adminReport,adminReportHtml,reportCSV,reportWorkbook} from './relatorios.js';
 import {watchUpdates} from './atualizacoes.js';
 import {installPlatform,installedAsApp,installChoiceHtml,installHelpHtml,INSTALL_SKIP_KEY} from './instalacao-facil.js';
-import {calculate,provisions,closedPeriodProvisions,fee,financialLots,balance,expenseValue,solarBalance,solarVisibleTransactions,validMonth} from './finance.js';
+import {calculate,provisions,fee,financialLots,balance,expenseValue,solarBalance,solarVisibleTransactions,validMonth} from './finance.js';
 import {validatePayload,importPreview,importTables} from './dados-importacao.js';
 import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './acesso.js';
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.53';
+const VERSION='0.3.54';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -115,7 +116,7 @@ function showInstallInstructions(){
  help.innerHTML=body;help.scrollIntoView({block:'nearest'});
 }
 let missingFeatures=[], approvedInvoices=new Map(), pendingImport=null;
-const financeTables=['finance_suppliers','finance_entries','finance_settlements'];
+const financeTables=['finance_openings','finance_suppliers','finance_entries','finance_settlements'];
 const TABLES=['owners','lots','periods','meter_readings','invoices','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','whatsapp_log','expenses','employee_payouts','financial_links','fee_rules','solar_participants','solar_transactions','allocation_rules','import_batches','community_items','month_reopen_events','improvement_notes','month_explanations',...financeTables];
 const adminAllowed=()=>role==='admin';
 function assertAdmin(){if(!adminAllowed())throw Error('Esta ação exige a área administrativa.');if(missingFeatures.length)throw Error('Atualização do banco pendente. Os dados existentes estão disponíveis para consulta.');}
@@ -283,12 +284,30 @@ function monthlyProvisions(salary){return provisions(salary)}
 function feeSuggested(o){return fee({...store,fee_rules:[]},{...o,monthly_fee:null},periodId)}
 function feeDue(o){return fee(store,o,periodId)}
 function activeExpenses(ym){return (store.expenses||[]).filter(x=>x.start_period<=ym&&x.end_period>=ym)}
-function reserveLedger(upTo=periodId){
- const closed=store.periods.filter(p=>p.status==='closed'&&p.id<=upTo);
- const monthly=closed.map(p=>closedPeriodProvisions(p,store.invoices.filter(i=>i.period_id===p.id)));
- const provision13=sum(monthly,p=>p.thirteenth),provisionVacation=sum(monthly,p=>p.vacation);
- const paid13=sum(store.employee_payouts.filter(x=>x.type==='13'&&x.period_id<=upTo),x=>x.amount),paidVacation=sum(store.employee_payouts.filter(x=>x.type==='vacation'&&x.period_id<=upTo),x=>x.amount);
- return {provision13:round(provision13),provisionVacation:round(provisionVacation),paid13:round(paid13),paidVacation:round(paidVacation),balance13:round(provision13-paid13),balanceVacation:round(provisionVacation-paidVacation)};
+function extrasCard(p){
+ return `<section class="card"><div class="sect"><div><h2>Despesas e taxas extras</h2><p>Valores a ratear em ${h(labelMonth(p.id))}. O rateio não registra pagamento ao fornecedor.</p></div><button class="btn sm primary" data-action="newexpense">＋ Lançar</button></div>
+ ${activeExpenses(p.id).slice().sort((a,b)=>b.start_period.localeCompare(a.start_period)).map(e=>`<div class="balance-row"><div><b>${h(e.title)}</b><div class="mini muted">${e.kind==='fee'?'Taxa':'Despesa'} • ${h(e.start_period)}${e.start_period===e.end_period?'':` a ${h(e.end_period)}`} • ${h(e.scope==='lot'?'por lote':e.scope==='all'?'todos':e.scope==='selected'?'selecionados':'construídos')}</div>${receiptLabel(e)}</div><strong>${brl(expenseValue(e,p.id))}</strong></div>`).join('')||'<div class="empty">Nenhuma despesa ou taxa extra cadastrada.</div>'}
+ </section>`;
+}
+function reserveCard(p,calc){
+ const today=todayISO();
+ const rows=reserveRows(store,p.id,today);
+ const [,,,,,balance13,balanceVacation]=rows.at(-1)||[0,0,0,0,0,0,0];
+ const recorded=rows.find(row=>row[0]===p.id);
+ const monthly=p.status==='closed'?{thirteenth:recorded[1],vacation:recorded[2]}:calc.provisions;
+ return `<section class="card"><div class="sect"><div><h2>Reserva de férias e 13º</h2><p>${h(labelMonth(p.id))} · O pagamento baixa a reserva e já entra nas saídas do Caixa.</p></div><button class="btn sm primary" data-action="newpayout">＋ Registrar pagamento</button></div>
+ <div class="balance-row"><span>Provisão deste mês: 13º</span><b>${brl(monthly.thirteenth)}</b></div>
+ <div class="balance-row"><span>Provisão deste mês: férias e adicional de 1/3</span><b>${brl(monthly.vacation)}</b></div>
+ <div class="balance-row"><span>Saldo acumulado 13º</span><b>${brl(balance13)}</b></div><div class="balance-row"><span>Saldo acumulado férias</span><b>${brl(balanceVacation)}</b></div>
+ ${(store.employee_payouts||[]).filter(x=>x.period_id<=p.id&&x.paid_at<=today).sort((a,b)=>b.paid_at.localeCompare(a.paid_at)).slice(0,4).map(e=>`<div class="balance-row"><div><b>${h(e.type==='13'?'13º':'Férias')}</b><div class="mini muted">Pago em ${fmtDate(e.paid_at)}</div>${receiptLabel(e)}</div><b>${brl(e.amount)}</b></div>`).join('')}
+ <div class="note">Provisão contábil básica: 13º = salário ÷ 12; férias + 1/3 = salário ÷ 9. Pagamentos registrados diminuem a reserva, não geram outra cobrança. Encargos trabalhistas não estão incluídos.</div></section>`;
+}
+function periodControl(section){
+ const p=activePeriod();
+ if(!p)return '<section class="card">Crie uma competência em Fechamento para consultar este controle.</section>';
+ const reserve=section==='reserve';
+ return (reserve?reserveCard(p,calcMonth(p)):extrasCard(p))+
+  `<div class="actions"><button class="btn outline" data-action="adminreport" data-id="${reserve?'provisions':'expenses'}">${reserve?'Ver histórico de reservas':'Ver rateios previstos'}</button></div>`;
 }
 function receiptLabel(x){return x.receipt_name?`<button class="btn sm light" data-action="receipt" data-kind="${x.participant_id?'solar':x.type?'payout':'expense'}" data-id="${h(x.id)}">📎 ${h(x.receipt_name)}</button>`:'<span class="mini muted">Não anexado</span>'}
 async function prepareReceipt(file){assertAdmin();if(!file||!file.size)return {receipt_path:null,receipt_name:null};
@@ -414,6 +433,11 @@ function render(){
  setTimeout(checkAlerts,800);
  refreshHomeFeatures();
  mobileCards($('#app'));
+ if(adminAllowed()&&active==='financeiro'&&financeSection==='queries'){
+  mountQuery(store,currentFinancialOverview(),{h,brl,open:report=>{
+   assertAdmin();openedReport=report;showTableReport(report.title,report);
+  }});
+ }
  if(!DEMO&&active==='gestao')mountGovernancePortraits($('#management-team'),sb);
  if(!DEMO&&adminAllowed())void loadCaretakerCard();
  mountMonthlyPdfs($('#app'));
@@ -448,7 +472,7 @@ function archivedCompetenceView(){
  if(!entries.length)return '<div class="note">Nenhuma cobrança histórica nesta competência.</div>';
  return `<section class="card"><h2>Histórico de ${h(labelMonth(archivePeriodId))}</h2><p>O resumo mensal por lote e a planilha completa ficam na aba <strong>Relatórios</strong>. Acesse o resumo para compartilhar somente números dos lotes, ou escolha incluir nomes para conferência administrativa.</p><button class="btn primary" data-action="nav" data-id="relatorios">Abrir Relatórios</button></section>`;
 }
-function renderAdminView(p){if(archivePeriodId&&['dashboard','cobrancas'].includes(active))return (active==='dashboard'?adminInvoiceShortcut():'')+archivedCompetenceView();switch(active){case'conecta':return showConecta()?(lostPosts?'<pontal-conecta initial-filter="perdido"></pontal-conecta>':'<pontal-conecta></pontal-conecta>'):'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<pontal-noticias></pontal-noticias><section id="community-services" class="card"></section><div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,adminAllowed(),{h,fmtDate});case'dashboard':return dashboard(p);case'cobrancas':return closingView(p);case'leituras':return readingsView(p);case'cadastros':return ownersView();case'pagamentos':financeSection='receipts';return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'financeiro':return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'mensagens':return announcementsView();case'relatorios':return reportsView();case'ajustes':return settingsView();case'solar':return solarView();default:return dashboard(p)}}
+function renderAdminView(p){if(archivePeriodId&&['dashboard','cobrancas'].includes(active))return (active==='dashboard'?adminInvoiceShortcut():'')+archivedCompetenceView();switch(active){case'conecta':return showConecta()?(lostPosts?'<pontal-conecta initial-filter="perdido"></pontal-conecta>':'<pontal-conecta></pontal-conecta>'):'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<pontal-noticias></pontal-noticias><section id="community-services" class="card"></section><div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,adminAllowed(),{h,fmtDate});case'dashboard':return dashboard(p);case'cobrancas':return closingView(p);case'leituras':return readingsView(p);case'cadastros':return ownersView();case'pagamentos':financeSection='receipts';return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,periodControl,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'financeiro':return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,periodControl,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'mensagens':return announcementsView();case'relatorios':return reportsView();case'ajustes':return settingsView();case'solar':return solarView();default:return dashboard(p)}}
 function portalMemberReports(){return '<section class="card"><h2>Relatório mensal por lote</h2><p>O resumo público contém apenas números dos lotes e as rubricas, sem nomes de condôminos. Disponível quando a administração liberar o fechamento.</p><div id="member-reports-mount"></div></section>';}
  function renderOwnerView(){switch(active){case'conecta':return showConecta()?(lostPosts?'<pontal-conecta initial-filter="perdido"></pontal-conecta>':'<pontal-conecta></pontal-conecta>'):'<p>Acesso restrito.</p>';case'estatuto':case'gestao':case'projetos':return renderGovernance();case'vida':return '<pontal-noticias></pontal-noticias><section id="community-services" class="card"></section><div id="navigation-plans"></div><div id="professional-directory"></div>'+communityView(store.community_items,false,{h,fmtDate});case'inicio':return portalHome();case'carteirinha':return portalMemberCard();case'faturas':return portalInvoices();case'relatorios':return portalMemberReports();case'consumo':return portalConsumption();case'explicacao':return portalExplanation();case'solar':return solarView();case'pagamentos':return portalPayments();case'avisos':return portalNotices();default:return portalHome()}}
 function rowStatus(id){const balance=ownerBalance(id);return `<span class="pill ${balance>0.009?'red':'green'}">${balance>0.009?'Em aberto':'Em dia'}</span>`}
@@ -662,14 +686,7 @@ function closingView(p){if(!p)return `<div class="card"><h2>Comece criando um m�
  ${!closed?`<div class="actions"><button class="btn ${p.revision_open?'primary':'outline'}" data-action="manual-billing">${p.manual_billing?'Editar valores manuais':'Lançar valores manualmente'}</button></div>`:''}
  ${p.revision_open?'<p class="note">Mês em retificação. Os pagamentos já registrados serão abatidos da fatura revisada.</p>':''}
  <div class="actions"><button class="btn outline" data-action="nav" data-id="leituras">Conferir leituras</button><button class="btn outline" data-action="registry-section" data-id="caretaker">Cadastro do caseiro</button></div>
- <div class="layout two" style="margin:18px 0"><section class="card"><div class="sect"><div><h2>Despesas e taxas extras</h2><p>Uma vez ou em vários meses, com foto ou PDF do comprovante.</p></div><button class="btn sm primary" data-action="newexpense">＋ Lançar</button></div>
- ${activeExpenses(p.id).slice().sort((a,b)=>b.start_period.localeCompare(a.start_period)).map(e=>`<div class="balance-row"><div><b>${h(e.title)}</b><div class="mini muted">${e.kind==='fee'?'Taxa':'Despesa'} • ${h(e.start_period)}${e.start_period===e.end_period?'':` a ${h(e.end_period)}`} • ${h(e.scope==='lot'?'por lote':e.scope==='all'?'todos':'construídos')}</div>${receiptLabel(e)}</div><strong>${brl(e.amount)}</strong></div>`).join('')||'<div class="empty">Nenhuma despesa ou taxa extra cadastrada.</div>'}
- </section><section class="card"><div class="sect"><div><h2>Reserva de férias e 13º</h2><p>Calculada pelo salário-base, sem digitação mensal.</p></div><button class="btn sm primary" data-action="newpayout">＋ Registrar pagamento</button></div>
- <div class="balance-row"><span>Provisão deste mês: 13º</span><b>${brl(calc.provisions.thirteenth)}</b></div>
- <div class="balance-row"><span>Provisão deste mês: férias e adicional de 1/3</span><b>${brl(calc.provisions.vacation)}</b></div>
- ${(()=>{const l=reserveLedger();return `<div class="balance-row"><span>Saldo acumulado 13º</span><b>${brl(l.balance13)}</b></div><div class="balance-row"><span>Saldo acumulado férias</span><b>${brl(l.balanceVacation)}</b></div>`})()}
- ${(store.employee_payouts||[]).slice().sort((a,b)=>b.paid_at.localeCompare(a.paid_at)).slice(0,4).map(e=>`<div class="balance-row"><div><b>${h(e.type==='13'?'13º':'Férias')}</b><div class="mini muted">Pago em ${fmtDate(e.paid_at)}</div>${receiptLabel(e)}</div><b>${brl(e.amount)}</b></div>`).join('')}
- <div class="note">Provisão contábil básica: 13º = salário ÷ 12; férias + 1/3 = salário ÷ 9. Pagamentos registrados diminuem a reserva, não geram outra cobrança. Encargos trabalhistas não estão incluídos.</div></section></div>
+ <div class="layout two" style="margin:18px 0">${extrasCard(p)}${reserveCard(p,calc)}</div>
  ${consolidated?'':`<div class="stats" style="margin-top:18px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="metric"><small>Tarifa utilizada</small><div class="num">${brl(calc.rate)}<span class="mini muted">/kWh</span></div></div><div class="metric"><small>Custo da bomba</small><div class="num">${brl(calc.pumpCost)}</div></div><div class="metric"><small>Iluminação pública (diferença)</small><div class="num">${nf(calc.lightingKwh)} <span class="mini muted">kWh</span></div><div class="hint">${brl(calc.lightingCost)} • ${calc.bCount} participante(s)</div></div></div>
  ${allocationGroupSummary(calc)}`}
  ${!closed&&calc.errors.length?`<div class="note alert"><b>Corrija antes de fechar:</b><ul>${calc.errors.map(e=>`<li>${h(e)}</li>`).join('')}</ul></div>`:''}
@@ -1382,9 +1399,16 @@ async function openFinancialAction(action,id,kind){
  if(!adminAllowed())throw Error('Acesso administrativo necessário.');
  const ui={h,brl,fmtDate,today:todayISO()};
  switch(action){
+  case 'finance-opening':{
+   assertAdmin();
+   if(ui.today<startDate)throw Error('Aguarde a virada em 01/01/2027.');
+   const previous=latestOpening(store);
+   showModal(previous?'Corrigir saldo inicial':'Abertura em 01/01/2027',openingForm(previous,ui));
+   return;
+  }
   case 'finance-section':
    if(!financialSections.some(([key])=>key===id))return;
-   financeSection=id;active='financeiro';render();return;
+   archivePeriodId=null;financeSection=id;active='financeiro';render();return;
   case 'finance-report':{
    const overview=currentFinancialOverview(),{from,to}=overview.range;
    openedReport={...financialAccountabilityReport(overview),filenamePeriod:from+'_a_'+to};
@@ -1624,6 +1648,28 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
   assertCaretakerAccess();await saveCaretakerProfile(sb,form);await showCaretakerAccount();message('Identificação do caseiro salva.');return;
  }
  assertAdmin();switch(form.getAttribute('id')){
+  case 'bank-opening-form':{
+   const values=openingValues(getForm(form),latestOpening(store),todayISO());
+   if(DEMO)await saveRow('finance_openings',{id:uuid(),...values,created_at:new Date().toISOString(),starts_on:startDate});
+   else{
+    const {error}=await sb.from('finance_openings').insert(values);
+    if(error)throw Error(error.code==='23505'?'Já existe outra versão da abertura. Atualize o Caixa antes de continuar.':error.message);
+   }
+   hideModal();await refresh();message('Abertura registrada.');break;
+  }
+  case 'bank-compare-form':{
+   const today=todayISO(),{bank}=financialOverview(store,{from:startDate,to:today},today);
+   const delta=Math.round(Number(getForm(form).statement)*100)-bank.closing;
+   delete form.dataset.pontalEdited;
+   $('#bank-difference').textContent=delta?'Extrato menos saldo calculado em '+fmtDate(today)+': '+brl(delta/100)+'. Confira os lançamentos antes de ajustar.':'Os saldos coincidem. Confira também os movimentos do extrato.';
+   break;
+  }
+  case 'cash-year-form':{
+   openedReport=annualCashReport(store,getForm(form).year,todayISO());
+   delete form.dataset.pontalEdited;
+   showTableReport(openedReport.title,openedReport);
+   break;
+  }
   case 'finance-range-form':{
    const {from,to}=getForm(form);
    if(!validFinancialRange(from,to,todayISO()))throw Error('Informe um período válido até hoje.');
@@ -1878,7 +1924,7 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='rondasignup'){renderRondaSignup();return;}
  const readActions=['nav','closemodal','invoice','printinvoice','copy','toggle','logout','ownerchoose','solarstatement','signupview','loginview','checkupdate','installapp','monthlyreport','paymentreceipt','adminreport','reportcsv','reportxlsx','passkeylogin','security','passkeyregister','passkeyremove','communitydocument'];if(!readActions.includes(action))assertAdmin();switch(action){case 'notes':showNotes();break;case 'notenew':showNoteForm();break;case 'noteedit':showNoteForm(id);break;case 'notecopyall':{const pending=pendingNotesText(ownNotes());if(pending)await copyText(pending);break;}case 'notecopy':{const n=ownNotes().find(n=>n.id===id);if(!n)throw Error('Anotação não encontrada.');await copyText(noteText(n));break;}case 'notedelete':if(confirm('Excluir esta anotação?')){if(!ownNotes().some(n=>n.id===id))throw Error('Anotação não encontrada.');await deleteRow('improvement_notes',id);await refresh();showNotes();}break;case 'viewarchive':showArchive(id);break;case 'security':await showSecurity();break;case 'passkeylogin':await passkeyLogin();break;case 'passkeyregister':await activatePasskey();break;case 'passkeyremove':if(confirm('Remover esta chave? Você continuará podendo entrar com sua senha.')){await removePasskey(sb,id);await showSecurity();}break;case 'solardocument':showCommunityForm(null,null,'solar');break;case 'monthdocument':showCommunityForm(null,el.dataset.month);break;case 'communitynew':showCommunityForm();break;case 'communityedit':showCommunityForm(id);break;case 'communitydocument':await openCommunityDocument(id);break;case 'publishexplanation':await publishExplanations();break;
  case 'removehomologation':await removeHomologation();break;
- case 'simulatemonth':showSimulation();break;case 'reopenmonth':showReopen();break;case 'checkupdate':await updates.check();break;case 'installapp':if(installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true)){message('O Pontal já está instalado neste aparelho.');break;}if(updates.hasInstallPrompt())await updates.install();else showInstallInstructions();break;case 'monthlyreport':showMonthlyReport(id);break;case 'adminreport':showAdminReport(id);break;case 'reportxlsx':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked){if(!window.XLSX)throw Error('A biblioteca do Excel não foi carregada. Reabra o aplicativo.');const bytes=window.XLSX.write(reportWorkbook(openedReport,window.XLSX),{type:'array',bookType:'xlsx'});downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}break;case 'reportcsv':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked)downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.csv',reportCSV(openedReport),'text/csv;charset=utf-8');break;case 'paymentreceipt':showPaymentReceipt(id);break;case 'nav':if(!['dashboard','cobrancas','relatorios'].includes(id))archivePeriodId=null;active=id;if(id==='carteirinha')await loadMemberCard();render();if(id==='carteirinha'&&memberCard)await showFullMemberCard();break;case 'reviewinvoice':reviewInvoice(id);break;case 'approveinvoice':await approveInvoice(id);break;case 'allocationrule':showAllocationRule(id,el.dataset.rule);break;case 'privateimport':preparePrivateImport();break;case 'privatecommit':await commitPrivateImport();break;case 'accessinvite':showAccessInviteForm(id);break;case 'refreshaccess':await reloadAccessData(true);if(el.dataset.owner)showMembers(el.dataset.owner);break;case 'revokeinvite':if(confirm('Revogar este convite ainda não utilizado?')){const {error}=await sb.rpc('pontal_revoke_invite',{p_invite:id});if(error)throw Error(error.message);hideModal();await reloadAccessData(true);}break;case 'signupview':renderSignup();break;case 'loginview':renderLogin();break;case 'financiallink':showFinancialLink(id);break;case 'feerule':showFeeRule(id);break;case 'solarnew':showSolarParticipant();break;case 'solarpayment':showSolarTransaction(id);break;case 'solarcancel':showSolarCorrection(id);break;case 'solarstatement':showSolarStatement(id);break;case 'solarimport':if(DEMO)throw Error('A importação de dados reais exige o banco autenticado.');importSolar();break;case 'solarcommit':await commitSolarImport();break;case 'ownerchoose':if(!accessibleOwners().some(o=>o.id===id))throw Error('Cadastro não autorizado');currentOwnerId=id;if(individualMode)rememberedPersonalOwner=id;render();break;case 'newmonth':showNewMonth();break;case 'ownernew':showOwnerForm();break;case 'owneredit':showOwnerForm(id);break;case 'members':showMembers(id);break;case 'lotaccess':showLotAccess(id);break;case 'lotnew':showLotForm();break;case 'lotedit':showLotForm(id);break;case 'paymentnew':showPaymentForm();break;case 'paymentadjust':showPaymentAdjustment(id);break;case 'openingbreakdown':showOpeningBreakdown(id);break;case 'newexpense':showExpenseForm();break;case 'newpayout':showPayoutForm();break;case 'receipt':await openReceipt(el.dataset.kind,id);break;case 'noticenew':showNoticeForm();break;case 'removemember':if(!confirm('Retirar o acesso adicional?'))break;if(DEMO){store.owner_members=store.owner_members.filter(m=>!(m.owner_id===el.dataset.owner&&m.user_id===id));saveDemo()}else{const {error}=await sb.from('owner_members').delete().match({owner_id:el.dataset.owner,user_id:id});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'removelotaccess':if(!confirm('Retirar o acesso ao lote?'))break;if(DEMO){store.lot_access=store.lot_access.filter(m=>!(m.lot_id===id&&m.owner_id===el.dataset.owner));saveDemo()}else{const {error}=await sb.from('lot_access').delete().match({lot_id:id,owner_id:el.dataset.owner});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'closemodal':if(allowLeave())hideModal();break;case 'closemonth':await closeMonth();break;case 'invoice':showInvoice(id);break;case 'printinvoice':await printInvoice(id,el);break;case 'invoicepack':await downloadInvoicePack(id,el);break;case 'invoiceemail':await openInvoiceEmail(id);break;
+ case 'simulatemonth':showSimulation();break;case 'reopenmonth':showReopen();break;case 'checkupdate':await updates.check();break;case 'installapp':if(installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true)){message('O Pontal já está instalado neste aparelho.');break;}if(updates.hasInstallPrompt())await updates.install();else showInstallInstructions();break;case 'monthlyreport':showMonthlyReport(id);break;case 'adminreport':showAdminReport(id);break;case 'reportxlsx':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked){if(!window.XLSX)throw Error('A biblioteca do Excel não foi carregada. Reabra o aplicativo.');const bytes=window.XLSX.write(reportWorkbook(openedReport,window.XLSX),{type:'array',bookType:'xlsx'});downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}break;case 'reportcsv':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked)downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.csv',reportCSV(openedReport),'text/csv;charset=utf-8');break;case 'paymentreceipt':showPaymentReceipt(id);break;case 'nav':if(!['dashboard','cobrancas','relatorios'].includes(id))archivePeriodId=null;if(id==='financeiro'&&active!=='financeiro')financeSection='summary';active=id;if(id==='carteirinha')await loadMemberCard();render();if(id==='carteirinha'&&memberCard)await showFullMemberCard();break;case 'reviewinvoice':reviewInvoice(id);break;case 'approveinvoice':await approveInvoice(id);break;case 'allocationrule':showAllocationRule(id,el.dataset.rule);break;case 'privateimport':preparePrivateImport();break;case 'privatecommit':await commitPrivateImport();break;case 'accessinvite':showAccessInviteForm(id);break;case 'refreshaccess':await reloadAccessData(true);if(el.dataset.owner)showMembers(el.dataset.owner);break;case 'revokeinvite':if(confirm('Revogar este convite ainda não utilizado?')){const {error}=await sb.rpc('pontal_revoke_invite',{p_invite:id});if(error)throw Error(error.message);hideModal();await reloadAccessData(true);}break;case 'signupview':renderSignup();break;case 'loginview':renderLogin();break;case 'financiallink':showFinancialLink(id);break;case 'feerule':showFeeRule(id);break;case 'solarnew':showSolarParticipant();break;case 'solarpayment':showSolarTransaction(id);break;case 'solarcancel':showSolarCorrection(id);break;case 'solarstatement':showSolarStatement(id);break;case 'solarimport':if(DEMO)throw Error('A importação de dados reais exige o banco autenticado.');importSolar();break;case 'solarcommit':await commitSolarImport();break;case 'ownerchoose':if(!accessibleOwners().some(o=>o.id===id))throw Error('Cadastro não autorizado');currentOwnerId=id;if(individualMode)rememberedPersonalOwner=id;render();break;case 'newmonth':showNewMonth();break;case 'ownernew':showOwnerForm();break;case 'owneredit':showOwnerForm(id);break;case 'members':showMembers(id);break;case 'lotaccess':showLotAccess(id);break;case 'lotnew':showLotForm();break;case 'lotedit':showLotForm(id);break;case 'paymentnew':showPaymentForm();break;case 'paymentadjust':showPaymentAdjustment(id);break;case 'openingbreakdown':showOpeningBreakdown(id);break;case 'newexpense':showExpenseForm();break;case 'newpayout':showPayoutForm();break;case 'receipt':await openReceipt(el.dataset.kind,id);break;case 'noticenew':showNoticeForm();break;case 'removemember':if(!confirm('Retirar o acesso adicional?'))break;if(DEMO){store.owner_members=store.owner_members.filter(m=>!(m.owner_id===el.dataset.owner&&m.user_id===id));saveDemo()}else{const {error}=await sb.from('owner_members').delete().match({owner_id:el.dataset.owner,user_id:id});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'removelotaccess':if(!confirm('Retirar o acesso ao lote?'))break;if(DEMO){store.lot_access=store.lot_access.filter(m=>!(m.lot_id===id&&m.owner_id===el.dataset.owner));saveDemo()}else{const {error}=await sb.from('lot_access').delete().match({lot_id:id,owner_id:el.dataset.owner});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'closemodal':if(allowLeave())hideModal();break;case 'closemonth':await closeMonth();break;case 'invoice':showInvoice(id);break;case 'printinvoice':await printInvoice(id,el);break;case 'invoicepack':await downloadInvoicePack(id,el);break;case 'invoiceemail':await openInvoiceEmail(id);break;
  case 'invoice-mail-prepare':{const label=el.textContent;try{await prepareInvoiceEmail(invoiceMailPlan,el);}finally{if(el.isConnected)el.textContent=label;}break;}
  case 'invoice-mail-connect':await connectInvoiceMailUi();break;
  case 'invoice-mail-disconnect':invoiceMailSession=null;renderInvoiceMail(invoiceMailPlan);break;
@@ -2361,9 +2407,18 @@ async function showGovernanceForm(action,id){
  let subject=id;
  if(action==='govcash'){
    if(!activePeriod())throw Error('Selecione a competência para divulgar o demonstrativo.');
-   const report=adminReport(store,'receipts',periodId,todayISO());
+   const today=todayISO(),from=periodId+'-01';
+   if(from>today)throw Error('Este mês ainda não começou.');
+   const last=new Date(nextYm(periodId)+'-01T00:00:00Z');
+   last.setUTCDate(0);
+   const to=last.toISOString().slice(0,10);
+   const overview=financialOverview(store,{from,to:to>today?today:to},today);
    const previous=governance.cash_reports?.find(r=>r.period_id===periodId);
-   subject={period_id:periodId,receipts:previous?.receipts??report.totalRow?.[4]??0};
+   if(previous)throw Error('Já existe um demonstrativo publicado para este mês.');
+   if(from>=startDate&&!overview.bank)throw Error('Registre a abertura em Caixa → Controles → Conta bancária.');
+   subject={period_id:periodId,opening:overview.bank?overview.bank.initial/100:'',
+    receipts:(overview.bank?.incoming??overview.incoming)/100,paid:(overview.bank?.outgoing??overview.outgoing)/100,
+    unified:!!overview.bank};
  }
  if(action==='govreviewdecision'&&!councilReviews.some(r=>r.id===id&&r.can_review))throw Error('Planilha indisponível para esta conta.');
  if(['govvote','govassisted','govclose'].includes(action)){

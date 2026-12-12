@@ -3,6 +3,9 @@ const NOTE_COLORS={pending:'yellow',in_progress:'blue',done:'green',not_possible
 
 // O texto copiado contém o ID para as próximas versões vincularem a entrega à anotação certa.
 const releaseResults=[
+ {version:'0.3.54',date:'2026-12-12',recorded:'0.3.53',context:'Caixa',title:'Controles do Caixa e reaproveitamento de dados',resolution:'Controles reúne os cadastros e relatórios ocasionais. A reserva e os extras usam os mesmos lançamentos do Fechamento.'},
+ {version:'0.3.54',date:'2026-12-12',recorded:'0.3.53',context:'Caixa',title:'Abertura bancária e transição para o controle oficial',resolution:'Abertura única em janeiro de 2027. O saldo calculado inclui movimentos solares, com conferência pelo extrato e histórico de correções.'},
+ {version:'0.3.54',date:'2026-12-12',recorded:'0.3.53',context:'Caixa',title:'Consultas internas por período e responsável',resolution:'Filtros administrativos de vencimentos, competência, situação, atrasos, responsáveis, fornecedores e categorias. Resumo financeiro anual.'},
  {version:'0.3.53',date:'2026-12-12',recorded:'0.3.52',context:'Navegação',title:'Sair do Pontal mantendo a conta conectada',resolution:'A seta orienta como sair mantendo a sessão. O menu fecha ao colocar o aplicativo em segundo plano. A desconexão fica em uma ação separada.'},
  {version:'0.3.52',date:'2026-12-12',recorded:'0.3.51',context:'Gestão',title:'Ordenar a gestão e cadastrar cargos adicionais',resolution:'A gestão mostra o síndico, o subsíndico e o Conselho Fiscal. A nota explica o período de indicação e as eleições em anos alternados. Novo cargo permite criar funções e selecionar seus ocupantes.'},
  {version:'0.3.52',date:'2026-12-12',recorded:'0.3.51',context:'Gestão',title:'Vincular síndico e conselheiros ao cadastro pessoal',resolution:'A gestão seleciona o síndico e cada conselheiro pelo cadastro pessoal. O sistema confere o nome completo e o CPF e preserva os mandatos anteriores.'},

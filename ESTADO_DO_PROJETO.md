@@ -1,3 +1,7 @@
+## 0.3.54 · Controles do Caixa
+
+Melhorias 114–116 em homologação. Antes de atualizar a interface, aplicar supabase/abertura_caixa_2027.sql e conferir permissões. Conferir as obrigações com o controle manual e o extrato até 31/12/2026. A abertura depende de confirmação da administração a partir de 01/01/2027. Reverter a interface para 0.3.53 se necessário, conservando a tabela e todas as versões do saldo.
+
 ## 0.3.53 · Sair sem desconectar
 
 A saída pelo gesto do aparelho preserva a sessão. Desconectar minha conta encerra a sessão neste aparelho. A alteração é de interface e pode ser revertida com a versão 0.3.52.

@@ -1,3 +1,7 @@
+## 0.3.54 · Controles do Caixa
+
+Testar a virada com base fictícia, conta de dezembro paga em janeiro, estorno, devolução solar, histórico de retificações e perfil sem permissão. Conferir as visões por responsável, último fechamento, vencimento no mês anterior e próximas semanas. Comparar o resultado com PDF e Excel. Antes do uso real, conferir o demonstrativo com o extrato junto ao síndico.
+
 ## 0.3.53 · Sair sem desconectar
 
 Verificar a seta na tela inicial, a volta de segundo plano sem menu, o cancelamento e a desconexão explícita. Verificar também o retorno de telas internas e o aviso de alterações pendentes.
