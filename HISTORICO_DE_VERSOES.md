@@ -1,3 +1,7 @@
+# 0.3.46 · Acompanhamento temporário de uso
+
+- Melhoria 81. O Painel técnico consulta visitas, telas e cadastros no período autorizado. A coleta tem duração de 60 dias e o histórico fica disponível por mais sete dias. A área do morador informa o que é registrado.
+
 # 0.3.45 · Orientações, comunidade e caixa
 
 - Uma orientação por visita. A navegação interna e a troca temporária de aplicativo preservam a visita.

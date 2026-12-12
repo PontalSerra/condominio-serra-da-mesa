@@ -1,3 +1,4 @@
+import {createUsageTracker,usageReportHtml,usageHistoryHtml} from './uso-temporario.js';
 import {openAlerts,watchAlerts} from './alertas.js';
 import {homeFeatures,manageFeatures} from './destaques.js';
 import {backArrow,installNavigation,watchEdits,dirtyForm} from './saida.js';
@@ -45,7 +46,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.45';
+const VERSION='0.3.46';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!previewAsOwner&&!collectorScreen;
@@ -74,6 +75,7 @@ const toInputNum=v=>v===null||v===undefined?'':v;
 const csvLine=arr=>arr.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';');
 const periodColumns=['energy_rate','general_prev','general_curr','general_invoice','pump_prev','pump_curr','pump_invoice','water_divisor','caretaker','solar_per_lot','caretaker_energy_prev','caretaker_energy_curr','caretaker_water_prev','caretaker_water_curr'];
 let sb=null,role='admin',active='dashboard',periodId='',currentOwnerId=null,remoteUser=null,store={},modalOpen=false,previewAsOwner=false;
+const appUsage=createUsageTracker(()=>sb,()=>!DEMO&&role==='owner'&&!previewAsOwner&&!collectorScreen&&currentOwnerId?remoteUser?.id:null);
 
 let release0316=false, profileEditRequests=[], rondaPermissions=null, preparedRonda=null, collectorScreen=false, residentAfterRonda=false;
 let revisionPeriods=[],referralsEnabled=false;
@@ -390,6 +392,7 @@ function render(){
  const selectedTab=tabs.some(([id])=>id===active)?active:active==='leituras'&&!owner?'cobrancas':'mais';
  const navHtml=mode=>`<nav class="nav ${mode}" aria-label="Navegação principal">${tabs.map(([id,ico])=>`<button data-action="nav" data-id="${id}" class="${selectedTab===id?'active':''}" ${selectedTab===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${residentNavIcons[id]||ico}</span>${h(titleOf(id))}</button>`).join('')}</nav>`;
  rememberPage();
+ if(document.visibilityState==='visible')void appUsage.record(active,{screen:true});
  const ap=activePeriod();
  $('#app').innerHTML=`<div class="shell ${owner?'resident-shell':''} ${home?'resident-home':''}"><aside class="sidebar"><div class="brand"><div class="mark"><img src="assets/icon-192.png" alt="" width="45" height="45"></div><div><strong>PONTAL DA SERRA</strong><small>Serra da Mesa • GO</small></div></div>${navHtml('')}
   <div class="sidefoot"><span class="tag">${DEMO?'DEMONSTRAÇÃO LOCAL':'ACESSO ONLINE'}</span><div>${role==='admin'?adminRoleLabel():'Espaço do condômino'} • ${VERSION}</div><div>${previewAsOwner?'Simulação administrativa — não é um login real de condômino':DEMO?'Dados fictícios de teste':h(remoteUser?.email||'')}</div>${previewAsOwner?'<button data-action="previewexit">Voltar à administração</button>':DEMO?'<button data-action="toggle">Alternar visão de teste</button>':'<button data-action="logout">Sair da conta</button>'}</div></aside>
@@ -405,7 +408,7 @@ function render(){
   ${previewAsOwner?'<div class="note alert no-print" style="margin-bottom:16px">PRÉVIA ADMINISTRATIVA. Você continua conectado como administrador e pode apenas conferir a aparência da área individual. Isto NÃO testa as permissões do banco. Não compartilhe esta tela se estiver exibindo dados reais.</div>':DEMO?'<div class="note alert no-print" style="margin-bottom:16px">Este é um protótipo de teste, com dados fictícios salvos apenas neste navegador. NÃO insira dados pessoais reais até configurar o Supabase e os acessos protegidos.</div>':''}
   <section class="system-banner no-print" data-opening-user="${h(!DEMO&&!previewAsOwner&&!workingProfile?remoteUser?.id||'':'')}" aria-label="Pontal da Serra"><div><span>ASSOCIAÇÃO DOS CONDÔMINOS</span><strong>Pontal da Serra</strong><p class="pontal-public-address">${h(PONTAL_ADDRESS)}</p></div><img src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre as águas do lago" width="160" height="160"></section>
   ${missingFeatures.length&&role==='admin'?'<div class="note alert">Atualização do banco pendente: consulta disponível; gravações bloqueadas até aplicar e homologar a migração preparada.</div>':''}${role==='owner'&&!previewAsOwner?mobileInstallOffer():''}${guideReturn&&adminAllowed()?'<button class="btn outline" data-action="guide-return">Voltar ao fechamento</button>':''}${ownerSelector()}${!previewAsOwner&&['dashboard','inicio'].includes(active)?'<div id="navigation-alert" aria-live="polite"></div>':''}${active==='mais'?residentMenu(allItems):role==='admin'?renderAdminView(ap):renderOwnerView()}
-  <footer class="app-help no-print">${technicalArea()?'<button class="btn primary" data-action="notes">✎ Melhorias</button>':''}<a href="instalar.html" target="_blank" rel="noopener">Instalação e primeiro acesso</a><button class="btn sm light" data-action="installapp">Instalar aplicativo</button><button class="btn sm light" data-action="security">Digital / Face ID</button><button class="btn sm light" data-action="checkupdate">Verificar atualização</button><span class="mini muted">Versão ${VERSION}</span></footer></div>${navHtml('mobile')}</div><div id="modal-root"></div>`;
+  <footer class="app-help no-print">${technicalArea()?'<button class="btn primary" data-action="notes">✎ Melhorias</button>':''}<a href="instalar.html" target="_blank" rel="noopener">Instalação e primeiro acesso</a>${owner&&!DEMO&&!previewAsOwner?'<details class="note"><summary>Privacidade e acompanhamento de uso</summary><p>Durante o acompanhamento temporário, o Pontal registra visitas, entradas, saídas, telas consultadas e cadastros concluídos por conta vinculada. A administração usa o relatório para acompanhar a adoção do aplicativo. A coleta dura até 60 dias e o histórico é apagado após mais sete dias. Informações de localização e o conteúdo consultado não são coletados por esse acompanhamento.</p></details>':''}<button class="btn sm light" data-action="installapp">Instalar aplicativo</button><button class="btn sm light" data-action="security">Digital / Face ID</button><button class="btn sm light" data-action="checkupdate">Verificar atualização</button><span class="mini muted">Versão ${VERSION}</span></footer></div>${navHtml('mobile')}</div><div id="modal-root"></div>`;
  setTimeout(checkAlerts,800);
  refreshHomeFeatures();
  mobileCards($('#app'));
@@ -486,10 +489,15 @@ function showSupportAccess(){
  }
  search.oninput=apply;filter.onchange=apply;apply();
 }
-function showSupportUsage(){
- const usage=store.appUsage;
- const users=(usage?.accounts||[]).slice().sort((a,b)=>String(b.last_activity||'').localeCompare(String(a.last_activity||'')));
- showModal('Uso do aplicativo',usage?`<p>${usage.active?'Acompanhamento ativo':'Acompanhamento inativo'}${usage.ends_at?' · fim do período '+h(adminTime(usage.ends_at)):''}</p><div class="table-wrap"><table><thead><tr><th>Pessoa</th><th>Visitas registradas</th><th>Última atividade registrada</th></tr></thead><tbody>${users.map(u=>`<tr><td>${h(u.name)}</td><td>${h(u.visits)}</td><td>${h(adminTime(u.last_activity))}</td></tr>`).join('')||'<tr><td colspan="3">Nenhuma atividade registrada nesse período.</td></tr>'}</tbody></table></div>`:'<p>Não há dados de uso disponíveis nesta consulta.</p>',true);
+async function showSupportUsage(){
+ if(DEMO)return showModal('Uso do aplicativo','<p>Acompanhamento disponível na versão online.</p>');
+ const {data,error}=await sb.rpc('pontal_app_usage_report');
+ if(error)throw Error('Não foi possível consultar o acompanhamento.');
+ store.appUsage=data;
+ const badge=$('[data-action="support-usage"] small');
+ if(badge)badge.textContent=data.active?'Acompanhamento ativo':'Acompanhamento inativo';
+ hideModal();
+ showModal('Uso do aplicativo',usageReportHtml(data,h),true);
 }
 function managementSummary(p){
  const calculation=p&&p.status!=='closed'?calcMonth(p):null;
@@ -1607,9 +1615,26 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='profile-preview'){await openWorkingProfile(id);return;}
  if(action==='support-diagnostics'){await showTechnicalDiagnostics();return;}
  if(action==='syndic-preview'){await openWorkingProfile('syndic');return;}
+ if(['usage-report','usage-history','usage-stop'].includes(action)){
+  if(!technicalArea()||DEMO)return;
+  if(action==='usage-history'){
+   const offset=Math.max(0,Number(el.dataset.offset)||0);
+   const {data,error}=await sb.rpc('pontal_app_usage_report',{p_user:id,p_offset:offset});
+   if(error)throw Error('Não foi possível abrir o histórico.');
+   showModal('Histórico de '+el.dataset.name,usageHistoryHtml(data.events,id,el.dataset.name,offset,h),true);
+   return;
+  }
+  if(action==='usage-stop'){
+   if(!confirm('Encerrar a coleta de uso agora?'))return;
+   const {error}=await sb.rpc('pontal_stop_app_usage');
+   if(error)throw Error('Não foi possível encerrar o acompanhamento.');
+  }
+  await showSupportUsage();
+  return;
+ }
  if(action==='support-access'||action==='support-usage'){
   if(!technicalArea())return;
-  if(action==='support-access')showSupportAccess();else showSupportUsage();
+  if(action==='support-access')showSupportAccess();else await showSupportUsage();
   return;
  }
  if(action==='fix-reading'){
@@ -1684,7 +1709,7 @@ case 'print':window.print();break;case 'copy':await copyText(el.dataset.text);br
 function authLayout(content){$('#app').innerHTML=`<div class="login"><div class="login-art"><div class="login-brand">PONTAL DA SERRA</div><img class="login-lake" src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre o lago da Serra da Mesa" width="360" height="360"><div><h1>Seu condomínio, em dia.</h1><p>Água, energia, faturas e avisos. Cada responsável consulta seus próprios dados.</p></div><small>Serra da Mesa · Niquelândia / Goiás</small></div><div class="login-form"><div class="login-box"><div class="auth-brand"><img src="assets/icon-192.png" alt="" width="54" height="54"><div><strong>PONTAL DA SERRA</strong><span>Serra da Mesa · Goiás</span></div></div><p class="login-community-address">${h(PONTAL_ADDRESS)}</p>${content}<p><a href="instalar.html" target="_blank" rel="noopener">Como instalar e criar meu acesso</a></p></div></div></div>`;}
 function renderLogin(error=''){authLayout(`<div class="eyebrow">Acesso reservado</div><h2>Entre na sua conta</h2><p class="muted">Use seu e-mail e sua senha.</p>${error?`<div class="note alert">${h(error)}</div>`:''}<form id="login-form"><div class="field"><label>E-mail</label><input type="email" name="email" required autocomplete="username"></div><div class="field"><label>Senha</label><input type="password" name="password" required autocomplete="current-password"></div><button class="btn primary" type="submit">Entrar</button></form>${supportsPasskeys()?'<p><button class="btn outline" data-action="passkeylogin">Entrar com chave de acesso</button><small>Digital, Face ID ou PIN do aparelho, se já ativado para sua conta.</small></p>':''}<p><button class="btn light" data-action="signupview">Primeiro acesso — criar minha conta</button></p><p><button class="btn light" data-action="rondasignup">Criar conta para fazer leituras</button></p><p><a href="recuperar-acesso.html">Recuperar minha senha</a></p>`);}
 function renderSignup(){authLayout(signupHtml());}
-async function login(e){e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;try{const {error}=await sb.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value});if(error)throw Error('Confira e-mail e senha. Se acabou de criar a conta, confirme seu e-mail antes de entrar.');await refresh();}catch(error){renderLogin(error.message);}finally{b.disabled=false;}}
+async function login(e){e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;try{const {error}=await sb.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value});if(error)throw Error('Confira e-mail e senha. Se acabou de criar a conta, confirme seu e-mail antes de entrar.');await refresh();void appUsage.record('login');}catch(error){renderLogin(error.message);}finally{b.disabled=false;}}
 async function signup(e){e.preventDefault();const form=e.target,button=form.querySelector('[type=submit]');button.disabled=true;try{const result=await createAccount(sb,form,new URL('index.html',location.href).href);if(result.session){await redeem(sb,result.code);await openProfileAfterInvite();}else{authLayout('<h2>Confira seu e-mail</h2><p>Se o cadastro foi aceito, você receberá uma mensagem para confirmar o e-mail. Depois entre com sua senha e informe o mesmo convite para vincular seus dados.</p><p>Se já possui conta, use Entrar ou Recuperar minha senha.</p>'+mobileInstallOffer()+'<button class="btn outline" data-action="loginview">Voltar para entrar</button>');}}catch(error){message(error.message);}finally{button.disabled=false;}}
 async function redeemInvite(form){const button=form.querySelector('[type=submit]');if(form.dataset.saving)return;form.dataset.saving='1';button.disabled=true;try{await redeem(sb,form.elements.invite.value);await openProfileAfterInvite();}finally{delete form.dataset.saving;button.disabled=false;}}
 function profileOwner(){
@@ -1934,7 +1959,7 @@ async function showSecurity(){
  let keys=[],problem='';try{keys=await listPasskeys(sb);}catch(e){problem=e.message;}
  showModal('Segurança da minha conta',`<h3>${h(remoteUser.email)}</h3><p>Uma chave de acesso permite entrar com digital, Face ID ou PIN, conforme o aparelho. O aplicativo não recebe sua biometria. A senha e a recuperação por e-mail continuam disponíveis.</p>${problem?`<div class="note alert">${h(problem)}</div>`:''}${keys.map(k=>`<div class="security-key"><div><b>${h(k.friendly_name||'Chave de acesso')}</b><div class="mini muted">Criada em ${h(fmtDate(k.created_at))}</div></div><button class="btn sm outline" data-action="passkeyremove" data-id="${h(k.id)}">Remover chave</button></div>`).join('')||(!problem?'<p>Nenhuma chave cadastrada.</p>':'')}<div class="actions">${supportsPasskeys()&&!problem?'<button class="btn primary" data-action="passkeyregister">Ativar acesso com este aparelho</button>':''}</div>${!supportsPasskeys()?'<p class="note">Este navegador não oferece suporte à chave de acesso. Continue usando e-mail e senha.</p>':''}<p class="mini muted">A chave pertence à sua conta; não concede permissões adicionais nem vincula outro lote. A sincronização entre aparelhos depende do gerenciador de chaves que você escolher.</p>`);
 }
-async function passkeyLogin(){if(DEMO||!supportsPasskeys())throw Error('Use o navegador compatível e a conta online para entrar com uma chave.');try{await signInPasskey(sb);await refresh();}catch(e){renderLogin(e.message);}}
+async function passkeyLogin(){if(DEMO||!supportsPasskeys())throw Error('Use o navegador compatível e a conta online para entrar com uma chave.');try{await signInPasskey(sb);await refresh();void appUsage.record('login');}catch(e){renderLogin(e.message);}}
 async function activatePasskey(){if(DEMO||previewAsOwner||!remoteUser||!supportsPasskeys())throw Error('Entre na sua conta em um aparelho compatível.');await registerPasskey(sb);await showSecurity();message('Chave de acesso cadastrada. Na próxima entrada você pode escolher Entrar com chave de acesso.');}
 
 function showCommunityForm(id,month=null,context='condominio'){assertAdmin();const c=store.community_items.find(c=>c.id===id)||{period_id:month,document_kind:month?'conta_energia':'geral',context};showModal(id?'Editar informação':'Publicar no Vida no Pontal',`<form id="community-form" data-entry-id="${h(c.id||uuid())}"><div class="field"><label>Área da publicação</label><select name="context"><option value="condominio" ${c.context!=='solar'?'selected':''}>Condomínio / documentos do mês</option><option value="solar" ${c.context==='solar'?'selected':''}>Investimento solar — notas e comprovantes</option></select></div><div class="form-grid">${field('title','Título',c.title||'','text',false,'required maxlength="160"')}<div class="field"><label>Categoria</label><select name="category">${Object.entries(COMMUNITY_CATEGORIES).map(([value,label])=>`<option value="${value}" ${c.category===value?'selected':''}>${h(label)}</option>`).join('')}</select></div><div class="field"><label>Competência do documento</label><select name="period_id"><option value="">Documento geral, sem mês</option>${store.periods.slice().sort((a,b)=>b.id.localeCompare(a.id)).map(p=>`<option value="${p.id}" ${c.period_id===p.id?'selected':''}>${h(labelMonth(p.id))}</option>`).join('')}</select></div><div class="field"><label>Tipo de documento</label><select name="document_kind">${Object.entries(DOCUMENT_KINDS).map(([v,l])=>`<option value="${v}" ${c.document_kind===v?'selected':''}>${h(l)}</option>`).join('')}</select></div>${field('event_date','Data do evento, se houver',c.event_date||'','date')}${field('url','Endereço externo, se houver',c.url||'','url')}</div><div class="field"><label>Texto / orientações</label><textarea name="body" maxlength="12000" rows="6">${h(c.body||'')}</textarea></div><div class="field"><label>Documento PDF ou imagem — até 5 MB</label><input type="file" name="document" accept="application/pdf,image/jpeg,image/png,image/webp"></div>${c.document_name?`<p>Anexo atual: ${h(c.document_name)}. Um novo arquivo substituirá o anexo exibido.</p><label><input type="checkbox" name="remove_document"> Retirar o anexo desta publicação</label>`:''}<p><label><input type="checkbox" name="published" ${c.published!==false?'checked':''}> Disponibilizar a todos os condôminos cadastrados</label></p><button class="btn primary" type="submit">Salvar informação</button></form>`,true);}
@@ -1945,6 +1970,7 @@ async function openCommunityDocument(id){const c=store.community_items.find(c=>c
 async function signOutCurrent(){
  stopActiveCamera();
  if(!sb)return;
+ await appUsage.logout();
  workingProfile=null;receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});const result=await sb.auth.signOut({scope:'local'});if(result.error)throw Error(result.error.message);window.dispatchEvent(new Event('pontal-signout'));residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;previewAsOwner=false;hideModal();renderLogin();
  lastPage=null;pageTrail.length=0;approvedInvoices.clear();councilAudits.clear();
 }
@@ -1986,6 +2012,10 @@ async function goBack(){
  const home=role==='admin'?'dashboard':'inicio';if(active!==home){active=home;lastPage=null;render();return true;}return false;
 }
 let featureDay='';
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){appUsage.background();return;}
+ if($('.resident-shell')&&!profileRequired&&!identityRequired&&!ranchRequired)void appUsage.record(active,{screen:true});
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshHomeFeatures();});
 setInterval(()=>{
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
