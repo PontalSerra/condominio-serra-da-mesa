@@ -15,7 +15,7 @@ A ronda por foto faz parte da atualização 0.3.17. A versão 0.3.16 é a base d
 
 - **Relatórios** e **Fechamento** mostram totais. A planilha geral marca com **PG** a fatura quitada daquela competência, inclusive na impressão, Excel e CSV.
 - O seletor de tema fica no topo. A preferência é local ao aparelho.
-- **Administração / Minha área** usa a sessão atual e os vínculos da própria conta. **Prévia do condômino** continua identificada como simulação.
+- **Administração / Minha área** usa a sessão atual e os vínculos da própria conta. Para atender pedidos de fatura ou Pix, use **Início → Atender um morador → Faturas e Pix**.
 - **Gestão** sugere o próximo ano de posse conforme os mandatos registrados. O ano inicial depende da ata do condomínio. A mudança preserva registros anteriores.
 - O Estatuto exibe os parágrafos justificados. A formatação da fatura mantém o mês em negrito e se adapta a telas estreitas.
 
