@@ -18,7 +18,7 @@ const aliases={
  pessoal:'meu cadastro telefone celular identidade documento cpf endereço corrigir perfil nome',
  letras:'aumentar diminuir letra tamanho texto fonte enxergar acessibilidade',
  lembretes:'avisos alerta lembrete alarme',financeiro:'caixa financeiro registrar recebimento receber dar baixa pagamento despesas comprovante',
- cadastros:'cadastro morador pessoas proprietários familiares acesso lotes telefone',cobrancas:'fechar mês faturas',
+ cadastros:'cadastro morador pessoas proprietários familiares acesso lotes telefone cadastro convite regras cobrança representantes votação coproprietário caseiro',cobrancas:'fechar mês faturas',
  seguranca:'face id entrar digital pin senha chave de acesso',eleicoes:'votar votação'
 };
 export const normalize=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();

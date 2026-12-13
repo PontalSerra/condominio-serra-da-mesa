@@ -4,14 +4,11 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source=await readFile(new URL('../app.js',import.meta.url),'utf8');
-const views=source.slice(source.indexOf('function ownerRegistry()'),source.indexOf('function paymentHistoryHtml('));
+const views=source.slice(source.indexOf('function lotRegistry()'),source.indexOf('function paymentHistoryHtml('));
 const owners=[{id:'o1',name:'Titular A'},{id:'o2',name:'Titular B'}];
 const lots=owners.map((o,i)=>({id:'l'+i,owner_id:o.id,number:String(i+1)}));
-const context={profileEditRequests:[],caretakerRegistry:()=>'',store:{owners,lots},orderedOwners:()=>owners,
- userPortrait:()=>'',h:String,ownLots:id=>lots.filter(l=>l.owner_id===id),brl:String,feeDue:()=>75,ownerBalance:()=>-11,
- accountBadge:()=>'',registryLinked:o=>'<tr class="registry-linked"><td colspan="7">Vínculo '+o.id+'</td></tr>'};
+const context={store:{owners,lots},h:String};
 for(const [view,rows,actions,field] of [
- ['ownerRegistry',owners,['owneredit','members','allocationrule'],'Saldo histórico'],
  ['lotRegistry',lots,['lotedit','lotaccess','financiallink'],'Responsável financeiro']
 ]){
  test('133 · '+view+' mantém dados e ações de cada cadastro na mesma ficha',()=>{
@@ -24,7 +21,58 @@ for(const [view,rows,actions,field] of [
    assert.ok(card.includes('class="people-tools'));
    assert.ok(card.includes(owners[i].name));
    assert.deepEqual([...card.matchAll(/data-action="(\w+)" data-id="(\w+)"/g)].map(m=>m.slice(1)),actions.map(a=>[a,rows[i].id]));
-   if(view==='ownerRegistry')assert.ok(card.includes('Vínculo '+owners[i].id));
   });
  });
 }
+
+import {household,personList,personFile,searchable} from '../pessoas.js';
+function family(){
+ const o={id:'o',name:'Conta de cobrança',login_user_id:'a'};
+ const users=[{user_id:'a',full_name:'Ana'},{user_id:'b',full_name:'João',relationship:'co_owner'},{user_id:'c',full_name:'Cláudia',kinship:'Filha'}];
+ const ctx={store:{owners:[o],lots:[],owner_members:users.map(u=>({...u,owner_id:o.id}))},
+  h:String,userPortrait:()=>'',ownerships:[{owner_id:'o',users,billing_user_id:'b',voting_user_id:'a',can_manage:true}],
+  accessOverview:[{owner_id:'o',users:users.map(u=>({...u,confirmed:true,is_admin:u.user_id==='a'}))}],
+  portraitProfiles:[],ownLots:()=>[{id:'L',number:'9-A'}],directory:{positions:[{user_id:'b',title:'Subsíndico',state:'post',start:'2026-10-12'}],choices:[{owner:'o',user:'b',state:'yes'}],paused:true},
+  feeDue:()=>10,balance:()=>12,brl:String,ready:true,fmtDate:String};
+ return {o,ctx};
+}
+test('135 · cadastro compacto, duas pessoas proprietárias do mesmo nível e familiar pesquisável',()=>{
+ const {o,ctx}=family(),g=household(o,ctx);
+ assert.deepEqual(g.owners.map(p=>p.id),['a','b']);
+ assert.deepEqual(g.linked.map(p=>p.id),['c']);
+ const list=personList([g],ctx);
+ assert.equal((list.match(/data-action="members"/g)||[]).length,1);
+ assert.ok(list.includes(searchable('Cláudia'))&&list.includes('lote 9-a')&&list.includes('subsindico'));
+ assert.doesNotMatch(list,/allocationrule|owneredit|profiledata|Saldo histórico|accessinvite/);
+ const body=personFile(g,ctx,'');
+ assert.equal((body.match(/<small>Coproprietário/g)||[]).length,2);
+ assert.ok(body.indexOf('João')<body.indexOf('Familiares e pessoas autorizadas'));
+ assert.match(body,/Contato de cobrança<\/dt><dd>João/);
+ assert.match(body,/Representante para votação<\/dt><dd>Ana/);
+ assert.match(body,/Recebimento autorizado/);
+ assert.doesNotMatch(body,/data-choice|data-action="removemember" data-id="a"/);
+ assert.match(body,/Cargo atual · registro de 12\/10\/2026/);
+ assert.equal((body.match(/data-action="profiledata"/g)||[]).length,3);
+ for(const action of ['allocationrule','owneredit','accessinvite','ownroles'])assert.ok(body.includes('data-action="'+action+'" data-id="o"'));
+});
+test('135 · separar copropriedade de acesso à cobrança, contato sem conta e histórico',()=>{
+ const {o,ctx}=family();
+ ctx.store.owners.push({id:'other',name:'Outra conta'});
+ ctx.store.lots=[{id:'L',number:'9-A',owner_id:o.id}];
+ ctx.store.lot_access=[{lot_id:'L',owner_id:'other'}];
+ ctx.ownerships[0].contacts=[{relationship:'co_owner',full_name:'Sem login'}];
+ ctx.directory.positions[0].state='past';ctx.directory.positions[0].end='2026-11-01';
+ ctx.directory.choices[0].user='c';
+ const g=household(o,ctx),body=personFile(g,ctx,'');
+ assert.equal(g.offices.length,0);
+ assert.match(body,/Mandato encerrado/);
+ assert.match(body,/Sem login/);
+ assert.doesNotMatch(body,/Recebimento autorizado|data-action="profiledata" data-id="other"/);
+ assert.match(body,/data-action="members" data-id="other"/);
+ assert.equal(g.people.filter(p=>p.id).length,3);
+ assert.doesNotMatch(personList([g],ctx),/Subsíndico/);
+});
+test('135 · Configurações não repete a lista, os convites ou o painel de rateios',()=>{
+ const settings=source.slice(source.indexOf('function settingsView()'),source.indexOf('async function loadMemberCard()'));
+ assert.doesNotMatch(settings,/allocationRulesView|accessSettingsView|accessinvite/);
+});

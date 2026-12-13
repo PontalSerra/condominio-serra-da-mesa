@@ -1,3 +1,7 @@
+## 0.3.70 · Cadastro de pessoas e histórico de cargos
+
+Conferir busca sem acentos e por lote, coproprietários no mesmo nível, vínculo familiar e manutenção dos vínculos por identificador. Verificar seleção de representantes distintos, convites e retorno à ficha sem salvar. Validar os três tamanhos de texto entre 320 e 1440 px. Em banco de teste conferir bloqueio a usuários comuns e anônimos, histórico de cargos e preferência sem número de telefone.
+
 ## 0.3.69 · Pagamentos nos saldos por mês
 
 Conferir em Faturas e em Pagamentos e recibos os meses pagos e os parciais. Verificar pagamento direcionado, distribuição sem mês indicado, crédito inicial, excedente e histórico importado. Simular larguras de 320 a 1440 px nos três tamanhos de letra.

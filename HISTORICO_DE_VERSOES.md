@@ -1,3 +1,7 @@
+## 0.3.70 · Cadastro de pessoas e histórico de cargos
+
+Melhoria nº 135. A lista administrativa mostra os responsáveis e permite localizar familiares e coproprietários. A ficha mostra os cargos atuais e o histórico de cada conta. Configurações deixou de repetir a lista de convites e a de regras. A aba Caseiro continua separada da cobrança dos lotes.
+
 ## 0.3.69 · Pagamentos nos saldos por mês
 
 Melhoria nº 134. Simplificada a consulta de saldos do morador. O mês, o valor cobrado, o pagamento, o saldo e a data de quitação ficam juntos, sem a explicação geral repetida.

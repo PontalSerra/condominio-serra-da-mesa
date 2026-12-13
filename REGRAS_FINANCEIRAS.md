@@ -1,3 +1,7 @@
+## 0.3.70 · Cadastro de pessoas e histórico de cargos
+
+As pessoas que compartilham a propriedade continuam na mesma posição cadastral. Contato de cobrança e representante de votação são funções distintas. O agrupamento visual preserva os vínculos financeiros, rateios, casas independentes, cobranças, mandatos e votações anteriores. A adesão aos avisos continua na conta do próprio contato.
+
 ## 0.3.69 · Pagamentos nos saldos por mês
 
 A consulta mensal distingue pagamento integral, pagamento parcial e crédito usado. Só explica o abatimento automático em pagamento parcial sem mês indicado. Nenhum valor, prioridade de quitação, data ou lançamento foi alterado.

@@ -5,8 +5,6 @@ export function accountBadge(owner,members,h){const n=accountIds(owner,members).
 export function inviteStatus(invite,now=Date.now()){return invite.redeemed_at?'Vínculo concluído':invite.revoked?'Revogado':new Date(invite.expires_at).getTime()<=now?'Expirado':'Aguardando vínculo';}
 
 export function mountInviteWhatsApp(root){
- const generate=root.querySelector('[data-action="accessinvite"]');
- if(generate)generate.textContent='Convidar pelo WhatsApp';
  const invitation=root.querySelector('textarea.invite-copy[readonly]');
  const copy=root.querySelector('[data-action="copy"]');
  if(!invitation?.value||!copy||root.querySelector('[data-invite-whatsapp]'))return;

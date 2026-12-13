@@ -1,3 +1,7 @@
+## 0.3.70 · Cadastro de pessoas e histórico de cargos
+
+Pessoas centraliza a busca por nome, lote ou cargo, os dados individuais, familiares, acessos, convites, regras, cobrança, votação e consulta de autorização do WhatsApp. Pessoas vinculadas como coproprietárias aparecem juntas. A manutenção de cargos e mandatos continua em Gestão, com acesso em Pessoas, nas opções da administração.
+
 ## 0.3.69 · Pagamentos nos saldos por mês
 
 Em Faturas e em Pagamentos e recibos, a consulta mensal distingue o que foi pago, o crédito usado e o saldo. A quitação integral mostra Pago.

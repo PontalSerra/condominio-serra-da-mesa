@@ -1,3 +1,7 @@
+## 0.3.70 · Cadastro de pessoas e histórico de cargos
+
+Aplicar supabase/pessoas_135.sql antes da interface. A consulta administrativa agrupa os registros por conta e indica a situação dos avisos sem expor telefone, mensagens ou documentos. O histórico da composição inicial registra as substituições futuras em tabela privada. Alteração cadastral não constitui prova de mandato. A versão anterior da interface pode ser restaurada sem apagar o histórico.
+
 ## 0.3.69 · Pagamentos nos saldos por mês
 
 A consulta individual lê valores e alocações do razão existente. Usa os vínculos históricos para não atribuir uma escolha de mês sem prova. Não altera o cálculo de distribuição nem os lançamentos.

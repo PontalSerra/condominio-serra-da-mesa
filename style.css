@@ -640,3 +640,53 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
 .month-balance dl>div{display:flex;flex-wrap:wrap;gap:3px 12px;justify-content:space-between;padding:5px 0}
 .month-balance dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 .month-balance dt,.month-balance dd{max-width:100%;overflow-wrap:break-word}
+
+/* Pessoas · relação compacta e ficha individual */
+.registry-directory .sect{flex-wrap:wrap;gap:10px}
+.registry-directory .field{margin:18px 0 10px}
+.registry-list{padding:0;margin:0;list-style:none}
+.registry-list>li{border-top:1px solid var(--line)}
+.registry-list>li[hidden]{display:none}
+.registry-list .registry-row,.person-file .file-peer{font:inherit;line-height:1.35;display:grid;width:100%;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;box-shadow:none;height:auto;padding:14px 3px;overflow-wrap:anywhere}
+.registry-list .registry-row{grid-template-columns:minmax(54px,17%) minmax(0,1fr) 14px;align-items:center;gap:10px}
+.registry-list .registry-row:hover,.registry-list .registry-row:focus-visible,.person-file summary:hover,.person-file .file-peer:hover{background:var(--soft)}
+.registry-row>span:last-child{font-size:1.6em;color:var(--muted)}
+.registry-lot{text-align:center;color:var(--muted);font-size:.88em}
+.registry-lot b{display:block;font-size:1.16em;color:var(--ink)}
+.registry-names strong,.registry-names small,.person-file small,.registry-list small{display:block}
+.registry-names strong+strong{margin-top:5px}
+.registry-names small,.person-file small{color:var(--muted);font-weight:500;line-height:1.4;margin-top:4px}
+.registry-names .registry-post{font-weight:700}
+.registry-options summary,.registry-list summary,.person-file summary{padding:15px 0;cursor:pointer;font-weight:700;line-height:1.4;min-height:48px}
+.person-file{overflow-wrap:anywhere}
+.person-file>details,.person-file>.file-peer,.person-file .file-invite{border-top:1px solid var(--line)}
+.person-file h3{font-size:1.05em;margin:14px 0 8px}
+.person-file .file-person summary small{padding-left:1.12rem}
+.person-file .file-peer{padding-left:1.12rem}
+.person-file details[open]{padding-bottom:12px}
+.person-file .file-access{display:flex;align-items:center;gap:16px;margin:6px 0}
+.file-access .portrait-placeholder{min-width:5.8em;flex:none}
+.file-access>div{min-width:0}
+.person-file dl{margin:2px 0 15px}
+.person-file dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 14px;padding:6px 0}
+.person-file dd{margin:0;font-weight:700}
+.person-file .file-invite{padding:12px 0}
+.file-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:17px 12px;margin:14px 0 22px}
+.file-buttons .btn,.person-file .btn{min-height:46px;white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.35;max-width:100%}
+.person-file .file-buttons .btn{width:100%;padding:10px}
+.person-file .file-invite button{margin-top:12px}
+@media(max-width:520px){
+ .registry-directory .sect .btn{width:100%}
+ .file-buttons{grid-template-columns:1fr}
+ .person-file .btn{width:100%}
+}
+html:is([data-texto=grande],[data-texto=maior]) .file-buttons{grid-template-columns:1fr}
+body .registry-directory .registry-list button.registry-row,body .person-file button.file-peer{box-shadow:none;transform:none;border-radius:6px}
+.registry-row:active,.file-peer:active{background:var(--soft)}
+.registry-directory .registry-list button.registry-row,.person-file,.person-file summary,.person-file .btn,.file-buttons .btn{font-size:16px}
+.registry-directory .registry-list small,.person-file small{font-size:14px}
+.registry-directory .field input{font-size:16px}
+.main>[aria-label="Seções do cadastro"]{margin-bottom:20px}
+.registry-directory .field{display:grid;gap:7px}
+.registry-directory .registry-list{margin-top:14px}
+.person-file .file-person summary,.person-file .file-peer{padding-block:12px}
