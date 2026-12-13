@@ -28,6 +28,12 @@ A administração pode registrar a cobrança efetiva ou o reembolso em Contas a 
 8. Só depois desses controles, configurar `PONTAL_WA_MODE=live`, `PONTAL_WA_CRON_SECRET` e um agendador privado para POST vazio com cabeçalho x-cron-secret a cada cinco minutos. Restringir o destino à função do Pontal. Na ativação, definir `live_from=now()` e `paused=false`. Não foram instalados agendamentos. Os registros de origem persistentes são lidos após a confirmação financeira. Faturas novas e pagamentos devem estar nas últimas 24 h e após a ativação e a autorização. Verificar interrupções que excedam a janela. Lembrete somente das 8h às 19h59 do dia 19 para fatura com saldo e vencimento dia 20. Não há envio automático de correções de meses reabertos, avisos genéricos ou marketing. Não ativar demais funções de mensagens com o orçamento desta integração.
 9. Em caso de anomalia, pausar imediatamente com `update pontal_wa.settings set paused=true,live_from=null;`, desligar o agendador e mudar o modo para off. Uma mensagem já entregue à rede pode terminar em trânsito. Preservar registros, reconciliar aceites incertos pelos eventos e conferir saldo real. Se necessário, retirar a função e voltar à interface anterior. Não restaurar o cálculo antigo de saldos.
 
+## Recebimento sem o nono dígito
+
+Para mensagens comuns, a caixa de entrada também aceita um remetente de 12 dígitos com 55, DDD e oito dígitos iniciados de 6 a 9. A inclusão do 9 depois do DDD deve apontar para um único contato elegível. Um cadastro com o número curto impede a associação. O sistema conserva os dígitos que chegaram, sem atribuir titularidade. Essa regra não se aplica a consentimento, cancelamento, seleção de destinatários nem confirmação de entrega. Antes da ativação geral, validar separadamente como tratar solicitações de cancelamento nesse formato.
+
+Em instalações com a base 117 já aplicada, atualizar apenas a definição de `pontal_wa.run(text,jsonb)` em `whatsapp_117.sql`. Conferir as permissões e a pausa após a atualização. A validação real requer nova mensagem de entrada. Nenhuma resposta automática é gerada.
+
 ## Verificação
 
 Executar `npm ci`, `npm run check`, `npm test` e `deno check supabase/functions/whatsapp-batch/index.ts`. Os testes usam PostgreSQL local, perfis e telefones fictícios e transporte simulado. O build do instalador geral nesta base omite trechos existentes de ronda. Não substituir por ele o instalador versionado sem revisão. A integração de produção utiliza a migração isolada e não depende da regeneração desse instalador.

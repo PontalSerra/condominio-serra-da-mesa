@@ -177,9 +177,9 @@ begin
   return jsonb_build_object('id',msg.id,'phone',msg.phone,'warn',price+35>=7000);
  elsif op='inbound' then
   f:=pontal_wa.br_phone(arg->>'phone');
-  if f is null then return 'false'; end if;
   label:=upper(btrim(arg->>'body'));
   if label in ('SAIR','STOP','CANCELAR','AUTORIZO PONTAL') then
+   if f is null then return 'false'; end if;
    ts:=to_timestamp((arg->>'time')::bigint);
    if ts is null or ts>now()+interval '5 minutes' then return 'false'; end if;
    select * into c from pontal_wa.contacts where phone=f;
@@ -187,7 +187,15 @@ begin
    insert into pontal_wa.choices(event_id,phone,owner_id,user_id,allowed,happened_at)
    values(arg->>'id',f,c.owner_id,c.user_id,label='AUTORIZO PONTAL',ts) on conflict do nothing;
   else
-   if not exists (select 1 from pontal_wa.contacts where phone=f)
+   if f is null then
+    -- Apenas para a caixa de entrada. Preservar o remetente literal, sem inferir identidade.
+    f:=arg->>'phone';
+    if f is null or f !~ '^55[1-9][0-9][6-9][0-9]{7}$'
+       or not exists (select 1 from pontal_wa.contacts ct where ct.phone=left(f,4)||'9'||substr(f,5))
+       or exists (select 1 from public.pontal_personal_profiles pp
+                  where regexp_replace(pp.phone,'[^0-9]','','g') in (f,substr(f,3)))
+    then return 'false'; end if;
+   elsif not exists (select 1 from pontal_wa.contacts where phone=f)
       and not exists (select 1 from pontal_wa.dispatch where phone=f) then return 'false'; end if;
    insert into pontal_wa.inbox(event_id,phone,body)
    values(arg->>'id',f,left(coalesce(arg->>'body','Anexo ou mensagem sem texto'),2000)) on conflict do nothing;
