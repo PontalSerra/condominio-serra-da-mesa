@@ -1,3 +1,7 @@
+## 0.3.73 · WhatsApp da Administração
+
+Verificar início e término em Brasília, convivência com outros destaques e ausência no modo de demonstração. Conferir o número dos links, download da vCard com e sem rede, botões em 320 a 1280 px e letra ampliada. Conferir a importação na agenda em aparelhos Android e iOS na homologação.
+
 ## 0.3.72 · Gerenciar destaques
 
 Abrir Gerenciar destaques com registros existentes. Em demonstração, editar, salvar, criar, encerrar e cancelar. Conferir o formulário com texto ampliado. Testar falha de leitura e nova tentativa, sem repetir gravações.

@@ -1,3 +1,7 @@
+## 0.3.73 · WhatsApp da Administração
+
+Melhoria nº 138. Banner com o WhatsApp oficial, link para conversa privada e cartão de contato. O morador escolhe se quer enviar um comprovante ou tirar dúvidas.
+
 ## 0.3.72 · Gerenciar destaques
 
 Melhoria nº 137. Correção da abertura de Gerenciar destaques com registros existentes. Campos maiores no celular e nova tentativa de leitura em caso de falha.

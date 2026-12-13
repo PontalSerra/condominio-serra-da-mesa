@@ -1,3 +1,7 @@
+## 0.3.73 · WhatsApp da Administração
+
+O banner temporário usa dois links fixos, sem interpolar textos de moradores em URLs. O contato vCard 3.0 e a imagem entram no cache da versão. A agenda do aparelho exige confirmação do morador. Não há alteração no esquema do banco. Para reverter, restaurar a interface e o cache da versão 0.3.72.
+
 ## 0.3.72 · Gerenciar destaques
 
 A montagem da lista administrativa independe da variável da tela do morador. Se a atualização da lista falhar após uma gravação, Tentar novamente refaz somente a consulta.

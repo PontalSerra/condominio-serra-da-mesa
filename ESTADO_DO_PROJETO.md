@@ -1,3 +1,7 @@
+## 0.3.73 · WhatsApp da Administração
+
+O destaque institucional fica na tela inicial dos moradores e da administração de 13/12/2026 até o fim de 13/02/2027, no horário de Brasília. O calendário é fixo nesta versão, separado do cadastro de destaques internos.
+
 ## 0.3.72 · Gerenciar destaques
 
 O síndico e o administrador técnico gerenciam os destaques na tela inicial. A indicação do caminho permanente para a funcionalidade permanece na tela do morador.

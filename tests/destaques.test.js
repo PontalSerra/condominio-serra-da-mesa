@@ -39,3 +39,40 @@ test('137 · instrução de localização no início do morador, sem botão admi
  assert.match(host.innerHTML,/Onde encontrar depois/);
  assert.doesNotMatch(host.innerHTML,/manage-features|Teste 1/);
 });
+
+import {whatsappBanner} from '../destaques.js';
+import {readFile} from 'node:fs/promises';
+test('138 · banner disponível por dois meses, inclusive o último dia',()=>{
+ assert.equal(whatsappBanner('2026-12-12'),'');
+ for(const day of ['2026-12-13','2027-01-01','2027-02-13']){
+  assert.match(whatsappBanner(day),/WhatsApp oficial/);
+ }
+ assert.equal(whatsappBanner('2027-02-14'),'');
+});
+test('138 · número visível, conversa e vCard identificam a mesma Administração',async()=>{
+ const html=whatsappBanner('2027-01-12');
+ const number=html.match(/<strong dir="ltr">([^<]+)/)[1].replace(/\D/g,'');
+ assert.equal(number,'15559174910');
+ assert.ok(html.includes('href="https://wa.me/'+number+'"'));
+ assert.doesNotMatch(html,/\?text=|data-action=|autorizo/i);
+ const path=html.match(/href="([^"]+\.vcf)" download=/)[1];
+ const vcf=await readFile(new URL('../'+path,import.meta.url),'utf8');
+ assert.ok(vcf.includes('TEL;TYPE=CELL,VOICE:+'+number+'\r\n'));
+ assert.ok(vcf.includes('FN:Pontal da Serra - Administração\r\n'));
+ assert.ok(vcf.endsWith('END:VCARD\r\n'));
+});
+test('138 · contato permanece acessível sem conexão, mas não aparece na demonstração',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-02-14T02:59:59Z')});
+ const host={isConnected:true},sb={rpc:async()=>({error:{message:'offline'}})};
+ await assert.rejects(homeFeatures(host,{...options,sb}),/offline/);
+ assert.match(host.innerHTML,/Salvar contato/);
+ await homeFeatures(host,{...options,available:['vida'],owner:true});
+ assert.match(host.innerHTML,/WhatsApp oficial[\s\S]*Teste 0/);
+ assert.doesNotMatch(host.innerHTML,/manage-features/);
+ await homeFeatures(host,{...options,sb:null,available:[]});
+ assert.doesNotMatch(host.innerHTML,/wa.me/);
+ t.mock.timers.tick(1000);
+ await homeFeatures(host,{...options,available:['vida'],canShowManager:true});
+ assert.doesNotMatch(host.innerHTML,/WhatsApp oficial/);
+ assert.match(host.innerHTML,/manage-features/);
+});

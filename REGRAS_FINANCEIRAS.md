@@ -1,3 +1,7 @@
+## 0.3.73 · WhatsApp da Administração
+
+Abrir uma conversa ou salvar o contato não envia dados, não autoriza avisos automáticos e não confirma pagamentos. A conferência do comprovante permanece com a Administração.
+
 ## 0.3.72 · Gerenciar destaques
 
 A correção do painel de destaques não altera cobranças, saldos ou autorizações.

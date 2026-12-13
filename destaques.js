@@ -14,10 +14,38 @@ async function save(sb,id,version,fields){
  const row=fields.action==='stop'?{...old,stopped:true}:{...fields,id,stopped:false};row.version=version+1;
  localStorage.setItem(demoKey,JSON.stringify([row,...rows.filter(r=>r.id!==id)]));
 }
+// Campanha institucional. Os links são fixos e não usam texto dos avisos nem dados do morador.
+export function whatsappBanner(day=today()){
+ if(day<'2026-12-13'||day>'2027-02-13')return '';
+ return `<section class="pontal-whatsapp" aria-labelledby="whatsapp-oficial">
+  <div class="wa-heading">
+   <img src="assets/whatsapp-pontal.webp" width="86" height="86" alt="">
+   <div><span>Administração do Pontal</span>
+    <h2 id="whatsapp-oficial">WhatsApp oficial</h2>
+    <strong dir="ltr">+1 555-917-4910</strong>
+   </div>
+  </div>
+  <p>Envie seu comprovante de pagamento e tire suas dúvidas por aqui.</p>
+  <div class="wa-links">
+   <a href="https://wa.me/15559174910" target="_blank" rel="noopener noreferrer">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a9.7 9.7 0 1 1 3.5 3L3 21z"/><path d="M8 7q-1 1-0.1 3.6a12 12 0 0 0 5.6 5.6q2.4 1 3.6-.3l.4-1.4-3-1.5-1.3 1.3a9 9 0 0 1-3.5-3.5L11 9.5 9.6 6.6z" fill="currentColor" stroke="none"/></svg>
+    Abrir WhatsApp</a>
+   <a href="pontal-administracao.vcf" download="Pontal-Administracao.vcf">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-2a7 5 0 0 1 14 0v2M19 6v7m-3.5-3.5h7"/></svg>
+    Salvar contato</a>
+  </div>
+ </section>`;
+}
+
 export async function homeFeatures(host,{sb,h,labels,available,owner,canShowManager}){
- const data=await read(sb,false);if(!host.isConnected)return;
+ // O contato também deve aparecer se a consulta dos outros destaques falhar.
+ const banner=sb?whatsappBanner():'';
+ let data;
+ try{data=await read(sb,false);}
+ catch(error){if(host.isConnected)host.innerHTML=banner;throw error;}
+ if(!host.isConnected)return;
  const cards=data.records.filter(r=>current(r)&&available.includes(r.destination));
- host.innerHTML=cards.map(r=>`<article class="card promoted-feature"><small>Destaque temporário</small><h2>${h(labels[r.destination])}</h2>${r.message?'<p>'+h(r.message)+'</p>':''}
+ host.innerHTML=banner+cards.map(r=>`<article class="card promoted-feature"><small>Destaque temporário</small><h2>${h(labels[r.destination])}</h2>${r.message?'<p>'+h(r.message)+'</p>':''}
  ${r.destination==='eleicoes'?'<a class="btn primary" href="eleicoes.html">Abrir eleições</a>':`<button class="btn primary" data-action="nav" data-id="${h(r.destination)}">Abrir ${h(labels[r.destination])}</button>`}${owner?`<p class="feature-path">Onde encontrar depois · ${['faturas','avisos'].includes(r.destination)?'Barra inferior':'Mais'} › ${h(labels[r.destination]||'Eleições')}</p>`:''}</article>`).join('')
  +(data.can_manage&&canShowManager?'<button class="btn outline no-print" data-action="manage-features">Gerenciar destaques da tela inicial</button>':'');
 }
