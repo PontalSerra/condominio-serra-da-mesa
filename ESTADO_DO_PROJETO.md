@@ -1,3 +1,7 @@
+## 0.3.63 · Decisão sobre pedidos de correção
+
+Em Aguardando correção, a administração vê o pedido junto da ficha. Pode manter a exigência ou aprovar o cadastro como está após conferir as imagens. O preenchimento inicial continua obrigatório.
+
 ## 0.3.62 · Conferência e acompanhamento de cadastros
 
 A tela inicial separa a fila da administração dos pedidos de correção em aberto. Os moradores mantêm os mesmos requisitos de acesso.

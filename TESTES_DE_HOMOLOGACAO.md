@@ -1,3 +1,7 @@
+## 0.3.63 · Decisão sobre pedidos de correção
+
+Validar isolamento entre contas, decisão por administrador, recusa de revisão ou motivo desatualizado, manutenção do pedido, dispensa sem recibo do titular e sem substituição do documento. Simular 320, 390 e 1280 px, cancelamento e falha de comunicação.
+
 ## 0.3.62 · Conferência e acompanhamento de cadastros
 
 Simular apenas pedidos em aberto e depois duas correções recebidas. Verificar contagens, navegação isolada, confirmação após carregar fotos, encerramento da última ficha e reabertura sem pendência administrativa. Validar também o retorno à fila após correção no banco de teste. Larguras simuladas de 320, 390 e 1280 px.

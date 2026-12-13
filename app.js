@@ -50,7 +50,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.62';
+const VERSION='0.3.63';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -2283,17 +2283,53 @@ async function mountRegistrationReview(host){
    }
    const position=index-start;
    const doc=c.document;
+   const decide=async(action,snapshot=null)=>{
+    assertAdmin();
+    const {data,error}=await sb.rpc('pontal_decidir_correcao',{p_account:c.id,p_rev:c.revision,p_action:action,p_snapshot:snapshot});
+    if(error||!data)throw Error(error?.message||'Não foi possível consultar a correção. Reabra a lista.');
+    return data;
+   };
+   const detail=tracking?await decide('consultar'):null;
+   if(!valid())return;
+   const eligible=Boolean(doc&&detail?.can_approve);
    const fields=[['Nome',c.full_name],['Nascimento',c.birth_date&&fmtDate(c.birth_date)],['CPF',c.cpf],['Telefone',c.phone],['Endereço',profileAddressText(c.address)],['Rancho',c.ranch||'Etapa pendente']];
    showModal((tracking?'Aguardando correção':'Conferência')+' · '+(position+1)+' de '+size,`<section id="review-registration" class="no-print" style="overflow-wrap:anywhere">
+    ${tracking?'<div class="note"><strong>Correção solicitada ao morador</strong><div>'+h(detail.reason)+'</div></div>':''}
     <div class="actions">${size>1?'<button type="button" class="btn outline" id="review-next">Ver próximo</button>':''}
+    ${tracking?'<button type="button" class="btn outline" id="review-keep">Manter para correção</button>':''}
+    ${eligible?'<button type="button" class="btn primary" id="review-approve" disabled>Aprovar cadastro</button>':''}
     ${doc&&!c.waiting?'<button type="button" class="btn primary" id="review-confirm" disabled>Conferi os dados</button>':''}</div>
-    <p role="status">${c.waiting?'Aguardando a correção solicitada ao titular.':c.corrected?'Correção recebida. Confira novamente os dados e o documento.':doc?'Compare os dados com as imagens. Em caso de divergência, deixe pendente.':'Cadastro incompleto. Falta anexar a frente e o verso da identidade.'}</p>
+    <p role="status">${tracking?(eligible?'Confira os dados e as imagens antes de dispensar a correção.':'O morador precisa concluir as etapas obrigatórias do cadastro antes da aprovação.'):c.corrected?'Correção recebida. Confira novamente os dados e o documento.':doc?'Compare os dados com as imagens. Em caso de divergência, deixe pendente.':'Cadastro incompleto. Falta anexar a frente e o verso da identidade.'}</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap"><div id="review-portrait"></div><div style="flex:1;min-width:145px">${fields.map(([k,v])=>'<strong>'+k+'</strong> · '+h(v||'Não informado')+'<br>').join('')}</div></div>
     <div id="review-sides" class="form-grid two"></div></section>`,true);
    const panel=$('#review-registration'),confirmBtn=$('#review-confirm'),next=$('#review-next');
    const live=()=>valid()&&panel?.isConnected;
    if(next)next.onclick=()=>{if(live()&&!waiting){hideModal();void open(start+(position+1)%size,tracking);}};
    if(confirmBtn)confirmBtn.onclick=()=>{if(live()&&!waiting&&confirm('Confirmar que os dados conferem com a identidade? A pendência será encerrada para a administração.'))void open(position===size-1?0:index,false,c);};
+   const keep=$('#review-keep'),approve=$('#review-approve');
+   let photosReady=false;
+   const resolve=async action=>{
+    if(!live()||waiting)return;
+    const approving=action==='aprovar';
+    if(approving&&(!eligible||!photosReady||!confirm('Aprovar o cadastro de '+c.full_name+' como está? O pedido de correção será encerrado e o acesso será liberado.')))return;
+    waiting=true;
+    for(const btn of [approve,keep,next])if(btn)btn.disabled=true;
+    try{
+     const updated=await decide(action,detail.snapshot);
+     if(valid())banner(updated);
+     if(live())hideModal();
+     if(valid())message(approving?'Cadastro aprovado. Pedido encerrado.':'Correção mantida. O morador continua com o mesmo aviso.');
+    }catch(err){
+     if(live()){
+      panel.querySelector('[role=status]').textContent=err.message;
+      if(next)next.disabled=false;
+      keep.disabled=false;
+      if(approve)approve.disabled=!photosReady;
+     }
+    }finally{waiting=false;}
+   };
+   if(keep)keep.onclick=()=>resolve('manter');
+   if(approve)approve.onclick=()=>resolve('aprovar');
    const photo=async(folder,path,alt,portrait=false)=>{
     if(!path)throw Error('Foto ausente');
     const {data,error}=await sb.storage.from(folder).download(path);
@@ -2310,6 +2346,8 @@ async function mountRegistrationReview(host){
     if(!live())return;
     panel.querySelector('#review-portrait').append(pictures[0]);
     panel.querySelector('#review-sides').append(...pictures.slice(1));
+    photosReady=true;
+    if(approve&&!waiting)approve.disabled=false;
     if(confirmBtn)confirmBtn.disabled=false;
    }catch{if(live())panel.querySelector('[role=status]').textContent=c.waiting?'Aguardando correção pelo titular. Algumas fotos estão indisponíveis.':'Não foi possível abrir todas as fotos. A conferência continua pendente.';}
   }catch(e){if(valid())message(e.message);}

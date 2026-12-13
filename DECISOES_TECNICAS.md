@@ -1,3 +1,7 @@
+## 0.3.63 · Decisão sobre pedidos de correção
+
+Instalar supabase/decisao_cadastro_127.sql após correcoes_125.sql. A decisão exige administrador distinto do titular, revisão vigente e confirmação do mesmo pedido. A aprovação e seu registro são atômicos. A escolha de manter preserva as restrições. Para reverter a tela, publicar 0.3.62 com novo cache. Para desativar a ação, revogar a execução das duas novas funções para authenticated. Preservar as decisões anteriores.
+
 ## 0.3.62 · Conferência e acompanhamento de cadastros
 
 A consulta existente ordena os pedidos em aberto por último. A interface reserva para eles os últimos índices, limita a navegação a cada fila e verifica a situação de cada ficha ao abrir. Nenhuma alteração de dados ou migração. Para reverter, restaurar a interface da versão 0.3.61 com um novo identificador de cache.

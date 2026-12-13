@@ -1,3 +1,7 @@
+## 0.3.63 · Decisão sobre pedidos de correção
+
+Melhoria 127. O painel mostra o aviso dirigido ao titular, registra a decisão e atualiza a contagem. A dispensa encerra somente o pedido selecionado e preserva os anexos.
+
 ## 0.3.62 · Conferência e acompanhamento de cadastros
 
 Melhoria 126. O botão de conferência exclui quem aguarda correção. Ao terminar o último cadastro da fila, a janela fecha. A lista de acompanhamento permanece disponível em “Aguardando correção”.

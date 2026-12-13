@@ -1697,3 +1697,51 @@ test('125 · restrição só do destinatário, correção compatível, liberaç�
  assert.equal(await gate(userA),null);
  assert.equal((await review(0,null,null)).card.id,userA);
 });
+
+test('127 · consultar, manter ou aprovar a correção individual sem simular ação do morador',async()=>{
+ const sql=await fs.readFile(new URL('../supabase/decisao_cadastro_127.sql',import.meta.url),'utf8');
+ await db.exec(sql);await db.exec(sql);
+ const newItem=async (user,kind)=>{
+  await db.query('delete from pontal_alertas.items where author=$1 and preset=$2 and not enabled',[admin,kind+':'+user]);
+  const id=crypto.randomUUID();
+  await db.query(`insert into pontal_alertas.items(id,author,title,body,mode,starts_on,recipients,preset)
+   values($1,$2,'Revisão','Confira o documento','popup',pontal_alertas.today(),array[$3::uuid],$4||':'||$3::uuid::text)`,[id,admin,user,kind]);
+  await db.query('insert into pontal_atendimento.requests(item,account,expected) values($1,$2,pontal_atendimento.fingerprint($1,$3))',[id,user,'Exemplo']);
+  return id;
+ };
+ const rev=async user=>(await db.query('select rev from pontal_atendimento.pending where user_id=$1',[user])).rows[0]?.rev;
+ const first=await newItem(userA,'corrigir_documento'),other=await newItem(userB,'corrigir_verso');
+ const version=await rev(userA);
+ const decide=async(actor,action,token=null,revision=version,target=userA)=>
+  (await asUser(actor,()=>db.query('select public.pontal_decidir_correcao($1,$2,$3,$4) result',[target,revision,action,token]))).rows[0].result;
+ await assert.rejects(()=>decide(userB,'consultar'),/administrador/);
+ await assert.rejects(()=>decide(userA,'aprovar'),/administrador/);
+ await assert.rejects(()=>decide(admin,'aprovar',null,'antiga'),/atualizado/);
+ const initial=await decide(admin,'consultar');
+ assert.equal(initial.reason,'Confira o documento');assert.equal(initial.can_approve,true);
+ await db.query("update pontal_alertas.items set body='Revise a identidade' where id=$1",[first]);
+ await assert.rejects(()=>decide(admin,'aprovar',initial.snapshot),/alterado/);
+ const {snapshot}=await decide(admin,'consultar');
+ const check=async id=>(await db.query('select enabled,finished is null as blocked,expected is not null as expected from pontal_alertas.items join pontal_atendimento.requests on item=id where id=$1',[id])).rows[0];
+ const before=await check(first);
+ assert.equal((await decide(admin,'manter',snapshot)).waiting,2);
+ assert.deepEqual(await check(first),before);
+ const doc=async()=>(await db.query('select batch from pontal_private.identity_documents where user_id=$1',[userA])).rows[0].batch;
+ const previous=await doc();
+ assert.equal((await decide(admin,'aprovar',snapshot)).waiting,1);
+ assert.equal(await doc(),previous);
+ assert.deepEqual(await check(first),{enabled:false,blocked:false,expected:false});
+ assert.deepEqual(await check(other),before);
+ assert.equal(await rev(userA),undefined);
+ assert.equal((await db.query('select * from pontal_alertas.seen where item=$1',[first])).rows.length,0);
+ assert.equal((await asUser(userA,()=>db.query('select public.pontal_pendencia_cadastro() g'))).rows[0].g,null);
+ await assert.rejects(()=>decide(admin,'aprovar',snapshot),/encerrado/);
+ const history=await db.query("select after_data->>'decisao' as status from public.pontal_registration_history where before_data->>'item'=$1 and changed_by=$2 order by id",[first,admin]);
+ assert.deepEqual(history.rows.map(x=>x.status),['mantido','aprovado']);
+ await db.query('delete from pontal_private.ranch_names where user_id=$1',[userB]);
+ const b=await rev(userB);
+ const incomplete=await decide(admin,'consultar',null,b,userB);
+ assert.equal(incomplete.can_approve,false);
+ await assert.rejects(()=>decide(admin,'aprovar',incomplete.snapshot,b,userB),/obrigatório/);
+ assert.deepEqual(await check(other),before);
+});
