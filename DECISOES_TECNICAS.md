@@ -1,3 +1,7 @@
+## 0.3.67 · Acesso e simplicidade
+
+Aplique supabase/migracao_v0_3_67.sql após a configuração dos módulos. Uma política restritiva se soma à audiência de cada registro. As funções de publicação impedem o uso por clientes antigos. O diretório mantém a retirada do próprio cartão. A rede social conserva requisitos de vínculo e participação. Recupere a interface anterior, se necessário, sem reabrir o acesso no banco. Não reinstale versões anteriores das funções de acesso sem reaplicar a migração. A biblioteca de planilhas é carregada quando solicitada. Os atalhos antigos dos ícones compartilham a transferência das cópias atuais.
+
 ## 0.3.66 · Centavos para a próxima fatura
 
 Aplicar migracao_v0_3_66.sql após as fontes de fechamento e comunicação. A tabela invoice_deferrals registra a transferência de um saldo anterior por fatura de origem, com leitura limitada ao acesso à fatura. Os novos centavos recorrentes ficam nas rubricas da própria fatura. Não incluir dados reais na instalação. Em contingência, suspender novas emissões e restaurar a interface e as funções compatíveis em conjunto após conferir as transferências e emissões existentes. Preservar o histórico.

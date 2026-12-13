@@ -476,3 +476,108 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
 #review-edit-form{margin:16px 0}
 #review-edit-form :is(fieldset,.field,input,select){min-width:0;max-width:100%}
 #review-edit-form [role="alert"]:not(:empty){color:var(--red);font-weight:700}
+
+/* Ações principais, leitura ampliada e navegação por tarefa. */
+.system-banner[hidden],.simple-menu [hidden],.service-grid [hidden]{display:none!important}
+.shell .main{min-width:0;max-width:100%}
+.main>.top{justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px}
+.main>.top .top-actions{align-items:center;min-width:0;max-width:100%;flex-wrap:wrap;gap:12px}
+.main .size-control{font-size:18px;font-weight:800;min-height:44px;min-width:52px;padding:8px 12px}
+.main .resident-cover{min-height:0;padding-bottom:76px}
+.resident-cover>div:first-child{gap:10px;flex-wrap:wrap}
+.resident-cover h1{font-size:clamp(23px,5vw,31px);margin:14px 0 2px}
+.resident-heading{flex-wrap:wrap}
+.resident-stack{grid-template-columns:minmax(0,1fr)}
+.resident-stack>:empty{display:none}
+.resident-stack #home-features:not(:empty){display:grid;gap:14px}
+.resident-cover,.resident-stack,.main>.top,.main .card{overflow-wrap:anywhere}
+.main .card.promoted-feature{background:#fbe5ae;color:#193947;border:2px solid #d7aa4c;border-radius:18px;padding:20px}
+.main .card.promoted-feature :is(p,small,h2){color:#193947}
+.main .promoted-feature small{display:inline-block;font-size:14px;font-weight:800;letter-spacing:.03em;color:#724209!important}
+.promoted-feature h2{margin:6px 0;font-size:24px}
+.promoted-feature .feature-path{margin:16px 0 0;font-size:16px;font-weight:700}
+.main .simple-menu [data-menu-group],.service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:12px 0 22px}
+.main .simple-menu h3{grid-column:1/-1;font-size:17px;margin:6px 0 0}
+.shell .main :is(.simple-menu,.service-grid) [data-entry]{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);color:var(--ink);min-height:54px;text-align:left;font-weight:700;font-size:17px;padding:12px 16px;min-width:0;border-radius:14px;box-shadow:0 3px 0 var(--line);border:1px solid var(--line);white-space:normal}
+.shell .main :is(.simple-menu,.service-grid) [data-entry] span[aria-hidden]{flex:none;font-size:24px;line-height:1}
+.service-grid.card{padding:0;border:none;background:transparent;box-shadow:none}
+.simple-menu .field{font-size:18px;font-weight:700}
+.simple-menu #resident-search{min-height:50px;font-size:17px}
+.settings-compact,.settings-compact .theme-menu{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.settings-compact h2{flex-basis:100%}
+.shell :is(details>summary,.btn.sm,.btn,select){min-height:44px}
+.shell summary{cursor:pointer;line-height:1.4;padding-block:10px}
+.shell :is(button,select,input,textarea,.btn,details,.top-actions label,.top>div,.sect>div){max-width:100%;min-width:0}
+.shell :is(button,.btn):not(.nav button){white-space:normal;overflow-wrap:anywhere}
+.shell .app-help{gap:14px}
+.shell .app-help a{display:inline-flex;align-items:center;min-height:44px}
+.shell .app-help .btn{font-size:15px}
+.shell .resident-payments .table-wrap{max-width:100%}
+.shell .table-wrap{overflow:auto;min-width:0}
+.shell :is(.layout,.stats,.metric,.card,.form-grid,.actions,.sect,.balance-row,.support-links)>*{min-width:0}
+.shell :is(.support-links,.resident-shortcuts,.balance-row){flex-wrap:wrap}
+.shell .resident-shortcuts button{min-width:min(100%,124px)}
+:focus-visible{outline:3px solid #007e76;outline-offset:4px}
+[data-theme=dark] :focus-visible{outline-color:#ffe7a8}
+@media(max-width:760px){
+ .shell .main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+ .shell .main>.top{flex-direction:row;flex-wrap:wrap;margin-top:0}
+ .main>.top .eyebrow{display:none}
+ .main>.top h1{line-height:1.2;font-size:24px}
+ .resident-home .main>.top:not(:has(button:not(.size-control))){display:none}
+ .shell.resident-shell .nav.mobile{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding-inline:6px}
+ .shell .nav.mobile button{font-size:14px;min-height:58px;white-space:normal;line-height:1.15}
+ .shell .nav.mobile button.active{background:#fff7dc;color:#163b3a;border:2px solid #bc923e}
+ .shell .resident-payments table :is(thead,tfoot){display:none}
+ .shell .resident-payments table,.shell .resident-payments table :is(tbody,tr,td){display:block;white-space:normal;width:100%;min-width:0}
+ .shell .resident-payments table td[data-label]{text-align:right;padding:9px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+ .resident-payments td[data-label]::before{content:attr(data-label);font-weight:700;text-align:left}
+ .resident-payments td:last-child::before{display:none}
+ .resident-payments tr{margin-bottom:16px}
+ .shell .main .top-actions>label{flex-wrap:wrap}
+ .shell .main .top-actions>label select{max-width:100%}
+ .shell .main :is(.form-grid,.layout,.stats,.actions,.balance-row,.sect){max-width:100%;overflow-wrap:anywhere}
+ .shell .main :is(.form-grid,.layout,.stats,.card,.support-panel){min-width:0}
+ .shell .main .metric .num{overflow-wrap:anywhere}
+ .shell .main .support-links{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+ html[data-texto=maior] .shell .main :is(.form-grid,.layout,.stats,.resident-shortcuts,.support-links){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px}
+ html[data-texto=maior] .shell .nav.mobile{gap:2px;padding-inline:3px}
+ html[data-texto=maior] .shell:not(.resident-shell) .nav.mobile{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-texto=maior] .shell:not(.resident-shell) .main{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+}
+@media(max-width:365px){
+ .shell:not(.resident-shell) .nav.mobile button{font-size:13px}
+ html:is([data-texto=maior],[data-texto=grande]) .shell .nav.mobile{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html:is([data-texto=maior],[data-texto=grande]) .shell .main{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+ .shell .main :is(.layout,.stats,.form-grid,.support-links){grid-template-columns:minmax(0,1fr)!important}
+}
+
+
+.app-help[hidden]{display:none!important}
+.shell .card .actions+p{margin-top:18px}
+.main>.top .top-actions>.chip:not(.warn){display:none}
+.main>.top .top-actions{width:auto}
+.main>.top .top-actions .size-control{flex:none}
+.resident-shell .main>.top>div:first-child{flex:1 1 155px}
+.shell .main .card .btn + p{margin-top:18px}
+.main .resident-payments .sheet-cards tr{padding-inline:0}
+.shell .main .card.resident-payments td[data-label]{min-width:0;white-space:normal}
+@media(max-width:760px){
+ .resident-home .main>.top:has(.area-switch){order:0}
+ .main>.top .top-actions:has(.area-switch){width:100%;justify-content:flex-start}
+ .main>.top .top-actions:has(.area-switch) .area-switch{order:-1}
+ .shell .main>.top .top-actions>label{display:flex;gap:5px}
+}
+
+.shell .main .receipt-jump{margin-top:18px}
+.shell .main>.top:not(:has(.area-switch)) .top-actions{flex:0 1 auto}
+@media(max-width:760px){
+ .shell:not(.resident-shell) .nav.mobile{grid-template-columns:1fr 1.65fr 1fr 1.22fr .85fr}
+ .shell:not(.resident-shell) .nav.mobile button{font-size:13px}
+ html:is([data-texto=grande],[data-texto=maior]) .shell:not(.resident-shell) .nav.mobile{grid-template-columns:1fr 1.6fr 1fr}
+ html:is([data-texto=grande],[data-texto=maior]) .shell:not(.resident-shell) .main{padding-bottom:calc(205px + env(safe-area-inset-bottom))}
+}
+@media(max-width:355px){
+ .shell:not(.resident-shell) .nav.mobile{grid-template-columns:1fr 1.55fr 1fr}
+ .shell:not(.resident-shell) .main{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+}

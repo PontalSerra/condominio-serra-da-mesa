@@ -1,3 +1,4 @@
+import {loadSheets} from './planilhas.js';
 import {preferenciasDeToque,preferenciaDeLetras} from './botoes.js';
 import {leituraAgua, metrosCubicos, volumeAgua} from './agua.js';
 import {compareLots} from './ordenacao.js';
@@ -237,7 +238,7 @@ function showPhoto(host,blob,label){
 const isWater=kind=>kind==='water'||kind==='caretaker_water';
 const readingText=(kind,value,divisor)=>isWater(kind)?leituraAgua(value,divisor):String(value??'—');
 async function backup(sb,data,divisor){
- if(!globalThis.XLSX)throw Error('Reabra o aplicativo para carregar a biblioteca de planilhas.');
+ await loadSheets();
  const files=[], table=[['Competência','Lote','Medidor','Leitura anterior','Leitura aprovada','Captura (hora local e fuso)','Recebida em (Brasília)','Conferida em (Brasília)','Conta que conferiu','Arquivo','Situação','Água anterior (m³)','Água aprovada (m³)','Registrada por']];
  for(const t of sortTargets(data.targets)){
   const f=t.photo;

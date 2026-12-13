@@ -1,3 +1,7 @@
+## 0.3.67 · Acesso e simplicidade
+
+Verificação local com dados fictícios. npm run check e npm test, 251 testes. Conferidos o bloqueio de gravação de recursos guardados, a preservação de registros e a navegação nos perfis simulados. Larguras de 320, 390 e 1.280 pixels no Chromium, tema Sol e letras padrão e extra grandes. Repetir no Safari e com leitor de tela. Confirmar sem transacionar que o técnico vê Recursos guardados, que o morador vê quatro serviços de Vida no Pontal e que o recibo devolve o foco à origem.
+
 ## 0.3.66 · Centavos para a próxima fatura
 
 Testar 10.000 combinações de centavos, virada do ano, alternância entre manual e automático, transferência isolada por responsável, recomputação sem duplicidade, permissões, validação no banco, planilha e demonstrativo. Conferir que o ajuste não cria pagamento nem modifica faturas antigas.

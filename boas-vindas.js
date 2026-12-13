@@ -105,7 +105,9 @@ export function createOpeningNotices(app,getClient) {
       if (data == null || current !== generation || main()?.dataset.openingUser!==id || document.hidden) return;
       if (Array.isArray(data) && data.length === 0) return;
       if (!data.id) throw Error('Aviso de abertura incompleto.');
-      dialog = showOpeningNotice(data,() => {
+      // Dicas das telas antigas não devem encaminhar a destinos guardados.
+      const obsolete = data.kind==='campaign' && /diretório|agenda do pontal|pontal conecta|caronas?|encomendas?|classificados|cartão no diretório|condições do lago|aparece no seu cartão|olhada na agenda/i.test([data.title,data.body].join(' '));
+      dialog = showOpeningNotice(obsolete ? {...data,title:'Vida no Pontal',body:'Em Mais, abra Vida no Pontal para ver achados e perdidos, indicações de profissionais, aniversariantes e navegação de barco.'} : data,() => {
         dialog = null;
         if (current !== generation || !main() || !noticeText(data.body)) return;
         saving = Promise.resolve(client.rpc('pontal_opening_campaign_seen',{p_id:data.id,p_kind:data.kind}))

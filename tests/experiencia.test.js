@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {matches,labels,menu,life,reserve,restricted,services,residentTabs} from '../experiencia.js';
+test('132 · quatro destinos e quatro serviços para o morador',()=>{
+ assert.deepEqual(residentTabs,['inicio','faturas','avisos','mais']);
+ assert.deepEqual(Object.keys(life),['achado','profissionais','aniversarios','barco']);
+ assert.ok(!restricted('ocorrencia')&&services.includes('ocorrencia'));
+ assert.ok(Object.keys(reserve).every(restricted));
+ const items=Object.entries(labels).map(([k,v])=>[k,'',v]);
+ for(const tech of [false,true]){
+  const html=menu(items,{owner:!tech,online:true,tech,person:!tech,prefs:''});
+  assert.equal(html.includes('data-id="guardados"'),tech);
+  assert.equal(html.includes('data-id="lembretes"'),tech);
+  for(const id of Object.keys(reserve))assert.equal(html.includes('data-id="'+id+'"'),false);
+  assert.ok(html.includes('data-id="ocorrencia"'));
+ }
+});
+test('132 · pesquisa em linguagem cotidiana, inclusive com acentos',()=>{
+ for(const [key,term] of [['faturas','PAGAR'],['faturas','pix'],['faturas','2ª via'],['pagamentos','comprovante'],['pagamentos','meu recibo'],['letras','aumentar letra'],['pessoal','meu cadastro'],['barco','barco'],['achado','perdi'],['consumo','ÁGUA'],['ocorrencia','ajuda']]){
+  assert.equal(matches(key,labels[key]||key,term),true,term);
+ }
+ assert.equal(matches('faturas','Faturas','carona'),false);
+});

@@ -53,24 +53,6 @@ function release(button){
 
 // A navegação redesenha a tela no mesmo clique. Conserve a face do comando
 // por um instante para completar o movimento sem atrasar a ação do usuário.
-function faceBeforeNavigation(button){
- const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
- const face=document.createElement('div');
- face.className='touch-face touch-down';
- face.setAttribute('aria-hidden','true');face.inert=true;
- for(const prop of ['background','border','border-radius','color','font','padding','text-align','display','flex-direction','align-items','justify-content','gap','grid-template-columns','line-height','--button-edge']){
-  face.style.setProperty(prop,style.getPropertyValue(prop));
- }
- for(const child of button.childNodes)face.append(child.cloneNode(true));
- for(const child of face.querySelectorAll('*')){
-  for(const attr of [...child.attributes]){
-   if(/^(id$|name$|data-|on|autofocus$)/i.test(attr.name))child.removeAttribute(attr.name);
-  }
- }
- const dy=style.transform==='none'?0:new DOMMatrixReadOnly(style.transform).m42;
- Object.assign(face.style,{position:'fixed',left:rect.left+'px',top:(rect.top-dy)+'px',width:rect.width+'px',height:rect.height+'px',margin:'0',boxSizing:'border-box',pointerEvents:'none',zIndex:'2147483646'});
- return face;
-}
 if(typeof document!=='undefined'){
  let held;
  document.addEventListener('pointerdown',event=>{
@@ -98,14 +80,6 @@ if(typeof document!=='undefined'){
   const button=event.target.closest?.(buttonSelector);
   if(!event.isTrusted||!button)return;
   tocar();press(button);release(button);
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const face=faceBeforeNavigation(button);
-  requestAnimationFrame(()=>{
-   if(button.isConnected)return;
-   document.body.append(face);
-   setTimeout(()=>face.classList.remove('touch-down'),100);
-   setTimeout(()=>face.remove(),310);
-  });
  },true);
 }
 

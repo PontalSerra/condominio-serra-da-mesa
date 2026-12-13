@@ -14,22 +14,22 @@ async function save(sb,id,version,fields){
  const row=fields.action==='stop'?{...old,stopped:true}:{...fields,id,stopped:false};row.version=version+1;
  localStorage.setItem(demoKey,JSON.stringify([row,...rows.filter(r=>r.id!==id)]));
 }
-export async function homeFeatures(host,{sb,h,labels,available,canShowManager}){
+export async function homeFeatures(host,{sb,h,labels,available,owner,canShowManager}){
  const data=await read(sb,false);if(!host.isConnected)return;
  const cards=data.records.filter(r=>current(r)&&available.includes(r.destination));
- host.innerHTML=cards.map(r=>`<article class="card promoted-feature"><small>Em destaque</small><h2>${h(labels[r.destination])}</h2>${r.message?'<p>'+h(r.message)+'</p>':''}
- ${r.destination==='eleicoes'?'<a class="btn primary" href="eleicoes.html">Abrir eleições</a>':`<button class="btn primary" data-action="nav" data-id="${h(r.destination)}">Abrir ${h(labels[r.destination])}</button>`}</article>`).join('')
+ host.innerHTML=cards.map(r=>`<article class="card promoted-feature"><small>Destaque temporário</small><h2>${h(labels[r.destination])}</h2>${r.message?'<p>'+h(r.message)+'</p>':''}
+ ${r.destination==='eleicoes'?'<a class="btn primary" href="eleicoes.html">Abrir eleições</a>':`<button class="btn primary" data-action="nav" data-id="${h(r.destination)}">Abrir ${h(labels[r.destination])}</button>`}${owner?`<p class="feature-path">Onde encontrar depois · ${['faturas','avisos'].includes(r.destination)?'Barra inferior':'Mais'} › ${h(labels[r.destination]||'Eleições')}</p>`:''}</article>`).join('')
  +(data.can_manage&&canShowManager?'<button class="btn outline no-print" data-action="manage-features">Gerenciar destaques da tela inicial</button>':'');
 }
 export async function manageFeatures(host,{sb,h,labels,fmtDate,onSaved}){
  let records=[];
- const choices=Object.entries(labels).filter(([k])=>!['dashboard','inicio','mais'].includes(k));
+ const choices=Object.entries(labels).filter(([k])=>['estatuto','gestao','projetos','vida','consumo','faturas','relatorios','explicacao','pagamentos','solar','carteirinha','avisos','eleicoes'].includes(k));
  async function paint(){
   const data=await read(sb,true);if(!host.isConnected)return;
   records=data.records;
   host.innerHTML=`<button class="btn primary" type="button" data-feature="new">Novo destaque</button><p role="status"></p>
   ${records.map(r=>`<article class="community-item"><h3>${h(labels[r.destination])}</h3><p>${h(fmtDate(r.starts_on))} a ${h(fmtDate(r.ends_on))} · ${r.stopped?'Encerrado':current(r)?'No início agora':r.starts_on>today()?'Agendado':'Período concluído'}</p><p>${h(r.message)}</p>
-   <div class="actions"><button class="btn outline" data-feature="edit" value="${h(r.id)}">Editar</button>${!r.stopped&&today()<=r.ends_on?`<button class="btn outline" data-feature="stop" value="${h(r.id)}">Encerrar destaque</button>`:''}</div></article>`).join('')||'<p>Nenhum destaque cadastrado.</p>'}`;
+   <div class="actions"><button class="btn outline" data-feature="edit" value="${h(r.id)}">Editar</button>${!r.stopped&&today()<=r.ends_on?`<button class="btn outline" data-feature="stop" value="${h(r.id)}">Encerrar destaque</button>`:''}</div>${owner?`<p class="feature-path">Onde encontrar depois · ${['faturas','avisos'].includes(r.destination)?'Barra inferior':'Mais'} › ${h(labels[r.destination]||'Eleições')}</p>`:''}</article>`).join('')||'<p>Nenhum destaque cadastrado.</p>'}`;
  }
  function edit(old){
   const start=old?.starts_on||today();

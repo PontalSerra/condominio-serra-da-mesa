@@ -9,7 +9,7 @@ const roles={pessoal:'Somente eu',meu_lote:'Pessoas do meu cadastro de lote',mor
 const demoKey='pontal_comunidade_exemplo_042';
 const readPhoto=file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Falha ao ler a foto.'));reader.readAsDataURL(file);});
 function demoData(){try{return JSON.parse(localStorage.getItem(demoKey))||[];}catch{return [];}}
-export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,conecta}){
+export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,conecta,initial,back}){
  let kind=null,date='',records=[],editing=null,page=0,more=false,generation=0;
  const options=(obj,value)=>Object.entries(obj).map(([key,label])=>`<option value="${h(key)}" ${key===value?'selected':''}>${h(label)}</option>`).join('');
  const command=(action,label,value='')=>`<button type="button" class="btn outline" data-community="${action}" value="${h(value)}">${h(label)}</button>`;
@@ -22,7 +22,7 @@ export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,co
  }
  function list(){
   const oldEvents=['calendario','agenda'].includes(kind)?events.filter(x=>x.event_date&&(admin||x.published)&&(!date||x.event_date===date)):[];
-  host.innerHTML=`<div class="sect"><h2>${names[kind]}</h2>${command('home','Voltar à comunidade')}</div>
+  host.innerHTML=`<div class="sect"><h2>${names[kind]}</h2>${initial?'':command('home','Voltar à comunidade')}</div>
    <div class="actions">${canCreate()?command('new','Novo registro'):''}<label>Consultar por data <input data-community-date type="date" value="${h(date)}"></label>${date?command('clear','Todas as datas'):''}</div>
    ${kind==='achado'&&conecta?'<button class="btn outline" data-action="lost-conecta">Ver publicações no Conecta</button>':''}
    <p role="status"></p>${oldEvents.map(x=>`<article class="community-item"><h3>${h(x.title)}</h3><p>${h(fmtDate(x.event_date))}</p><p>${h(x.body)}</p></article>`).join('')}
@@ -33,14 +33,14 @@ export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,co
  }
  async function load(){
   const ticket=++generation;
-  host.innerHTML=`<h2>${names[kind]}</h2>${command('home','Voltar à comunidade')} <p role="status">Carregando…</p>`;
+  host.innerHTML=`<h2>${names[kind]}</h2>${initial?'':command('home','Voltar à comunidade')} <p role="status">Carregando…</p>`;
   if(kind==='aniversarios'){
    const result=sb?await sb.rpc('pontal_aniversariantes_mes'):{data:[]};
    if(ticket!==generation||!host.isConnected)return;
    if(result.error)throw Error('Não foi possível consultar os aniversariantes. Volte e tente novamente.');
    const month=number=>new Intl.DateTimeFormat('pt-BR',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2000,number-1,1)));
    const rows=result.data||[];
-   host.innerHTML=`<div class="sect"><h2>Aniversariantes do mês</h2>${command('home','Voltar à comunidade')}</div>${rows.length?`<ul>${rows.map(r=>`<li><strong>${h(r.dia)} de ${h(month(r.mes))}</strong> — ${h(r.nome)}</li>`).join('')}</ul>`:'<p>Nenhum aniversário cadastrado para este mês.</p>'}`;
+   host.innerHTML=`<div class="sect"><h2>Aniversariantes do mês</h2>${initial?'':command('home','Voltar à comunidade')}</div>${rows.length?`<ul>${rows.map(r=>`<li><strong>${h(r.dia)} de ${h(month(r.mes))}</strong> — ${h(r.nome)}</li>`).join('')}</ul>`:'<p>Nenhum aniversário cadastrado para este mês.</p>'}`;
    return;
   }
   let rows;
@@ -84,15 +84,15 @@ export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,co
  }
  host.pontalBack=()=>{
   if(host.querySelector('[data-community-form]')){list();return true;}
-  if(kind){home();return true;}
+  if(kind&&!initial){home();return true;}
   return false;
  };
  host.onclick=async event=>{
   const el=event.target.closest('[data-community]');if(!el)return;el.disabled=true;
   try{
    switch(el.dataset.community){
-    case 'home':home();break;
-    case 'open':kind=el.value;page=0;date=kind==='calendario'?today:'';await load();break;
+    case 'home':if(initial)await back();else home();break;
+    case 'open':if(initial)return;kind=el.value;page=0;date=kind==='calendario'?today:'';await load();break;
     case 'new':form(null);break;
     case 'edit':form(records.find(r=>r.id===el.value));break;
     case 'history':await detail(records.find(r=>r.id===el.value));break;
@@ -130,5 +130,8 @@ export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,co
    await load();
   }catch(error){status(error.message);}finally{delete f.dataset.saving;buttons.forEach(b=>b.disabled=false);}
  };
- home();
+ if(initial){
+  kind=initial;date=kind==='calendario'?today:'';
+  load().catch(error=>{if(host.isConnected)host.textContent=error.message;});
+ }else home();
 }

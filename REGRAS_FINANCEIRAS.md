@@ -1,3 +1,7 @@
+## 0.3.67 · Acesso e simplicidade
+
+A reorganização das telas preserva a apuração financeira, o vencimento, o tratamento dos centavos, as baixas e os critérios de permissão. O recibo representa o registro no sistema. A imagem do comprovante do banco permanece separada e não gera baixa automática.
+
 ## 0.3.61 · Correções obrigatórias e nova conferência
 
 A restrição de uso por cadastro pendente não altera vencimentos, saldos, faturas, pagamentos ou consentimentos de WhatsApp.

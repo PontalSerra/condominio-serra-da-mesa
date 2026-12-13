@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {supportsPasskeys,passkeyMessage,signInPasskey,registerPasskey,listPasskeys,removePasskey} from '../seguranca.js';
 import {reopeningBlockers,simulationHtml} from '../fechamento.js';
-import {communityErrors,communityView} from '../vida-pontal.js';
+import {communityErrors,communityView,regionLinks} from '../vida-pontal.js';
 test('chave de acesso exige suporte e autenticação confirmada pelo servidor',async()=>{
  assert.equal(supportsPasskeys({isSecureContext:true,PublicKeyCredential:{},navigator:{credentials:{}}}),true);assert.equal(supportsPasskeys({isSecureContext:false}),false);
  assert.match(passkeyMessage({code:'passkey_disabled'}),/ativado/);assert.match(passkeyMessage({name:'NotAllowedError'}),/cancelada/);
@@ -25,7 +25,7 @@ test('reabertura considera pagamentos, faturas posteriores, reservas e envios',(
 });
 test('Vida no Pontal valida endereços e oculta rascunhos do condômino',()=>{
  assert.ok(communityErrors({title:'Norma',category:'norma',url:'javascript:alert(1)'}).length);assert.deepEqual(communityErrors({title:'Norma',category:'norma',url:'https://example.invalid/'}),[]);
- const items=[{id:'d',title:'Rascunho confidencial',category:'norma',body:'Em revisão',published:false}],f={h:s=>s,fmtDate:s=>s};assert.doesNotMatch(communityView(items,false,f),/Rascunho confidencial/);assert.match(communityView(items,true,f),/Rascunho confidencial/);assert.match(communityView([],false,f),/não são atualizados automaticamente/);
+ const items=[{id:'d',title:'Rascunho confidencial',category:'norma',body:'Em revisão',published:false}],f={h:s=>s,fmtDate:s=>s};assert.doesNotMatch(communityView(items,false,f),/Rascunho confidencial/);assert.match(communityView(items,true,f),/Rascunho confidencial/);assert.doesNotMatch(communityView([],false,f),/pontal-resident-directory|Serra da Mesa e região/);assert.match(regionLinks(),/não são atualizados automaticamente/);
 });
 
 test('documentos separam mês e investimento sem revelar rascunhos',async()=>{

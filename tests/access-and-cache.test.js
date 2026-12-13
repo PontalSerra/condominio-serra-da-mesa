@@ -35,10 +35,22 @@ test('service worker não ativa pacote novo com script antigo no cache HTTP',asy
  handlers.install(event); await assert.rejects(pending,/versão anterior de .\/app\.js/);assert.equal(commits.size,0);
  stale='report-pdf.js';handlers.install(event);await assert.rejects(pending,/versão anterior de .\/report-pdf\.js/);assert.equal(commits.size,0);
  stale=null;handlers.install(event);await pending;
- assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.66'/);
+ assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.67'/);
  assert.ok(commits.has(scope+'pdf-acoes.js'));
  assert.ok(commits.has(scope+'invoice-print.js'));
  assert.match(commits.get(scope+'report-pdf.js'),/PONTAL DA SERRA · RELATÓRIO/);
- assert.ok(requests.every(([release,policy])=>release?.includes('v0366')&&policy==='reload'));
+ assert.ok(requests.every(([release,policy])=>release?.includes('v0367')&&policy==='reload'));
  assert.ok([...commits.keys()].every(k=>!k.includes('?')));
+});
+
+test('atalhos antigos e atuais usam cópias idênticas dos sete ícones',async()=>{
+ const script=await fs.readFile(new URL('../sw.js',import.meta.url),'utf8');
+ const paths=JSON.parse(script.match(/const STATIC=(\[[^\]]+\])/)[1].replaceAll("'",'"'));
+ const aliases=paths.filter(path=>path.includes('-v0314.'));
+ assert.equal(aliases.length,7);
+ for(const path of aliases){
+  const name=path.replace('-v0314.','.');
+  assert.ok(paths.includes(name));
+  assert.deepEqual(await fs.readFile(new URL('../'+path,import.meta.url)),await fs.readFile(new URL('../'+name,import.meta.url)));
+ }
 });

@@ -1824,3 +1824,31 @@ test('131 · reinstalação preserva as consultas do fechamento no celular e con
   assert.match(rows[0].body,/invoice_deferrals/);
  }
 });
+
+test('132 · recursos guardados mantêm histórico e exigem conta técnica até no cliente antigo',async()=>{
+ const sql=await fs.readFile(new URL('../supabase/migracao_v0_3_67.sql',import.meta.url),'utf8');
+ await db.exec('BEGIN');
+ try{
+ await db.exec(`CREATE OR REPLACE FUNCTION pontal_private.conecta_access() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
+ CREATE OR REPLACE FUNCTION public.pontal_resident_directory_read() RETURNS jsonb LANGUAGE plpgsql AS $$ BEGIN RETURN '{"ok":1}'::jsonb; END $$;
+ CREATE OR REPLACE FUNCTION public.pontal_resident_directory_save(p_name text,p_photo boolean,p_whatsapp boolean,p_ranch boolean) RETURNS void LANGUAGE plpgsql AS $$ BEGIN RETURN; END $$;`);
+ await db.query('DELETE FROM public.pontal_technical_admins WHERE user_id=$1',[admin]);
+ const k='67000000-0000-4000-8000-000000000001';
+ const save=(id,kind,v=0)=>asUser(admin,()=>db.query('SELECT public.pontal_community_save($1,$2,$3)',[id,v,{kind,title:'Exemplo',details:'Teste',category:'Ofereço',starts_on:'2027-02-01',ends_on:'2027-02-02'}]));
+ const visible=()=>asUser(admin,()=>db.query('SELECT id FROM public.pontal_community_records where id=$1',[k]));
+ await save(k,'carona');
+ await db.exec(sql);await db.exec(sql);
+ assert.equal((await visible()).rows.length,0);
+ assert.deepEqual((await asUser(admin,()=>db.query('SELECT public.pontal_resident_directory_read() as result'))).rows[0].result,{});
+ await db.exec('SAVEPOINT restricted');
+ await db.exec('SET ROLE authenticated');
+ await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[admin]);
+ await assert.rejects(()=>db.query('SELECT public.pontal_community_save($1,1,$2)',[k,{kind:'carona'}]),/guardado/);
+ await db.exec('ROLLBACK TO SAVEPOINT restricted;RESET ROLE');
+ await save('67000000-0000-4000-8000-000000000002','achado');
+ await save('67000000-0000-4000-8000-000000000003','ocorrencia');
+ await db.query('insert into public.pontal_technical_admins(user_id) values ($1)',[admin]);
+ assert.equal((await visible()).rows.length,1);await save(k,'carona',1);
+ assert.equal((await asUser(admin,()=>db.query('SELECT public.pontal_resident_directory_read() as result'))).rows[0].result.ok,1);
+ }finally{await db.exec('ROLLBACK;RESET ROLE');}
+});

@@ -1,3 +1,7 @@
+## 0.3.67 · Acesso e simplicidade
+
+O morador entra em Início, com Faturas, Avisos e Mais na barra. Mais reúne busca, pagamentos e recibos, cadastro, ocorrências e Vida no Pontal. Os quatro serviços são achados e perdidos, profissionais, aniversariantes e navegação. Síndico e técnico mantêm sua entrada administrativa e Minha área quando vinculados. Recursos guardados ficam no Painel técnico ou em Mais. Automação de mensagens inalterada.
+
 ## 0.3.66 · Centavos para a próxima fatura
 
 O fechamento automático e o manual somam os centavos adiados da última fatura de cada responsável e arredondam para baixo. A competência inicial é dezembro de 2026.

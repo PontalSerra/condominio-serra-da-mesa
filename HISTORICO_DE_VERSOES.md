@@ -1,3 +1,7 @@
+## 0.3.67 · Acesso e simplicidade
+
+Melhorias 128 e 132. Busca por termos usuais, ajuste A+, retorno à pesquisa, orientação do recibo por perfil, foco nas janelas, atalhos financeiros, destaque temporário com caminho permanente. Conecta, diretório, calendário, visitas, viagens, obras e notícias ficam reservados à administração técnica. Preservados cadastros, lançamentos e permissões individuais.
+
 ## 0.3.66 · Centavos para a próxima fatura
 
 Melhoria 131. Substitui a orientação da melhoria 9 para os próximos fechamentos. A tela, os demonstrativos, as planilhas e a conferência do banco usam o mesmo sentido dos ajustes.

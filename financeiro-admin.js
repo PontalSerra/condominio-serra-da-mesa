@@ -6,7 +6,7 @@ import {debtOverview,ownerDebtView} from './visao-debitos.js';
 
 const tabsCaixa=[
  ['summary','Resumo'],['receipts','Recebimentos'],['owner-debts','Débitos'],
- ['payable','Contas a pagar'],['receivable','Contas a receber'],['controls','Controles'],
+ ['payable','Contas a pagar'],['receivable','Outras contas a receber'],['controls','Controles'],
 ];
 const controls=[
  ['queries','Consultas financeiras','Pendências, inadimplência e contas por período'],
@@ -301,7 +301,7 @@ export function financialView(data,section,overview,ui){
  if(section==='reserve'||section==='extras')return tabs+ui.periodControl(section);
  if(section==='receipts')return tabs+ui.receiptContent();
  if(section==='solar')return tabs+ui.solarContent();
- if(section==='owner-debts')return tabs+ownerDebtView(debtOverview(data,overview.today),ui);
+ if(section==='owner-debts')return tabs+ownerDebtView(debtOverview(data,overview.today),ui)+`<details class="card"><summary>Saldos e créditos por responsável</summary>${ownersTable(overview.ownerDebts,ui)}</details>`;
  if(section==='suppliers')return tabs+`<section class="card"><div class="sect"><h2>Fornecedores</h2><button class="btn primary" data-action="finance-supplier">Novo fornecedor</button></div>
   ${supplierTable(data.finance_suppliers||[],ui)}</section>`;
  if(section==='payable'||section==='receivable'){
@@ -312,7 +312,7 @@ export function financialView(data,section,overview,ui){
   return tabs+`<section class="card"><div class="sect"><h2>${label}</h2><button class="btn primary" data-action="finance-new" data-id="${section}">${button}</button></div>
    ${entriesTable(rows,overview,ui)}</section>`+(receiving?`<section class="card"><div class="sect"><div><h2>Saldos dos condôminos</h2><p>Posição em ${h(fmtDate(overview.today))}.</p></div>
    <div class="actions"><button class="btn outline" data-action="finance-section" data-id="owner-debts">Ver débitos por condômino</button>
-   <button class="btn outline" data-action="finance-section" data-id="receipts">Registrar recebimento</button></div></div>${ownersTable(overview.ownerDebts,ui)}</section>`:'');
+   <button class="btn outline" data-action="finance-section" data-id="receipts">Registrar recebimento</button></div></div></section>`:'');
  }
  const metrics=[['Entradas no período',overview.incoming],['Saídas no período',overview.outgoing],['Resultado do período',overview.result],
   ['Total a pagar',overview.totalPayable],['Total a receber',overview.totalReceivable]];
