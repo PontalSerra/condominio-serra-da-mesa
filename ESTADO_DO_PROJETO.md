@@ -1,6 +1,6 @@
 ## 0.3.55 · WhatsApp em homologação · melhoria 117
 
-Supabase com whatsapp-batch v1 e migração privada instalados e pausados. Tela em homologação. Nenhuma entrega real. Segredos da Meta, webhook, piloto e ativação geral ainda pendentes. Consulte supabase/WHATSAPP_117.md.
+Em 12/12/2026 o Pontal recebeu uma mensagem real e entregou a resposta de serviço gratuita ao técnico. Integração da Meta publicada, automação pausada, interface em homologação. Ver supabase/WHATSAPP_117.md.
 
 ## 0.3.54 · Controles do Caixa
 

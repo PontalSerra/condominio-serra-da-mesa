@@ -1,6 +1,6 @@
 ## 0.3.55 · WhatsApp em homologação · melhoria 117
 
-Testes locais de estorno, saldo, histórico, concorrência, consentimento, teto, perfis, assinatura e eventos fora de ordem. Conferir no piloto autorizado o retorno de entrega, a fatura da Meta e a supressão após SAIR. A aprovação de modelos não comprova a entrega.
+Confirmados o recebimento sem o nono dígito, o envio único de serviço e a entrega sem tarifa. Antes da ativação validar o consentimento, a interrupção por SAIR nos dois formatos, o tratamento de comprovantes e a entrega real de cada modelo com autorização específica.
 
 ## 0.3.54 · Controles do Caixa
 

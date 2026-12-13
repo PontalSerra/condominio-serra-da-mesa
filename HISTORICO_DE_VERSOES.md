@@ -1,6 +1,6 @@
 ## 0.3.55 · WhatsApp em homologação · melhoria 117
 
-Controle mensal do WhatsApp em Comunicados, atalho de reembolso no Caixa, piloto restrito, respostas e avisos financeiros. Homologação sem publicação da interface.
+Em 12/12/2026, o piloto confirmou o recebimento e a entrega da resposta ao técnico. A interface de Comunicados e o atalho de reembolso continuam em homologação.
 
 ## 0.3.54 · Controles do Caixa
 

@@ -1,6 +1,6 @@
 ## 0.3.55 · WhatsApp em homologação · melhoria 117
 
-O processamento usa o mesmo ownerLedger da interface, revalida o contexto no banco e reserva o custo antes da chamada. O telefone de teste é fixado pelo servidor e confere com o do técnico. A função pública valida cada forma de acesso. Consulte supabase/WHATSAPP_117.md para instalação, limitações e reversão.
+A resposta de serviço do piloto foi restrita à mensagem de entrada conferida com o cadastro técnico. O bloqueio de duplicação usa a reserva pilot:1. O procedimento temporário foi retirado após o teste. Preservar a reserva e o bloqueio geral. Consulte supabase/WHATSAPP_117.md.
 
 ## 0.3.54 · Controles do Caixa
 

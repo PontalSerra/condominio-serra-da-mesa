@@ -1,6 +1,6 @@
 ## 0.3.55 · WhatsApp em homologação · melhoria 117
 
-A estimativa de R$ 0,035 por tentativa reserva orçamento até R$ 10,00 e alerta a partir de R$ 7,00. Lançar no Caixa a cobrança comprovada ou o reembolso, uma única vez. Faturas mostram o valor original e lembretes o saldo individual do razão no dia 19 para vencimento no dia 20.
+A estimativa de R$ 0,035 por tentativa reserva orçamento até R$ 10,00 e alerta a partir de R$ 7,00. Lançar no Caixa a cobrança comprovada ou o reembolso, uma única vez. Faturas mostram o valor original e lembretes o saldo individual do razão no dia 19 para vencimento no dia 20. A reserva interna do piloto gratuito não gera despesa nem reembolso.
 
 ## 0.3.54 · Controles do Caixa
 
