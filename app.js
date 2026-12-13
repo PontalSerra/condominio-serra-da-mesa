@@ -27,7 +27,7 @@ import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visible
 import {competenceHtml,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
 import {addressFromForm,bindAddress} from './endereco.js';
-import {profileComplete,profileErrors,profileForm,bindPortrait,compressPortrait,PORTRAITS_BUCKET,IDENTITY_BUCKET,identityForm,prepareIdentityPhoto} from './cadastro-pessoal.js';
+import {profileComplete,profileErrors,profileForm,bindPortrait,compressPortrait,PORTRAITS_BUCKET,IDENTITY_BUCKET,identityForm,bindIdentity} from './cadastro-pessoal.js';
 import {memberCardHtml,cardVerificationURL,formatCPF} from './carteirinha.js';
 import {managementCandidates} from './conselho-inicial.js';
 import {termDates,validateTerm,governanceView,governanceForm,demoGovernance,statuteSeat,mountGovernancePortraits} from './governanca.js';
@@ -50,7 +50,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.59';
+const VERSION='0.3.60';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -222,7 +222,8 @@ async function load(){
  if(role==='owner'&&currentOwnerId&&!profileRequired){
   const [identity,ranch]=await Promise.all([sb.rpc('pontal_identity_documents'),sb.rpc('pontal_my_ranch')]);
   for(const result of [identity,ranch])if(result.error&&!['42883','PGRST202'].includes(result.error.code))throw Error('Não consegui conferir as informações do cadastro.');
-  identityRequired=!identity.error&&!identity.data;
+  if(identity.error)throw Error('Não consegui conferir o documento. Tente entrar novamente.');
+  identityRequired=!identity.data;
   ranchRequired=!ranch.error&&!ranch.data;
   myRanch=ranch.data;
  }
@@ -396,7 +397,7 @@ function rememberPage(){
  lastPage=current;modalTrail.length=0;modalOpen=false;
 }
 const checkAlerts=watchAlerts(()=>!DEMO&&sb&&remoteUser&&!workingProfile&&navigator.onLine&&
- (document.querySelector('.system-banner')||collectorScreen&&document.querySelector('#ronda-collector'))?{id:remoteUser.id,sb}:null);
+ (document.querySelector('.system-banner')||collectorScreen&&document.querySelector('#ronda-collector'))?{id:remoteUser.id,sb,onUpdated:()=>refresh().catch(fail)}:null);
 function alertPanel(editId){return openAlerts({sb,h,today:todayISO(),fmtDate,showModal,technical:technicalArea,editId});}
 function render(){
  if(collectorScreen){openCollector({offline:preparedRonda,standalone:true}).catch(fail);return;}
@@ -428,6 +429,7 @@ function render(){
   </div></div>
   ${DEMO?'<div class="note alert no-print" style="margin-bottom:16px">Este é um protótipo de teste, com dados fictícios salvos apenas neste navegador. NÃO insira dados pessoais reais até configurar o Supabase e os acessos protegidos.</div>':''}
   <section class="system-banner no-print" data-opening-user="${h(!DEMO&&!workingProfile?remoteUser?.id||'':'')}" aria-label="Pontal da Serra"><div><span>ASSOCIAÇÃO DOS CONDÔMINOS</span><strong>Pontal da Serra</strong><p class="pontal-public-address">${h(PONTAL_ADDRESS)}</p></div><img src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre as águas do lago" width="160" height="160"></section>
+  ${!DEMO&&!workingProfile&&adminAllowed()?'<div id="registration-notice" class="note no-print" hidden></div>':''}
   ${missingFeatures.length&&role==='admin'?'<div class="note alert">Atualização do banco pendente: consulta disponível; gravações bloqueadas até aplicar e homologar a migração preparada.</div>':''}${role==='owner'?mobileInstallOffer():''}${guideReturn&&adminAllowed()?'<button class="btn outline" data-action="guide-return">Voltar ao fechamento</button>':''}${ownerSelector()}${['dashboard','inicio'].includes(active)?'<div id="navigation-alert" aria-live="polite"></div>':''}${active==='mais'?residentMenu(allItems):role==='admin'?renderAdminView(ap):renderOwnerView()}
   <footer class="app-help no-print">${technicalArea()?'<button class="btn primary" data-action="notes">✎ Melhorias</button>':''}<a href="instalar.html" target="_blank" rel="noopener">Instalação e primeiro acesso</a>${owner&&!DEMO?'<details class="note"><summary>Privacidade e acompanhamento de uso</summary><p>Durante o acompanhamento temporário, o Pontal registra visitas, entradas, saídas, telas consultadas e cadastros concluídos por conta vinculada. A administração usa o relatório para acompanhar a adoção do aplicativo. A coleta dura até 60 dias e o histórico é apagado após mais sete dias. Informações de localização e o conteúdo consultado não são coletados por esse acompanhamento.</p></details>':''}<button class="btn sm light" data-action="installapp">Instalar aplicativo</button><button class="btn sm light" data-action="security">Digital / Face ID</button><button class="btn sm light" data-action="checkupdate">Verificar atualização</button><span class="mini muted">Versão ${VERSION}</span></footer></div>${navHtml('mobile')}</div><div id="modal-root"></div>`;
  if(!DEMO&&!workingProfile&&remoteUser?.id&&(owner&&currentOwnerId||!owner&&hasOwnArea)){
@@ -436,6 +438,7 @@ function render(){
   const valid=()=>shell?.isConnected&&remoteUser?.id===session&&currentOwnerId===ownerId&&!workingProfile;
   void mountWaPreference({sb,session,owner:ownerId,host,valid,showModal,hideModal,message}).catch(()=>{});
  }
+ if($('#registration-notice'))void mountRegistrationReview($('#registration-notice'));
  setTimeout(checkAlerts,800);
  refreshHomeFeatures();
  mobileCards($('#app'));
@@ -1048,11 +1051,43 @@ function updatePaymentReference(form){
  reference.value=[generated,note].filter(Boolean).join(' · ');
  reference.dataset.generated=generated;
 }
-function showPaymentForm(){
+async function openWaReceipt(wa){
+ assertAdmin();await validateProof(wa.file);assertAdmin();
+ if(!wa.payment)return showPaymentForm(wa);
+ const {data,error}=await sb.storage.from('payment-proofs').list(wa.payment);
+ if(error)throw Error('Não foi possível verificar o anexo. O pagamento já foi registrado.');
+ assertAdmin();
+ if(!data.some(x=>x.name==='banco')){
+  if(!confirm('Concluir o anexo do WhatsApp ao pagamento já registrado?'))return;
+  await saveBankProof(sb,wa.payment,wa.file);
+ }
+ await wa.finish().catch(()=>message('Anexo salvo. Confira o atendimento no WhatsApp.'));
+ await refresh();assertAdmin();showPaymentReceipt(wa.payment);
+}
+function showPaymentForm(waProof=null){
  const ownerId='';
  showModal('Registrar pagamento',`<form id="payment-form"><div class="form-grid two"><div class="field full"><label for="payment-owner">Titular do recebimento</label><select name="owner_id" id="payment-owner" required><option value="" disabled selected>Escolha o titular</option>${orderedOwners().map(o=>`<option value="${o.id}">${h(o.name)}</option>`).join('')}</select></div>${field('paid_at','Data efetiva do recebimento',todayISO(),'date')}${field('amount','Valor efetivamente recebido (R$)','','number',false,'required min="0.01" step="0.01"')}<div class="field"><label>Forma de pagamento</label><select name="method"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></div>${field('reference','Descrição / referência','')}<div class="field full"><label for="payment-period">Competência da fatura</label><select id="payment-period">${paymentPeriodOptions(ownerId)}</select></div><div class="field full"><label>Identificação do Pix selecionado pelo condômino</label><select name="payment_request_id" id="payment-request">${paymentRequestOptions(ownerId)}</select></div><div class="field full"><label>Ou indicar faturas para a baixa</label><select name="debt_targets" id="payment-targets" multiple size="5">${paymentTargetOptions(ownerId)}</select><small>Sem seleção nem identificação do Pix, o valor abate os débitos mais antigos. Com indicação, somente as faturas selecionadas; eventual excesso fica como crédito.</small></div>${DEMO?'':proofField()+'<button hidden type="button" id="clear-bank-proof" class="btn light">Retirar arquivo</button>'}</div><button class="btn primary" type="submit">Confirmar recebimento conferido</button></form>`,true);
  const input=$('#payment-form #bank-proof'),clear=$('#clear-bank-proof');
- if(input&&clear){
+ if(waProof&&input){
+  const form=input.form,box=input.closest('.field'),owner=form.elements.owner_id;
+  form.waProof=waProof;
+  const match=Array.from(owner.options).some(o=>o.value&&o.value===waProof.owner);
+  if(match){owner.value=waProof.owner;owner.dispatchEvent(new Event('change',{bubbles:true}));}
+  const note=document.createElement('p');
+  note.textContent=(match?'Titular sugerido pelo telefone. Confira e altere se necessário.':'Escolha o titular, mesmo quando outra pessoa pagou.')+' Confira o depósito no extrato.'+(waProof.review?' Após salvar, confira também o pedido na caixa do WhatsApp.':'');
+  owner.after(note);
+  const label=document.createElement('strong');label.textContent='Comprovante do WhatsApp';
+  const caption=document.createElement('p');caption.textContent=waProof.caption||'';caption.style.overflowWrap='anywhere';
+  box.replaceChildren(label,caption);
+  if(waProof.file.type==='application/pdf'){
+   const view=document.createElement('button');view.type='button';view.className='btn light';view.textContent='Ver PDF';
+   view.onclick=()=>{assertAdmin();const url=URL.createObjectURL(waProof.file);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);};
+   box.append(view);
+  }else{
+   const image=document.createElement('img');image.alt='Comprovante recebido';image.style.maxWidth='100%';
+   const url=URL.createObjectURL(waProof.file);image.onload=image.onerror=()=>URL.revokeObjectURL(url);image.src=url;box.append(image);
+  }
+ }else if(input&&clear){
   input.onchange=()=>{clear.hidden=!input.files.length;};
   clear.onclick=()=>{input.value='';clear.hidden=true;};
  }
@@ -1728,19 +1763,20 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
   case 'opening-breakdown-form':await submitOpeningBreakdown(form);break;
   case 'payment-form':{const titular=store.owners.find(o=>o.id===form.elements.owner_id.value);if(!titular)throw Error('Escolha o titular do recebimento.');updatePaymentReference(form);const d=getForm(form);if(asMoney(d.amount)<=0)throw Error('Valor precisa ser positivo');if(!d.paid_at||d.paid_at>todayISO())throw Error('Informe uma data de recebimento até hoje');d.id=form.dataset.entryId||(form.dataset.entryId=uuid());d.amount=asMoney(d.amount);const requestId=d.payment_request_id||null,request=(store.payment_requests||[]).find(r=>r.id===requestId);d.debt_targets=request?request.debt_targets:[...form.elements.debt_targets.selectedOptions].map(x=>x.value);d.payment_request_id=requestId;
    if(request&&request.owner_id!==titular.id)throw Error('A solicitação pertence a outro titular.');
-   const proof=form.querySelector('#bank-proof')?.files[0];
+   const wa=form.waProof,proof=wa?.file||form.querySelector('#bank-proof')?.files[0];
    if(proof)await validateProof(proof);
    if(!form.isConnected)return;
    assertAdmin();
    const lots=permittedLots(titular.id).map(l=>l.number).join(', ');
-   if(!confirm('Registrar '+brl(d.amount)+' para '+titular.name+'?\nLotes: '+(lots||'sem lote')+' · '+fmtDate(d.paid_at)+(proof?'\nAnexar o comprovante bancário selecionado a este recebimento.':'')))return;
-   if(DEMO)await saveRow('payments',d);else{const {error}=await sb.rpc('pontal_record_payment',{p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}
+   if(!confirm('Registrar '+brl(d.amount)+' para '+titular.name+'?\nLotes: '+(lots||'sem lote')+' · '+fmtDate(d.paid_at)+(wa?'\nConfirme que conferiu o depósito no extrato e o titular. O comprovante do WhatsApp será anexado.':proof?'\nAnexar o comprovante bancário selecionado a este recebimento.':'')))return;
+   if(DEMO)await saveRow('payments',d);else{const {error}=await sb.rpc(wa?'pontal_record_wa_payment':'pontal_record_payment',{...(wa?{p_event:wa.id}:{}),p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}
    // Falha no arquivo não desfaz o crédito e nunca repete a RPC financeira.
    hideModal();
    let proofFailed=false;
    if(proof){
     try{assertAdmin();await saveBankProof(sb,d.id,proof);}
     catch{proofFailed=true;}
+    if(wa&&!proofFailed)await wa.finish().catch(()=>message('Pagamento e anexo salvos. Confira o atendimento no WhatsApp.'));
    }
    try{
     const ok=await load();
@@ -1815,7 +1851,7 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action.startsWith('wa-')){
   assertAdmin();if(DEMO)return;
   const actor=remoteUser?.id;
-  return await waAction(action,id,{sb,showModal,technical:technicalArea(),h,brl,message,entries:store.finance_entries||[],
+  return await waAction(action,id,{sb,showModal,openProof:openWaReceipt,technical:technicalArea(),h,brl,message,entries:store.finance_entries||[],
    stillAdmin:()=>adminAllowed()&&actor===remoteUser?.id,
    openPayable:()=>openFinancialAction('finance-new','payable')});
  }
@@ -2055,15 +2091,16 @@ async function savePersonalProfile(form){
 }
 
 function renderRequiredIdentity(){
- authLayout(`<h2>Seu documento de identificação</h2><p>Para confirmar a identidade no cadastro do condomínio, envie uma foto legível de cada lado da carteira de identidade. Enquadre o documento inteiro, sem cortar as bordas.</p>
+ authLayout(`<h2>Seu documento de identificação</h2><p>Para confirmar a identidade no cadastro do condomínio, envie a frente e o verso da identidade, sem cortar as bordas.</p>
  ${identityForm()}<div class="actions">${accountIsAdmin?'<button class="btn light" data-action="myarea">Voltar à administração</button>':''}<button class="btn light" data-action="logout">Sair da conta</button></div>`);
+ bindIdentity($('#identity-documents-form'));
 }
 async function saveIdentityDocuments(form){
  if(DEMO||!identityRequired||!remoteUser)throw Error('Abra seu cadastro para enviar o documento.');
- const d=getForm(form);
- const images=await Promise.all([prepareIdentityPhoto(d.front),prepareIdentityPhoto(d.back)]);
+ const images=form.imagesReady;
+ if(!images?.length||!form.elements.both.checked)throw Error('Confira a frente e o verso do documento.');
  const batch=uuid(),prefix=remoteUser.id+'/'+batch;
- const paths=[prefix+'-frente.jpg',prefix+'-verso.jpg'];
+ const paths=[prefix+'-frente.jpg',prefix+'-verso.jpg'].slice(0,images.length);
  const bucket=sb.storage.from(IDENTITY_BUCKET);
  let identity;
  try{
@@ -2071,7 +2108,7 @@ async function saveIdentityDocuments(form){
    const {error}=await bucket.upload(path,images[index],{contentType:'image/jpeg',upsert:false});
    if(error)throw Error('Não consegui enviar as fotos. Tente novamente.');
   }
-  const {data,error}=await sb.rpc('pontal_save_identity_documents',{p_batch:batch});
+  const {data,error}=images.length===1?await sb.rpc('pontal_identity_combined',{p_batch:batch,p_both:true}):await sb.rpc('pontal_save_identity_documents',{p_batch:batch});
   if(error)throw Error(error.message);
   identity=data;
  }catch(error){
@@ -2139,6 +2176,72 @@ async function issueHouseholdInvite(form){
    <button class="btn outline" data-action="copy" data-text="${h(invite)}">Copiar convite</button></div>`);
 }
 
+// Na entrada, só totais. Documentos ficam restritos à conferência solicitada.
+async function mountRegistrationReview(host){
+ const session=remoteUser?.id;
+ const valid=()=>host?.isConnected&&session&&session===remoteUser?.id&&adminAllowed()&&!workingProfile&&!DEMO;
+ if(!valid())return;
+ const request=async(args={})=>{
+  assertAdmin();
+  const {data,error}=await sb.rpc('pontal_conferir_cadastros',args);
+  if(error||!data)throw Error(error?.message||'Não foi possível verificar os cadastros.');
+  return data;
+ };
+ let waiting=false;
+ function banner({total,missing}){
+  if(!valid())return;
+  host.replaceChildren();host.hidden=!total;
+  if(!total)return;
+  const btn=document.createElement('button');btn.className='btn primary';btn.textContent='Conferir cadastros ('+total+')';
+  btn.onclick=()=>open(0);
+  host.append(btn,document.createTextNode(' '+(missing?missing+' sem identidade anexada.':'Identidades disponíveis para revisão.')));
+ }
+ async function open(index,done=null){
+  if(!valid()||waiting)return;
+  waiting=true;
+  try{
+   const result=await request({p_index:index,...(done?{p_done:done.id,p_rev:done.revision}:{})});
+   if(!valid())return;
+   banner(result);
+   if(done)hideModal();
+   const {card:c,total}=result;
+   if(!c){message(total?'A lista mudou. Reabra a conferência.':'Conferências concluídas.');return;}
+   const doc=c.document;
+   const fields=[['Nome',c.full_name],['Nascimento',c.birth_date&&fmtDate(c.birth_date)],['CPF',c.cpf],['Telefone',c.phone],['Endereço',profileAddressText(c.address)],['Rancho',c.ranch||'Etapa pendente']];
+   showModal('Conferência · '+(index+1)+' de '+total,`<section id="review-registration" class="no-print" style="overflow-wrap:anywhere">
+    <div class="actions">${total>1?'<button type="button" class="btn outline" id="review-next">Ver próximo</button>':''}
+    ${doc?'<button type="button" class="btn primary" id="review-confirm" disabled>Conferi os dados</button>':''}</div>
+    <p role="status">${doc?'Compare os dados com as imagens. Em caso de divergência, deixe pendente.':'Cadastro incompleto. Falta anexar a frente e o verso da identidade.'}</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><div id="review-portrait"></div><div style="flex:1;min-width:145px">${fields.map(([k,v])=>'<strong>'+k+'</strong> · '+h(v||'Não informado')+'<br>').join('')}</div></div>
+    <div id="review-sides" class="form-grid two"></div></section>`,true);
+   const panel=$('#review-registration'),confirmBtn=$('#review-confirm'),next=$('#review-next');
+   const live=()=>valid()&&panel?.isConnected;
+   if(next)next.onclick=()=>{if(live()&&!waiting){hideModal();void open((index+1)%total);}};
+   if(confirmBtn)confirmBtn.onclick=()=>{if(live()&&!waiting&&confirm('Confirmar que os dados conferem com a identidade? A pendência será encerrada para a administração.'))void open(index===total-1?0:index,c);};
+   const photo=async(folder,path,alt,portrait=false)=>{
+    if(!path)throw Error('Foto ausente');
+    const {data,error}=await sb.storage.from(folder).download(path);
+    if(!live())return;
+    if(error||!data?.size)throw Error('Foto indisponível');
+    const url=URL.createObjectURL(data),img=document.createElement('img');
+    img.alt=alt;img.style.cssText=portrait?'width:95px;max-width:100%':'width:100%;min-width:0';
+    try{img.src=url;await img.decode();if(live())return img;}finally{URL.revokeObjectURL(url);}
+   };
+   waiting=false;
+   try{
+    const pictures=await Promise.all([photo(PORTRAITS_BUCKET,c.portrait,'Selfie',true),
+     ...(doc?[photo(IDENTITY_BUCKET,doc.front,doc.combined?'Frente e verso':'Frente'),...(doc.combined?[]:[photo(IDENTITY_BUCKET,doc.back,'Verso')])]:[])]);
+    if(!live())return;
+    panel.querySelector('#review-portrait').append(pictures[0]);
+    panel.querySelector('#review-sides').append(...pictures.slice(1));
+    if(confirmBtn)confirmBtn.disabled=false;
+   }catch{if(live())panel.querySelector('[role=status]').textContent='Não foi possível abrir todas as fotos. A conferência continua pendente.';}
+  }catch(e){if(valid())message(e.message);}
+  finally{waiting=false;}
+ }
+ try{banner(await request());}catch{if(valid()){host.hidden=false;host.textContent='Não foi possível consultar as conferências. Atualize a página.';}}
+}
+
 function profileAddressText(address){
  if(!address)return '';
  return [address.street,address.number,address.complement,address.district,address.city,address.uf,address.cep].filter(Boolean).join(', ');
@@ -2165,9 +2268,9 @@ async function showOwnerProfile(ownerId,userId){
  }
  let identityLinks='';
  if(identityResult.data){
-  const {front,back}=identityResult.data;
-  const {data:links}=await sb.storage.from(IDENTITY_BUCKET).createSignedUrls([front,back],60);
-  identityLinks=`<div class="actions">${(links||[]).filter(link=>link.signedUrl).map(link=>`<a class="btn outline" href="${h(link.signedUrl)}" target="_blank" rel="noopener noreferrer">Documento · ${link.path===front?'Frente':'Verso'}</a>`).join('')}</div>`;
+  const {front,back,combined}=identityResult.data;
+  const {data:links}=await sb.storage.from(IDENTITY_BUCKET).createSignedUrls(combined?[front]:[front,back],60);
+  identityLinks=`<div class="actions">${(links||[]).filter(link=>link.signedUrl).map(link=>`<a class="btn outline" href="${h(link.signedUrl)}" target="_blank" rel="noopener noreferrer">Documento · ${combined?'Frente e verso':link.path===front?'Frente':'Verso'}</a>`).join('')}</div>`;
  }else if(!identityResult.error&&profile.full_name){identityLinks='<p>Carteira de identidade pendente.</p>';}
  const people=ownerships.find(o=>o.owner_id===ownerId)?.users||[];
  const value=(key,v)=>{

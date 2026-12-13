@@ -15,3 +15,5 @@ Geradas com `npm run build:vendor`. A interface utiliza cópias locais para QR C
 - tslib 2.8.1 (0BSD)
 - xlsx 0.18.5 (Apache-2.0)
 - jsqr 1.4.0 (Apache-2.0), leitura local de etiquetas QR.
+
+PDF.js 5.6.205 da Mozilla, distribuição pdfjs-dist legacy, licença Apache 2.0 em pdfjs/LICENSE. Os dois módulos são carregados no próprio site somente para ler PDFs da identidade.

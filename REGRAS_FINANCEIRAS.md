@@ -1,3 +1,7 @@
+## 0.3.60 · Conferência de cadastros e comprovantes
+
+O telefone sugere o titular apenas em caso de vínculo único. A administração confere titular, depósito e extrato antes de registrar. Uma resposta vinculada impede nova baixa pelo mesmo evento. Falha no anexo permite concluir o arquivo sem repetir o crédito. Comprovantes de terceiros continuam aceitos manualmente.
+
 ## 0.3.59 · Saldos anteriores no lembrete · melhoria 120
 
 O aviso de véspera depende de saldo na fatura que vence amanhã. Somar apenas os saldos positivos de competências anteriores do mesmo responsável e o saldo da fatura atual, após baixas parciais, créditos aplicados e estornos. Preservar os vencimentos originais. Excluir competências posteriores e faturas em revisão. Identificar saldo histórico consolidado sem inventar competência. Um saldo inicial pendente de conferência bloqueia o aviso.

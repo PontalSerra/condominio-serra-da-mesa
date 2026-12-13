@@ -1,3 +1,7 @@
+## 0.3.60 · Conferência de cadastros e comprovantes
+
+A administração recebe a contagem de cadastros atuais e futuros. Com um toque, confere os dados e a identidade. A falta do documento mantém o cadastro pendente. Uma solicitação individual pode abrir somente a correção da própria data de nascimento. A automação do WhatsApp continua desligada.
+
 ## 0.3.59 · Saldos anteriores no lembrete · melhoria 120
 
 O lembrete de véspera inclui as competências anteriores em aberto e o total até a fatura do aviso, quando houver saldo anterior. Automação desligada. Não houve disparos nesta versão.

@@ -1,4 +1,4 @@
-const labels={invoice:'Faturas',reminder:'Lembretes',payment:'Pagamentos',pilot:'Teste'};
+const labels={invoice:'Faturas',reminder:'Lembretes',payment:'Pagamentos',pilot:'Teste',personal:'Lembrete pessoal'};
 const states={reserved:'Reservada',uncertain:'A conferir',accepted:'Aceita pela Meta',sent:'Enviada',delivered:'Entregue',read:'Lida',failed:'Falhou',blocked:'Modelo indisponível',budget:'Limite mensal',duplicate:'Teste já reservado',recipient:'Telefone não confere',paused:'Pausado'};
 export const waTitle=month=>'WhatsApp do Pontal · '+month;
 export function totals(rows){
@@ -29,7 +29,7 @@ export function waPanel(info,{h,brl,technical,entries}){
  <h3>Respostas a atender</h3>
  ${inbox.map(m=>`<div class="note"><b>+${h(m.phone)}</b> · ${h(new Date(m.received_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))}<p style="white-space:pre-wrap">${h(m.body)}</p>
  ${m.review?'<p><strong>Avisos em pausa.</strong> Se a pessoa pediu para parar, cancele sem exigir ligação.</p>':''}
- ${m.attachment?`<button class="btn primary" data-action="wa-media" data-id="${h(m.event_id)}">Baixar ${m.attachment==='application/pdf'?'PDF':'imagem'}</button><p class="mini">Até 5 MB. Disponível por até 7 dias ou até marcar como atendida. Confira o extrato antes de registrar o pagamento.</p>`:''}
+ ${m.attachment?`<button type="button" class="btn primary" data-action="wa-register" data-id="${h(m.event_id)}">${m.payment_id?'Conferir anexo do recebimento':'Conferir e registrar pagamento'}</button> <button class="btn light" data-action="wa-media" data-id="${h(m.event_id)}">Baixar ${m.attachment==='application/pdf'?'PDF':'imagem'}</button><p class="mini">Até 5 MB. Disponível por até 7 dias ou até marcar como atendida. Confira o extrato antes de registrar o pagamento.</p>`:''}
  <div class="actions">${m.review?`<button class="btn primary" data-action="wa-stop" data-id="${h(m.event_id)}">Cancelar avisos</button><button class="btn light" data-action="wa-reviewed" data-id="${h(m.event_id)}">Não pediu cancelamento</button>`:`<button class="btn light" data-action="wa-ack" data-id="${h(m.event_id)}">Marcar como atendida</button>`}
  <a class="btn outline" href="https://wa.me/${encodeURIComponent(m.phone)}" rel="noopener noreferrer" target="_blank">Abrir WhatsApp do aparelho</a></div></div>`).join('')||'<p>Nenhuma resposta pendente.</p>'}
  <details><summary>Cancelamento por outro canal</summary><p>Registre aqui um pedido recebido por telefone, e-mail ou pessoalmente. Apenas os avisos financeiros pelo WhatsApp serão cancelados.</p>
@@ -56,13 +56,24 @@ export async function waAction(action,id,ui){
   return data;
  };
  const month=document.getElementById('wa-month')?.value;
- if(action==='wa-media'){
+ if(action==='wa-media'||action==='wa-register'){
+  const current=action==='wa-register'?(await call({action:'summary',month})).inbox.find(m=>m.event_id===id):null;
+  if(!ui.stillAdmin())return;
+  if(action==='wa-register'&&!current?.attachment)throw Error('Atualize as respostas para conferir o anexo.');
   const {data,error}=await sb.functions.invoke('whatsapp-batch',{body:{action:'media',id}});
   if(!ui.stillAdmin())return;
   if(error||!(data instanceof Blob)||!data.size)throw Error('Anexo indisponível. Confira o prazo, o formato e o limite de 5 MB.');
   const first=new Uint8Array(await data.slice(0,1).arrayBuffer())[0];
   const ext={37:'pdf',137:'png',255:'jpg'}[first];
   if(!ext||!ui.stillAdmin())return;
+  if(current){
+   const file=new File([data],'Comprovante.'+ext,{type:{pdf:'application/pdf',png:'image/png',jpg:'image/jpeg'}[ext]});
+   return ui.openProof({file,id,owner:current.suggested_owner,payment:current.payment_id,caption:current.body,review:current.review,
+    finish:async()=>{
+     if(!ui.stillAdmin()||current.review)return;
+     if(!(await call({action:'ack',id})).ok)throw Error('Confira as respostas.');
+    }});
+  }
   const a=document.createElement('a'),url=URL.createObjectURL(data);
   a.href=url;a.download='Anexo_Pontal.'+ext;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);return;

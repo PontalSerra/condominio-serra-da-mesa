@@ -66,6 +66,13 @@ function reminderText(ledger,inv,data){
 }
 
 export function prepare(j){
+ if(j?.kind==='personal'){
+  if(!isDate(j.today)||!/^55[1-9]\d9\d{8}$/.test(j.phone))return null;
+  const title=String(j.title||'').replace(/\s+/g,' ').trim();
+  if(!title||title.length>120)return null;
+  return {name:'pontal_lembrete_pessoal_v1',language:{code:'pt_BR'},
+   components:[{type:'body',parameters:[formatDate(j.today),title].map(text=>({type:'text',text}))}]};
+ }
  if(!j||!Object.hasOwn(templates,j.kind))return null;
  const template={name:templates[j.kind],language:{code:j.kind==='pilot'?'en_US':'pt_BR'}};
  if(j.kind==='pilot')return template;
@@ -98,12 +105,15 @@ export function prepare(j){
  return {...template,components:[{type:'body',parameters:args.map(text=>({type:'text',text}))}]};
 }
 
-export async function processOne(key,{rpc,check,send,actor,testPhone,useVariants}){
+export async function processOne(key,{rpc,check,send,actor,testPhone,useVariants,proofModel}){
  const pilot=key==='pilot:1';
  const j=pilot?{kind:'pilot'}:await rpc('source',{key});
  const template=prepare(j);
  if(!template)return 'skipped';
- if(!pilot&&typeof j.first_notice==='boolean'&&await useVariants?.())template.name=variant(j.kind,j.first_notice);
+ if((j.kind==='invoice'||j.kind==='reminder')&&proofModel){
+  template.name=await proofModel(j.kind,j.first_notice!==false);
+  if(!template.name)return 'blocked';
+ }else if(financial.includes(j.kind)&&typeof j.first_notice==='boolean'&&await useVariants?.())template.name=variant(j.kind,j.first_notice);
  if(!await check(template))return 'blocked';
  const slot=await rpc('reserve',pilot?{key,actor,phone:testPhone}:{key,version:j.version});
  if(slot.skip)return slot.skip;
@@ -162,13 +172,26 @@ export function graphClient(config,request=fetch){
    body:body?JSON.stringify(body):undefined
  });
  const validated=new Set();
- let useNew;
+ let useNew,models;
+ const catalog=async()=>{
+  if(models)return models;
+  const res=await api(accountId+'/message_templates?fields=name,status,language,category,components&limit=100');
+  if(!res.ok)return [];
+  models=(await res.json()).data||[];
+  return models;
+ };
  return {
+  async proofModel(kind,first){
+   const n=variant(kind,first).replace(/_v2$/,'_v3');
+   const row=(await catalog()).find(t=>t.name===n&&t.status==='APPROVED'&&t.language==='pt_BR'&&t.category==='UTILITY');
+   const body=row?.components?.find(c=>c.type==='BODY')?.text;
+   if(!body?.includes('exclusivamente por aqui, no WhatsApp institucional do Pontal da Serra')||
+      body.includes(instruction)!==first||/\bSAIR\b/i.test(body))return null;
+   validated.add(n);return n;
+  },
   async useVariants(){
    if(useNew!==undefined)return useNew;
-   const r=await api(accountId+'/message_templates?fields=name,status,language,category,components&limit=100');
-   if(!r.ok)return false;
-   const rows=(await r.json()).data||[];
+   const rows=await catalog();
    useNew=variants.every(n=>rows.some(t=>{
     if(t.name!==n||t.status!=='APPROVED'||t.language!=='pt_BR'||t.category!=='UTILITY')return false;
     const body=t.components?.find(c=>c.type==='BODY')?.text;
@@ -205,7 +228,7 @@ export function graphClient(config,request=fetch){
   async check(t){
    const name=t.name;
    if(validated.has(name))return true;
-   if(!Object.values(templates).includes(name))return false;
+   if(name!=='pontal_lembrete_pessoal_v1'&&!Object.values(templates).includes(name))return false;
    const r=await api(accountId+'/message_templates?fields=name,status,language,category&name='+encodeURIComponent(name));
    if(!r.ok)return false;
    const ok=(await r.json()).data?.some(x=>x.name===name&&x.language===t.language.code&&x.status==='APPROVED'&&x.category==='UTILITY');
@@ -251,7 +274,7 @@ export async function handle(req,{config:c,rpc,getUser,client=graphClient}){
     if(Date.now()-started>70000)break;
     const state=await processOne(key,{rpc,...api});
     stats[state]=(stats[state]||0)+1;
-    if(['uncertain','failed','blocked','budget','paused'].includes(state))break;
+    if(['uncertain','failed','budget','paused'].includes(state))break;
    }
    return reply(stats);
   }

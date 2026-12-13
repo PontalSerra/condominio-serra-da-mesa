@@ -1,3 +1,7 @@
+## 0.3.60 · Conferência de cadastros e comprovantes
+
+Verificar conta comum e administrador, cadastro incompleto, imagens em separado ou combinadas, escolha de PDF com uma e duas páginas, tentativa de correção fora da própria conta e versão desatualizada. Testar registro manual, terceiro, falha no anexo e duplicidade. Verificar pausa global e modelos pendentes sem envio real.
+
 ## 0.3.59 · Saldos anteriores no lembrete · melhoria 120
 
 228 testes passaram. Uma simulação combinou dois saldos anteriores e a fatura da véspera em uma mensagem. Cobertos pagamento parcial, estorno, fatura paga, outro titular, importação sem duplicidade, revisão, saldo consolidado, lista extensa e fins de semana. Sem uso de telefones reais.

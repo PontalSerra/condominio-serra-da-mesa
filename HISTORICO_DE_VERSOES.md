@@ -1,3 +1,7 @@
+## 0.3.60 · Conferência de cadastros e comprovantes
+
+Melhorias 121 a 124. Aproveitamento de comprovante de WhatsApp no registro manual, orientação de privacidade, correção individual do nascimento, conferência privada pela administração e escolha de fotos ou PDF do celular. Integração dos lembretes pessoais da melhoria 103 com os envios suspensos.
+
 ## 0.3.59 · Saldos anteriores no lembrete · melhoria 120
 
 Um único lembrete destaca o valor que vence amanhã e, se houver dívidas anteriores, traz os saldos por competência e o total até a fatura. Se o histórico for muito longo, mostra o subtotal anterior e remete aos detalhes em Faturas.

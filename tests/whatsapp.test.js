@@ -237,3 +237,16 @@ test('120 · sem excesso de texto e sem perder centavos em históricos extensos'
  assert.equal(msg,'AMANHÃ (20/12/2026). Saldos anteriores: R$ 60,60 (detalhes em Faturas). Total em aberto até esta fatura: R$ 160,60');
  assert.doesNotMatch(prepare(j).components[0].parameters[2].text,/[\r\n\t]/);
 });
+
+test('121 · só modelos aprovados, canal institucional e saída na primeira mensagem',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const models=JSON.parse(await readFile(new URL('../supabase/modelos_whatsapp_121.json',import.meta.url),'utf8'));
+ const client=status=>graphClient(config,async()=>Response.json({data:models.map(m=>({...m,status}))}));
+ for(const kind of ['invoice','reminder'])for(const first of [true,false]){
+  assert.equal(await client('PENDING').proofModel(kind,first),null);
+  assert.ok((await client('APPROVED').proofModel(kind,first)).endsWith(first?'_inicial_v3':'_regular_v3'));
+ }
+ const t=prepare({kind:'personal',today:'2027-02-10',title:'Revisar  o\ncadastro',phone,body:'Segredo'});
+ assert.equal(t.name,models.at(-1).name);
+ assert.deepEqual(t.components[0].parameters.map(p=>p.text),['10/02/2027','Revisar o cadastro']);
+});

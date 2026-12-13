@@ -113,16 +113,88 @@ export function ownershipForm(ownership,{h}){
 }
 
 export const IDENTITY_BUCKET = 'pontal-identity-documents';
-export function identityForm() {
-  return `<form id="identity-documents-form">
-    <div class="field"><label for="identity-front">Frente da carteira de identidade</label>
-      <input id="identity-front" name="front" type="file" accept="image/*" required></div>
-    <div class="field"><label for="identity-back">Verso da carteira de identidade</label>
-      <input id="identity-back" name="back" type="file" accept="image/*" required></div>
-    <button class="btn primary" type="submit">Enviar documento</button>
-  </form>`;
+export function identityForm(){
+ return `<form id="identity-documents-form">
+  <div class="actions"><button class="btn primary" type="button" id="identity-camera">Tirar fotos</button>
+   <button class="btn outline" type="button" id="identity-saved">Escolher arquivo salvo</button></div>
+  <input type="file" id="identity-file" accept="image/*,application/pdf,.pdf" multiple hidden>
+  <div id="identity-camera-fields" hidden>
+   <label class="field">Frente<input id="identity-front" name="front" type="file" accept="image/*" capture="environment"></label>
+   <label class="field">Verso<input id="identity-back" name="back" type="file" accept="image/*" capture="environment"></label>
+  </div>
+  <p class="mini">Use duas fotos, uma imagem com os dois lados ou um PDF com uma ou duas páginas. O Pontal salva as imagens das páginas.</p>
+  <p role="status"></p><div id="identity-preview"></div>
+  <label id="identity-check" hidden><input type="checkbox" name="both"> Conferi que a frente e o verso estão completos e legíveis.</label>
+  <button class="btn primary" type="submit" disabled>Enviar documento</button></form>`;
 }
 
+async function renderDocumentPDF(file){
+ if(!file.size||file.size>15*1024*1024)throw Error('Use um PDF de até 15 MB.');
+ const pdf=await import('./vendor/pdfjs/pdf.min.mjs');
+ pdf.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.mjs',import.meta.url).href;
+ const task=pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWasm:false,
+  enableXfa:false,stopAtErrors:true,maxImageSize:20000000});
+ try{
+  const doc=await task.promise;
+  if(doc.numPages<1||doc.numPages>2)throw Error('Escolha apenas a identidade, em uma ou duas páginas.');
+  const out=[];
+  for(let index=1;index<=doc.numPages;index++){
+   const page=await doc.getPage(index),size=page.getViewport({scale:1});
+   const viewport=page.getViewport({scale:1800/Math.max(size.width,size.height)});
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+   await page.render({canvas,viewport}).promise;
+   out.push(await encodeIdentity(canvas));canvas.width=0;
+  }
+  return out;
+ }catch(e){
+  if(e.message?.startsWith('Escolha apenas'))throw e;
+  throw Error('Não consegui ler o PDF. Use um PDF sem senha ou escolha as fotos dos dois lados.');
+ }finally{await task.destroy();}
+}
+async function encodeIdentity(canvas){
+ for(const quality of [0.9,0.8,0.7]){
+  const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+  if(image&&image.size<=2*1024*1024)return image;
+ }
+ throw Error('A imagem ficou grande. Tente novamente com o documento inteiro enquadrado.');
+}
+
+export function bindIdentity(form){
+ const q=sel=>form.querySelector(sel),file=q('#identity-file'),camera=q('#identity-camera-fields'),
+  preview=q('#identity-preview'),status=q('[role=status]'),submit=q('[type=submit]'),both=q('[name=both]');
+ let version=0;
+ function reset(){
+  version++;form.imagesReady=null;both.checked=false;both.required=false;both.parentElement.hidden=true;
+  submit.disabled=true;preview.replaceChildren();status.textContent='';
+ }
+ async function prepare(files){
+  reset();const v=version;
+  try{
+   if(!files.length)return;
+   const pdf=files.some(x=>x.type==='application/pdf'||/\.pdf$/i.test(x.name));
+   if(files.length>2||pdf&&files.length!==1)throw Error('Escolha um PDF ou até duas imagens.');
+   status.textContent='Preparando a prévia…';
+   const images=pdf?await renderDocumentPDF(files[0]):await Promise.all(files.map(prepareIdentityPhoto));
+   if(v!==version||!form.isConnected)return;
+   for(const [i,blob] of images.entries()){
+    const img=document.createElement('img'),url=URL.createObjectURL(blob);
+    img.alt=images.length===1?'Frente e verso':i?'Verso':'Frente';img.style.width='100%';
+    img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;preview.append(img);
+   }
+   form.imagesReady=images;both.parentElement.hidden=false;both.required=true;
+   status.textContent=images.length===1?'Os dois lados devem aparecer nesta imagem. Se faltar um lado, selecione as duas fotos juntas.':'Confira os dois lados antes de enviar.';
+  }catch(e){if(version===v)status.textContent=e.message||'Não consegui abrir o arquivo.';}
+ }
+ both.onchange=()=>{submit.disabled=!both.checked||!form.imagesReady;};
+ q('#identity-camera').onclick=()=>{reset();camera.hidden=false;form.elements.front.value='';form.elements.back.value='';form.elements.front.click();};
+ q('#identity-saved').onclick=()=>{file.value='';file.click();};
+ file.onchange=()=>{if(file.files.length){camera.hidden=true;void prepare([...file.files]);}};
+ camera.onchange=()=>{
+  const a=form.elements.front.files[0],b=form.elements.back.files[0];
+  if(a&&b)void prepare([a,b]);else{reset();status.textContent=a?'Agora tire a foto do verso.':'Envie também a frente.';}
+ };
+}
 export async function prepareIdentityPhoto(file) {
   if (!file?.size) throw Error('Selecione as duas fotos do documento.');
   const url = URL.createObjectURL(file);
@@ -139,11 +211,7 @@ export async function prepareIdentityPhoto(file) {
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.9, 0.8, 0.7]) {
-      const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
-      if (image && image.size <= 2 * 1024 * 1024) return image;
-    }
-    throw Error('A foto ficou grande. Tire outra com o documento inteiro enquadrado.');
+    return await encodeIdentity(canvas);
   } finally {
     URL.revokeObjectURL(url);
   }

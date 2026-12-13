@@ -9,7 +9,7 @@ function reminderFields(h,today,item){
  return `<label class="field">Quando<select name="mode">${Object.entries(rhythms).map(([value,label])=>`<option value="${value}" ${item?.mode===value?'selected':''}>${label}</option>`).join('')}</select></label>
   <label class="field">A partir de<input type="date" name="date" ${item?'':`min="${h(today)}"`} value="${h(item?.starts_on||today)}" required></label>
   <label class="field">Quem recebe<select name="audience"><option value="self">Somente eu</option><option value="shared" ${item?.shared?'selected':''}>Eu e o síndico</option></select></label>
-  <label><input type="checkbox" name="whatsapp" ${(item?.whatsapp??true)?'checked':''}> Receber também no meu WhatsApp quando a integração estiver ativa</label>`;
+  <label><input type="checkbox" name="whatsapp" ${(item?.whatsapp??false)?'checked':''}> Receber a data e o título no meu WhatsApp quando a integração estiver ativa. O texto completo fica no Pontal.</label>`;
 }
 
 export async function openAlerts({sb,h,today,fmtDate,showModal,technical,editId}){
@@ -45,8 +45,34 @@ export async function openAlerts({sb,h,today,fmtDate,showModal,technical,editId}
   <p class="mini muted">Os avisos aparecem quando o destinatário usa o aplicativo.</p>`);
 }
 
+export function birthCorrection(box,item,sb,valid,done){
+ const btn=box.querySelector('button');
+ btn.textContent='Corrigir no cadastro';
+ const later=document.createElement('button');later.className='btn outline';later.textContent='Mais tarde';
+ later.onclick=()=>box.close();box.append(later);
+ btn.onclick=()=>{
+  if(!valid())return box.close();
+  box.innerHTML='<h2>Meu cadastro</h2><form><label class="field">Data de nascimento<input name="birth" type="date" min="1900-01-01" required></label><p>Confira o dia, o mês e o ano antes de salvar.</p><button class="btn primary" type="submit">Salvar data de nascimento</button><p role="status"></p></form>';
+  box.append(later);
+  const form=box.querySelector('form'),input=form.elements.birth,save=form.querySelector('button'),status=form.querySelector('[role=status]');
+  input.focus();
+  form.onsubmit=async e=>{
+   e.preventDefault();e.stopPropagation();
+   if(!input.value||save.disabled||!valid())return;
+   if(!confirm('Salvar '+input.value.split('-').reverse().join('/')+' como sua data de nascimento?'))return;
+   save.disabled=true;later.disabled=true;
+   try{
+    const {error}=await sb.rpc('pontal_corrigir_nascimento',{p_item:item.id,p_date:input.value});
+    if(error)throw error;
+    if(!valid())return;
+    box.innerHTML='<h2>Cadastro atualizado</h2><p>Data de nascimento salva.</p><button class="btn primary">Concluir</button>';
+    box.querySelector('button').onclick=()=>{box.close();done?.();};
+   }catch(error){status.textContent=error.message||'Confira a data e tente outra vez.';save.disabled=false;later.disabled=false;}
+  };
+ };
+}
 export function watchAlerts(getSession){
- let busy=false,dialog=null;
+ let busy=false,dialog=null;const deferred=new Set();
  async function check(){
   const session=getSession();
   if(dialog&&session?.id!==dialog.dataset.user){dialog.remove();dialog=null;}
@@ -55,12 +81,17 @@ export function watchAlerts(getSession){
   try{
    const {data,error}=await session.sb.rpc('pontal_alertas_receber');
    if(error||!data?.length||session.id!==getSession()?.id||document.hidden||document.querySelector('[role="dialog"],dialog[open]'))return;
-   const item=data[0],box=document.createElement('dialog');
+   const item=data.find(x=>!deferred.has(x.id));if(!item)return;
+   const box=document.createElement('dialog');
    box.className='card';box.dataset.user=session.id;box.setAttribute('aria-label','Aviso do Pontal');
    const title=document.createElement('h2'),body=document.createElement('p'),button=document.createElement('button'),status=document.createElement('p');
    title.textContent=item.title;body.textContent=item.body;button.textContent='Entendi';button.className='btn primary';status.setAttribute('role','status');
    box.append(title,body,button,status);document.body.append(box);dialog=box;box.showModal();
    box.addEventListener('close',()=>{box.remove();if(dialog===box)dialog=null;},{once:true});
+   if(item.action==='birth'){
+    deferred.add(item.id);
+    birthCorrection(box,item,session.sb,()=>session.id===getSession()?.id&&box.isConnected,session.onUpdated);return;
+   }
    button.onclick=async()=>{
     if(session.id!==getSession()?.id){box.close();return;}
     button.disabled=true;
@@ -73,7 +104,7 @@ export function watchAlerts(getSession){
   }catch{}finally{busy=false;}
  }
  document.addEventListener('visibilitychange',check);
- window.addEventListener('pontal-signout',()=>{dialog?.remove();dialog=null;});
+ window.addEventListener('pontal-signout',()=>{deferred.clear();dialog?.remove();dialog=null;});
  window.setInterval(check,60000);
  return check;
 }

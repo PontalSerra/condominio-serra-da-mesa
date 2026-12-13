@@ -1,6 +1,10 @@
 # WhatsApp do Pontal · melhoria 117
 
-A base privada e a função whatsapp-batch permanecem com a automação suspensa. O painel 0.3.59 fica em Avisos, na área administrativa.
+### 0.3.60 · Atendimento e lembretes
+
+Na atualização, aplicar o bloco 121 da tabela e os objetos a partir da visão personal até a função run de whatsapp_117.sql. Aplicar atendimento_121.sql depois. Atualizar a função com os envios suspensos. Faturas e lembretes requerem os modelos v3 do arquivo modelos_whatsapp_121.json aprovados na categoria de utilidade. Lembrete pessoal só para o autor técnico com a opção marcada. O comprovante exige conferência humana. A caixa não encerra automaticamente uma resposta que possa representar pedido de cancelamento.
+
+A base privada e a função whatsapp-batch permanecem com a automação suspensa. O painel 0.3.60 fica em Avisos, na área administrativa.
 
 ## Conexão verificada em 12/12/2026
 

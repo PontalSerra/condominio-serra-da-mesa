@@ -1,0 +1,123 @@
+[
+  {
+    "name": "pontal_fatura_disponivel_inicial_v3",
+    "language": "pt_BR",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Olá, {{1}}. A fatura do Pontal da Serra referente a {{2}} está disponível.\n\nValor desta fatura: {{3}}.\nVencimento: {{4}}.\n\nConsulte os detalhes e o Pix no aplicativo: https://pontalserra.github.io/condominio-serra-da-mesa/\n\nApós o pagamento, envie a foto ou o PDF do comprovante exclusivamente por aqui, no WhatsApp institucional do Pontal da Serra. Informe o número do lote. Se já enviou, não precisa repetir.\n\nSe não quiser mais receber estes avisos, é só nos avisar por aqui.",
+        "example": {
+          "body_text": [
+            [
+              "Exemplo",
+              "janeiro de 2027",
+              "R$ 150,00",
+              "22/02/2027"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "FOOTER",
+        "text": "Pontal da Serra - Administração"
+      }
+    ]
+  },
+  {
+    "name": "pontal_fatura_disponivel_regular_v3",
+    "language": "pt_BR",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Olá, {{1}}. A fatura do Pontal da Serra referente a {{2}} está disponível.\n\nValor desta fatura: {{3}}.\nVencimento: {{4}}.\n\nConsulte os detalhes e o Pix no aplicativo: https://pontalserra.github.io/condominio-serra-da-mesa/\n\nApós o pagamento, envie a foto ou o PDF do comprovante exclusivamente por aqui, no WhatsApp institucional do Pontal da Serra. Informe o número do lote. Se já enviou, não precisa repetir.",
+        "example": {
+          "body_text": [
+            [
+              "Exemplo",
+              "janeiro de 2027",
+              "R$ 150,00",
+              "22/02/2027"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "FOOTER",
+        "text": "Pontal da Serra - Administração"
+      }
+    ]
+  },
+  {
+    "name": "pontal_lembrete_vencimento_inicial_v3",
+    "language": "pt_BR",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Olá, {{1}}. Este é o lembrete da sua fatura do Pontal da Serra.\n\nSaldo desta fatura: {{2}}.\nVencimento: {{3}}.\n\nConsulte os detalhes e o Pix no aplicativo: https://pontalserra.github.io/condominio-serra-da-mesa/\n\nApós o pagamento, envie a foto ou o PDF do comprovante exclusivamente por aqui, no WhatsApp institucional do Pontal da Serra. Informe o número do lote. Se já enviou, não precisa repetir.\n\nSe não quiser mais receber estes avisos, é só nos avisar por aqui.",
+        "example": {
+          "body_text": [
+            [
+              "Exemplo",
+              "R$ 150,00",
+              "AMANHÃ (22/02/2027). Saldos anteriores: dez/2026 — R$ 90,00. Total em aberto até esta fatura: R$ 240,00"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "FOOTER",
+        "text": "Pontal da Serra - Administração"
+      }
+    ]
+  },
+  {
+    "name": "pontal_lembrete_vencimento_regular_v3",
+    "language": "pt_BR",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Olá, {{1}}. Este é o lembrete da sua fatura do Pontal da Serra.\n\nSaldo desta fatura: {{2}}.\nVencimento: {{3}}.\n\nConsulte os detalhes e o Pix no aplicativo: https://pontalserra.github.io/condominio-serra-da-mesa/\n\nApós o pagamento, envie a foto ou o PDF do comprovante exclusivamente por aqui, no WhatsApp institucional do Pontal da Serra. Informe o número do lote. Se já enviou, não precisa repetir.",
+        "example": {
+          "body_text": [
+            [
+              "Exemplo",
+              "R$ 150,00",
+              "AMANHÃ (22/02/2027). Saldos anteriores: dez/2026 — R$ 90,00. Total em aberto até esta fatura: R$ 240,00"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "FOOTER",
+        "text": "Pontal da Serra - Administração"
+      }
+    ]
+  },
+  {
+    "name": "pontal_lembrete_pessoal_v1",
+    "language": "pt_BR",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Você programou um lembrete no Pontal da Serra para {{1}}.\n\nLembrete: {{2}}.\n\nVeja os detalhes ou desative o aviso em Alertas e avisos no aplicativo: https://pontalserra.github.io/condominio-serra-da-mesa/",
+        "example": {
+          "body_text": [
+            [
+              "31/01/2027",
+              "Fazer as leituras do condomínio"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "FOOTER",
+        "text": "Pontal da Serra - Administração"
+      }
+    ]
+  }
+]

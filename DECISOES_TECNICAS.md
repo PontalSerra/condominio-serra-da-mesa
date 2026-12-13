@@ -1,3 +1,7 @@
+## 0.3.60 · Conferência de cadastros e comprovantes
+
+Aplicar a atualização de whatsapp_117.sql e depois atendimento_121.sql. A revisão administrativa identifica a versão do perfil e do documento sem replicar as imagens. Só a abertura da conferência consulta os dados. O PDF é convertido em imagens no aparelho com PDF.js. Não há reconhecimento automático de dados.
+
 ## 0.3.59 · Saldos anteriores no lembrete · melhoria 120
 
 O serviço usa o mesmo ownerLedger das faturas, com cálculo em centavos. A função privada pontal_wa.source inclui a situação de revisão da competência. A versão conferida na reserva muda se o saldo ou a revisão mudar. Mantidos os três parâmetros de texto do lembrete e uma reserva por responsável e competência.

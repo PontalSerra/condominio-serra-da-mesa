@@ -38,6 +38,11 @@ create table if not exists pontal_wa.inbox (
 alter table pontal_wa.inbox add column if not exists media_id text,
  add column if not exists media_type text;
 alter table pontal_wa.inbox add column if not exists review_phone text;
+-- 121: um comprovante por recebimento.
+alter table pontal_wa.inbox add column if not exists payment_id uuid references public.payments(id);
+create unique index if not exists wa_payment_once on pontal_wa.inbox(payment_id) where payment_id is not null;
+alter table pontal_wa.dispatch drop constraint if exists dispatch_kind_check;
+alter table pontal_wa.dispatch add constraint dispatch_kind_check check(kind in ('invoice','reminder','payment','pilot','personal'));
 alter table pontal_wa.choices add column if not exists operator_id uuid;
 alter table pontal_wa.dispatch add column if not exists enrollment text;
 create index if not exists wa_review_pending on pontal_wa.inbox(review_phone) where handled_at is null;
@@ -125,6 +130,33 @@ select j.*,c.enrollment,c.first_notice from jobs j join eligible c using(owner_i
  where not exists(select 1 from pontal_wa.dispatch d where d.dedup=j.dedup);
 
 -- Apenas as colunas necessárias ao mesmo ownerLedger usado na interface.
+-- 103. Somente o próprio técnico recebe o título, inclusive em lembretes compartilhados no app.
+create or replace view pontal_wa.personal with(security_invoker=true) as
+select i.id source_id,i.author user_id,c.phone,c.owner_id,'personal'::text kind,i.title,
+ k.dt::date today,'personal:'||i.id||':'||k.dt::date as dedup
+from pontal_alertas.items i join public.pontal_technical_admins t on t.user_id=i.author
+join pontal_wa.contacts c on c.user_id=i.author
+cross join (select now() at time zone 'America/Sao_Paulo' dt from pontal_wa.settings
+ where not paused and live_from<=now()) k
+where i.enabled and i.whatsapp and i.mode<>'popup' and i.author=any(i.recipients)
+ and extract(hour from k.dt) between 8 and 19
+ and pontal_alertas.occurrence(i.mode,i.starts_on,k.dt::date)=k.dt::date
+ and (c.consent_at is null or c.authorized)
+ and not exists(select from pontal_wa.inbox b where b.review_phone=c.phone and b.handled_at is null)
+ and not exists(select from pontal_alertas.whatsapp_delivery w where w.item=i.id and w.occurrence=k.dt::date)
+ and not exists(select from pontal_wa.dispatch d where d.dedup='personal:'||i.id||':'||k.dt::date);
+
+-- Identificação indicativa. Vínculos ambíguos exigem seleção manual.
+create or replace function pontal_wa.suggest_owner(sender text) returns uuid language sql stable set search_path='' as $$
+ select c.owner_id from pontal_wa.contacts c
+ where c.phone=case when sender ~ '^55[1-9][0-9][6-9][0-9]{7}$' then left(sender,4)||'9'||substr(sender,5) else pontal_wa.br_phone(sender) end
+ and not exists(select from public.pontal_personal_profiles pp where pp.user_id<>c.user_id and
+  (pontal_wa.br_phone(pp.phone)=c.phone or regexp_replace(pp.phone,'[^0-9]','','g') in (sender,substr(sender,3))))
+ and not exists(select from public.owners o where o.id<>c.owner_id and o.active and pontal_wa.br_phone(o.whatsapp)=c.phone)
+$$;
+revoke all on function pontal_wa.suggest_owner(text) from public,anon,authenticated,service_role;
+revoke all on pontal_wa.personal from public,anon,authenticated,service_role;
+
 create or replace function pontal_wa.source(k text) returns jsonb language sql stable set search_path='' as $$
  select to_jsonb(j)||jsonb_build_object(
  'today', (now() at time zone 'America/Sao_Paulo')::date,
@@ -144,6 +176,7 @@ create or replace function pontal_wa.source(k text) returns jsonb language sql s
  'historical_payment_links',coalesce((select jsonb_agg(to_jsonb(x) order by x.payment_id) from (
    select payment_id,allocations from public.historical_payment_links where owner_id=j.owner_id) x),'[]')
  )) from pontal_wa.candidates j where j.dedup=k
+ union all select to_jsonb(a) from pontal_wa.personal a where a.dedup=k
 $$;
 -- O serviço não recebe leitura direta de cadastros, CPF ou tabelas financeiras.
 -- A chamada do PostgREST tem SET LOCAL ROLE service_role, sem usuário pessoal.
@@ -153,6 +186,7 @@ declare
  j jsonb; msg pontal_wa.dispatch; c pontal_wa.contacts; f text; label text; key_id text;
  ts timestamptz; price integer; mk text:=to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM');
  who uuid:=(arg->>'actor')::uuid;
+ valid_proof boolean:=coalesce((arg->>'media') ~ '^[0-9]{1,32}$' and arg->>'mime' in ('application/pdf','image/png','image/jpeg'),false);
 begin
  if current_setting('role',true) is distinct from 'service_role' or auth.uid() is not null then
    raise exception 'Acesso restrito' using errcode='42501';
@@ -173,6 +207,7 @@ begin
         and d.state in ('delivered','read') as free_delivery from pontal_wa.dispatch d where month_key=mk) x
      group by kind,state) z),'[]'),
     'inbox',coalesce((select jsonb_agg(to_jsonb(z)) from (select event_id,phone,body,received_at,review_phone is not null as review,
+      payment_id,pontal_wa.suggest_owner(phone) as suggested_owner,
       case when media_id is not null and received_at>now()-interval '7 days' then media_type end as attachment
       from pontal_wa.inbox where handled_at is null order by (review_phone is not null) desc,received_at limit 30) z),'[]'));
  elsif op='media' then
@@ -189,7 +224,8 @@ begin
   end if;
   if f is null then return 'false'; end if;
   select * into c from pontal_wa.contacts where phone=f;
-  if not exists(select from pontal_wa.choices where phone=f and allowed) then return 'false'; end if;
+  if not exists(select from pontal_wa.choices where phone=f and allowed)
+     and not exists(select from pontal_wa.dispatch where phone=f and kind='personal') then return 'false'; end if;
   insert into pontal_wa.choices(event_id,phone,owner_id,user_id,allowed,happened_at,operator_id)
    values('admin:'||gen_random_uuid(),f,c.owner_id,c.user_id,false,clock_timestamp(),who);
   update pontal_wa.inbox set review_phone=null where review_phone=f and handled_at is null;
@@ -197,10 +233,11 @@ begin
  elsif op='ack' then
   update pontal_wa.inbox set handled_at=now(),handled_by=who,media_id=null,media_type=null where event_id=arg->>'id'
     and (review_phone is null or arg->>'decision'='not_opt_out')
+    and (payment_id is null or exists(select from storage.objects s where s.bucket_id='payment-proofs' and s.name=payment_id::text||'/banco'))
     and handled_at is null and exists(select from public.app_admins where user_id=who);
   return to_jsonb(found);
  elsif op='jobs' then
-  return coalesce((select jsonb_agg(dedup order by dedup) from pontal_wa.candidates),'[]'::jsonb);
+  return coalesce((select jsonb_agg(dedup order by dedup) from (select dedup from pontal_wa.candidates union all select dedup from pontal_wa.personal) z),'[]'::jsonb);
  elsif op='source' then
   j:=pontal_wa.source(arg->>'key');
   return case when j is null then null else j||jsonb_build_object('version',md5(j::text)) end;
@@ -254,15 +291,16 @@ begin
     -- Apenas para a caixa de entrada. Preservar o remetente literal, sem inferir identidade.
     f:=arg->>'phone';
     if f is null or f !~ '^55[1-9][0-9][6-9][0-9]{7}$'
-       or not exists (select 1 from pontal_wa.contacts ct where ct.phone=left(f,4)||'9'||substr(f,5))
+       or (not exists (select 1 from pontal_wa.contacts ct where ct.phone=left(f,4)||'9'||substr(f,5)) and not valid_proof)
        or exists (select 1 from public.pontal_personal_profiles pp
                   where regexp_replace(pp.phone,'[^0-9]','','g') in (f,substr(f,3)))
     then return 'false'; end if;
-   elsif not exists (select 1 from pontal_wa.contacts where phone=f)
+   elsif not valid_proof and not exists (select 1 from pontal_wa.contacts where phone=f)
       and not exists (select 1 from pontal_wa.dispatch where phone=f) then return 'false'; end if;
-   select * into c from pontal_wa.contacts where authorized and phone=
+   select * into c from pontal_wa.contacts ct where (ct.authorized or (ct.consent_at is null and
+    exists(select from pontal_wa.dispatch d where d.kind='personal' and d.phone=ct.phone and d.recipient_id=ct.user_id))) and phone=
     case when length(f)=12 then left(f,4)||'9'||substr(f,5) else f end;
-   if (arg->>'media') ~ '^[0-9]{1,32}$' and arg->>'mime' in ('application/pdf','image/png','image/jpeg') then
+   if valid_proof then
     insert into pontal_wa.inbox(event_id,phone,body,media_id,media_type,review_phone)
     values(arg->>'id',f,left('Anexo recebido. '||coalesce(arg->>'caption',''),2000),arg->>'media',arg->>'mime',c.phone)
     on conflict do nothing;

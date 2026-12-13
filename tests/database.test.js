@@ -1486,3 +1486,103 @@ test('119 · arquivo bancário privado, só para administração e para recebime
  }
  assert.deepEqual((await db.query('select * from public.payments where id=$1',[pay.id])).rows[0],pay);
 });
+
+test('122 · aviso privado abre só a própria data, uma vez, com histórico',async()=>{
+ const mig=await fs.readFile(new URL('../supabase/atendimento_121.sql',import.meta.url),'utf8');
+ await db.exec(mig);await db.exec(mig);
+ const {id:actor}=(await db.query("select id from auth.users where email='teste117@example.invalid'")).rows[0];
+ const id=crypto.randomUUID();
+ await db.query(`insert into pontal_alertas.items(id,author,title,body,mode,starts_on,recipients,preset)
+ values($1,$2,'Data','Confira','popup',pontal_alertas.today(),array[$3::uuid],'corrigir_nascimento:'||$3::uuid::text)`,[id,admin,actor]);
+ const alerts=async(u,ack=null)=>(await asUser(u,()=>db.query("select public.pontal_alertas_receber($1,current_date) a",[ack]))).rows[0].a.find(a=>a.id===id);
+ const change=(u,date)=>asUser(u,()=>db.query('select public.pontal_corrigir_nascimento($1,$2)',[id,date]));
+ assert.equal(await alerts(userB),undefined);
+ assert.equal((await alerts(actor,id)).action,'birth');
+ await assert.rejects(()=>change(userB,'1990-05-20'),/indisponível/);
+ await assert.rejects(()=>change(actor,'2999-01-01'),/Confira/);
+ await change(actor,'1990-05-20');
+ assert.equal(await alerts(actor),undefined);
+ await assert.rejects(()=>change(actor,'1991-05-20'),/indisponível/);
+ assert.equal((await db.query("select after_data from pontal_registration_history where subject_id=$1 order by changed_at desc limit 1",[actor])).rows[0].after_data.birth_date,'1990-05-20');
+});
+
+test('121 · sugestão, terceiros, conferência administrativa, anexo sem dupla baixa',async()=>{
+ const {owner_id:owner,phone}=(await db.query("select * from pontal_wa.contacts c join auth.users u on c.user_id=u.id where u.email='teste117@example.invalid'")).rows[0];
+ const suggest=async f=>(await db.query('select pontal_wa.suggest_owner($1) id',[f])).rows[0].id;
+ assert.equal(await suggest(phone),owner);
+ assert.equal(await suggest(phone.slice(0,4)+phone.slice(5)),owner);
+ const other='5562989898989';
+ assert.equal(await suggest(other),null);
+ const call=async(op,arg)=>{
+  await db.exec("select set_config('request.jwt.claim.sub','',false);set role service_role");
+  try{return(await db.query('select public.pontal_wa_run($1,$2) result',[op,arg])).rows[0].result;}
+  finally{await db.exec('reset role');}
+ };
+ assert.equal(await call('inbound',{id:'wa121',media:'124',mime:'application/pdf',phone:other}),true);
+ const pay=crypto.randomUUID(),record=(u,id)=>asUser(u,()=>db.query("select public.pontal_record_wa_payment('wa121',$1,$2,'2026-01-02',10,'Pix','Teste',array[]::text[],null) a",[id,owner]));
+ await assert.rejects(()=>record(userB,pay),/restrito/);
+ assert.equal((await record(admin,pay)).rows[0].a.ok,true);
+ await assert.rejects(()=>record(admin,crypto.randomUUID()),/já tem recebimento/);
+ assert.equal(await call('ack',{actor:admin,id:'wa121'}),false);
+ await asUser(admin,()=>db.query("insert into storage.objects(bucket_id,name) values('payment-proofs',$1)",[pay+'/banco']));
+ assert.equal(await call('ack',{actor:admin,id:'wa121'}),true);
+});
+
+test('103 · lembrete privado do autor, sem disparo pausado, duplicidade ou aviso a terceiros',async()=>{
+ const base=await fs.readFile(new URL('../supabase/whatsapp_117.sql',import.meta.url),'utf8');
+ await db.exec('begin');
+ try{
+  const id=crypto.randomUUID(),{id:u}=(await db.query("select id from auth.users where email='teste117@example.invalid'")).rows[0];
+  await db.query(`insert into pontal_alertas.items(id,author,title,body,mode,starts_on,recipients,whatsapp)
+   values($1,$2,'Revisar','Privado','once',pontal_alertas.today(),array[$2::uuid,$3::uuid],true)`,[id,u,userB]);
+  await db.exec(base.slice(base.indexOf('create or replace view pontal_wa.personal'),base.indexOf('-- Identificação indicativa')).replace('extract(hour from k.dt) between 8 and 19','true'));
+  const jobs=async()=>(await db.query('select * from pontal_wa.personal where source_id=$1',[id])).rows;
+  await db.exec('update pontal_wa.settings set paused=true');
+  assert.deepEqual(await jobs(),[]);
+  await db.exec("update pontal_wa.settings set paused=false,live_from=now()-interval '1 minute';delete from pontal_wa.inbox;delete from pontal_wa.dispatch where dedup like 'test%'");
+  const tasks=await jobs();assert.equal(tasks.length,1);assert.equal(tasks[0].user_id,u);
+  await db.exec("select set_config('request.jwt.claim.sub','',false);set role service_role");
+  const src=(await db.query("select public.pontal_wa_run('source' ,jsonb_build_object('key',$1::text)) j",[tasks[0].dedup])).rows[0].j;
+  assert.equal(src.kind,'personal');assert.equal(src.body,undefined);
+  assert.ok((await db.query("select public.pontal_wa_run('reserve',$1) j",[{key:tasks[0].dedup,version:src.version}])).rows[0].j.id);
+  await db.exec('reset role');assert.deepEqual(await jobs(),[]);
+ }finally{await db.exec('rollback');}
+});
+
+test('123 · só administração, contagem sem dados, revisão atual e documento obrigatório',async()=>{
+ const rpc=(user,i=null,id=null,rev=null)=>asUser(user,async()=>(await db.query('select public.pontal_conferir_cadastros($1,$2,$3) r',[i,id,rev])).rows[0].r);
+ await assert.rejects(()=>rpc(userB,0),/administrativo/);
+ const summary=await rpc(admin);
+ assert.deepEqual(Object.keys(summary).sort(),['missing','total']);
+ assert.ok(summary.missing>0);
+ const {card:missing}=await rpc(admin,summary.total-1);
+ assert.equal(missing.document,null);
+ await assert.rejects(()=>rpc(admin,null,missing.id,missing.revision),/incompleto/);
+ const {card}=await rpc(admin,0);
+ assert.ok(card.document?.front&&card.document.back);
+ await assert.rejects(()=>rpc(admin,null,card.id,'stale'),/atualizado/);
+ assert.equal((await rpc(admin,null,card.id,card.revision)).total,summary.total-1);
+ await assert.rejects(()=>rpc(admin,null,card.id,card.revision),/atualizado/);
+ await db.query("update public.pontal_personal_profiles set updated_at=now() where user_id=$1",[card.id]);
+ assert.equal((await rpc(admin)).total,summary.total);
+});
+
+test('124 · imagem combinada exige os dois lados confirmados e arquivo da própria sessão',async()=>{
+ const batch=crypto.randomUUID();
+ const save=(u,both)=>asUser(u,()=>db.query('select public.pontal_identity_combined($1,$2) r',[batch,both]));
+ await assert.rejects(()=>save(userA,true),/duas faces/);
+ const path=userA+'/'+batch+'-frente.jpg';
+ await db.query("insert into storage.objects(bucket_id,name) values('pontal-identity-documents',$1)",[path]);
+ await assert.rejects(()=>save(userA,false),/duas faces/);
+ await assert.rejects(()=>save(userB,true),/duas faces/);
+ assert.equal((await save(userA,true)).rows[0].r.combined,false);
+ await db.exec('begin');
+ try{
+  await db.query('delete from pontal_private.identity_documents where user_id=$1',[userA]);
+  const doc=(await save(userA,true)).rows[0].r;
+  assert.deepEqual(doc,{combined:true,front:path,back:path});
+  await db.exec("set role authenticated");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[userB]);
+  await assert.rejects(()=>db.query('select public.pontal_identity_documents($1)',[userA]),/restrito/);
+ }finally{await db.exec('rollback');}
+});
