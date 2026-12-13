@@ -1,3 +1,7 @@
+## 0.3.66 · Centavos para a próxima fatura
+
+Aplicar migracao_v0_3_66.sql após as fontes de fechamento e comunicação. A tabela invoice_deferrals registra a transferência de um saldo anterior por fatura de origem, com leitura limitada ao acesso à fatura. Os novos centavos recorrentes ficam nas rubricas da própria fatura. Não incluir dados reais na instalação. Em contingência, suspender novas emissões e restaurar a interface e as funções compatíveis em conjunto após conferir as transferências e emissões existentes. Preservar o histórico.
+
 ## 0.3.65 · Edição na conferência de cadastros
 
 Instalar supabase/editar_conferencia_130.sql após decisao_cadastro_127.sql. O servidor recebe só os campos pessoais alterados e valida o pedido em vigor. Apenas uma correção compatível do nome ou nascimento solicitado encerra o respectivo pedido. A auditoria existente registra o administrador e os valores. Não alterar a conta, o cadastro financeiro do lote ou os documentos. Para reverter, voltar à tela 0.3.64 com novo cache e revogar a execução das duas funções adicionais. Preservar dados e auditoria.

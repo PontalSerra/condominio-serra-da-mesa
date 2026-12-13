@@ -9,6 +9,29 @@ export function sheetItemLabel(code){
  return {lighting:'Iluminação pública, energia e água do caseiro',provision13:'13º salário e férias'}[code]||manualFields[code];
 }
 const cents=value=>Math.round((Number(value)+Number.EPSILON)*100);
+// Rubricas assinadas em centavos. Só a última fatura anterior do titular gera o transporte.
+export function monthlyRounding(data,period,ownerId,items,manual=false){
+ const previous=(data.invoices||[]).filter(i=>i.owner_id===ownerId&&i.period_id<period)
+   .sort((a,b)=>b.period_id.localeCompare(a.period_id))[0];
+ const prior=(previous?.items||[]).filter(i=>['rounding','rounding_carry','rounding_deferred'].includes(i.code))
+   .reduce((sum,i)=>sum+cents(i.amount),0);
+ const transfer=previous?.id?(data.invoice_deferrals||[]).find(d=>d.id===previous.id):null;
+ const base=items.reduce((sum,i)=>sum+cents(i.amount),0);
+ const add=(code,label,value,detail='')=>{if(value)items.push({code,label,amount:value/100,detail});};
+ if(base<0)return;
+ const credit=Math.max(0,prior);
+ const brought=Math.max(0,-prior)+cents(transfer?.amount||0);
+ const net=Math.max(0,base-credit+brought);
+ add('rounding_discount','Desconto do arredondamento anterior',-credit);
+ add('rounding_carry','Crédito de arredondamento a utilizar',Math.max(0,credit-base-brought));
+ if(period<'2026-12'){
+  if(!manual)add('rounding','Arredondamento do mês',Math.ceil(net/100)*100-net,'Deduzido na próxima fatura mensal');
+  return;
+ }
+ add('rounding_previous','Centavos da fatura anterior',brought);
+ add('rounding_deferred','Centavos para a próxima fatura',-(net%100),'Serão somados antes do próximo arredondamento');
+}
+
 export function manualRoster(data,p,financialLots){
  if(p.revision_open){
   return data.invoices.filter(i=>i.period_id===p.id).map(i=>{
@@ -34,12 +57,10 @@ export function manualCalculation(data,p,reference,financialLots){
    if(typeof adjustment!=='number'||!Number.isFinite(adjustment)||Math.abs(adjustment)>0.09||cents(adjustment)/100!==adjustment)errors.push('Confira o arredondamento da planilha de '+owner.name+'.');
    items.push({code:sheetRounding,label:sheetRoundingLabel,amount:Number(adjustment)||0});
   }
-  const previous=data.invoices.filter(i=>i.owner_id===owner.id&&i.period_id<p.id).sort((a,b)=>b.period_id.localeCompare(a.period_id))[0];
-  const credit=(previous?.items||[]).filter(i=>['rounding','rounding_carry'].includes(i.code)).reduce((sum,i)=>sum+cents(i.amount),0);
-  const base=items.reduce((sum,i)=>sum+cents(i.amount),0);
-  if(credit)items.push({code:'rounding_discount',label:'Desconto do arredondamento anterior',amount:-credit/100});
-  if(credit>base)items.push({code:'rounding_carry',label:'Crédito de arredondamento a utilizar',amount:(credit-base)/100});
-  return {owner,lots,items,total:Math.max(0,base-credit)/100};
+  monthlyRounding(data,p.id,owner.id,items,true);
+  const total=items.reduce((sum,i)=>sum+cents(i.amount),0);
+  if(total<0)errors.push('O valor da fatura não pode ser negativo.');
+  return {owner,lots,items,total:Math.max(0,total)/100};
  });
  return {...reference,result,errors,manual:true,missing:[],lightingError:false,unallocated:false,unallocatedLighting:false};
 }

@@ -138,3 +138,20 @@ test('planilha histórica mostra a competência da origem e preserva os abatimen
  assert.equal(adminReport(d,'receiptsByPeriod','2026-08','2026-11-01').totalRow[4],0);
  assert.equal(adminReport(d,'worksheetCompact','2026-10','2026-11-01').rows.length,1);
 });
+
+test('131 · demonstrativo coletivo, planilha e conferência exibem a entrada e a saída dos centavos',()=>{
+ const d=data(),ym='2026-12',month={...p,id:ym,due_date:'2027-01-20'};
+ d.periods=[month];d.roundMonthlyInvoices=true;d.meter_readings.forEach(m=>m.period_id=ym);
+ d.invoices.push({id:'origem',period_id:'2026-11',owner_id:'a',current_amount:20.12,items:[]});
+ d.invoice_deferrals=[{id:'origem',effective_on:'2026-12-13',amount:0.12}];
+ const c=calculate(d,month),summary=monthlyReport(month,c);
+ assert.equal(summary.totals.rounding_previous,0.12);
+ assert.ok(summary.totals.rounding_deferred<0);
+ const doc=reportHtml(summary,null,ui);
+ const sheet=adminReport(d,'worksheet',ym,'2026-12-31'),check=adminReport(d,'reconciliation',ym,'2026-12-31');
+ for(const label of ['Centavos da fatura anterior','Centavos para a próxima fatura']){
+  assert.ok(doc.includes(label));
+  assert.ok(sheet.headers.includes(label+' (R$)'));
+  assert.ok(check.rows.some(row=>row[0]===label));
+ }
+});

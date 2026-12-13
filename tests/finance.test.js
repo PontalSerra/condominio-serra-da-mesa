@@ -26,3 +26,46 @@ test('arredondamento mensal usa centavos e desconta o crédito da última fatura
  assert.equal(row().total,0);
  assert.equal(row().items.find(i=>i.code==='rounding_carry').amount,0.53);
 });
+
+test('131 · centavos transitam entre automático e manual sem duplicar saldos nem misturar titulares',async()=>{
+ const {manualFields}=await import('../manual.js');
+ const {ownerLedger}=await import('../saldos.js');
+ for(const manualFirst of [false,true]){
+  const d=fixture();d.roundMonthlyInvoices=true;
+  const prior={id:'original',period_id:'2026-11',owner_id:'c',current_amount:50.12,items:[{code:'fee',amount:50.12}]};
+  d.invoices=[prior];d.payments=[{id:'pg',owner_id:'c',paid_at:'2026-12-12',amount:50}];
+  d.invoice_deferrals=[{id:'original',amount:0.12,effective_on:'2026-12-13'}];
+  assert.equal(ownerLedger(d,'c','2026-12-12').balance,0.12);
+  assert.equal(ownerLedger(d,'c','2026-12-13').balance,0);
+  assert.equal(ownerLedger(d,'c').paid,50);
+  const step=(id,manual,base,add,sub,total)=>{
+   const p={...period(),id};d.meter_readings.forEach(m=>m.period_id=id);
+   d.lots.find(l=>l.owner_id==='c').monthly_fee=base;
+   if(manual)p.manual_billing={rows:Object.fromEntries(d.owners.map(o=>[o.id,Object.fromEntries(Object.keys(manualFields).map(k=>[k,k==='fee'?base:0]))]))};
+   const calc=calculate(d,p);
+   assert.deepEqual(calc.errors,[]);
+   const row=calc.result.find(r=>r.owner.id==='c');
+   assert.equal(row.total,total);
+   assert.equal(row.items.find(i=>i.code==='rounding_previous')?.amount??0,add);
+   assert.equal(row.items.find(i=>i.code==='rounding_deferred')?.amount??0,sub);
+   assert.ok(!calc.result.find(r=>r.owner.id==='a').items.some(i=>i.code==='rounding_previous'));
+   assert.deepEqual(calculate(d,p).result,calc.result);
+   d.invoices.push({id,period_id:id,owner_id:'c',items:row.items,current_amount:total});
+  };
+  step('2026-12',manualFirst,98.95,0.12,-0.07,99);
+  step('2027-01',!manualFirst,51.93,0.07,0,52);
+  step('2027-02',manualFirst,77.21,0,-0.21,77);
+  assert.equal(ownerLedger(d,'c').outstanding,228);
+  assert.equal(prior.current_amount,50.12);
+ }
+});
+test('131 · a soma cobrada mais os centavos adiados equivale ao valor exato, inclusive com mês zerado',async()=>{
+ const {monthlyRounding}=await import('../manual.js');
+ for(let old=0;old<100;old++)for(let next=0;next<100;next++){
+  const items=[{code:'fee',amount:next/100}];
+  monthlyRounding({invoices:[{period_id:'2026-12',owner_id:'x',items:[{code:'rounding_deferred',amount:-old/100}]}]},'2027-01','x',items);
+  const billed=items.reduce((s,i)=>s+Math.round(i.amount*100),0);
+  const rest=Math.round(-(items.find(i=>i.code==='rounding_deferred')?.amount||0)*100);
+  assert.equal(billed,Math.floor((old+next)/100)*100);assert.equal(billed+rest,old+next);
+ }
+});

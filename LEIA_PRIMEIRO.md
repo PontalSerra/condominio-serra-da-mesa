@@ -29,7 +29,7 @@ Antes de publicar, faça backup verificável da base e valide o ambiente de homo
 
 Aplique a migração incremental `supabase/migracao_v0_3_16.sql` em uma base já atualizada para a versão 0.3.15. Para uma instalação nova, utilize `supabase/INSTALAR_OU_ATUALIZAR.sql`. Homologue a base e a interface juntas antes de publicar. Faturas e pagamentos já registrados são consultados pelos registros existentes, sem cobrança adicional.
 
-No primeiro fechamento com a versão 0.3.16, confira no cálculo individual as rubricas **Desconto do arredondamento anterior** e **Arredondamento do mês**. Se um rascunho já foi enviado ao Conselho, envie a versão recalculada para nova conferência.
+A partir de dezembro de 2026, confira as rubricas **Centavos da fatura anterior** e **Centavos para a próxima fatura**. A cobrança mensal é arredondada para baixo depois de incluir os centavos anteriores. As linhas só aparecem quando houver ajuste.
 
 Em **Cadastros**, consulte os pedidos de alteração. Em **Dados cadastrais**, a administração pode autorizar um salvamento e consultar o histórico. Em **Meu cadastro**, titulares e coproprietários consultam as quatro vagas compartilhadas, que incluem contas adicionais vinculadas e convites ativos.
 

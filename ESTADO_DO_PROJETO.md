@@ -1,3 +1,7 @@
+## 0.3.66 · Centavos para a próxima fatura
+
+O fechamento automático e o manual somam os centavos adiados da última fatura de cada responsável e arredondam para baixo. A competência inicial é dezembro de 2026.
+
 ## 0.3.65 · Edição na conferência de cadastros
 
 Na conferência de uma ficha de outra pessoa, a administração pode editar nome, nascimento, CPF, telefone e endereço. Após salvar, a mesma ficha volta para conferência.

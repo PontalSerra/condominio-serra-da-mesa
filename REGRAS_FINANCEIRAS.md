@@ -66,8 +66,13 @@ Fábio determinou retirar os débitos de abertura importados e reservar seu even
 Competência é o mês de consumo/despesa, sem mudança pelo mês de apresentação. Vencimento padrão dia 20 do mês seguinte; outubro/2026 vence em 20/11/2026. Eventual lembrete prévio é previsto no dia 19, sem integração ativada nesta entrega. A correção de competência não refaz nem altera valores de consumo ou rateio e não emite cobranças.
 
 
-## Arredondamento mensal de faturas emitidas a partir da versão 0.3.16
+## Centavos da fatura mensal a partir da competência de dezembro de 2026
 
-Calcule os itens da competência, deduza o crédito de arredondamento da última fatura emitida para o mesmo responsável e arredonde para cima somente se o resultado positivo tiver centavos. Exemplo de primeira fatura: R$ 142,37 + R$ 0,63 = R$ 143,00. Na próxima, um total de R$ 150,20 recebe o desconto de R$ 0,63 e um novo ajuste de R$ 0,43, totalizando R$ 150,00. O crédito novo é R$ 0,43. Se o desconto superar toda a cobrança do mês, a fatura fica em zero e o saldo do desconto segue para a próxima. A regra acompanha a emissão, inclusive quando uma fatura anterior segue em aberto.
+Nos fechamentos automáticos e manuais, some os centavos adiados na última fatura do mesmo responsável. Aplique eventuais créditos legítimos anteriores. Arredonde o resultado para baixo até o real inteiro e informe os novos centavos adiados separadamente. Exemplo com valores fictícios em duas competências consecutivas
+
+- R$ 203,42 geram uma fatura de R$ 203,00 e adiam R$ 0,42.
+- R$ 196,37 mais R$ 0,42 resultam em R$ 196,79. A fatura é de R$ 196,00 e ficam R$ 0,79 para o próximo mês.
+
+O cálculo usa centavos inteiros. Cada ajuste entra somente na fatura seguinte do responsável, mesmo se a anterior ainda não tiver sido paga. Os centavos adiados não geram atraso ou pagamento fictício. Os ajustes históricos de planilha não são reaplicados. Antes de dezembro de 2026, permanecem as regras históricas. A transferência excepcional de saldo de uma fatura antiga é individual e mantém seu valor original e os pagamentos registrados.
 
 Na modalidade manual, a administração informa os valores por rubrica, a fonte e o motivo. Em mês reaberto, a fatura mantém competência, vencimento, identificador e recebimentos. Exemplo: se R$ 100 foram pagos e o novo valor é R$ 120, permanecem R$ 20 em aberto. A fatura anterior pode ser consultada no histórico administrativo. O cálculo automático segue aplicável às competências sem planilha manual.

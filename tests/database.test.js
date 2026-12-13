@@ -5,7 +5,7 @@ let db;
 async function asUser(id,fn){await db.exec('SET ROLE authenticated');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[id]);try{return await fn();}finally{await db.exec('RESET ROLE');}}
 const settings=()=>Object.fromEntries(['caretaker','lighting','provision','extra'].map(key=>[key,{mode:'include',shares:1}]));
 test.before(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb NOT NULL DEFAULT '{}');CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;GRANT USAGE ON SCHEMA auth TO authenticated;GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;CREATE SCHEMA storage;CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(),bucket_id text,name text);ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;`);
- for(const file of ['schema.sql','migracao_v0_2.sql','migracao_v0_3_1.sql','importacao_privada.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql','migracao_v0_3_13.sql','migracao_v0_3_14.sql','migracao_v0_3_14_perfis.sql','migracao_v0_3_14_historico.sql','migracao_v0_3_15.sql','migracao_v0_3_16.sql','migracao_v0_3_17.sql','migracao_v0_3_18.sql','migracao_v0_3_19.sql','migracao_v0_3_20.sql','migracao_v0_3_21.sql','migracao_v0_3_22.sql','migracao_v0_3_23.sql','migracao_v0_3_39_agua.sql','migracao_v0_3_39_painel.sql','migracao_v0_3_39_diagnostico.sql','migracao_v0_3_41_ronda.sql','migracao_v0_3_42_comunidade.sql','migracao_v0_3_42_destaques.sql']){const sql=(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8')).replace('create extension if not exists pgcrypto;','');await db.exec(sql);}
+ for(const file of ['schema.sql','migracao_v0_2.sql','migracao_v0_3_1.sql','importacao_privada.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql','migracao_v0_3_13.sql','migracao_v0_3_14.sql','migracao_v0_3_14_perfis.sql','migracao_v0_3_14_historico.sql','migracao_v0_3_15.sql','migracao_v0_3_16.sql','migracao_v0_3_17.sql','migracao_v0_3_18.sql','migracao_v0_3_19.sql','migracao_v0_3_20.sql','migracao_v0_3_21.sql','migracao_v0_3_22.sql','migracao_v0_3_23.sql','migracao_v0_3_39_agua.sql','migracao_v0_3_39_painel.sql','migracao_v0_3_39_diagnostico.sql','migracao_v0_3_41_ronda.sql','migracao_v0_3_42_comunidade.sql','migracao_v0_3_42_destaques.sql','migracao_v0_3_66.sql']){const sql=(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8')).replace('create extension if not exists pgcrypto;','');await db.exec(sql);}
  await db.exec('GRANT SELECT ON public.app_admins TO authenticated');
  for(const id of [admin,userA,userB])await db.query('INSERT INTO auth.users(id,email,email_confirmed_at)VALUES($1,$2,now())',[id,id+'@example.invalid']);
  await db.query('INSERT INTO public.app_admins(user_id)VALUES($1)',[admin]);
@@ -13,7 +13,7 @@ test.before(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROL
  await db.query('INSERT INTO public.lots(id,number,owner_id,built)VALUES($1,$2,$3,true),($4,$5,$6,false)',['20000000-0000-4000-8000-000000000001','1',ownerA,'20000000-0000-4000-8000-000000000002','2',ownerB]);
 });
 test.after(async()=>{await db.close();});
-test('migração reaplicada sem perda de cadastros',async()=>{for(const file of ['migracao_v0_3_1.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql','migracao_v0_3_13.sql','migracao_v0_3_14.sql','migracao_v0_3_14_perfis.sql','migracao_v0_3_14_historico.sql','migracao_v0_3_15.sql','migracao_v0_3_16.sql','migracao_v0_3_17.sql','migracao_v0_3_18.sql','migracao_v0_3_19.sql','migracao_v0_3_20.sql','migracao_v0_3_21.sql','migracao_v0_3_22.sql','migracao_v0_3_23.sql','migracao_v0_3_39_agua.sql','migracao_v0_3_39_painel.sql','migracao_v0_3_39_diagnostico.sql','migracao_v0_3_41_ronda.sql','migracao_v0_3_42_comunidade.sql','migracao_v0_3_42_destaques.sql'])await db.exec(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.owners')).rows[0].n,2);});
+test('migração reaplicada sem perda de cadastros',async()=>{for(const file of ['migracao_v0_3_1.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql','migracao_v0_3_13.sql','migracao_v0_3_14.sql','migracao_v0_3_14_perfis.sql','migracao_v0_3_14_historico.sql','migracao_v0_3_15.sql','migracao_v0_3_16.sql','migracao_v0_3_17.sql','migracao_v0_3_18.sql','migracao_v0_3_19.sql','migracao_v0_3_20.sql','migracao_v0_3_21.sql','migracao_v0_3_22.sql','migracao_v0_3_23.sql','migracao_v0_3_39_agua.sql','migracao_v0_3_39_painel.sql','migracao_v0_3_39_diagnostico.sql','migracao_v0_3_41_ronda.sql','migracao_v0_3_42_comunidade.sql','migracao_v0_3_42_destaques.sql','migracao_v0_3_66.sql'])await db.exec(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.owners')).rows[0].n,2);});
 test('convite vincula somente o cadastro autorizado e não eleva permissão',async()=>{const token='a'.repeat(64),hash=createHash('sha256').update(token).digest('hex');await asUser(admin,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerA,hash]));const result=await asUser(userA,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(result.rows[0].result.ok,true);const visible=await asUser(userA,()=>db.query('SELECT id FROM public.owners'));assert.deepEqual(visible.rows.map(r=>r.id),[ownerA]);const admins=await asUser(userA,()=>db.query('SELECT * FROM public.app_admins'));assert.equal(admins.rows.length,0);const replay=await asUser(userB,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(replay.rows[0].result.ok,false);const other=await asUser(userB,()=>db.query('SELECT id FROM public.owners'));assert.equal(other.rows.length,0);const pix=await asUser(userB,()=>db.query('SELECT * FROM public.payment_config'));assert.equal(pix.rows.length,0);const notices=await asUser(userB,()=>db.query('SELECT * FROM public.announcements'));assert.equal(notices.rows.length,0);});
 test('condômino não acessa fatura alheia nem regras administrativas',async()=>{const result=await asUser(userA,()=>db.query('SELECT * FROM public.allocation_rules'));assert.equal(result.rows.length,0);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerB,'b'.repeat(64)])),/administrativo/);await assert.rejects(()=>asUser(userA,()=>db.query('INSERT INTO public.owners(name)VALUES($1)',['Intrusão'])),/row-level security/);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_source_snapshot()')),/administrativo/);});
 test('regra com cotas inválidas é rejeitada no banco',async()=>{const s=settings();s.lighting.shares=0;await assert.rejects(()=>asUser(admin,()=>db.query('INSERT INTO public.allocation_rules(owner_id,start_period,settings,reason)VALUES($1,$2,$3,$4)',[ownerB,'2026-11',s,'Teste'])),/cotas inválido/);});
@@ -28,6 +28,27 @@ test('fechamento é atômico e bloqueia origem alterada',async()=>{await db.quer
  await assert.rejects(()=>asUser(admin,()=>db.query("UPDATE public.periods SET notes='alteração' WHERE id='2026-11'")),/preservados/);
  await assert.rejects(()=>asUser(admin,()=>db.query('INSERT INTO public.allocation_rules(owner_id,start_period,settings,reason)VALUES($1,$2,$3,$4)',[ownerB,'2026-11',settings(),'Retroativo'])),/fechada/);
  await asUser(admin,()=>db.query('INSERT INTO public.allocation_rules(owner_id,start_period,settings,reason)VALUES($1,$2,$3,$4)',[ownerB,'2026-12',settings(),'Vigência futura']));
+});
+test('131 · a base confere a transferência, recusa a regra invertida e isola o ajuste por fatura',async()=>{
+ await db.exec('begin');
+ try{
+  const invoice='30000000-0000-4000-8000-000000000001';
+  await db.query("insert into public.invoice_deferrals(id,amount,effective_on) values($1,0.12,'2026-12-13')",[invoice]);
+  for(const [actor,count] of [[userA,1],[userB,0],[admin,1]]){
+   assert.equal((await asUser(actor,()=>db.query('select * from public.invoice_deferrals'))).rows.length,count);
+  }
+  const validate=(owner,items)=>db.query("select public.pontal_validate_invoice_rounding($1,'2026-12',$2)",[owner,items]);
+  const fee={code:'fee',amount:99.95},add={code:'rounding_previous',amount:0.12},sub={code:'rounding_deferred',amount:-0.07};
+  await validate(ownerA,[fee,add,sub]);await validate(ownerB,[fee,{code:'rounding_deferred',amount:-0.95}]);
+  const snap=(await asUser(admin,()=>db.query('select public.pontal_source_snapshot() s'))).rows[0].s;
+  assert.equal(snap.invoice_deferrals[0].id,invoice);
+  assert.equal((await db.query("select public.pontal_council_audit_source($1,'2026-12') s",[snap])).rows[0].s.invoice_deferrals.length,1);
+  for(const entries of [[fee],[fee,{code:'rounding',amount:0.05}],[fee,add,add,sub],[fee,add,{...sub,amount:0.07}]]){
+   await db.exec('savepoint invalid');
+   await assert.rejects(()=>validate(ownerA,entries),/arredondamento/);
+   await db.exec('rollback to invalid');
+  }
+ }finally{await db.exec('rollback');}
 });
 test('anon não pode consultar dados financeiros nem resgatar convite',async()=>{await db.exec('SET ROLE anon');try{await assert.rejects(()=>db.query('SELECT * FROM public.owners'),/permission denied/);await assert.rejects(()=>db.query("SELECT public.pontal_redeem_invite('x')"),/permission denied/);}finally{await db.exec('RESET ROLE');}});
 test('importação privada é administrativa, atômica e idempotente',async()=>{const owner='10000000-0000-4000-8000-000000000003',lot='20000000-0000-4000-8000-000000000003';const payload={format:'pontal-serra-import-v1',batch_id:'c'.repeat(64),source_name:'Exemplo fictício',notes:[],source_totals:{},data:{owners:[{id:owner,name:'Exemplo C',whatsapp:'',opening_balance:10,opening_balance_source:'Referência fictícia',monthly_fee:35}],lots:[{id:lot,number:'3',owner_id:owner,built:false,solar_opt_in:false}],periods:[{id:'2027-02',due_date:'2027-03-10',energy_rate:1,general_prev:0,general_curr:0,general_invoice:0,pump_prev:0,pump_curr:0,pump_invoice:0,pump_inside_general:true,water_divisor:1,caretaker:0,review_flags:[]}],meter_readings:[],allocation_rules:[{id:'40000000-0000-4000-8000-000000000003',owner_id:owner,start_period:'2027-02',end_period:null,settings:settings(),fee_override:35,reason:'Exceção fictícia'}],solar_participants:[],solar_transactions:[]}};
@@ -586,11 +607,13 @@ test('retificação manual conserva ID, recebimento e competência, com somente 
  const payment=(await db.query('SELECT * FROM public.payments WHERE id=$1',[paymentId])).rows[0];
  await asUser(admin,async()=>{
   await db.query('SELECT public.pontal_reopen_revisable_month($1,$2)',[month,'Correção da competência de teste']);
-  const row={energy:0,water:0,fee:120,salary:0,caretakerUtilities:0,lighting:0,provision13:0,vacation:0,legacyExtra:0,solar:0};
+  const row={energy:0,water:0,fee:120.37,salary:0,caretakerUtilities:0,lighting:0,provision13:0,vacation:0,legacyExtra:0,solar:0};
   await db.query('SELECT public.pontal_save_manual_billing($1,$2,$3)',[month,{[ownerA]:row},'Planilha conferida pela administração']);
   const source=(await db.query('SELECT public.pontal_source_snapshot() AS s')).rows[0].s;
   const items=Object.entries(row).map(([code,amount])=>({code,amount}));
   const close=amount=>db.query('SELECT public.pontal_close_manual_month($1,$2,$3,$4)',[month,[{id:billId,owner_id:ownerA,items,current_amount:amount}],{},source]);
+  await assert.rejects(()=>close(120.37),/arredondamento/);
+  items.push({code:'rounding_deferred',amount:-0.37});
   await assert.rejects(()=>close(121),/Total da fatura/);
   await assert.rejects(()=>close(120),/aprovação do Conselho/);
   const review=(await db.query('SELECT public.pontal_submit_council_review($1,$2,$3) AS id',[month,source,{title:'Retificação de teste'}])).rows[0].id;
@@ -1792,4 +1815,12 @@ test('130 · correção administrativa só na ficha em análise, com histórico,
  assert.equal((await asUser(userA,()=>db.query('select public.pontal_pendencia_cadastro() g'))).rows[0].g,null);
  await asUser(admin,()=>db.query('select public.pontal_conferir_cadastros(null,$1,$2)',[userA,final.card.revision]));
  assert.equal(await rev(),undefined);
+});
+
+test('131 · reinstalação preserva as consultas do fechamento no celular e considera a transferência nos avisos',async()=>{
+ await db.exec(await fs.readFile(new URL('../supabase/migracao_v0_3_66.sql',import.meta.url),'utf8'));
+ for(const signature of ['pontal_private.pontal_monthly_closing_source()','pontal_wa.source(text)']){
+  const {rows}=await db.query('select pg_get_functiondef($1::regprocedure) as body',[signature]);
+  assert.match(rows[0].body,/invoice_deferrals/);
+ }
 });

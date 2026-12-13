@@ -1,3 +1,7 @@
+## 0.3.66 · Centavos para a próxima fatura
+
+Melhoria 131. Substitui a orientação da melhoria 9 para os próximos fechamentos. A tela, os demonstrativos, as planilhas e a conferência do banco usam o mesmo sentido dos ajustes.
+
 ## 0.3.65 · Edição na conferência de cadastros
 
 Melhoria 130. Edição durante a conferência com resumo das alterações, histórico e validação da versão da ficha. A aprovação permanece separada.

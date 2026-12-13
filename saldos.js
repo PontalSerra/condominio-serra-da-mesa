@@ -48,8 +48,10 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
  const seen=new Set();
  for(const i of data.invoices||[]){
   if(i.owner_id!==ownerId||seen.has(i.id)||(upTo&&i.period_id>upTo)||(i.issued_at&&new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(i.issued_at))>until))continue;
-  const historical=historyBasis.get(i.id),originalCents=cents(i.current_amount);
-  seen.add(i.id);entries.push({id:i.id,period:i.period_id,label:i.period_id,due_date:i.due_date,originalCents,
+  const transfer=(data.invoice_deferrals||[]).find(d=>d.id===i.id&&d.effective_on<=until);
+  const deferred=cents(transfer?.amount);
+  const historical=historyBasis.get(i.id),originalCents=cents(i.current_amount)-deferred;
+  seen.add(i.id);entries.push({id:i.id,deferred,period:i.period_id,label:i.period_id,due_date:i.due_date,originalCents,
    paidCents:Math.min(originalCents,historical?.paid||0),paid_date:historical?.date<=until?historical.date:null,opening:false});
  }
  entries.sort((a,b)=>Number(b.opening&&b.period===null)-Number(a.opening&&a.period===null)||String(a.period).localeCompare(String(b.period))||Number(b.opening)-Number(a.opening)||a.id.localeCompare(b.id));
@@ -92,12 +94,12 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
   }
   creditCents+=left;
  }
- const rows=entries.map(e=>({id:e.id,period:e.period,label:e.label,due_date:e.due_date||null,opening:e.opening,historical:!!e.historical,paid_date:e.paidCents===e.originalCents?(e.paid_date||(e.linkedCents===e.originalCents?e.linkedPaidDate:null)||null):null,pending:!!e.pending,original:e.originalCents/100,paid:e.paidCents/100,remaining:(e.originalCents-e.paidCents)/100}));
+ const rows=entries.map(e=>({id:e.id,period:e.period,label:e.label,due_date:e.due_date||null,opening:e.opening,historical:!!e.historical,paid_date:e.paidCents===e.originalCents?(e.paid_date||(e.linkedCents===e.originalCents?e.linkedPaidDate:null)||null):null,pending:!!e.pending,...(e.deferred?{deferred:e.deferred/100}:{}),original:e.originalCents/100,paid:e.paidCents/100,remaining:(e.originalCents-e.paidCents)/100}));
  const total=key=>rows.reduce((n,r)=>n+cents(r[key]),0)/100;
  return {owner_id:ownerId,as_of:until,rows,allocations,original:total('original'),paid:total('paid'),outstanding:total('remaining'),credit:creditCents/100,balance:(rows.reduce((n,r)=>n+cents(r.remaining),0)-creditCents)/100,pending:rows.some(r=>r.pending)};
 }
 export function ledgerHtml(ledger,{h,brl,fmtDate=d=>d.split('-').reverse().join('/')},title='Saldos por mês — débitos mais antigos primeiro'){
- return `<section class="debt-ledger"><h3>${h(title)}</h3><p>Faturas permanecem separadas. Pagamentos com indicação de fatura abatem a seleção; sem indicação, os débitos mais antigos. Valores em reais (R$).</p><div class="table-wrap"><table><thead><tr><th>Competência / origem</th><th>Cobrado</th><th>Abatido</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}${r.historical?'<small>Histórico importado</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
+ return `<section class="debt-ledger"><h3>${h(title)}</h3><p>Faturas permanecem separadas. Pagamentos com indicação de fatura abatem a seleção; sem indicação, os débitos mais antigos. Valores em reais (R$).</p><div class="table-wrap"><table><thead><tr><th>Competência / origem</th><th>Cobrado</th><th>Abatido</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}${r.historical?'<small>Histórico importado</small>':''}${r.deferred?'<small>'+brl(r.deferred)+' transferidos para a próxima fatura</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
 }
 
 export function overdueDays(due,today){
@@ -106,8 +108,8 @@ export function overdueDays(due,today){
 }
 export function invoiceStatus(row,{h,fmtDate,today}){
  const open=!row||row.remaining>0;
- const label=open?(row?.paid>0?'Pagamento parcial':'Em aberto'):row.original===0?'Sem valor a pagar':'Paga';
+ const label=row?.deferred&&!open?'Saldo transferido':open?(row?.paid>0?'Pagamento parcial':'Em aberto'):row.original===0?'Sem valor a pagar':'Paga';
  const days=open?overdueDays(row?.due_date,today):0;
- const date=open?(days?days+(days===1?' dia em atraso':' dias em atraso'):''):row.original>0?(row.paid_date?'Quitada em '+fmtDate(row.paid_date):'Data da quitação não informada'):'';
+ const date=row?.deferred&&!open?'Centavos para a próxima fatura':open?(days?days+(days===1?' dia em atraso':' dias em atraso'):''):row.original>0?(row.paid_date?'Quitada em '+fmtDate(row.paid_date):'Data da quitação não informada'):'';
  return `<div class="invoice-status"><span class="pill ${open?'red':'green'}">${label}</span>${date?`<small>${h(date)}</small>`:''}</div>`;
 }

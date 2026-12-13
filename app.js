@@ -50,7 +50,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.65';
+const VERSION='0.3.66';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -117,7 +117,7 @@ function showInstallInstructions(){
 }
 let missingFeatures=[], approvedInvoices=new Map(), pendingImport=null;
 const financeTables=['finance_openings','finance_suppliers','finance_entries','finance_settlements'];
-const TABLES=['owners','lots','periods','meter_readings','invoices','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','whatsapp_log','expenses','employee_payouts','financial_links','fee_rules','solar_participants','solar_transactions','allocation_rules','import_batches','community_items','month_reopen_events','improvement_notes','month_explanations',...financeTables];
+const TABLES=['owners','lots','periods','meter_readings','invoices','invoice_deferrals','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','whatsapp_log','expenses','employee_payouts','financial_links','fee_rules','solar_participants','solar_transactions','allocation_rules','import_batches','community_items','month_reopen_events','improvement_notes','month_explanations',...financeTables];
 const adminAllowed=()=>role==='admin';
 function assertAdmin(){if(!adminAllowed())throw Error('Esta ação exige a área administrativa.');if(missingFeatures.length)throw Error('Atualização do banco pendente. Os dados existentes estão disponíveis para consulta.');}
 
@@ -206,7 +206,7 @@ async function load(){
  }
  role=accountIsAdmin&&!individualMode?'admin':'owner';
  try{const pilot=await sb.rpc('pontal_conecta_pilot_enabled');conectaPilot=!pilot.error&&pilot.data===true;}catch{conectaPilot=false;}
- const names=role==='admin'?TABLES:['owners','lots','meter_readings','invoices','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','financial_links','solar_participants','solar_transactions','community_items','month_explanations'];
+ const names=role==='admin'?TABLES:['owners','lots','meter_readings','invoices','invoice_deferrals','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','financial_links','solar_participants','solar_transactions','community_items','month_explanations'];
  missingFeatures=[];
  const optional=new Set(['historical_invoices','historical_payment_links','payment_requests','payment_adjustments','financial_links','fee_rules','solar_participants','solar_transactions','expenses','employee_payouts','allocation_rules','import_batches','community_items','month_reopen_events','improvement_notes','month_explanations',...financeTables]);
  const waterUnits=role==='owner'?sb.rpc('pontal_unidades_agua'):null;
@@ -234,7 +234,13 @@ async function load(){
  if(personal?.error&&!['42883','PGRST202'].includes(personal.error.code))throw Error('Minha área: '+personal.error.message);
  hasOwnArea=individualMode?!!personal?.data?.owners?.length:personal?.data===true;
  if(individualMode&&!hasOwnArea)throw Error('Sua conta ainda precisa estar vinculada ao seu cadastro de condômino.');
- store=individualMode?personal.data:Object.fromEntries(fetched);for(const name of TABLES)store[name]??=[];
+ store=individualMode?personal.data:Object.fromEntries(fetched);
+ if(individualMode&&store.invoices?.length){
+  const {data,error}=await sb.from('invoice_deferrals').select('*').in('id',store.invoices.map(i=>i.id));
+  if(error)throw Error('Não foi possível conferir os centavos transferidos.');
+  store.invoice_deferrals=data;
+ }
+ for(const name of TABLES)store[name]??=[];
  if(role==='admin'&&store.periods.some(p=>!Object.hasOwn(p,'water_unit_confirmed')))missingFeatures.push('regras financeiras 0.3');
  if(role==='admin'&&!Object.hasOwn(store.owners[0]||{},'opening_breakdown')&&store.owners.length)missingFeatures.push('saldos e estornos 0.3.12');
  if(waterUnits){const result=await waterUnits;store.waterUnits=result.data||[];}
@@ -280,7 +286,7 @@ async function load(){
 }
 async function saveRow(table,row,conflict){
  assertAdmin();
- if(DEMO){if(['owners','lots','periods','meter_readings','invoices','payments','payment_adjustments','expenses','financial_links','fee_rules','allocation_rules','solar_participants'].includes(table))store.month_explanations=[];const list=store[table]||(store[table]=[]);const key=table==='periods'?'id':table==='payment_config'?'id':'id';const idx=list.findIndex(x=>x[key]===row[key]);if(idx<0)list.push({...row});else list[idx]={...list[idx],...row};saveDemo();return row}
+ if(DEMO){if(['owners','lots','periods','meter_readings','invoices','invoice_deferrals','payments','payment_adjustments','expenses','financial_links','fee_rules','allocation_rules','solar_participants'].includes(table))store.month_explanations=[];const list=store[table]||(store[table]=[]);const key=table==='periods'?'id':table==='payment_config'?'id':'id';const idx=list.findIndex(x=>x[key]===row[key]);if(idx<0)list.push({...row});else list[idx]={...list[idx],...row};saveDemo();return row}
  const q=sb.from(table).upsert(row,conflict?{onConflict:conflict}:{}).select().single();const {data,error}=await q;if(error)throw Error(error.message);return data;
 }
 async function saveMany(table,rows,conflict){assertAdmin();if(!rows.length)return;if(DEMO){for(const row of rows)await saveRow(table,row);return}
@@ -1192,7 +1198,7 @@ function invoiceHtml(i,historical=false){
  const o=store.owners.find(x=>x.id===i.owner_id);if(!o)return '<p>Condômino não encontrado.</p>';
  const id=historical?'history:'+i.id:i.id,ledger=ownerLedger(store,o.id,todayISO()),row=ledger.rows.find(r=>r.id===id),remaining=Math.max(0,row?.remaining??Number(historical?i.remaining_amount:i.current_amount)),original=historical?i.original_amount:i.current_amount;
  return `<div class="bill" id="fatura-impressao"><div class="bill-head"><div><small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><h2>PONTAL DA SERRA</h2><p class="bill-community-address">${h(PONTAL_ADDRESS)}</p><div>Fatura individual</div>${invoiceBadge(row,{...i,historical})}</div><div>${competenceHtml(i.period_id,i.due_date,{h})}</div></div><div class="bill-body">${!historical&&revising(i.period_id)?'<p class="note alert">Fatura em retificação. Aguarde o novo fechamento para pagar esta competência.</p>':''}
- ${i.snapshot?.manual_billing&&!i.snapshot.manual_billing.consolidated_columns?`<p class="note">Valores lançados manualmente por <strong>${h(i.snapshot.manual_billing.author_label||'Administração')}</strong>.${i.snapshot.revised_at?' Fatura retificada em '+h(fmtDate(i.snapshot.revised_at))+'.':''}</p>`:''}<div class="bill-grid"><div><small>Responsável pela cobrança</small><h3>${h(i.snapshot?.owner_name||o.name)}</h3><p>Lote(s): ${h((i.snapshot?.lot_numbers||ownLots(o.id).map(l=>l.number)).join(', '))}</p></div><div><small>Identificação</small><p>${h(id)}</p></div></div>${historical?'<p class="note">Histórico transcrito da planilha consolidada. Os valores não foram recalculados.</p>':''}<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor</th></tr></thead><tbody>${(i.items||[]).filter(x=>num(x.amount)!==0).map(it=>`<tr><td><b>${h(it.label)}</b><small>${h(detalheLeitura(it))}</small>${!DEMO&&['energy','water'].includes(it.code)?`<button class="btn sm outline no-print" data-action="invoice-photo" data-id="${h(id)}" data-kind="${it.code}">Foto do medidor</button>`:''}</td><td class="amount">${brl(it.amount)}</td></tr>`).join('')}</tbody></table></div><div class="balance-row"><span>Valor original desta fatura</span><strong>${brl(original)}</strong></div><div class="balance-row"><span>Abatimentos desta fatura</span><strong>${brl(row?.paid||0)}</strong></div><div class="bill-total"><div><small>Saldo desta fatura</small>${competenceHtml(i.period_id,i.due_date,{h})}</div><strong class="big">${brl(remaining)}</strong></div>${remaining>0&&(historical||!revising(i.period_id))?`<button class="btn primary no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Gerar Pix somente desta fatura</button> <button class="btn outline no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Copiar / enviar Pix</button><p>Para juntar faturas em um único pagamento, selecione-as em Faturas. Outros débitos permanecem em suas próprias faturas.</p>`:''}${!historical&&num(i.previous_balance_at_issue)!==0?`<details><summary>Informação histórica da emissão anterior</summary><p>Na emissão original foi apresentado saldo anterior de ${brl(i.previous_balance_at_issue)}. Esse valor permanece apenas como registro histórico e é consultado nas faturas próprias, sem nova cobrança nesta fatura.</p></details>`:''}<p class="foot">Gerar Pix não confirma recebimento. A administração registra o pagamento após conferir o extrato bancário.</p><div data-invoice-pix hidden></div></div></div><div class="actions no-print"><button class="btn primary" data-action="printinvoice" data-id="${h(id)}">Baixar PDF da fatura</button></div>`;
+ ${i.snapshot?.manual_billing&&!i.snapshot.manual_billing.consolidated_columns?`<p class="note">Valores lançados manualmente por <strong>${h(i.snapshot.manual_billing.author_label||'Administração')}</strong>.${i.snapshot.revised_at?' Fatura retificada em '+h(fmtDate(i.snapshot.revised_at))+'.':''}</p>`:''}<div class="bill-grid"><div><small>Responsável pela cobrança</small><h3>${h(i.snapshot?.owner_name||o.name)}</h3><p>Lote(s): ${h((i.snapshot?.lot_numbers||ownLots(o.id).map(l=>l.number)).join(', '))}</p></div><div><small>Identificação</small><p>${h(id)}</p></div></div>${historical?'<p class="note">Histórico transcrito da planilha consolidada. Os valores não foram recalculados.</p>':''}<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor</th></tr></thead><tbody>${(i.items||[]).filter(x=>num(x.amount)!==0).map(it=>`<tr><td><b>${h(it.label)}</b><small>${h(detalheLeitura(it))}</small>${!DEMO&&['energy','water'].includes(it.code)?`<button class="btn sm outline no-print" data-action="invoice-photo" data-id="${h(id)}" data-kind="${it.code}">Foto do medidor</button>`:''}</td><td class="amount">${brl(it.amount)}</td></tr>`).join('')}</tbody></table></div><div class="balance-row"><span>Valor original desta fatura</span><strong>${brl(original)}</strong></div>${row?.deferred?'<div class="balance-row"><span>Centavos transferidos para a próxima fatura</span><strong>'+brl(-row.deferred)+'</strong></div>':''}<div class="balance-row"><span>Abatimentos desta fatura</span><strong>${brl(row?.paid||0)}</strong></div><div class="bill-total"><div><small>Saldo desta fatura</small>${competenceHtml(i.period_id,i.due_date,{h})}</div><strong class="big">${brl(remaining)}</strong></div>${remaining>0&&(historical||!revising(i.period_id))?`<button class="btn primary no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Gerar Pix somente desta fatura</button> <button class="btn outline no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Copiar / enviar Pix</button><p>Para juntar faturas em um único pagamento, selecione-as em Faturas. Outros débitos permanecem em suas próprias faturas.</p>`:''}${!historical&&num(i.previous_balance_at_issue)!==0?`<details><summary>Informação histórica da emissão anterior</summary><p>Na emissão original foi apresentado saldo anterior de ${brl(i.previous_balance_at_issue)}. Esse valor permanece apenas como registro histórico e é consultado nas faturas próprias, sem nova cobrança nesta fatura.</p></details>`:''}<p class="foot">Gerar Pix não confirma recebimento. A administração registra o pagamento após conferir o extrato bancário.</p><div data-invoice-pix hidden></div></div></div><div class="actions no-print"><button class="btn primary" data-action="printinvoice" data-id="${h(id)}">Baixar PDF da fatura</button></div>`;
 }
 async function openBillPhoto(id,kind,button){
  if(!['water','energy'].includes(kind))return;
@@ -2871,7 +2877,7 @@ function ownerSelector(){
  return `<div class="actions owner-selector" aria-label="Escolher cadastro">${owners.map(o=>`<button class="btn ${o.id===currentOwnerId?'primary':'light'}" data-action="ownerchoose" data-id="${o.id}">${h(o.name)}</button>`).join('')}</div>`;
 }
 function sourceSnapshot(){
- const tables=['owners','lots','periods','meter_readings','invoices','payments','payment_adjustments','historical_invoices','historical_payment_links','expenses','financial_links','fee_rules','solar_participants','allocation_rules'];
+ const tables=['owners','lots','periods','meter_readings','invoices','invoice_deferrals','payments','payment_adjustments','historical_invoices','historical_payment_links','expenses','financial_links','fee_rules','solar_participants','allocation_rules'];
  const sources=Object.fromEntries(tables.map(t=>[t,[...store[t]].sort((a,b)=>String(a.id).localeCompare(String(b.id))).map(row=>Object.fromEntries(Object.entries(row).filter(([k])=>!['created_at','closed_at','issued_at','updated_at'].includes(k))))]));
  if(store.roundMonthlyInvoices)sources.roundMonthlyInvoices=true;
  return sources;

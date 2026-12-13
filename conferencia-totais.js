@@ -52,6 +52,10 @@ export function checkReport(data, kind, ym, today) {
       watercheck:[['water','Água'],['lighting','Iluminação pública, energia e água do caseiro']],
       caretakercheck:[['lighting','Iluminação pública, energia e água do caseiro'],['provision13','13º salário e férias']],
     }[kind];
+    if(kind==='reconciliation'){
+      for(const [code,label] of [['rounding_previous','Centavos da fatura anterior'],['rounding_deferred','Centavos para a próxima fatura']])
+       if(amount(code)||snapshot.totals[code])columns.push([code,label]);
+    }
     const summary=controls(report.title,columns.map(([code,label])=>[label,snapshot.totals[code]??0,amount(code)]));
     Object.assign(report,summary);
     report.notes.push('As rubricas agrupadas seguem a planilha da competência.');
@@ -80,7 +84,7 @@ export function checkReport(data, kind, ym, today) {
     ['Extra do período', expected(g.extra?.amount), amount('legacyExtra')],
     ['Solar mensal legado', expected(snapshot.totals.solar), amount('solar')],
   ];
-  const roundingCodes={rounding_discount:'Desconto do arredondamento anterior',rounding:'Arredondamento do mês',rounding_carry:'Crédito de arredondamento a utilizar'};
+  const roundingCodes={rounding_previous:'Centavos da fatura anterior',rounding_deferred:'Centavos para a próxima fatura',rounding_discount:'Desconto do arredondamento anterior',rounding:'Arredondamento do mês',rounding_carry:'Crédito de arredondamento a utilizar'};
   for(const [code,label] of Object.entries(roundingCodes)){
     if(amount(code)||snapshot.totals[code])entries.push([label,expected(snapshot.totals[code]),amount(code)]);
   }

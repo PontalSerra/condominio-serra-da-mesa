@@ -36,7 +36,7 @@ export function monthlyClosingReport(data,period,today,{includeNames=false}={}){
   const owner=invoice.owner_id;
   if(!ledgers.has(owner))ledgers.set(owner,ownerLedger(data,owner,today));
   const debt=ledgers.get(owner).rows.find(row=>row.id===(historical?'history:'+invoice.id:invoice.id));
-  const status=!debt?'A conferir':debt.original===0?'Sem cobrança':debt.remaining===0?'Paga':debt.paid>0?'Parcial':'Em aberto';
+  const status=debt?.deferred&&debt.remaining===0?'Saldo transferido':!debt?'A conferir':debt.original===0?'Sem cobrança':debt.remaining===0?'Paga':debt.paid>0?'Parcial':'Em aberto';
   const snapshot=lotNumbers(historical?invoice.source_payload?.B:invoice.snapshot?.lot_numbers);
   const lots=snapshot.length?snapshot:registeredLots(data,owner);
   const values=monthlyCodes.map(codes=>sum((invoice.items||[]).filter(item=>codes.includes(item.code)).map(item=>item.amount)));
@@ -52,7 +52,7 @@ export function monthlyClosingReport(data,period,today,{includeNames=false}={}){
 }
 
 export function monthlyPhoneHtml(report,{h,exportable=false}){
- const labels={Paga:['paid','✓'],Parcial:['open','◐'],'Em aberto':['open','●'],'Sem cobrança':['neutral','–'],'A conferir':['neutral','?']};
+ const labels={'Saldo transferido':['neutral','↪'],Paga:['paid','✓'],Parcial:['open','◐'],'Em aberto':['open','●'],'Sem cobrança':['neutral','–'],'A conferir':['neutral','?']};
  const names=Boolean(report.includeNames),shift=names?1:0;
  const amount=value=>h(Number(value).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}));
  const cells=row=>[...(names?['<td>'+h(row[1])+'</td>']:[]),...row.slice(1+shift,6+shift).map(value=>'<td>'+amount(value)+'</td>')].join('');
@@ -65,6 +65,6 @@ export function monthlyPhoneHtml(report,{h,exportable=false}){
   return `<tr data-closing-status="${state}"><th scope="row"><span class="closing-phone-mark" title="${h(status)}" aria-hidden="true">${mark}</span><span class="closing-phone-sr">${h(status)}: </span>${h(row[0])}</th>${cells(row)}</tr>`;
  }).join('')||`<tr><td colspan="${6+shift}">${h(report.blocked?report.notes[0]:'Sem faturas nesta competência.')}</td></tr>`}</tbody>
  ${report.totalRow?`<tfoot><tr><th scope="row">Total</th>${names?'<th></th>':''}${report.totalRow.slice(1+shift,6+shift).map(value=>`<th>${amount(value)}</th>`).join('')}</tr></tfoot>`:''}
- </table></div>${report.rows.length?`<p class="closing-phone-key"><span class="closing-phone-paid">✓ Pago</span><span class="closing-phone-open">● Em aberto</span><span class="closing-phone-open">◐ Parcial</span>${report.rows.some(row=>row[statusIndex]==='Sem cobrança')?'<span>– Sem cobrança</span>':''}${report.rows.some(row=>row[statusIndex]==='A conferir')?'<span>? A conferir</span>':''}</p>`:''}
+ </table></div>${report.rows.length?`<p class="closing-phone-key"><span class="closing-phone-paid">✓ Pago</span>${report.rows.some(r=>r.at(-1)==='Saldo transferido')?'<span>↪ Centavos transferidos</span>':''}<span class="closing-phone-open">● Em aberto</span><span class="closing-phone-open">◐ Parcial</span>${report.rows.some(row=>row[statusIndex]==='Sem cobrança')?'<span>– Sem cobrança</span>':''}${report.rows.some(row=>row[statusIndex]==='A conferir')?'<span>? A conferir</span>':''}</p>`:''}
  ${exportable&&report.rows.length?'<div class="actions no-print closing-phone-actions"><button data-action="reportpdf" class="btn primary">Baixar PDF</button><button data-action="print" class="btn outline">Imprimir</button><button data-action="reportxlsx" class="btn outline">Exportar Excel</button></div>':''}</article>`;
 }

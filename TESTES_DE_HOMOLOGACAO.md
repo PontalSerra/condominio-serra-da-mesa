@@ -1,3 +1,7 @@
+## 0.3.66 · Centavos para a próxima fatura
+
+Testar 10.000 combinações de centavos, virada do ano, alternância entre manual e automático, transferência isolada por responsável, recomputação sem duplicidade, permissões, validação no banco, planilha e demonstrativo. Conferir que o ajuste não cria pagamento nem modifica faturas antigas.
+
 ## 0.3.65 · Edição na conferência de cadastros
 
 Testar a edição dos cinco campos, CPF duplicado, datas inválidas, controle de acesso, conflito de revisão, integridade dos anexos, histórico, manutenção de pedido alheio ao campo alterado e retorno à mesma ficha. Simular cancelamento, falha de gravação e nova tentativa em 320, 390 e 1280 px.

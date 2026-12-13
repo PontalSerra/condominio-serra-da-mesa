@@ -72,7 +72,7 @@ export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}
   }
   const allItems=closed?current.flatMap(i=>i.items||[]):preview.flatMap(r=>r.items),extras=[...new Map(allItems.filter(i=>i.code?.startsWith('expense:')).map(i=>[i.code,i.label])).entries()];
   codes.push(...extras.map(([code,label])=>[code,label+' (R$)']),['legacyExtra','Extra do período (R$)'],['solar','Solar mensal legado (R$)']);
-  const roundingColumns=[['sheetRounding','Arredondamento da planilha (R$)'],['rounding_discount','Desconto do arredondamento anterior (R$)'],['rounding','Arredondamento do mês (R$)'],['rounding_carry','Crédito de arredondamento a utilizar (R$)']];
+  const roundingColumns=[['sheetRounding','Arredondamento da planilha (R$)'],['rounding_previous','Centavos da fatura anterior (R$)'],['rounding_deferred','Centavos para a próxima fatura (R$)'],['rounding_discount','Desconto do arredondamento anterior (R$)'],['rounding','Arredondamento do mês (R$)'],['rounding_carry','Crédito de arredondamento a utilizar (R$)']];
   codes.push(...roundingColumns.filter(([code])=>allItems.some(i=>i.code===code)));
   const known=new Set(codes.map(([k])=>k));if(allItems.some(i=>!known.has(i.code)))codes.push(['__other','Outras rubricas (R$)']);
   base.headers=['Responsável','Lotes',...codes.map(([,label])=>label),'Total do mês (R$)','Saldo anterior na emissão / prévia (R$)','Total na emissão / prévia (R$)','Pagamentos até hoje — todos os meses (R$)','Saldo atual — todos os meses (R$)','Conferência'];
@@ -87,7 +87,7 @@ export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}
   base.rows=targets.map(r=>{const o=r.owner,previous=r.invoice?Number(r.invoice.previous_balance_at_issue):period?.manual_billing?.consolidated_columns?ownerLedger(data,o.id,today,previousMonth(ym)).balance:0;
    const debt=r.invoice?.id&&ownerLedger(data,o.id,today).rows.find(row=>row.id===r.invoice.id);
    const currentBalance=balance(data,o.id,null,today),paid=sum(payments.filter(p=>p.owner_id===o.id).map(p=>p.amount));
-   const status=debt&&debt.original>0&&debt.remaining===0?'PG · Quitada':debt?.paid>0?'Pagamento parcial':debt?.original===0?'Sem cobrança':closed?'Em aberto':'Prévia';
+   const status=debt?.deferred&&debt.remaining===0?'Saldo transferido':debt&&debt.original>0&&debt.remaining===0?'PG · Quitada':debt?.paid>0?'Pagamento parcial':debt?.original===0?'Sem cobrança':closed?'Em aberto':'Prévia';
    const review=o.opening_balance_reviewed===false?status+' · Saldo inicial pendente':status;
    return [r.invoice?.snapshot?.owner_name||o.name,r.lots,...codes.map(([code])=>sum(r.items.filter(i=>code==='__other'?!known.has(i.code):i.code===code).map(i=>i.amount))),r.total,previous,money(r.total+previous),paid,currentBalance,review];
   });
