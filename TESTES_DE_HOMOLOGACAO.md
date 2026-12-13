@@ -1,3 +1,7 @@
+## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
+
+222 testes passaram. Incluídos recusa, várias mudanças de ideia, nova sessão, outro titular, acesso anônimo, mudança de telefone, pedido de saída externo e bloqueio de tela desatualizada. Testes de interface a 320, 390 e 1280 px. Sem mensagens reais.
+
 ## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
 
 220 testes passaram. A competência novembro de 2026 mantém 20/12, dezembro vence em 20/01/2027, janeiro em 22/02 e maio em 21/06. Simulação do calendário mensal de dezembro de 2026 a dezembro de 2036 sem divergências na véspera. Verificados cancelamento livre, pausa para revisão, primeira entrega por adesão e seleção dos modelos sem disparos.

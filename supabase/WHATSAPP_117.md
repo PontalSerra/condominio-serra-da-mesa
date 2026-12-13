@@ -1,6 +1,6 @@
 # WhatsApp do Pontal · melhoria 117
 
-A base privada e a função whatsapp-batch permanecem com a automação suspensa. O painel 0.3.56 fica em Avisos, na área administrativa.
+A base privada e a função whatsapp-batch permanecem com a automação suspensa. O painel 0.3.57 fica em Avisos, na área administrativa.
 
 ## Conexão verificada em 12/12/2026
 
@@ -9,6 +9,10 @@ O usuário técnico Pontal Mensagens tem perfil de funcionário e acesso parcial
 O Supabase recebeu os sete parâmetros de conexão e bloqueio da etapa 4. A Meta confirmou o endereço, o campo `messages` na v27.0 e a inscrição da conta de mensagens de produção. O Supabase registrou HTTP 200 no desafio de verificação às 20h19 e no evento assinado de exemplo às 20h28, no horário de Brasília. O evento fictício não deixou mensagem na caixa de entrada. A conferência encontrou zero tentativas, pausa ativa e nenhuma data de início.
 
 A política de privacidade e as instruções de exclusão foram publicadas. O app da Meta está publicado. Teste anterior pelo painel sem entrega confirmada. Em 12/12/2026, o Pontal recebeu o teste às 21h23 e a Meta confirmou a entrega da resposta de serviço às 21h33min50s de Brasília, com billable=false. Recebimento confirmado no aparelho. O procedimento temporário foi retirado, a função original restaurada e a pausa conferida. A reserva do piloto permanece para impedir repetição. Os três modelos de utilidade estão aprovados. Em teste técnico separado, a Meta marcou a entrega do modelo de fatura como faturável dentro da janela de atendimento. A janela de 24 horas não garante isenção. O teste com anexo JPEG real validou o acesso ao arquivo na Meta sem gravar cópia no Pontal.
+
+## Adesão pelo aplicativo · 0.3.57
+
+Depois de whatsapp_117.sql, aplicar whatsapp_preferencia_117.sql. Manter os envios suspensos. O aplicativo oferece a escolha ao contato financeiro elegível ainda sem decisão, inclusive em cadastros anteriores. Textos da versão finance-v1 abrangem faturas, lembretes de vencimento e confirmações de pagamento. A escolha é opcional e pode ser alterada em Faturas → Avisos pelo WhatsApp. Fechar a janela sem responder não autoriza nada. A função não recebe um telefone indicado pelo cliente e exige uma revisão atual para gravar decisões. Os registros app:finance-v1 permitem distinguir a origem. Para reverter, recolocar a interface anterior e revogar o acesso às funções de preferência, sem remover o histórico. Manter um canal para cancelamento.
 
 ## Atendimento e vencimento · 0.3.56
 

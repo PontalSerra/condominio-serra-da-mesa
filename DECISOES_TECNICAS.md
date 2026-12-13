@@ -1,3 +1,7 @@
+## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
+
+A função de preferências autentica o usuário e consulta apenas seu vínculo de cobrança elegível. Grava cada mudança no histórico com horário do servidor. Confere uma revisão vinculada ao contato e à decisão mais recente antes de registrar. Atualizações concorrentes exigem nova consulta. Sem acesso direto às tabelas privadas.
+
 ## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
 
 O aplicativo calcula o dia civil ao abrir o mês ou editar o rascunho original. A seleção SQL em horário de Brasília e a função whatsapp-batch verificam a véspera da data registrada. Os modelos alternativos só entram como conjunto aprovado na categoria de utilidade. A primeira entrega é controlada por adesão. Solicitações duvidosas suspendem avisos até a conferência administrativa.

@@ -90,3 +90,89 @@ export async function waAction(action,id,ui){
  if(panel)panel.innerHTML=html;
  else showModal('WhatsApp do Pontal','<div id="wa-dashboard">'+html+'</div>');
 }
+
+// A preferência pertence ao contato financeiro autenticado. O navegador não concede
+// autorização por conta própria e não guarda a resposta como fonte de verdade.
+export function preferenceText(pref,initial=false){
+ const yes=pref.state==='yes',ask=pref.state==='ask';
+ const last=/^[0-9]{4}$/.test(pref.last4)?pref.last4:'••••';
+ const intro=ask?'Deseja receber pelo WhatsApp as faturas, os lembretes de vencimento e as confirmações de pagamento do Pontal?':
+  yes?'Você autorizou o recebimento de faturas, lembretes de vencimento e confirmações de pagamento do Pontal.':
+  'Você pode ativar o recebimento de faturas, lembretes de vencimento e confirmações de pagamento do Pontal.';
+ return `<p>${intro}</p><p>Celular cadastrado com final <strong>${last}</strong>.</p>
+ ${pref.paused?'<p>Os envios automáticos ainda estão desligados. Sua escolha ficará registrada.</p>':''}
+ ${yes&&pref.review?'<p>Os avisos estão em pausa para conferência da administração.</p>':''}
+ ${initial?'<p>Você pode mudar de ideia a qualquer momento em <strong>Faturas</strong>.</p>':''}
+ <div class="actions" style="flex-wrap:wrap;gap:10px">
+ ${yes?'':'<button type="button" data-choice="yes" class="btn primary" style="background:#087343;color:#fff">Sim, quero receber</button>'}
+ ${ask||yes?'<button type="button" data-choice="no" class="btn outline">'+(yes?'Cancelar avisos':'Agora não')+'</button>':''}
+ </div><div role="status" aria-live="polite"></div>`;
+}
+const offered=new Set();
+export async function mountWaPreference({sb,session,owner,host,valid,showModal,hideModal,message}){
+ const key=session+':'+(owner||'personal');
+ if(!host&&offered.has(key))return;
+ const request=async args=>{
+  const {data,error}=await sb.rpc('pontal_wa_preference',args);
+  if(error)throw error;
+  return data;
+ };
+ const ready=()=>valid()&&(!host||host.isConnected);
+ let pref;
+ try{pref=await request({p_owner:owner});}
+ catch{
+  if(host&&ready()){host.parentElement.hidden=false;host.textContent='Não foi possível consultar os avisos pelo WhatsApp. Abra Faturas novamente para conferir.';}
+  return;
+ }
+ if(!ready())return;
+ if(!pref){offered.add(key);return;}
+ if(!['ask','yes','no'].includes(pref.state))return;
+ const draw=(root,initial)=>{
+  root.innerHTML=preferenceText(pref,initial);
+  let busy=false;
+  for(const button of root.querySelectorAll('[data-choice]'))button.onclick=async()=>{
+   if(busy||!ready()||!root.isConnected)return;
+   busy=true;
+   const choice=button.dataset.choice;
+   for(const b of root.querySelectorAll('button'))b.disabled=true;
+   const status=root.querySelector('[role=status]');
+   status.textContent='Salvando…';
+   try{
+    const next=await request({p_owner:pref.owner,p_choice:choice,p_revision:pref.revision});
+    if(!ready())return;
+    if(!next||next.state!==choice)throw Error();
+    const answer=choice==='yes'?'Autorização registrada.':pref.state==='yes'?'Avisos cancelados.':'Escolha registrada. Você pode mudar em Faturas.';
+    pref=next;
+    if(initial&&root.isConnected)hideModal();
+    if(host&&host.isConnected)draw(host,false);
+    message(answer);
+   }catch{
+    if(!ready()||!root.isConnected)return;
+    status.textContent='Não foi possível confirmar a escolha. Abra Faturas novamente para consultar a preferência atual.';
+    const retry=document.createElement('button');
+    retry.type='button';retry.className='btn outline';retry.textContent='Conferir escolha';
+    retry.onclick=async()=>{
+     retry.disabled=true;
+     try{
+      const updated=await request({p_owner:pref.owner});
+      if(!ready()||!root.isConnected)return;
+      if(!updated)throw Error();
+      pref=updated;
+      if(initial&&pref.state!=='ask'){hideModal();if(host)draw(host,false);message('Preferência atualizada. Confira em Faturas.');}
+      else draw(root,initial);
+     }catch{retry.disabled=false;}
+    };
+    status.append(retry);
+   }
+  };
+ };
+ if(host){host.parentElement.hidden=false;draw(host,false);}
+ if(pref.state!=='ask'){offered.add(key);return;}
+ if(offered.has(key)||offered.has(session+':'+pref.owner)||document.hidden||
+    document.querySelector('[role="dialog"],dialog[open],form[data-dirty="true"]'))return;
+ offered.add(key);offered.add(session+':'+pref.owner);
+ showModal('Avisos pelo WhatsApp','<div id="wa-first" tabindex="-1"></div>');
+ const panel=document.querySelector('#wa-first');
+ if(panel){draw(panel,true);panel.focus({preventScroll:true});}
+}
+if(typeof window!=='undefined')window.addEventListener('pontal-signout',()=>offered.clear());

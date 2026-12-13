@@ -1,3 +1,7 @@
+## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
+
+Pergunta opcional para cadastros antigos e novos sem resposta. Nenhuma alternativa vem selecionada. Agora não dispensa a pergunta. Em Faturas é possível cancelar e voltar a autorizar a qualquer momento.
+
 ## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
 
 Novas faturas com o dia 20 no fim de semana vencem na segunda-feira seguinte. O lembrete mostra AMANHÃ e a data numérica. Pedidos de cancelamento em linguagem livre e conferência de mensagens ambíguas estão disponíveis em Avisos. Nenhuma alteração retroativa.

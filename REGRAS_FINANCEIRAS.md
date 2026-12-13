@@ -1,3 +1,7 @@
+## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
+
+A preferência por WhatsApp não interfere na emissão, nos vencimentos ou nos pagamentos. Autorização limitada ao telefone elegível do próprio responsável financeiro, para faturas, lembretes e confirmações de pagamento. A escolha por si só não ativa os disparos.
+
 ## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
 
 A partir da competência dezembro de 2026, o vencimento padrão é o dia 20 do mês seguinte, transferido para segunda se cair no sábado (22) ou domingo (21). Não há ajuste adicional por feriado. Preservar as datas das faturas emitidas e dos meses reabertos. A competência novembro de 2026 mantém o vencimento de 20/12/2026. O lembrete considera o saldo individual na véspera do vencimento efetivo.

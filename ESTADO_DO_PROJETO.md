@@ -1,3 +1,7 @@
+## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
+
+O contato de cobrança pode decidir no primeiro acesso após a atualização ou em Faturas → Avisos pelo WhatsApp. A preferência fica salva mesmo com a automação suspensa. Sem disparo na adesão.
+
 ## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
 
 Automação desligada. A administração pode interromper avisos por solicitação em qualquer canal. Os três modelos anteriores seguem aprovados. As seis versões enviadas à Meta em 12/12/2026 estão em análise na última consulta. A primeira competência com a regra de fim de semana é dezembro de 2026.

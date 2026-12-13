@@ -171,3 +171,17 @@ test('WhatsApp · AMANHÃ apenas na véspera real, incluindo domingo para a segu
  j.today='2027-01-20';j.data.invoices[1].due_date='2027-01-21';
  assert.equal(prepare(j),null);
 });
+
+test('Preferência pessoal · sem escolha automática, um botão para cancelar ou voltar',async()=>{
+ const {preferenceText}=await import('../whatsapp-pontal.js');
+ const screen=state=>preferenceText({state,paused:true,last4:'0034'},true);
+ assert.match(screen('ask'),/Sim, quero receber/);
+ assert.match(screen('ask'),/Agora não/);
+ assert.doesNotMatch(screen('ask'),/checked|autofocus|selected/);
+ assert.match(screen('yes'),/Cancelar avisos/);
+ assert.doesNotMatch(screen('yes'),/data-choice="yes"/);
+ assert.doesNotMatch(screen('no'),/data-choice="no"/);
+ assert.match(screen('no'),/data-choice="yes"/);
+ assert.match(screen('yes'),/desligados/);
+ assert.doesNotMatch(preferenceText({last4:'<script>',state:'ask'}),/<script>/);
+});

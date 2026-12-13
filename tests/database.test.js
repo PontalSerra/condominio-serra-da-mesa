@@ -1418,3 +1418,45 @@ test('WhatsApp 117 · esquema local do projeto, acesso privado, consentimento, r
  assert.equal(stats.reduce((sum,r)=>sum+r.mills,0),9975);
  await db.exec('reset role');
 });
+
+test('WhatsApp · conta antiga, recusa, adesões repetidas, outra sessão e troca de telefone',async()=>{
+ const sql=await fs.readFile(new URL('../supabase/whatsapp_preferencia_117.sql',import.meta.url),'utf8');
+ await db.exec(sql);await db.exec(sql);
+ const actor=crypto.randomUUID(),owner=crypto.randomUUID();
+ await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'preferencia@example.invalid',now())",[actor]);
+ await db.query("insert into pontal_personal_profiles(user_id,full_name,cpf,phone,birth_date) values($1,'Morador Exemplo','00000009772','61900006341','1980-01-01')",[actor]);
+ await db.query("insert into owners(id,name,login_user_id,active,opening_balance_reviewed) values($1,'Exemplo Preferência',$2,true,true)",[owner,actor]);
+ await db.exec('update pontal_wa.settings set paused=true,live_from=null');
+ const read=async(id=owner,choice=null,rev=null)=>(await db.query('select public.pontal_wa_preference($1,$2,$3) as result',[id,choice,rev])).rows[0].result;
+ const choose=(choice,rev)=>asUser(actor,()=>read(owner,choice,rev));
+ await db.exec('set role anon');
+ await assert.rejects(()=>read(),/permission denied/);await db.exec('reset role');
+ const start=await asUser(actor,()=>read(null));
+ assert.equal(start.state,'ask');assert.equal(start.last4,'6341');assert.equal(start.owner,owner);
+ assert.equal(JSON.stringify(start).includes('61900006341'),false);
+ assert.equal(await asUser(userB,()=>read(owner,'yes',start.revision)),null);
+ assert.equal(await asUser(admin,()=>read(owner)),null);
+ await assert.rejects(()=>asUser(actor,()=>db.query('select * from pontal_wa.choices')),/permission denied/);
+ await assert.rejects(()=>choose('yes',null),/inválida/);
+ let pref=await choose('no',start.revision);
+ assert.equal(pref.state,'no');assert.deepEqual(await choose(),pref);
+ await assert.rejects(()=>choose('yes',start.revision),/alterada/);
+ for(const answer of ['yes','no','yes','no','yes','no','yes']){
+  const prev=pref;
+  pref=await choose(answer,pref.revision);
+  assert.equal(pref.state,answer);assert.equal(pref.paused,true);assert.notEqual(pref.revision,prev.revision);
+  assert.deepEqual(await choose(answer,pref.revision),pref);
+  assert.equal((await db.query('select authorized from pontal_wa.contacts where owner_id=$1',[owner])).rows[0].authorized,answer==='yes');
+  assert.deepEqual((await db.query('select * from pontal_wa.candidates')).rows,[]);
+ }
+ assert.equal((await db.query("select count(*)::int n from pontal_wa.choices where user_id=$1 and event_id like 'app:finance-v1:%'",[actor])).rows[0].n,8);
+ await db.query("insert into pontal_wa.choices(event_id,phone,owner_id,user_id,allowed,happened_at) values('external-stop','5561900006341',$1,$2,false,clock_timestamp())",[owner,actor]);
+ assert.equal((await choose()).state,'no');
+ await assert.rejects(()=>choose('yes',pref.revision),/alterada/);
+ const latest=await choose();
+ await db.query("update pontal_personal_profiles set phone='61900006342' where user_id=$1",[actor]);
+ await assert.rejects(()=>choose('yes',latest.revision),/alterada/);
+ assert.equal((await choose()).state,'ask');
+ assert.equal((await choose()).last4,'6342');
+ assert.equal((await db.query('select * from pontal_wa.dispatch where owner_id=$1',[owner])).rows.length,0);
+});
