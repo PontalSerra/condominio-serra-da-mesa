@@ -1,3 +1,7 @@
+## 0.3.65 · Edição na conferência de cadastros
+
+Na conferência de uma ficha de outra pessoa, a administração pode editar nome, nascimento, CPF, telefone e endereço. Após salvar, a mesma ficha volta para conferência.
+
 ## 0.3.64 · Destaque na tela de faturas
 
 Na tela Faturas, o morador vê a ausência de faturas em aberto no título do cartão, com confirmação verde. O crédito e o histórico continuam disponíveis.

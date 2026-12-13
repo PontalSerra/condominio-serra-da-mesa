@@ -1,3 +1,7 @@
+## 0.3.65 · Edição na conferência de cadastros
+
+Melhoria 130. Edição durante a conferência com resumo das alterações, histórico e validação da versão da ficha. A aprovação permanece separada.
+
 ## 0.3.64 · Destaque na tela de faturas
 
 Melhoria 129. A seleção de faturas e as instruções de Pix aparecem somente quando há faturas disponíveis para pagamento. O cartão distingue o saldo em retificação.

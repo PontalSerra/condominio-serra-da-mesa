@@ -1745,3 +1745,51 @@ test('127 · consultar, manter ou aprovar a correção individual sem simular a�
  await assert.rejects(()=>decide(admin,'aprovar',incomplete.snapshot,b,userB),/obrigatório/);
  assert.deepEqual(await check(other),before);
 });
+
+test('130 · correção administrativa só na ficha em análise, com histórico, dados válidos e aprovação separada',async()=>{
+ const sql=await fs.readFile(new URL('../supabase/editar_conferencia_130.sql',import.meta.url),'utf8');
+ await db.exec(sql);await db.exec(sql);
+ const edit=async(actor,rev,changes,snapshot=null)=> (await asUser(actor,()=>db.query('select public.pontal_editar_conferencia($1,$2,$3,$4) r',[userA,rev,changes,snapshot]))).rows[0].r;
+ const rev=async()=>(await db.query('select rev from pontal_atendimento.pending where user_id=$1',[userA])).rows[0]?.rev;
+ const profile=async user=>(await db.query('select * from public.pontal_personal_profiles where user_id=$1',[user])).rows[0];
+ const before=await profile(userA),other=await profile(userB);
+ await assert.rejects(()=>edit(admin,'antiga',{phone:'61912345678'}),/atualizado/);
+ await db.query("update public.pontal_personal_profiles set updated_at=clock_timestamp() where user_id=$1",[userA]);
+ const v=await rev();assert.ok(v);
+ await assert.rejects(()=>edit(userB,v,{phone:'61912345678'}),/administrador/);
+ await assert.rejects(()=>edit(userA,v,{phone:'61912345678'}),/administrador/);
+ for(const invalid of [{cpf:'11111111111'},{cpf:'12345678910'},{phone:'12'},{full_name:'Só'},{birth_date:'2100-02-03'},{address:{cep:'a'}},{photo_path:'alterado'},{user_id:userB},{cpf:null}]){
+  await assert.rejects(()=>edit(admin,v,invalid),/Confira|Informe/);
+ }
+ const address={street:'Rua Teste',number:'10',complement:'',city:'Brasília',district:'Teste',cep:'70000000',uf:'DF'};
+ await assert.rejects(()=>edit(admin,v,{cpf:'12345678909'}),/CPF já utilizado/);
+ const changes={full_name:'Pessoa de Exemplo',cpf:'00000132349',birth_date:'1990-01-02',phone:'61912345678',address};
+ const result=await edit(admin,v,changes);
+ assert.equal(result.card.id,userA);assert.equal(result.card.full_name,'PESSOA DE EXEMPLO');
+ assert.equal(result.card.cpf,changes.cpf);assert.equal(result.card.phone,changes.phone);
+ assert.equal(result.card.birth_date,changes.birth_date);assert.deepEqual(result.card.address,address);
+ assert.equal(result.card.revision,await rev());assert.notEqual(result.card.revision,v);
+ assert.equal((await profile(userA)).photo_path,before.photo_path);
+ assert.deepEqual(await profile(userB),other);
+ await assert.rejects(()=>edit(admin,v,{phone:'61911112222'}),/atualizado/);
+ const audit=(await db.query("select * from public.pontal_registration_history where source='pontal_personal_profiles' and subject_id=$1 order by id desc limit 1",[userA])).rows[0];
+ assert.equal(audit.changed_by,admin);assert.equal(audit.before_data.full_name,before.full_name);assert.equal(audit.after_data.cpf,changes.cpf);
+ const id=crypto.randomUUID();
+ await db.query("delete from pontal_alertas.items where preset='corrigir_nome:'||$1::text and not enabled",[userA]);
+ await db.query(`insert into pontal_alertas.items(id,author,title,body,mode,starts_on,recipients,preset)
+ values($1,$2,'Nome','Inclua sobrenome','popup',pontal_alertas.today(),array[$3::uuid],'corrigir_nome:'||$3::uuid::text)`,[id,admin,userA]);
+ await db.query("insert into pontal_atendimento.requests(item,account,expected) values($1,$2,pontal_atendimento.fingerprint($1,'Nome Final'))",[id,userA]);
+ const read=async version=>(await asUser(admin,()=>db.query("select public.pontal_decidir_correcao($1,$2,'consultar') r",[userA,version]))).rows[0].r.snapshot;
+ const current=await rev();
+ await assert.rejects(()=>edit(admin,current,{full_name:'Outro Nome'}),/Pedido alterado/);
+ const kept=await edit(admin,current,{phone:'61912345670'},await read(current));
+ assert.equal(kept.card.waiting,true);assert.equal(kept.resolved,false);
+ const latest=await rev(),snapshot=await read(latest);
+ await assert.rejects(()=>edit(admin,latest,{full_name:'Outro Nome'},snapshot),/difere/);
+ const final=await edit(admin,latest,{full_name:'Nome Final'},snapshot);
+ assert.equal(final.resolved,true);assert.equal(final.card.waiting,false);assert.equal(final.card.corrected,true);
+ assert.equal(final.card.revision,await rev());
+ assert.equal((await asUser(userA,()=>db.query('select public.pontal_pendencia_cadastro() g'))).rows[0].g,null);
+ await asUser(admin,()=>db.query('select public.pontal_conferir_cadastros(null,$1,$2)',[userA,final.card.revision]));
+ assert.equal(await rev(),undefined);
+});

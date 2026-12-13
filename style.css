@@ -472,3 +472,7 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
 .invoice-clear{display:flex;align-items:center;gap:10px;margin:0;font-weight:800;line-height:1.25;text-wrap:balance}
 .invoice-clear svg{flex:none}
 .invoice-clear+p{margin:12px 0 0}
+
+#review-edit-form{margin:16px 0}
+#review-edit-form :is(fieldset,.field,input,select){min-width:0;max-width:100%}
+#review-edit-form [role="alert"]:not(:empty){color:var(--red);font-weight:700}

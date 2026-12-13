@@ -1,3 +1,7 @@
+## 0.3.65 · Edição na conferência de cadastros
+
+Testar a edição dos cinco campos, CPF duplicado, datas inválidas, controle de acesso, conflito de revisão, integridade dos anexos, histórico, manutenção de pedido alheio ao campo alterado e retorno à mesma ficha. Simular cancelamento, falha de gravação e nova tentativa em 320, 390 e 1280 px.
+
 ## 0.3.64 · Destaque na tela de faturas
 
 Conferir o título com e sem crédito, histórico, seleção única ou múltipla para Pix e saldo em retificação. Verificar o tamanho e o peso do título nos quatro temas em 320, 390, 430 e 1280 px.

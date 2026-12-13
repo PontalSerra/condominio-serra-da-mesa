@@ -26,7 +26,7 @@ import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof} fr
 import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices} from './saldos.js';
 import {competenceHtml,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
-import {addressFromForm,bindAddress} from './endereco.js';
+import {addressForm,addressFromForm,bindAddress} from './endereco.js';
 import {profileComplete,profileErrors,profileForm,bindPortrait,compressPortrait,PORTRAITS_BUCKET,IDENTITY_BUCKET,identityForm,bindIdentity} from './cadastro-pessoal.js';
 import {memberCardHtml,cardVerificationURL,formatCPF} from './carteirinha.js';
 import {managementCandidates} from './conselho-inicial.js';
@@ -50,7 +50,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.64';
+const VERSION='0.3.65';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -2270,12 +2270,12 @@ async function mountRegistrationReview(host){
   if(pending)action('Aguardando correção ('+pending+')','outline',count,true);
   if(missing)line('span',missing===1?'1 cadastro sem identidade anexada.':missing+' cadastros sem identidade anexada.');
  }
- async function open(index,tracking,done=null){
+ async function open(index,tracking,done=null,saved=null){
   if(!valid()||waiting)return;
   waiting=true;
   let panelOpened=false;
   try{
-   const result=await request({p_index:index,...(done?{p_done:done.id,p_rev:done.revision}:{})});
+   const result=saved||await request({p_index:index,...(done?{p_done:done.id,p_rev:done.revision}:{})});
    if(!valid())return;
    banner(result);
    if(done)hideModal();
@@ -2299,25 +2299,50 @@ async function mountRegistrationReview(host){
    const fields=[['Nome',c.full_name],['Nascimento',c.birth_date&&fmtDate(c.birth_date)],['CPF',c.cpf],['Telefone',c.phone],['Endereço',profileAddressText(c.address)],['Rancho',c.ranch||'Etapa pendente']];
    showModal((tracking?'Aguardando correção':'Conferência')+' · '+(position+1)+' de '+size,`<section id="review-registration" class="no-print" style="overflow-wrap:anywhere">
     ${tracking?'<div class="note"><strong>Correção solicitada ao morador</strong><div>'+h(detail.reason)+'</div></div>':''}
-    <div class="actions">${size>1?'<button type="button" class="btn outline" id="review-next">Ver próximo</button>':''}
+    <div class="actions" id="review-actions">${size>1?'<button type="button" class="btn outline" id="review-next">Ver próximo</button>':''}
+    ${c.id!==session?'<button type="button" class="btn outline" id="review-edit">Editar dados</button>':''}
     ${tracking?'<button type="button" class="btn outline" id="review-keep">Manter para correção</button>':''}
     ${eligible?'<button type="button" class="btn primary" id="review-approve" disabled>Aprovar cadastro</button>':''}
     ${doc&&!c.waiting?'<button type="button" class="btn primary" id="review-confirm" disabled>Conferi os dados</button>':''}</div>
     <p role="status">${tracking?(eligible?'Confira os dados e as imagens antes de dispensar a correção.':'O morador precisa concluir as etapas obrigatórias do cadastro antes da aprovação.'):c.corrected?'Correção recebida. Confira novamente os dados e o documento.':doc?'Compare os dados com as imagens. Em caso de divergência, deixe pendente.':'Cadastro incompleto. Falta anexar a frente e o verso da identidade.'}</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap"><div id="review-portrait"></div><div style="flex:1;min-width:145px">${fields.map(([k,v])=>'<strong>'+k+'</strong> · '+h(v||'Não informado')+'<br>').join('')}</div></div>
+    <div id="review-editor"></div>
     <div id="review-sides" class="form-grid two"></div></section>`,true);
    const panel=$('#review-registration'),confirmBtn=$('#review-confirm'),next=$('#review-next');
    const live=()=>valid()&&panel?.isConnected;
    if(next)next.onclick=()=>{if(live()&&!waiting){hideModal();void open(start+(position+1)%size,tracking);}};
    if(confirmBtn)confirmBtn.onclick=()=>{if(live()&&!waiting&&confirm('Confirmar que os dados conferem com a identidade? A pendência será encerrada para a administração.'))void open(position===size-1?0:index,false,c);};
    const keep=$('#review-keep'),approve=$('#review-approve');
+   const edit=$('#review-edit');
+   if(edit)edit.onclick=()=>{
+    if(!live()||waiting)return;
+    const actions=$('#review-actions'),editor=$('#review-editor');
+    actions.hidden=true;actions.style.display='none';
+    mountReviewEditor(editor,c,async changes=>{
+     if(!live()||waiting)return;
+     assertAdmin();
+     waiting=true;
+     let response;
+     try{
+      response=await sb.rpc('pontal_editar_conferencia',{p_account:c.id,p_rev:c.revision,p_changes:changes,p_snapshot:detail?.snapshot??null});
+     }finally{waiting=false;}
+     if(response.error||!response.data?.card)throw Error(response.error?.message||'Não foi possível confirmar a alteração. Reabra a ficha.');
+     if(!valid())return;
+     const updated=response.data;
+     banner(updated);
+     if(!live())return;
+     hideModal();
+     message(updated.resolved?'Dados salvos. Correção atendida. Confira a ficha atualizada.':'Dados salvos. Confira a ficha atualizada.');
+     await open(updated.position,updated.card.waiting,null,updated);
+    },()=>{editor.replaceChildren();actions.hidden=false;actions.style.display='';edit.focus();});
+   };
    let photosReady=false;
    const resolve=async action=>{
     if(!live()||waiting)return;
     const approving=action==='aprovar';
     if(approving&&(!eligible||!photosReady||!confirm('Aprovar o cadastro de '+c.full_name+' como está? O pedido de correção será encerrado e o acesso será liberado.')))return;
     waiting=true;
-    for(const btn of [approve,keep,next])if(btn)btn.disabled=true;
+    for(const btn of [approve,keep,next,edit])if(btn)btn.disabled=true;
     try{
      const updated=await decide(action,detail.snapshot);
      if(valid())banner(updated);
@@ -2328,6 +2353,7 @@ async function mountRegistrationReview(host){
       panel.querySelector('[role=status]').textContent=err.message;
       if(next)next.disabled=false;
       keep.disabled=false;
+      if(edit)edit.disabled=false;
       if(approve)approve.disabled=!photosReady;
      }
     }finally{waiting=false;}
@@ -2358,6 +2384,53 @@ async function mountRegistrationReview(host){
   finally{if(!panelOpened)waiting=false;}
  }
  try{banner(await request());}catch{if(valid()){host.hidden=false;host.textContent='Não foi possível consultar as conferências. Atualize a página.';}}
+}
+
+function mountReviewEditor(host,card,save,cancel){
+ const fields=[['full_name','Nome completo','maxlength="160"'],['cpf','CPF','inputmode="numeric" maxlength="18"'],['phone','Telefone com DDD','type="tel" maxlength="24"']];
+ host.innerHTML=`<form id="review-edit-form" autocomplete="off">
+  <h3>Editar dados</h3>
+  <div class="form-grid">${fields.map(([key,label,attrs])=>`<div class="field"><label for="review-${key}">${label}</label><input id="review-${key}" name="${key}" ${attrs} value="${h(card[key])}" required autocomplete="off"></div>`).join('')}</div>
+  ${addressForm(card,{h})}
+  <p class="note">Salvar atualiza a ficha e registra a alteração no histórico. A aprovação é separada.</p>
+  <p role="alert"></p>
+  <div class="actions"><button class="btn primary" type="submit">Salvar correções</button><button type="button" class="btn outline" data-cancel>Cancelar</button></div></form>`;
+ const form=host.querySelector('form'),error=form.querySelector('[role=alert]');
+ for(const el of form.querySelectorAll('[autocomplete]'))el.autocomplete='off';
+ bindAddress(form);
+ form.querySelector('[data-cancel]').onclick=cancel;
+ const read=()=>{
+  const d=getForm(form),a=addressFromForm(d);
+  a.cep=a.cep.replace(/\D/g,'');
+  return {full_name:d.full_name.trim().replace(/\s+/g,' ').toUpperCase(),cpf:d.cpf.replace(/\D/g,''),
+    phone:d.phone.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,''),birth_date:d.birth_date,address:a};
+ };
+ const original=read();
+ const description={full_name:'Nome',cpf:'CPF',phone:'Telefone',birth_date:'Nascimento',address:'Endereço'};
+ const display=(key,value)=>key==='birth_date'?fmtDate(value):key==='address'?profileAddressText(value):value;
+ form.onsubmit=async e=>{
+  e.preventDefault();e.stopPropagation();
+  if(form.dataset.saving)return;
+  error.textContent='';
+  const data=read(),issues=profileErrors(data);
+  if(issues.length){error.textContent=issues[0];return;}
+  const changes={},lines=[];
+  for(const key of Object.keys(description)){
+   if(JSON.stringify(data[key])===JSON.stringify(original[key]))continue;
+   changes[key]=data[key];
+   lines.push(description[key]+'\n'+display(key,original[key])+' → '+display(key,data[key]));
+  }
+  if(!lines.length){error.textContent='Nenhuma alteração para salvar.';return;}
+  if(!confirm('Salvar estas correções no cadastro de '+card.full_name+'?\n\n'+lines.join('\n\n')+
+   (card.waiting&&(changes.full_name||changes.birth_date)?'\n\nSe atender ao pedido de nome ou nascimento, a correção encerrará esse bloqueio.':'')))return;
+  form.dataset.saving='1';
+  const controls=[...form.elements].filter(el=>!el.disabled);
+  for(const el of controls)el.disabled=true;
+  try{await save(changes);}
+  catch(err){error.textContent=err.message||'Não foi possível salvar. Confira a conexão.';}
+  finally{delete form.dataset.saving;for(const el of controls)el.disabled=false;}
+ };
+ host.scrollIntoView({block:'start'});
 }
 
 function profileAddressText(address){

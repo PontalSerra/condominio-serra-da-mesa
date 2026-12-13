@@ -1,3 +1,7 @@
+## 0.3.65 · Edição na conferência de cadastros
+
+Instalar supabase/editar_conferencia_130.sql após decisao_cadastro_127.sql. O servidor recebe só os campos pessoais alterados e valida o pedido em vigor. Apenas uma correção compatível do nome ou nascimento solicitado encerra o respectivo pedido. A auditoria existente registra o administrador e os valores. Não alterar a conta, o cadastro financeiro do lote ou os documentos. Para reverter, voltar à tela 0.3.64 com novo cache e revogar a execução das duas funções adicionais. Preservar dados e auditoria.
+
 ## 0.3.64 · Destaque na tela de faturas
 
 O título do cartão usa os débitos selecionáveis e o saldo em aberto já calculados pelo sistema. Sem alterações no banco, na seleção de pagamentos ou nos cálculos. Para reverter, restaurar a interface 0.3.63 com nova versão de cache.
