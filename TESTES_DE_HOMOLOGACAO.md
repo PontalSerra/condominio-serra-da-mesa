@@ -1,3 +1,7 @@
+## 0.3.68 · Pessoas no celular
+
+Com dados de demonstração, validar Pessoas e Lotes de 320 a 1440 px nos três tamanhos de letra. Conferir se cada ficha cabe sem rolagem lateral e os seis botões abrem as ações do registro correto. Em 430 px o botão Regras de cobrança deve ficar em uma linha.
+
 ## 0.3.67 · Acesso e simplicidade
 
 Verificação local com dados fictícios. npm run check e npm test, 251 testes. Conferidos o bloqueio de gravação de recursos guardados, a preservação de registros e a navegação nos perfis simulados. Larguras de 320, 390 e 1.280 pixels no Chromium, tema Sol e letras padrão e extra grandes. Repetir no Safari e com leitor de tela. Confirmar sem transacionar que o técnico vê Recursos guardados, que o morador vê quatro serviços de Vida no Pontal e que o recibo devolve o foco à origem.

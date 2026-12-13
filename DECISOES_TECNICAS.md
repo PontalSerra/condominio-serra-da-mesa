@@ -1,3 +1,7 @@
+## 0.3.68 · Pessoas no celular
+
+Cada cadastro e seus vínculos compartilham um tbody. Em telas estreitas a tabela adota fichas e os botões usam uma grade com quebra entre palavras. Em telas largas com letra normal a visualização tabular é mantida.
+
 ## 0.3.67 · Acesso e simplicidade
 
 Aplique supabase/migracao_v0_3_67.sql após a configuração dos módulos. Uma política restritiva se soma à audiência de cada registro. As funções de publicação impedem o uso por clientes antigos. O diretório mantém a retirada do próprio cartão. A rede social conserva requisitos de vínculo e participação. Recupere a interface anterior, se necessário, sem reabrir o acesso no banco. Não reinstale versões anteriores das funções de acesso sem reaplicar a migração. A biblioteca de planilhas é carregada quando solicitada. Os atalhos antigos dos ícones compartilham a transferência das cópias atuais.

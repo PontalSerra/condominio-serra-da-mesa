@@ -1,3 +1,7 @@
+## 0.3.68 · Pessoas no celular
+
+Melhoria nº 133. Corrigida a quebra dos botões letra por letra. Regras de cobrança e Casa independente ocupam uma linha inteira. O acesso aos lotes continua na aba própria.
+
 ## 0.3.67 · Acesso e simplicidade
 
 Melhorias 128 e 132. Busca por termos usuais, ajuste A+, retorno à pesquisa, orientação do recibo por perfil, foco nas janelas, atalhos financeiros, destaque temporário com caminho permanente. Conecta, diretório, calendário, visitas, viagens, obras e notícias ficam reservados à administração técnica. Preservados cadastros, lançamentos e permissões individuais.

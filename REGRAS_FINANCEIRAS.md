@@ -1,3 +1,7 @@
+## 0.3.68 · Pessoas no celular
+
+O ajuste de apresentação em Pessoas e Lotes preserva saldos, taxas, pagamentos e regras de cobrança.
+
 ## 0.3.67 · Acesso e simplicidade
 
 A reorganização das telas preserva a apuração financeira, o vencimento, o tratamento dos centavos, as baixas e os critérios de permissão. O recibo representa o registro no sistema. A imagem do comprovante do banco permanece separada e não gera baixa automática.

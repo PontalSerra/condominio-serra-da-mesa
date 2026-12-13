@@ -1,3 +1,7 @@
+## 0.3.68 · Pessoas no celular
+
+Em Pessoas, os dados e as ações de cada responsável ou lote ficam juntos no celular. As pessoas vinculadas continuam na ficha do responsável.
+
 ## 0.3.67 · Acesso e simplicidade
 
 O morador entra em Início, com Faturas, Avisos e Mais na barra. Mais reúne busca, pagamentos e recibos, cadastro, ocorrências e Vida no Pontal. Os quatro serviços são achados e perdidos, profissionais, aniversariantes e navegação. Síndico e técnico mantêm sua entrada administrativa e Minha área quando vinculados. Recursos guardados ficam no Painel técnico ou em Mais. Automação de mensagens inalterada.
