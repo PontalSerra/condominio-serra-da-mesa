@@ -37,6 +37,11 @@ create table if not exists pontal_wa.inbox (
 );
 alter table pontal_wa.inbox add column if not exists media_id text,
  add column if not exists media_type text;
+alter table pontal_wa.inbox add column if not exists review_phone text;
+alter table pontal_wa.choices add column if not exists operator_id uuid;
+alter table pontal_wa.dispatch add column if not exists enrollment text;
+create index if not exists wa_review_pending on pontal_wa.inbox(review_phone) where handled_at is null;
+create index if not exists wa_enrollment on pontal_wa.dispatch(enrollment,state);
 do $$ declare t text;
 begin
  foreach t in array array['settings','choices','dispatch','events','inbox'] loop
@@ -77,9 +82,23 @@ from counted c left join lateral (
 create or replace view pontal_wa.candidates with(security_invoker=true) as
 with clock as (select live_from, now() at time zone 'America/Sao_Paulo' dt from pontal_wa.settings
  where live_from<=now() and not paused),
-eligible as (
- select c.*,k.dt,greatest(k.live_from,c.consent_at,now()-interval '24 hours') since
+subscribed as (
+ select c.*,k.dt,greatest(k.live_from,c.consent_at,now()-interval '24 hours') since,
+  (select md5(a.event_id) from pontal_wa.choices a where a.phone=c.phone
+    and a.user_id=c.user_id and a.owner_id=c.owner_id and a.allowed
+    and not exists(select from pontal_wa.choices b where b.phone=a.phone
+      and b.happened_at>=a.happened_at and (not b.allowed or b.user_id is distinct from a.user_id
+       or b.owner_id is distinct from a.owner_id))
+    order by a.happened_at,a.recorded_at,a.event_id limit 1) as enrollment
  from pontal_wa.contacts c cross join clock k where c.authorized
+  and not exists(select from pontal_wa.inbox i where i.review_phone=c.phone and i.handled_at is null)
+), eligible as (
+ select s.*,prior.delivered is not true as first_notice from subscribed s
+ cross join lateral (
+  select bool_or(d.state in ('delivered','read')) delivered,
+         bool_or(d.state in ('reserved','uncertain','accepted','sent')) waiting
+  from pontal_wa.dispatch d where d.enrollment=s.enrollment and d.kind<>'pilot'
+ ) prior where s.enrollment is not null and (prior.delivered or prior.waiting is not true)
 ), jobs as (
  select c.owner_id,c.user_id,c.phone,c.full_name,i.id source_id,i.period_id,
    v.kind, v.kind||':'||c.owner_id||':'||i.period_id dedup
@@ -89,7 +108,9 @@ eligible as (
  where p.status='closed' and not p.revision_open and i.issued_at<=now()
    and p.closed_at<=now() and i.due_date=p.due_date and i.due_date>=c.dt::date
    and ((v.kind='invoice' and p.closed_at>=c.since and i.issued_at>=c.since)
-     or (v.kind='reminder' and extract(day from c.dt)=19 and i.due_date=c.dt::date+1
+     or (v.kind='reminder' and i.due_date=c.dt::date+1
+       and ((extract(day from i.due_date)=20 and (i.due_date<date '2027-01-01' or extract(isodow from i.due_date) between 1 and 5))
+         or (i.due_date>=date '2027-01-01' and extract(day from i.due_date) in (21,22) and extract(isodow from i.due_date)=1))
        and extract(hour from c.dt) between 8 and 19 and p.closed_at<c.dt::date at time zone 'America/Sao_Paulo'))
    and not exists(select 1 from public.whatsapp_log l where l.owner_id=i.owner_id
      and l.period_id=i.period_id and l.kind=v.kind)
@@ -100,7 +121,8 @@ eligible as (
    and not exists(select 1 from public.historical_payment_links h where h.payment_id=p.id)
    and not exists(select 1 from public.payment_adjustments a where a.payment_id=p.id)
 )
-select j.* from jobs j where not exists(select 1 from pontal_wa.dispatch d where d.dedup=j.dedup);
+select j.*,c.enrollment,c.first_notice from jobs j join eligible c using(owner_id,user_id,phone)
+ where not exists(select 1 from pontal_wa.dispatch d where d.dedup=j.dedup);
 
 -- Apenas as colunas necessárias ao mesmo ownerLedger usado na interface.
 create or replace function pontal_wa.source(k text) returns jsonb language sql stable set search_path='' as $$
@@ -149,15 +171,31 @@ begin
         where e.dispatch_id=d.id and e.status in ('sent','delivered','read')),false)
         and d.state in ('delivered','read') as free_delivery from pontal_wa.dispatch d where month_key=mk) x
      group by kind,state) z),'[]'),
-    'inbox',coalesce((select jsonb_agg(to_jsonb(z)) from (select event_id,phone,body,received_at,
+    'inbox',coalesce((select jsonb_agg(to_jsonb(z)) from (select event_id,phone,body,received_at,review_phone is not null as review,
       case when media_id is not null and received_at>now()-interval '7 days' then media_type end as attachment
-      from pontal_wa.inbox where handled_at is null order by received_at limit 30) z),'[]'));
+      from pontal_wa.inbox where handled_at is null order by (review_phone is not null) desc,received_at limit 30) z),'[]'));
  elsif op='media' then
   return (select jsonb_build_object('media',media_id,'mime',media_type) from pontal_wa.inbox
    where event_id=arg->>'id' and handled_at is null and media_id is not null
      and received_at>now()-interval '7 days' and exists(select from public.app_admins where user_id=who));
+ elsif op='stop' then
+  if not exists(select from public.app_admins where user_id=who) then return 'false'; end if;
+  perform 1 from pontal_wa.settings where singleton for update;
+  if arg->>'id' is not null then
+   select review_phone into f from pontal_wa.inbox where event_id=arg->>'id' and handled_at is null for update;
+  else
+   f:=pontal_wa.br_phone(arg->>'phone');
+  end if;
+  if f is null then return 'false'; end if;
+  select * into c from pontal_wa.contacts where phone=f;
+  if not exists(select from pontal_wa.choices where phone=f and allowed) then return 'false'; end if;
+  insert into pontal_wa.choices(event_id,phone,owner_id,user_id,allowed,happened_at,operator_id)
+   values('admin:'||gen_random_uuid(),f,c.owner_id,c.user_id,false,clock_timestamp(),who);
+  update pontal_wa.inbox set review_phone=null where review_phone=f and handled_at is null;
+  return 'true';
  elsif op='ack' then
   update pontal_wa.inbox set handled_at=now(),handled_by=who,media_id=null,media_type=null where event_id=arg->>'id'
+    and (review_phone is null or arg->>'decision'='not_opt_out')
     and handled_at is null and exists(select from public.app_admins where user_id=who);
   return to_jsonb(found);
  elsif op='jobs' then
@@ -181,14 +219,16 @@ begin
   end if;
   select coalesce(sum(mills),0) into price from pontal_wa.dispatch where month_key=mk;
   if price+35>10000 then return '{"skip":"budget"}'; end if;
-  insert into pontal_wa.dispatch(dedup,kind,owner_id,period_id,source_id,recipient_id,operator_id,phone,month_key)
+  insert into pontal_wa.dispatch(dedup,kind,owner_id,period_id,source_id,recipient_id,operator_id,phone,month_key,enrollment)
   values(key_id,j->>'kind',(j->>'owner_id')::uuid,j->>'period_id',(j->>'source_id')::uuid,
-    (j->>'user_id')::uuid,who,j->>'phone',mk) on conflict(dedup) do nothing returning * into msg;
+    (j->>'user_id')::uuid,who,j->>'phone',mk,j->>'enrollment') on conflict(dedup) do nothing returning * into msg;
   if not found then return '{"skip":"duplicate"}'; end if;
   return jsonb_build_object('id',msg.id,'phone',msg.phone,'warn',price+35>=7000);
  elsif op='inbound' then
+  perform 1 from pontal_wa.settings where singleton for update;
   f:=pontal_wa.br_phone(arg->>'phone');
   label:=upper(btrim(arg->>'body',E' \t\r\n'));
+  if arg->>'stop'='true' then label:='SAIR'; end if;
   -- O número curto só pode interromper avisos. Nunca concede autorização.
   if f is null and label in ('SAIR','STOP','CANCELAR')
      and (arg->>'phone') ~ '^55[1-9][0-9][6-9][0-9]{7}$' then
@@ -205,6 +245,9 @@ begin
    if label='AUTORIZO PONTAL' and ((select paused from pontal_wa.settings) or c.user_id is null or ts<now()-interval '15 minutes') then return 'false'; end if;
    insert into pontal_wa.choices(event_id,phone,owner_id,user_id,allowed,happened_at)
    values(arg->>'id',f,c.owner_id,c.user_id,label='AUTORIZO PONTAL',ts) on conflict do nothing;
+   if found and label<>'AUTORIZO PONTAL' and (c.consent_at is null or ts>=c.consent_at) then
+    update pontal_wa.inbox set review_phone=null where review_phone=f and handled_at is null;
+   end if;
   else
    if f is null then
     -- Apenas para a caixa de entrada. Preservar o remetente literal, sem inferir identidade.
@@ -216,13 +259,15 @@ begin
     then return 'false'; end if;
    elsif not exists (select 1 from pontal_wa.contacts where phone=f)
       and not exists (select 1 from pontal_wa.dispatch where phone=f) then return 'false'; end if;
+   select * into c from pontal_wa.contacts where authorized and phone=
+    case when length(f)=12 then left(f,4)||'9'||substr(f,5) else f end;
    if (arg->>'media') ~ '^[0-9]{1,32}$' and arg->>'mime' in ('application/pdf','image/png','image/jpeg') then
-    insert into pontal_wa.inbox(event_id,phone,body,media_id,media_type)
-    values(arg->>'id',f,left('Anexo recebido. '||coalesce(arg->>'caption',''),2000),arg->>'media',arg->>'mime')
+    insert into pontal_wa.inbox(event_id,phone,body,media_id,media_type,review_phone)
+    values(arg->>'id',f,left('Anexo recebido. '||coalesce(arg->>'caption',''),2000),arg->>'media',arg->>'mime',c.phone)
     on conflict do nothing;
    else
-    insert into pontal_wa.inbox(event_id,phone,body)
-    values(arg->>'id',f,left(coalesce(arg->>'body','Anexo ou mensagem sem texto'),2000)) on conflict do nothing;
+    insert into pontal_wa.inbox(event_id,phone,body,review_phone)
+    values(arg->>'id',f,left(coalesce(arg->>'body','Anexo ou mensagem sem texto'),2000),c.phone) on conflict do nothing;
    end if;
   end if;
   return 'true';

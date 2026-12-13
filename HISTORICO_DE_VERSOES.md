@@ -1,3 +1,7 @@
+## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
+
+Novas faturas com o dia 20 no fim de semana vencem na segunda-feira seguinte. O lembrete mostra AMANHÃ e a data numérica. Pedidos de cancelamento em linguagem livre e conferência de mensagens ambíguas estão disponíveis em Avisos. Nenhuma alteração retroativa.
+
 ## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
 Painel administrativo do WhatsApp com indicação de gratuidade, cancelamento inclusive sem nono dígito e acesso temporário a imagens JPEG, PNG e arquivos PDF. Os avisos automáticos seguem desligados.

@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {graphClient,handle,prepare,processOne} from '../supabase/functions/whatsapp-batch/service.js';
+import {draftDueDate,nextInvoiceDue} from '../cobrancas-individuais.js';
 import {totals,waPanel} from '../whatsapp-pontal.js';
 
 const phone='5561900001111';
@@ -16,7 +17,7 @@ const item=()=>({kind:'reminder',phone,full_name:'Exemplo Fictício',period_id:'
 const args=j=>prepare(j)?.components[0].parameters.map(v=>v.text.replace(/\s/g,' '));
 test('WhatsApp · estorno total, parcial e quitação sem cobrar outra competência',()=>{
  const j=item();
- assert.deepEqual(args(j),['Exemplo','R$ 100,00','20/12/2026']);
+ assert.deepEqual(args(j),['Exemplo','R$ 100,00','AMANHÃ (20/12/2026)']);
  j.data.payment_adjustments[0].amount=15.42;
  assert.equal(args(j)[1],'R$ 15,42');
  j.data.payment_adjustments=[];
@@ -117,4 +118,56 @@ test('WhatsApp · origem, tipo e tamanho conferidos antes de entregar o arquivo'
  meta.file_size=9999999;assert.equal(await client.attachment(file),null);
  meta.file_size=6;meta.url='https://example.invalid/whatsapp_business/file';assert.equal(await client.attachment(file),null);
  assert.equal(n,2);
+});
+
+test('WhatsApp · aceita recusa em linguagem livre e separa dúvidas e outras operações',async()=>{
+ const {wantsToStop,ingest}=await import('../supabase/functions/whatsapp-batch/service.js');
+ for(const msg of ['Não quero mais!','Não quero mais receber','Não quero mais receber estes avisos.','Por favor, me retire da lista','pare de me mandar mensagens','Quero sair','SAIR','Não me enviem mais avisos','Cancelar avisos','Não quero receber mais esses avisos']){
+  assert.equal(wantsToStop(msg),true,msg);
+ }
+ for(const msg of ['Não quero sair','Não quero cancelar','Como faço para sair?','Quero cancelar um pagamento','Não quero mais pagar por Pix','Já paguei',null])assert.equal(wantsToStop(msg),false,msg);
+ const calls=[];
+ await ingest({object:'whatsapp_business_account',entry:[{id:'2',changes:[{field:'messages',value:{metadata:{phone_number_id:'1'},messages:[{from:phone,id:'a',timestamp:'1',text:{body:'não quero mais receber'}}]}}]}]},config,async(op,arg)=>calls.push(arg));
+ assert.equal(calls[0].stop,true);
+});
+test('WhatsApp · transição só com seis versões aprovadas e com orientação no primeiro aviso',async()=>{
+ const {templates}=await import('../supabase/functions/whatsapp-batch/service.js');
+ const data=Object.values(templates).filter(n=>n.startsWith('pontal_')).flatMap(n=>['inicial','regular'].map(stage=>({name:n.replace('_v1','_'+stage+'_v2'),status:'APPROVED',category:'UTILITY',language:'pt_BR',components:[{type:'BODY',text:stage==='inicial'?'Se não quiser mais receber estes avisos, é só nos avisar por aqui.':'Comunicado'}]})));
+ const check=()=>graphClient(config,async()=>Response.json({data})).useVariants();
+ assert.equal(await check(),true);
+ data[0].status='PENDING';assert.equal(await check(),false);
+ data[0].status='APPROVED';data[4].category='MARKETING';assert.equal(await check(),false);
+ for(const [first,ok,ending] of [[true,true,'inicial_v2'],[false,true,'regular_v2'],[true,false,'v1']]){
+  const j={...item(),first_notice:first};let name,date;
+  const state=await processOne('reminder:test',{rpc:async op=>op==='source'?j:op==='reserve'?{id:'x',phone}:true,useVariants:async()=>ok,check:async()=>true,send:async b=>{name=b.template.name;date=b.template.components[0].parameters[2].text;return Response.json({messages:[{id:'fake'}]})}});
+  assert.equal(date,'AMANHÃ (20/12/2026)');
+  assert.equal(state,'accepted');assert.equal(name,'pontal_lembrete_vencimento_'+ending);
+ }
+});
+
+test('Faturas · segunda-feira apenas para o dia 20 de novas competências',()=>{
+ const draft={id:'2027-01',status:'draft'};
+ assert.equal(nextInvoiceDue('2026-11'),'2026-12-20');
+ assert.equal(nextInvoiceDue('2026-12'),'2027-01-20');
+ assert.equal(nextInvoiceDue('2027-01'),'2027-02-22');
+ assert.equal(nextInvoiceDue('2027-05'),'2027-06-21');
+ assert.equal(draftDueDate(draft,'2027-02-20'),'2027-02-22');
+ assert.equal(draftDueDate(draft,'2027-02-21'),'2027-02-21');
+ assert.equal(draftDueDate({...draft,revision_open:true},'2027-02-20'),'2027-02-20');
+ assert.equal(draftDueDate({...draft,status:'closed'},'2027-02-20'),'2027-02-20');
+});
+test('WhatsApp · AMANHÃ apenas na véspera real, incluindo domingo para a segunda 21 ou 22',()=>{
+ for(const [month,day] of [['01',20],['02',22],['06',21]]){
+  const j=item(),prefix='2027-'+month+'-';
+  j.data.invoices[1].due_date=prefix+day;
+  for(let d=18;d<=day;d++){
+   j.today=prefix+d;
+   if(d===day-1)assert.equal(args(j)[2],'AMANHÃ ('+day+'/'+month+'/2027)');
+   else assert.equal(prepare(j),null);
+  }
+ }
+ const j=item();j.today='2027-02-19';j.data.invoices[1].due_date='2027-02-20';
+ assert.equal(prepare(j),null);
+ j.today='2027-01-20';j.data.invoices[1].due_date='2027-01-21';
+ assert.equal(prepare(j),null);
 });

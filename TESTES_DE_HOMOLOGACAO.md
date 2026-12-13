@@ -1,3 +1,7 @@
+## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
+
+220 testes passaram. A competência novembro de 2026 mantém 20/12, dezembro vence em 20/01/2027, janeiro em 22/02 e maio em 21/06. Simulação do calendário mensal de dezembro de 2026 a dezembro de 2036 sem divergências na véspera. Verificados cancelamento livre, pausa para revisão, primeira entrega por adesão e seleção dos modelos sem disparos.
+
 ## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
 Verificados em ambiente local o acesso administrativo, o bloqueio de perfis indevidos, o cancelamento com o número curto, a recusa de autorização abreviada, o piloto gratuito e a validação de arquivos. Download simulado em 320, 390 e 1280 px. Anexo JPEG real recuperado e verificado no servidor, sem gravar outra cópia. Relatório testado com múltiplos testes técnicos. Antes da ativação conferir a autorização do responsável e cada modelo de utilidade.

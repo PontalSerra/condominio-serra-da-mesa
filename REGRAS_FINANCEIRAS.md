@@ -1,3 +1,7 @@
+## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
+
+A partir da competência dezembro de 2026, o vencimento padrão é o dia 20 do mês seguinte, transferido para segunda se cair no sábado (22) ou domingo (21). Não há ajuste adicional por feriado. Preservar as datas das faturas emitidas e dos meses reabertos. A competência novembro de 2026 mantém o vencimento de 20/12/2026. O lembrete considera o saldo individual na véspera do vencimento efetivo.
+
 ## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
 O controle preventivo reserva R$ 0,035 por tentativa até R$ 10,00 e alerta a partir de R$ 7,00. Entregas com gratuidade informada pela Meta não entram no gasto estimado. Conferir o extrato antes de lançar despesa ou reembolso, uma única vez. Receber um comprovante não dá baixa na fatura. Desde 01/10/2026, a janela de atendimento de 24 horas, por si só, não garante gratuidade para modelos de utilidade. Ver [preços da Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/).

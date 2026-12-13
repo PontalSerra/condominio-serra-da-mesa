@@ -1,3 +1,7 @@
+## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
+
+Automação desligada. A administração pode interromper avisos por solicitação em qualquer canal. Os três modelos anteriores seguem aprovados. As seis versões enviadas à Meta em 12/12/2026 estão em análise na última consulta. A primeira competência com a regra de fim de semana é dezembro de 2026.
+
 ## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
 Painel da administração em Avisos → Acompanhar WhatsApp. Resposta real do piloto entregue e lida sem cobrança. Automação suspensa e sem data de início. Nenhum envio a moradores. Consulte supabase/WHATSAPP_117.md.

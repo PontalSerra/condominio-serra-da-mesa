@@ -1,5 +1,23 @@
 const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const cents=v=>Math.round((Number(v||0)+Number.EPSILON)*100);
+// Datas civis. A primeira competência nova é dezembro de 2026.
+// Nunca recalcular a data de uma fatura emitida, nem ao reabrir o mês.
+export function draftDueDate(period,date){
+ if(!period||period.id<'2026-12'||period.status!=='draft'||period.revision_open||!date?.endsWith('-20'))return date;
+ const weekday=new Date(date+'T00:00:00Z').getUTCDay();
+ return weekday===6||weekday===0?date.slice(0,8)+(weekday===6?'22':'21'):date;
+}
+export function nextInvoiceDue(id){
+ const [year,month]=id.split('-').map(Number);
+ const date=new Date(Date.UTC(year,month,20)).toISOString().slice(0,10);
+ return draftDueDate({id,status:'draft'},date);
+}
+export function reminderDueTomorrow(today,due){
+ if(Date.parse(due)-Date.parse(today)!==86400000)return false;
+ const weekday=new Date(due+'T00:00:00Z').getUTCDay();
+ if(due<'2027-01-01')return due.endsWith('-20');
+ return due.endsWith('-20')?weekday>=1&&weekday<=5:/-2[12]$/.test(due)&&weekday===1;
+}
 export function dueParts(value){
  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||'').slice(0,10));
  if(!m||Number(m[2])<1||Number(m[2])>12||Number(m[3])<1||Number(m[3])>31)return null;

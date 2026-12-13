@@ -1,3 +1,4 @@
+import {reminderDueTomorrow} from '../../../cobrancas-individuais.js';
 import {ownerLedger} from '../../../saldos.js';
 
 export const templates=Object.freeze({
@@ -6,6 +7,19 @@ export const templates=Object.freeze({
  payment:'pontal_pagamento_registrado_v1',
  pilot:'hello_world'
 });
+const financial=['invoice','reminder','payment'];
+const variant=(kind,first)=>templates[kind].replace(/_v1$/,first?'_inicial_v2':'_regular_v2');
+const variants=financial.flatMap(kind=>[variant(kind,true),variant(kind,false)]);
+const instruction='Se não quiser mais receber estes avisos, é só nos avisar por aqui.';
+export function wantsToStop(body){
+ const text=String(body??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  .replace(/[^a-z0-9]+/g,' ').trim()
+  .replace(/^(?:(?:oi|ola|bom dia|boa tarde|boa noite|por favor|por gentileza) )+/,'')
+  .replace(/ (?:por favor|por gentileza|obrigad[oa]|obrigad[oa] pela atencao)$/,'');
+ return /^(?:sair|pare|stop|cancelar|descadastrar|(?:eu )?(?:quero|gostaria de|desejo) (?:sair|me descadastrar|parar de receber|cancelar os avisos)(?: (?:da lista|do whatsapp))?|(?:me (?:retire|remova|tire)|retire me|remova me|tire me)(?: (?:da lista|do grupo de avisos))?|(?:eu )?nao (?:quero|desejo) mais)$/.test(text)
+  || /^(?:(?:eu )?nao (?:quero|desejo)(?: mais)? receber(?: mais)?|(?:eu )?quero parar de receber|parem? de (?:me )?(?:mandar|enviar)|nao (?:me )?(?:mande|mandem|envie|enviem)(?: mais)?|cancele(?:m)?|cancelar|suspender)(?: (?:mais|os|as|esses|estes|essas|estas|seus|suas))* (?:avisos|mensagens|notificacoes|lembretes|comunicados)(?: (?:do pontal|financeiros|pelo whatsapp|no whatsapp|por aqui|aqui))*$/.test(text)
+  || /^(?:eu )?nao (?:quero|desejo) mais receber$/.test(text);
+}
 const currency=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const formatDate=d=>d.split('-').reverse().join('/');
 const isDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
@@ -29,8 +43,8 @@ export function prepare(j){
   const inv=ledger.rows.find(x=>x.id===j.source_id&&x.period===j.period_id);
   if(!inv||ledger.pending||!(inv.remaining>0)||!Number.isFinite(inv.remaining)||!isDate(inv.due_date)||inv.due_date<j.today)return null;
   if(j.kind==='reminder'){
-   if(!j.today.endsWith('-19')||inv.due_date!==j.today.slice(0,8)+'20')return null;
-   args=[name,currency.format(inv.remaining),formatDate(inv.due_date)];
+   if(!reminderDueTomorrow(j.today,inv.due_date))return null;
+   args=[name,currency.format(inv.remaining),'AMANHÃ ('+formatDate(inv.due_date)+')'];
   }else{
    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(j.period_id))return null;
    const period=new Intl.DateTimeFormat('pt-BR',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(j.period_id+'-01T00:00:00Z'));
@@ -40,11 +54,12 @@ export function prepare(j){
  return {...template,components:[{type:'body',parameters:args.map(text=>({type:'text',text}))}]};
 }
 
-export async function processOne(key,{rpc,check,send,actor,testPhone}){
+export async function processOne(key,{rpc,check,send,actor,testPhone,useVariants}){
  const pilot=key==='pilot:1';
  const j=pilot?{kind:'pilot'}:await rpc('source',{key});
  const template=prepare(j);
  if(!template)return 'skipped';
+ if(!pilot&&typeof j.first_notice==='boolean'&&await useVariants?.())template.name=variant(j.kind,j.first_notice);
  if(!await check(template))return 'blocked';
  const slot=await rpc('reserve',pilot?{key,actor,phone:testPhone}:{key,version:j.version});
  if(slot.skip)return slot.skip;
@@ -79,8 +94,9 @@ export async function ingest(event,config,rpc){
    if(field!=='messages'||v?.metadata?.phone_number_id!==config.phoneId)continue;
    for(const m of v.messages||[]){
     const file=m.type==='image'?m.image:m.type==='document'?m.document:null;
+    const body=m.text?.body??m.button?.text??m.interactive?.button_reply?.title??null;
     if(m.from&&m.id&&m.timestamp)await rpc('inbound',{phone:m.from,id:m.id,time:m.timestamp,
-     body:m.text?.body??m.button?.text??null,media:file?.id,mime:file?.mime_type,caption:file?.caption});
+     body,stop:wantsToStop(body??file?.caption),media:file?.id,mime:file?.mime_type,caption:file?.caption});
    }
    for(const s of v.statuses||[]){
     if(!s.id||!s.recipient_id||!['sent','delivered','read','failed'].includes(s.status))continue;
@@ -102,7 +118,21 @@ export function graphClient(config,request=fetch){
    body:body?JSON.stringify(body):undefined
  });
  const validated=new Set();
+ let useNew;
  return {
+  async useVariants(){
+   if(useNew!==undefined)return useNew;
+   const r=await api(accountId+'/message_templates?fields=name,status,language,category,components&limit=100');
+   if(!r.ok)return false;
+   const rows=(await r.json()).data||[];
+   useNew=variants.every(n=>rows.some(t=>{
+    if(t.name!==n||t.status!=='APPROVED'||t.language!=='pt_BR'||t.category!=='UTILITY')return false;
+    const body=t.components?.find(c=>c.type==='BODY')?.text;
+    return !!body&&!/\bSAIR\b/i.test(body)&&body.includes(instruction)===n.endsWith('_inicial_v2');
+   }));
+   if(useNew)for(const n of variants)validated.add(n);
+   return useNew;
+  },
   async attachment({media,mime}){
    if(!/^\d{1,32}$/.test(media)||!Object.hasOwn(signatures,mime))return null;
    const meta=await api(media+'?phone_number_id='+phoneId);
@@ -130,8 +160,8 @@ export function graphClient(config,request=fetch){
   },
   async check(t){
    const name=t.name;
-   if(!Object.values(templates).includes(name))return false;
    if(validated.has(name))return true;
+   if(!Object.values(templates).includes(name))return false;
    const r=await api(accountId+'/message_templates?fields=name,status,language,category&name='+encodeURIComponent(name));
    if(!r.ok)return false;
    const ok=(await r.json()).data?.some(x=>x.name===name&&x.language===t.language.code&&x.status==='APPROVED'&&x.category==='UTILITY');
@@ -195,7 +225,11 @@ export async function handle(req,{config:c,rpc,getUser,client=graphClient}){
    return reply({...summary,enabled:ready&&!!c.cron&&c.mode==='live'&&summary.enabled,
       canPilot:!!(role.technical&&ready&&c.mode==='pilot'&&c.testPhone&&!summary.paused&&!summary.pilot)});
   }
-  if(body.action==='ack'&&typeof body.id==='string')return reply({ok:await rpc('ack',{actor,id:body.id})});
+  if(body.action==='ack'&&typeof body.id==='string')return reply({ok:await rpc('ack',{actor,id:body.id,decision:body.decision})});
+  if(body.action==='stop'&&body.confirm===true){
+   const target=typeof body.id==='string'?{id:body.id}:{phone:body.phone};
+   return reply({ok:await rpc('stop',{actor,...target})});
+  }
   if(body.action!=='pilot'||!role.technical||!ready||c.mode!=='pilot'||!c.testPhone||body.confirm!==true)return reply({},403);
   return reply({state:await processOne('pilot:1',{actor,testPhone:c.testPhone,rpc,...client(c)})});
  }catch{

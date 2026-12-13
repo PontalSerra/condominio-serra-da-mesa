@@ -28,9 +28,14 @@ export function waPanel(info,{h,brl,technical,entries}){
  ${existing?`<p>Conta já lançada no Caixa · ${brl(existing.amount)}</p>`:possibleCost?`<button class="btn light" data-action="wa-expense" data-id="${h(month)}">Registrar despesa ou reembolso</button>`:''}
  <h3>Respostas a atender</h3>
  ${inbox.map(m=>`<div class="note"><b>+${h(m.phone)}</b> · ${h(new Date(m.received_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))}<p style="white-space:pre-wrap">${h(m.body)}</p>
+ ${m.review?'<p><strong>Avisos em pausa.</strong> Se a pessoa pediu para parar, cancele sem exigir ligação.</p>':''}
  ${m.attachment?`<button class="btn primary" data-action="wa-media" data-id="${h(m.event_id)}">Baixar ${m.attachment==='application/pdf'?'PDF':'imagem'}</button><p class="mini">Até 5 MB. Disponível por até 7 dias ou até marcar como atendida. Confira o extrato antes de registrar o pagamento.</p>`:''}
- <div class="actions"><a class="btn outline" href="https://wa.me/${encodeURIComponent(m.phone)}" rel="noopener noreferrer" target="_blank">Abrir WhatsApp do aparelho</a><button class="btn light" data-action="wa-ack" data-id="${h(m.event_id)}">Marcar como atendida</button></div></div>`).join('')||'<p>Nenhuma resposta pendente.</p>'}
- <details><summary>Como funcionam os avisos</summary><p>${info.enabled?'O responsável financeiro pode enviar AUTORIZO PONTAL pelo número cadastrado.':'Os avisos de fatura, vencimento e pagamento estão desligados.'} Para cancelar, envie SAIR ao WhatsApp do Pontal.</p></details></section>`;
+ <div class="actions">${m.review?`<button class="btn primary" data-action="wa-stop" data-id="${h(m.event_id)}">Cancelar avisos</button><button class="btn light" data-action="wa-reviewed" data-id="${h(m.event_id)}">Não pediu cancelamento</button>`:`<button class="btn light" data-action="wa-ack" data-id="${h(m.event_id)}">Marcar como atendida</button>`}
+ <a class="btn outline" href="https://wa.me/${encodeURIComponent(m.phone)}" rel="noopener noreferrer" target="_blank">Abrir WhatsApp do aparelho</a></div></div>`).join('')||'<p>Nenhuma resposta pendente.</p>'}
+ <details><summary>Cancelamento por outro canal</summary><p>Registre aqui um pedido recebido por telefone, e-mail ou pessoalmente. Apenas os avisos financeiros pelo WhatsApp serão cancelados.</p>
+ <label class="field">Celular cadastrado com DDD<input id="wa-stop-phone" type="tel" autocomplete="off" placeholder="(00) 90000-0000"></label>
+ <button class="btn outline" data-action="wa-stop-phone">Cancelar avisos desse número</button></details>
+ <details><summary>Como funcionam os avisos</summary><p>${info.enabled?'O responsável financeiro pode enviar AUTORIZO PONTAL pelo número cadastrado.':'Os avisos de fatura, vencimento e pagamento estão desligados.'} A pessoa pode pedir o cancelamento a qualquer momento, por mensagem ou com a administração.</p></details></section>`;
 }
 
 export async function waAction(action,id,ui){
@@ -67,7 +72,17 @@ export async function waAction(action,id,ui){
   const {state}=await call({action:'pilot',confirm:true});
   ui.message(states[state]||'Confira o resultado no painel.');
  }
- if(action==='wa-ack'&&!(await call({action:'ack',id})).ok)throw Error('Atualize a lista de respostas.');
+ if(action==='wa-stop'||action==='wa-stop-phone'){
+  const phone=action==='wa-stop-phone'?document.getElementById('wa-stop-phone').value.replace(/\D/g,''):'';
+  if(action==='wa-stop-phone'&&!/^(?:55)?[1-9]\d9\d{8}$/.test(phone))throw Error('Informe o celular cadastrado com DDD e nono dígito.');
+  if(!confirm('Cancelar os avisos financeiros pelo WhatsApp '+(phone?'para o número '+phone:'para quem enviou esta resposta')+'? As faturas continuam no aplicativo.'))return;
+  if(!(await call({action:'stop',confirm:true,...(phone?{phone}:{id})})).ok)throw Error('Confira o telefone cadastrado ou atualize o painel.');
+  ui.message('Avisos cancelados.');
+ }
+ if(action==='wa-ack'||action==='wa-reviewed'){
+  if(action==='wa-reviewed'&&!confirm('Conferiu a resposta e não há pedido de cancelamento? Isso encerra este atendimento e remove a pausa desta resposta.'))return;
+  if(!(await call({action:'ack',id,decision:action==='wa-reviewed'?'not_opt_out':undefined})).ok)throw Error('Atualize a lista de respostas.');
+ }
  const info=await call({action:'summary',month});
  if(!ui.stillAdmin())return;
  const html=waPanel(info,{technical,h,entries,brl});

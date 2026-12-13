@@ -1,3 +1,7 @@
+## 0.3.56 · Vencimento e atendimento pelo WhatsApp · melhorias 117 e 118
+
+O aplicativo calcula o dia civil ao abrir o mês ou editar o rascunho original. A seleção SQL em horário de Brasília e a função whatsapp-batch verificam a véspera da data registrada. Os modelos alternativos só entram como conjunto aprovado na categoria de utilidade. A primeira entrega é controlada por adesão. Solicitações duvidosas suspendem avisos até a conferência administrativa.
+
 ## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
 Sem cópia permanente de mídia no Pontal. A função de servidor solicita o arquivo à Meta sob demanda por até sete dias para administradores com sessão válida. Limite de 5 MiB. Não expor token, endereço da mídia ou sua chave ao navegador. Ao atender, remover o identificador de mídia. Cada teste possui uma reserva única. O campo de situação do primeiro piloto consulta apenas a reserva pilot:1. As estatísticas incluem todas as tentativas e distinguem as entregas marcadas como gratuitas.
