@@ -1,6 +1,6 @@
-## 0.3.55 · WhatsApp em homologação · melhoria 117
+## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
-Em 12/12/2026, o piloto confirmou o recebimento e a entrega da resposta ao técnico. A interface de Comunicados e o atalho de reembolso continuam em homologação.
+Painel administrativo do WhatsApp com indicação de gratuidade, cancelamento inclusive sem nono dígito e acesso temporário a imagens JPEG, PNG e arquivos PDF. Os avisos automáticos seguem desligados.
 
 ## 0.3.54 · Controles do Caixa
 

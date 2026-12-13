@@ -1324,6 +1324,17 @@ test('WhatsApp 117 · esquema local do projeto, acesso privado, consentimento, r
  assert.equal(received.find(m=>m.event_id==='full').phone,phone);
  assert.deepEqual((await call('summary')).stats,[]);
  assert.equal((await call('summary')).paused,true);
+ assert.equal(await call('inbound',{phone:short,body:null,id:'photo',media:'314',mime:'image/jpeg',caption:'Teste'}),true);
+ const photo=(await call('summary')).inbox.find(m=>m.event_id==='photo');
+ assert.equal(photo.attachment,'image/jpeg');
+ assert.equal(photo.media_id,undefined);
+ assert.equal(await call('media',{actor:userB,id:'photo'}),null);
+ assert.deepEqual(await call('media',{actor,id:'photo'}),{media:'314',mime:'image/jpeg'});
+ assert.equal(await call('ack',{actor,id:'photo'}),true);
+ assert.equal(await call('media',{actor,id:'photo'}),null);
+ for(const cmd of [' sair ', 'STOP', 'CANCELAR']) {
+  assert.equal(await call('inbound',{phone:short,body:cmd,time:Math.floor(Date.now()/1000)-120,id:'cmd-'+cmd}),true);
+ }
  await db.exec('begin;reset role');
  await db.query("update pontal_personal_profiles set phone=$1 where user_id=$2",[short.slice(2),userA]);
  await service();
@@ -1334,9 +1345,7 @@ test('WhatsApp 117 · esquema local do projeto, acesso privado, consentimento, r
  assert.equal(await incoming('556132001010','Oi','fixed'),false);
  await db.exec('rollback');
  await db.exec("reset role;update pontal_wa.settings set paused=false;set role service_role");
- for(const cmd of [' sair ', 'STOP', 'CANCELAR', 'autorizo pontal']) {
-  assert.equal(await incoming(short,cmd,'cmd-'+cmd),false);
- }
+ assert.equal(await incoming(short,'autorizo pontal','alias-opt-in'),false);
  assert.equal((await call('summary')).authorized,0);
  assert.equal((await call('reserve',{key:'pilot:1',phone:short,actor})).skip,'recipient');
  assert.equal((await call('reserve',{key:'pilot:1',phone,actor:userB})).skip,'recipient');
@@ -1346,7 +1355,9 @@ test('WhatsApp 117 · esquema local do projeto, acesso privado, consentimento, r
  await call('status',{id:pilot.id,state:'uncertain'});
  await call('status',{id:pilot.id,state:'read',phone,provider:'test.1'});
  await call('status',{id:pilot.id,state:'accepted',provider:'test.1'});
- await call('status',{provider:'test.1',state:'delivered',phone});
+ await call('status',{provider:'test.1',state:'delivered',phone,billable:false});
+ assert.equal((await call('summary')).stats[0].estimated_mills,0);
+ assert.equal((await call('summary')).stats[0].free_qty,1);
  assert.equal((await call('summary')).pilot,'read');
  await db.exec("reset role;update pontal_wa.settings set live_from=now()-interval '20 minutes';set role service_role");
  assert.deepEqual(await call('jobs'),[]);
@@ -1366,7 +1377,7 @@ test('WhatsApp 117 · esquema local do projeto, acesso privado, consentimento, r
  assert.ok(reserved.id);
  assert.ok((await call('reserve',{key,version})).skip);
  await call('status',{id:reserved.id,state:'accepted',provider:'test.2'});
- await call('inbound',{id:'msg2',phone,time:time+1,body:' sair '});
+ await call('inbound',{id:'msg2',phone:short,time:time+1,body:' sair '});
  await call('inbound',{id:'msg1',phone,time,body:'AUTORIZO PONTAL'});
  assert.deepEqual(await call('jobs'),[]);
  assert.equal((await call('summary')).authorized,0);

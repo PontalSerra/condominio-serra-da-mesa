@@ -35,6 +35,8 @@ create table if not exists pontal_wa.inbox (
  event_id text primary key, body text not null, phone text not null, received_at timestamptz default now(),
  handled_at timestamptz, handled_by uuid
 );
+alter table pontal_wa.inbox add column if not exists media_id text,
+ add column if not exists media_type text;
 do $$ declare t text;
 begin
  foreach t in array array['settings','choices','dispatch','events','inbox'] loop
@@ -141,12 +143,21 @@ begin
     'enabled',(select coalesce(live_from<=now(),false) and not paused from pontal_wa.settings),
     'authorized',(select count(*) from pontal_wa.contacts where authorized),
     'pilot',(select state from pontal_wa.dispatch where kind='pilot'),
-    'stats',coalesce((select jsonb_agg(to_jsonb(z)) from (select kind,state,count(*) qty,sum(mills) mills
-     from pontal_wa.dispatch where month_key=mk group by kind,state) z),'[]'),
-    'inbox',coalesce((select jsonb_agg(to_jsonb(z)) from (select event_id,phone,body,received_at
+    'stats',coalesce((select jsonb_agg(to_jsonb(z)) from (select kind,state,count(*) qty,sum(mills) mills,
+       count(*) filter(where free_delivery) free_qty,coalesce(sum(mills) filter(where not free_delivery),0) estimated_mills
+     from (select d.*,coalesce((select not bool_or(e.billable) from pontal_wa.events e
+        where e.dispatch_id=d.id and e.status in ('sent','delivered','read')),false)
+        and d.state in ('delivered','read') as free_delivery from pontal_wa.dispatch d where month_key=mk) x
+     group by kind,state) z),'[]'),
+    'inbox',coalesce((select jsonb_agg(to_jsonb(z)) from (select event_id,phone,body,received_at,
+      case when media_id is not null and received_at>now()-interval '7 days' then media_type end as attachment
       from pontal_wa.inbox where handled_at is null order by received_at limit 30) z),'[]'));
+ elsif op='media' then
+  return (select jsonb_build_object('media',media_id,'mime',media_type) from pontal_wa.inbox
+   where event_id=arg->>'id' and handled_at is null and media_id is not null
+     and received_at>now()-interval '7 days' and exists(select from public.app_admins where user_id=who));
  elsif op='ack' then
-  update pontal_wa.inbox set handled_at=now(),handled_by=who where event_id=arg->>'id'
+  update pontal_wa.inbox set handled_at=now(),handled_by=who,media_id=null,media_type=null where event_id=arg->>'id'
     and handled_at is null and exists(select from public.app_admins where user_id=who);
   return to_jsonb(found);
  elsif op='jobs' then
@@ -177,7 +188,15 @@ begin
   return jsonb_build_object('id',msg.id,'phone',msg.phone,'warn',price+35>=7000);
  elsif op='inbound' then
   f:=pontal_wa.br_phone(arg->>'phone');
-  label:=upper(btrim(arg->>'body'));
+  label:=upper(btrim(arg->>'body',E' \t\r\n'));
+  -- O número curto só pode interromper avisos. Nunca concede autorização.
+  if f is null and label in ('SAIR','STOP','CANCELAR')
+     and (arg->>'phone') ~ '^55[1-9][0-9][6-9][0-9]{7}$' then
+   f:=left(arg->>'phone',4)||'9'||substr(arg->>'phone',5);
+   if not exists(select from pontal_wa.contacts where phone=f)
+      and not exists(select from pontal_wa.choices where phone=f and allowed)
+   then return 'false'; end if;
+  end if;
   if label in ('SAIR','STOP','CANCELAR','AUTORIZO PONTAL') then
    if f is null then return 'false'; end if;
    ts:=to_timestamp((arg->>'time')::bigint);
@@ -197,8 +216,14 @@ begin
     then return 'false'; end if;
    elsif not exists (select 1 from pontal_wa.contacts where phone=f)
       and not exists (select 1 from pontal_wa.dispatch where phone=f) then return 'false'; end if;
-   insert into pontal_wa.inbox(event_id,phone,body)
-   values(arg->>'id',f,left(coalesce(arg->>'body','Anexo ou mensagem sem texto'),2000)) on conflict do nothing;
+   if (arg->>'media') ~ '^[0-9]{1,32}$' and arg->>'mime' in ('application/pdf','image/png','image/jpeg') then
+    insert into pontal_wa.inbox(event_id,phone,body,media_id,media_type)
+    values(arg->>'id',f,left('Anexo recebido. '||coalesce(arg->>'caption',''),2000),arg->>'media',arg->>'mime')
+    on conflict do nothing;
+   else
+    insert into pontal_wa.inbox(event_id,phone,body)
+    values(arg->>'id',f,left(coalesce(arg->>'body','Anexo ou mensagem sem texto'),2000)) on conflict do nothing;
+   end if;
   end if;
   return 'true';
  elsif op='status' then

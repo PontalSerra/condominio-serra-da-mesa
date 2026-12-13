@@ -1,6 +1,6 @@
-## 0.3.55 · WhatsApp em homologação · melhoria 117
+## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
-Confirmados o recebimento sem o nono dígito, o envio único de serviço e a entrega sem tarifa. Antes da ativação validar o consentimento, a interrupção por SAIR nos dois formatos, o tratamento de comprovantes e a entrega real de cada modelo com autorização específica.
+Verificados em ambiente local o acesso administrativo, o bloqueio de perfis indevidos, o cancelamento com o número curto, a recusa de autorização abreviada, o piloto gratuito e a validação de arquivos. Download simulado em 320, 390 e 1280 px. Antes da ativação conferir um anexo real, a autorização do responsável e cada modelo de utilidade.
 
 ## 0.3.54 · Controles do Caixa
 

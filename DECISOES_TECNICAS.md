@@ -1,6 +1,6 @@
-## 0.3.55 · WhatsApp em homologação · melhoria 117
+## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
-A resposta de serviço do piloto foi restrita à mensagem de entrada conferida com o cadastro técnico. O bloqueio de duplicação usa a reserva pilot:1. O procedimento temporário foi retirado após o teste. Preservar a reserva e o bloqueio geral. Consulte supabase/WHATSAPP_117.md.
+Sem cópia permanente de mídia no Pontal. A função de servidor solicita o arquivo à Meta sob demanda por até sete dias para administradores com sessão válida. Limite de 5 MiB. Não expor token, endereço da mídia ou sua chave ao navegador. Ao atender, remover o identificador de mídia. A reserva técnica continua bloqueando a duplicação do piloto.
 
 ## 0.3.54 · Controles do Caixa
 

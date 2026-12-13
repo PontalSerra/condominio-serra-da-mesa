@@ -85,3 +85,36 @@ test('WhatsApp · relatório separa entregas e reservas, alerta em R$ 7 e bloque
  const html=waPanel({month:'2026-12',stats:[],authorized:0,inbox:[{phone,body:'<img onerror=alert()>',event_id:'x'}],canPilot:true},{h:s=>s.replaceAll('<','&lt;'),brl:String,technical:false,entries:[]});
  assert.doesNotMatch(html,/wa-pilot|<img/);
 });
+
+test('WhatsApp · teste gratuito sem reembolso, anexos e pausa visíveis',()=>{
+ const stats=[{kind:'pilot',state:'read',qty:1,mills:35,estimated_mills:0,free_qty:1}];
+ const html=waPanel({month:'2026-12',stats,authorized:0,inbox:[{phone,body:'Anexo',event_id:'x',attachment:'application/pdf'}],pilot:'read'},{h:String,brl:String,entries:[]});
+ assert.match(html,/1 sem cobrança/);assert.match(html,/Baixar PDF/);
+ assert.doesNotMatch(html,/wa-expense|wa-pilot/);
+ assert.equal(totals(stats).delivered,0);assert.equal(totals(stats).reserved,35);
+});
+
+test('WhatsApp · anexo restrito ao administrador, sem aceitar o identificador da Meta fornecido pelo cliente',async()=>{
+ const deps={config,getUser:async()=>null,rpc:async()=>({admin:false})};
+ const req=()=>post({action:'media',id:'event',media:'9999'});
+ assert.equal((await handle(req(),deps)).status,401);
+ deps.getUser=async()=>'a';
+ assert.equal((await handle(req(),deps)).status,403);
+ deps.rpc=async(op,arg)=>{if(op==='roles')return {admin:true};assert.deepEqual(arg,{actor:'a',id:'event'});return {media:'123',mime:'application/pdf'}};
+ deps.client=()=>({attachment:async file=>{assert.equal(file.media,'123');return new TextEncoder().encode('%PDF-test')}});
+ const r=await handle(req(),deps);assert.equal(await r.text(),'%PDF-test');assert.equal(r.headers.get('cache-control'),'no-store');
+});
+
+test('WhatsApp · origem, tipo e tamanho conferidos antes de entregar o arquivo',async()=>{
+ const file={media:'123',mime:'application/pdf'},meta={id:'123',file_size:6,mime_type:file.mime,url:'https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=123'};
+ let n=0,payload='%PDF-x';
+ const client=graphClient(config,async(url,opts)=>{
+  if(String(url).startsWith('https://graph.facebook.com/'))return Response.json(meta);
+  n++;assert.equal(opts.redirect,'error');return new Response(payload);
+ });
+ assert.equal(new TextDecoder().decode(await client.attachment(file)),payload);
+ payload='denied';assert.equal(await client.attachment(file),null);
+ meta.file_size=9999999;assert.equal(await client.attachment(file),null);
+ meta.file_size=6;meta.url='https://example.invalid/whatsapp_business/file';assert.equal(await client.attachment(file),null);
+ assert.equal(n,2);
+});

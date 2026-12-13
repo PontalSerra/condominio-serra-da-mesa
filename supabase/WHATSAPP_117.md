@@ -1,6 +1,6 @@
 # WhatsApp do Pontal · melhoria 117
 
-A base privada e a função whatsapp-batch permanecem com a automação suspensa. A tela 0.3.55 está em homologação.
+A base privada e a função whatsapp-batch permanecem com a automação suspensa. O painel 0.3.55 fica em Avisos, na área administrativa.
 
 ## Conexão verificada em 12/12/2026
 
@@ -12,7 +12,7 @@ A política de privacidade e as instruções de exclusão foram publicadas. O ap
 
 ## O que o painel mostra
 
-Em Comunicados, use **Acompanhar WhatsApp**. O acesso exige sessão administrativa. A reserva soma R$ 0,035 por tentativa registrada, inclusive falhas e respostas incertas. O painel avisa a partir de R$ 7,00. O máximo de 285 reservas usa R$ 9,975, sem arredondamento por mensagem. O cálculo vale por mês de reserva em Brasília, somente nesta função. Não inclui impostos, variações de tarifa, outros serviços, mensagens manuais ou automações independentes. Conferir o extrato da Meta. A estimativa inclui a reserva técnica do piloto gratuito. Separar gratuidades no painel antes de publicar. O sistema ainda não baixa comprovantes anexados. Validar a orientação ao morador antes da ativação.
+Em Avisos, use **Acompanhar WhatsApp**. O acesso exige sessão administrativa. A reserva soma R$ 0,035 por tentativa registrada, inclusive falhas e respostas incertas. O painel avisa a partir de R$ 7,00. O máximo de 285 reservas usa R$ 9,975, sem arredondamento por mensagem. O cálculo vale por mês de reserva em Brasília, somente nesta função. Não inclui impostos, variações de tarifa, outros serviços, mensagens manuais ou automações independentes. Conferir o extrato da Meta. A estimativa inclui a reserva técnica do piloto gratuito. O campo de gasto estimado exclui entregas confirmadas como gratuitas.
 
 A administração pode registrar a cobrança efetiva ou o reembolso em Contas a pagar. O atalho reaproveita a descrição do mês, verifica se ela já consta no Caixa e deixa o valor em branco para conferência. Se uma pessoa adiantou o valor, registrar apenas a obrigação de reembolsá-la e usar o comprovante na baixa. Não lançar duas despesas. O botão de atendimento abre o WhatsApp do aparelho para resposta manual. A integração registra texto ou aviso de mídia e não baixa anexos.
 
@@ -30,9 +30,13 @@ A administração pode registrar a cobrança efetiva ou o reembolso em Contas a 
 
 ## Recebimento sem o nono dígito
 
-Para mensagens comuns, a caixa de entrada também aceita um remetente de 12 dígitos com 55, DDD e oito dígitos iniciados de 6 a 9. A inclusão do 9 depois do DDD deve apontar para um único contato elegível. Um cadastro com o número curto impede a associação. O sistema conserva os dígitos que chegaram, sem atribuir titularidade. Essa regra não se aplica a consentimento, cancelamento, seleção de destinatários nem confirmação de entrega. Antes da ativação geral, validar separadamente como tratar solicitações de cancelamento nesse formato.
+Para mensagens comuns, a caixa de entrada também aceita um remetente de 12 dígitos com 55, DDD e oito dígitos iniciados de 6 a 9. A inclusão do 9 depois do DDD deve apontar para um único contato elegível. Um cadastro com o número curto impede a associação. O sistema conserva os dígitos que chegaram, sem atribuir titularidade. O número curto também permite cancelar por SAIR, CANCELAR ou STOP quando há um contato ou autorização correspondente. Não habilita consentimento, seleção de destinatários nem confirmação de entrega. Antes da ativação geral, validar separadamente como tratar solicitações de cancelamento nesse formato.
 
-Em instalações com a base 117 já aplicada, atualizar apenas a definição de `pontal_wa.run(text,jsonb)` em `whatsapp_117.sql`. Conferir as permissões e a pausa após a atualização. A validação real requer nova mensagem de entrada. Nenhuma resposta automática é gerada.
+Em instalações com a base 117 já aplicada, adicionar as colunas media_id e media_type ao inbox e atualizar a definição de `pontal_wa.run(text,jsonb)` em `whatsapp_117.sql`. Conferir as permissões e a pausa após a atualização. A validação real requer nova mensagem de entrada. Nenhuma resposta automática é gerada.
+
+## Comprovantes
+
+O painel permite baixar JPEG, PNG ou PDF até 5 MiB por até sete dias, se ainda disponível na Meta e pendente de atendimento. Somente a administração autenticada pode solicitar o arquivo. A função não salva uma cópia do conteúdo. O identificador é removido ao marcar a resposta como atendida. Nenhum pagamento é lançado ao receber um anexo. Não solicitar documentos pessoais. Validar com um arquivo sem dados reais antes de habilitar lembretes.
 
 ## Verificação
 

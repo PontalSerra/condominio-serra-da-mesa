@@ -78,7 +78,9 @@ export async function ingest(event,config,rpc){
   for(const {field,value:v} of entry.changes||[]){
    if(field!=='messages'||v?.metadata?.phone_number_id!==config.phoneId)continue;
    for(const m of v.messages||[]){
-    if(m.from&&m.id&&m.timestamp)await rpc('inbound',{phone:m.from,id:m.id,time:m.timestamp,body:m.text?.body??m.button?.text??null});
+    const file=m.type==='image'?m.image:m.type==='document'?m.document:null;
+    if(m.from&&m.id&&m.timestamp)await rpc('inbound',{phone:m.from,id:m.id,time:m.timestamp,
+     body:m.text?.body??m.button?.text??null,media:file?.id,mime:file?.mime_type,caption:file?.caption});
    }
    for(const s of v.statuses||[]){
     if(!s.id||!s.recipient_id||!['sent','delivered','read','failed'].includes(s.status))continue;
@@ -89,6 +91,8 @@ export async function ingest(event,config,rpc){
  }
 }
 
+const signatures={'image/png':[137,80,78,71,13,10,26,10],'image/jpeg':[255,216,255],'application/pdf':[37,80,68,70,45]};
+const maxMedia=5*1024*1024;
 export function graphClient(config,request=fetch){
  const {graph,token,phoneId,accountId}=config;
  if(!/^v[0-9]{2}\.0$/.test(graph)||!token||!/^\d+$/.test(phoneId)||!/^\d+$/.test(accountId))throw Error('Credenciais ausentes');
@@ -99,6 +103,31 @@ export function graphClient(config,request=fetch){
  });
  const validated=new Set();
  return {
+  async attachment({media,mime}){
+   if(!/^\d{1,32}$/.test(media)||!Object.hasOwn(signatures,mime))return null;
+   const meta=await api(media+'?phone_number_id='+phoneId);
+   if(!meta.ok)return null;
+   const info=await meta.json();
+   if(info.id!==media||info.mime_type!==mime||!(info.file_size>0&&info.file_size<=maxMedia))return null;
+   const url=new URL(info.url);
+   if(url.origin!=='https://lookaside.fbsbx.com'||url.username||url.password||!url.pathname.startsWith('/whatsapp_business/'))return null;
+   const res=await request(url,{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Authorization:'Bearer '+token}});
+   if(!res.ok||!res.body||Number(res.headers.get('content-length'))>maxMedia)return null;
+   const reader=res.body.getReader(),bytes=new Uint8Array(Number(info.file_size));
+   let pos=0;
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    if(pos+value.length>bytes.length){await reader.cancel();return null;}
+    bytes.set(value,pos);pos+=value.length;
+   }
+   if(pos!==bytes.length||!signatures[mime].every((b,i)=>b===bytes[i]))return null;
+   if(info.sha256){
+    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    if(info.sha256!==btoa(String.fromCharCode(...hash))&&info.sha256!==Array.from(hash,v=>v.toString(16).padStart(2,'0')).join(''))return null;
+   }
+   return bytes;
+  },
   async check(t){
    const name=t.name;
    if(!Object.values(templates).includes(name))return false;
@@ -153,6 +182,14 @@ export async function handle(req,{config:c,rpc,getUser,client=graphClient}){
    return reply(stats);
   }
   const body=await req.json();
+  if(body.action==='media'&&typeof body.id==='string'){
+   const file=await rpc('media',{actor,id:body.id});
+   if(!file||!ready)return reply({},404);
+   const bytes=await client(c).attachment(file);
+   if(!bytes)return reply({},410);
+   return new Response(bytes,{headers:{...cors,'Content-Type':'application/octet-stream',
+    'X-Content-Type-Options':'nosniff','Content-Disposition':'attachment','Content-Security-Policy':"default-src 'none'"}});
+  }
   if(body.action==='summary'){
    const summary=await rpc('summary',{month:body.month});
    return reply({...summary,enabled:ready&&!!c.cron&&c.mode==='live'&&summary.enabled,

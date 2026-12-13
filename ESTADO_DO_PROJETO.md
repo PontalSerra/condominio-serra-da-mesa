@@ -1,6 +1,6 @@
-## 0.3.55 · WhatsApp em homologação · melhoria 117
+## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
-Em 12/12/2026 o Pontal recebeu uma mensagem real e entregou a resposta de serviço gratuita ao técnico. Integração da Meta publicada, automação pausada, interface em homologação. Ver supabase/WHATSAPP_117.md.
+Painel da administração em Avisos → Acompanhar WhatsApp. Resposta real do piloto entregue e lida sem cobrança. Automação suspensa e sem data de início. Nenhum envio a moradores. Consulte supabase/WHATSAPP_117.md.
 
 ## 0.3.54 · Controles do Caixa
 
