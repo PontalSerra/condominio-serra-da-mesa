@@ -1,3 +1,7 @@
+## 0.3.69 · Pagamentos nos saldos por mês
+
+Conferir em Faturas e em Pagamentos e recibos os meses pagos e os parciais. Verificar pagamento direcionado, distribuição sem mês indicado, crédito inicial, excedente e histórico importado. Simular larguras de 320 a 1440 px nos três tamanhos de letra.
+
 ## 0.3.68 · Pessoas no celular
 
 Com dados de demonstração, validar Pessoas e Lotes de 320 a 1440 px nos três tamanhos de letra. Conferir se cada ficha cabe sem rolagem lateral e os seis botões abrem as ações do registro correto. Em 430 px o botão Regras de cobrança deve ficar em uma linha.

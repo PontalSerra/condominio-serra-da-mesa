@@ -1,3 +1,7 @@
+## 0.3.69 · Pagamentos nos saldos por mês
+
+A consulta individual lê valores e alocações do razão existente. Usa os vínculos históricos para não atribuir uma escolha de mês sem prova. Não altera o cálculo de distribuição nem os lançamentos.
+
 ## 0.3.68 · Pessoas no celular
 
 Cada cadastro e seus vínculos compartilham um tbody. Em telas estreitas a tabela adota fichas e os botões usam uma grade com quebra entre palavras. Em telas largas com letra normal a visualização tabular é mantida.

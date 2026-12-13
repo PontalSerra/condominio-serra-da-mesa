@@ -1,3 +1,7 @@
+## 0.3.69 · Pagamentos nos saldos por mês
+
+A consulta mensal distingue pagamento integral, pagamento parcial e crédito usado. Só explica o abatimento automático em pagamento parcial sem mês indicado. Nenhum valor, prioridade de quitação, data ou lançamento foi alterado.
+
 ## 0.3.68 · Pessoas no celular
 
 O ajuste de apresentação em Pessoas e Lotes preserva saldos, taxas, pagamentos e regras de cobrança.

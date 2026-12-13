@@ -1,3 +1,7 @@
+## 0.3.69 · Pagamentos nos saldos por mês
+
+Em Faturas e em Pagamentos e recibos, a consulta mensal distingue o que foi pago, o crédito usado e o saldo. A quitação integral mostra Pago.
+
 ## 0.3.68 · Pessoas no celular
 
 Em Pessoas, os dados e as ações de cada responsável ou lote ficam juntos no celular. As pessoas vinculadas continuam na ficha do responsável.

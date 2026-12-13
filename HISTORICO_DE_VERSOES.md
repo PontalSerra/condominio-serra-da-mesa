@@ -1,3 +1,7 @@
+## 0.3.69 · Pagamentos nos saldos por mês
+
+Melhoria nº 134. Simplificada a consulta de saldos do morador. O mês, o valor cobrado, o pagamento, o saldo e a data de quitação ficam juntos, sem a explicação geral repetida.
+
 ## 0.3.68 · Pessoas no celular
 
 Melhoria nº 133. Corrigida a quebra dos botões letra por letra. Regras de cobrança e Casa independente ocupam uma linha inteira. O acesso aos lotes continua na aba própria.

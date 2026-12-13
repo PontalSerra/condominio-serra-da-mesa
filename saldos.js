@@ -98,8 +98,49 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
  const total=key=>rows.reduce((n,r)=>n+cents(r[key]),0)/100;
  return {owner_id:ownerId,as_of:until,rows,allocations,original:total('original'),paid:total('paid'),outstanding:total('remaining'),credit:creditCents/100,balance:(rows.reduce((n,r)=>n+cents(r.remaining),0)-creditCents)/100,pending:rows.some(r=>r.pending)};
 }
-export function ledgerHtml(ledger,{h,brl,fmtDate=d=>d.split('-').reverse().join('/')},title='Saldos por mês — débitos mais antigos primeiro'){
- return `<section class="debt-ledger"><h3>${h(title)}</h3><p>Faturas permanecem separadas. Pagamentos com indicação de fatura abatem a seleção; sem indicação, os débitos mais antigos. Valores em reais (R$).</p><div class="table-wrap"><table><thead><tr><th>Competência / origem</th><th>Cobrado</th><th>Abatido</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}${r.historical?'<small>Histórico importado</small>':''}${r.deferred?'<small>'+brl(r.deferred)+' transferidos para a próxima fatura</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
+// A apresentação lê as alocações do razão sem refazer a distribuição.
+function residentBalances(ledger,{h,brl,fmtDate},data){
+ const sources=new Map((data.payments||[]).map(p=>[p.id,p]));
+ const linked=new Set((data.historical_payment_links||[]).map(l=>l.payment_id));
+ const imported=importedDebts(data,ledger.owner_id);
+ const parts=new Map();
+ for(const item of ledger.allocations){
+  const p=sources.get(item.payment_id),targets=p?.debt_targets||[];
+  const entry=parts.get(item.debt_id)||{credit:0,automatic:0};
+  if(item.payment_id==='opening-credit')entry.credit+=cents(item.amount);
+  else if(p&&!linked.has(p.id)){
+   if(!targets.length)entry.automatic+=cents(item.amount);
+   else if(!targets.some(id=>(imported.get(id)||id)===item.debt_id))entry.credit+=cents(item.amount);
+  }
+  parts.set(item.debt_id,entry);
+ }
+ const line=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
+ const rows=ledger.rows.map(r=>{
+  const {credit=0,automatic=0}=parts.get(r.id)||{};
+  const paid=cents(r.paid)-credit;
+  const date=r.paid_date?h(fmtDate(r.paid_date)):'Não informada';
+  return `<article class="month-balance">
+   <h3>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}</h3>
+   ${r.historical?'<small>Histórico importado</small>':''}
+   <dl>${line('Cobrado',brl(r.original))}
+   ${paid>0?line(r.remaining>0?'Pagamento parcial':'Pago',brl(paid/100)):''}
+   ${credit?line('Crédito usado',brl(credit/100)):''}
+   ${line(r.remaining?'Falta pagar':'Saldo',brl(r.remaining))}
+   ${!r.remaining&&r.original>0?line(r.paid_date?'Quitada em':'Data da quitação',date):''}</dl>
+   ${r.remaining>0&&automatic?`<small>${automatic===paid?'Valor abatido automaticamente porque o pagamento veio sem indicação de mês.':'Desse total, '+brl(automatic/100)+' vieram de pagamento sem indicação de mês.'}</small>`:''}
+   ${r.deferred?`<small>${brl(r.deferred)} transferidos para a próxima fatura</small>`:''}
+  </article>`;
+ }).join('');
+ return `<div class="monthly-balances">${rows||'<p>Sem cobranças emitidas.</p>'}
+  ${rows?`<article class="month-balance"><h3>Totais</h3><dl>${line('Cobrado',brl(ledger.original))}${line([...parts.values()].some(p=>p.credit)?'Pagamentos e créditos usados':'Pago',brl(ledger.paid))}${line(ledger.outstanding?'Falta pagar':'Saldo',brl(ledger.outstanding))}</dl></article>`:''}
+  ${ledger.credit?`<p>Crédito disponível <strong>${brl(ledger.credit)}</strong></p>`:''}
+  ${ledger.credit&&ledger.outstanding?`<p>Saldo líquido <strong>${brl(ledger.balance)}</strong></p>`:''}
+  ${ledger.pending?'<p class="note alert">O mês do saldo anterior ainda precisa ser conferido.</p>':''}</div>`;
+}
+
+export function ledgerHtml(ledger,{h,brl,residentData,fmtDate=d=>d.split('-').reverse().join('/')},title='Saldos por mês'){
+ if(residentData)return residentBalances(ledger,{h,brl,fmtDate},residentData);
+ return `<section class="debt-ledger"><h3>${h(title)}</h3><p>O pagamento vai para as faturas indicadas. Sem indicação, o sistema começa pela dívida mais antiga.</p><div class="table-wrap"><table><thead><tr><th>Competência / origem</th><th>Cobrado</th><th>Pagamentos e créditos usados</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}${r.historical?'<small>Histórico importado</small>':''}${r.deferred?'<small>'+brl(r.deferred)+' transferidos para a próxima fatura</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
 }
 
 export function overdueDays(due,today){

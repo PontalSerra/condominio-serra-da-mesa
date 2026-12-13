@@ -631,3 +631,12 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
  html:not([data-texto=grande],[data-texto=maior]) .people-table .people-tools>div{grid-template-columns:repeat(2,minmax(85px,1fr));min-width:210px}
  html:not([data-texto=grande],[data-texto=maior]) .people-table .people-tools.lot-tools>div{grid-template-columns:1fr 1.65fr;min-width:252px}
 }
+
+/* Saldos por mês na área individual */
+.monthly-balances .month-balance{border-top:1px solid var(--line);padding:17px 0 6px;margin-top:14px}
+.month-balance h3{margin:0 0 4px;font-size:1.05rem;line-height:1.35}
+.month-balance .invoice-due,.month-balance small{display:block;font-weight:400;color:var(--muted);line-height:1.45}
+.month-balance dl{margin:10px 0 0}
+.month-balance dl>div{display:flex;flex-wrap:wrap;gap:3px 12px;justify-content:space-between;padding:5px 0}
+.month-balance dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.month-balance dt,.month-balance dd{max-width:100%;overflow-wrap:break-word}
