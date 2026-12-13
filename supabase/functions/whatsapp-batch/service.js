@@ -23,6 +23,48 @@ export function wantsToStop(body){
 const currency=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const formatDate=d=>d.split('-').reverse().join('/');
 const isDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+// O mesmo razão da tela de Faturas já descontou baixas e aplicou estornos.
+// As três variáveis do lembrete são nome, saldo desta fatura e vencimento com
+// o resumo financeiro. Cada parâmetro de texto permanece em uma linha.
+const monthKey=/^\d{4}-(0[1-9]|1[0-2])$/;
+const shortMonths=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const inCents=amount=>Math.round((amount+Number.EPSILON)*100);
+function reminderText(ledger,inv,data){
+ if(!monthKey.test(inv.period))return null;
+ const due='AMANHÃ ('+formatDate(inv.due_date)+')';
+ const suspended=new Set(data.invoices.filter(i=>i.under_review).map(i=>i.id));
+ if(suspended.has(inv.id))return null;
+ const months=new Map();
+ let prior=0,review=false;
+ for(const row of ledger.rows){
+  if(row.id===inv.id||row.remaining<=0)continue;
+  if(row.period!=null&&!monthKey.test(row.period))return null;
+  if(row.period>=inv.period)continue;
+  if(!row.period&&!row.opening)return null;
+  if(suspended.has(row.id)){review=true;continue;}
+  const amount=inCents(row.remaining);
+  if(!Number.isSafeInteger(amount))return null;
+  prior+=amount;
+  const key=row.period||'';
+  months.set(key,(months.get(key)||0)+amount);
+ }
+ const notes=(review?'. Valores em revisão fora da soma':'')+
+  (ledger.credit>0?'. Crédito não aplicado: '+currency.format(ledger.credit):'');
+ if(!prior)return due+notes;
+ const total=prior+inCents(inv.remaining);
+ if(!Number.isSafeInteger(total))return null;
+ const money=c=>currency.format(c/100);
+ const parts=Array.from(months,([key,amount])=>{
+  const label=key?shortMonths[Number(key.slice(5))-1]+'/'+key.slice(0,4):'saldo sem mês detalhado';
+  return label+' — '+money(amount);
+ });
+ const prefix=due+'. Saldos anteriores: ';
+ const suffix='. Total em aberto até esta fatura: '+money(total)+notes;
+ const details=parts.join(' • ')+(parts.length>1?'. Subtotal anterior: '+money(prior):'');
+ // Históricos extensos ficam detalhados em Faturas, sem cortar valores nem dividir o envio.
+ return prefix+(details.length<=300?details:money(prior)+' (detalhes em Faturas)')+suffix;
+}
+
 export function prepare(j){
  if(!j||!Object.hasOwn(templates,j.kind))return null;
  const template={name:templates[j.kind],language:{code:j.kind==='pilot'?'en_US':'pt_BR'}};
@@ -44,7 +86,9 @@ export function prepare(j){
   if(!inv||ledger.pending||!(inv.remaining>0)||!Number.isFinite(inv.remaining)||!isDate(inv.due_date)||inv.due_date<j.today)return null;
   if(j.kind==='reminder'){
    if(!reminderDueTomorrow(j.today,inv.due_date))return null;
-   args=[name,currency.format(inv.remaining),'AMANHÃ ('+formatDate(inv.due_date)+')'];
+   const summary=reminderText(ledger,inv,data);
+   if(!summary)return null;
+   args=[name,currency.format(inv.remaining),summary];
   }else{
    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(j.period_id))return null;
    const period=new Intl.DateTimeFormat('pt-BR',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(j.period_id+'-01T00:00:00Z'));

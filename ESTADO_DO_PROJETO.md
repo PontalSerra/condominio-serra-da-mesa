@@ -1,3 +1,7 @@
+## 0.3.59 · Saldos anteriores no lembrete · melhoria 120
+
+O lembrete de véspera inclui as competências anteriores em aberto e o total até a fatura do aviso, quando houver saldo anterior. Automação desligada. Não houve disparos nesta versão.
+
 ## 0.3.58 · Comprovante bancário em Recebimentos · melhoria 119
 
 Em Recebimentos, a administração pode incluir uma foto ou um PDF ao registrar o pagamento ou em Recibo e anexo. Não há dependência do WhatsApp nem de cadastro de quem fez a transferência.

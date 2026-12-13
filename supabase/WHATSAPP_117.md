@@ -1,6 +1,6 @@
 # WhatsApp do Pontal · melhoria 117
 
-A base privada e a função whatsapp-batch permanecem com a automação suspensa. O painel 0.3.57 fica em Avisos, na área administrativa.
+A base privada e a função whatsapp-batch permanecem com a automação suspensa. O painel 0.3.59 fica em Avisos, na área administrativa.
 
 ## Conexão verificada em 12/12/2026
 
@@ -9,6 +9,10 @@ O usuário técnico Pontal Mensagens tem perfil de funcionário e acesso parcial
 O Supabase recebeu os sete parâmetros de conexão e bloqueio da etapa 4. A Meta confirmou o endereço, o campo `messages` na v27.0 e a inscrição da conta de mensagens de produção. O Supabase registrou HTTP 200 no desafio de verificação às 20h19 e no evento assinado de exemplo às 20h28, no horário de Brasília. O evento fictício não deixou mensagem na caixa de entrada. A conferência encontrou zero tentativas, pausa ativa e nenhuma data de início.
 
 A política de privacidade e as instruções de exclusão foram publicadas. O app da Meta está publicado. Teste anterior pelo painel sem entrega confirmada. Em 12/12/2026, o Pontal recebeu o teste às 21h23 e a Meta confirmou a entrega da resposta de serviço às 21h33min50s de Brasília, com billable=false. Recebimento confirmado no aparelho. O procedimento temporário foi retirado, a função original restaurada e a pausa conferida. A reserva do piloto permanece para impedir repetição. Os três modelos de utilidade estão aprovados. Em teste técnico separado, a Meta marcou a entrega do modelo de fatura como faturável dentro da janela de atendimento. A janela de 24 horas não garante isenção. O teste com anexo JPEG real validou o acesso ao arquivo na Meta sem gravar cópia no Pontal.
+
+## Lembrete com saldos anteriores · 0.3.59
+
+Atualizar somente pontal_wa.source(text) do arquivo whatsapp_117.sql antes de publicar o pacote da função. Conferir a pausa antes e depois. Não alterar as tabelas financeiras. O segundo campo do lembrete continua exclusivo para o saldo da fatura que vence amanhã. O terceiro campo traz AMANHÃ, a data e, se aplicável, o resumo dos saldos por competência e o total até a fatura. O vencimento informado se refere apenas à fatura atual. Saldos em revisão não entram na soma. Quando o detalhamento ultrapassa 300 caracteres, exibir o subtotal anterior e remeter a Faturas. O cálculo usa a mesma reserva de envio. Validar a apresentação no WhatsApp antes de ativar os envios gerais.
 
 ## Adesão pelo aplicativo · 0.3.57
 

@@ -1,3 +1,7 @@
+## 0.3.59 · Saldos anteriores no lembrete · melhoria 120
+
+228 testes passaram. Uma simulação combinou dois saldos anteriores e a fatura da véspera em uma mensagem. Cobertos pagamento parcial, estorno, fatura paga, outro titular, importação sem duplicidade, revisão, saldo consolidado, lista extensa e fins de semana. Sem uso de telefones reais.
+
 ## 0.3.58 · Comprovante bancário em Recebimentos · melhoria 119
 
 224 testes aprovados, com isolamento de acesso e preservação do lançamento. Em telas de 320, 390 e 1280 px, simulações de inclusão imediata, posterior, falha de envio, nova tentativa sem repetir a baixa, download e acesso individual. Não gravar dados pessoais em testes.

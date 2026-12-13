@@ -17,7 +17,7 @@ const item=()=>({kind:'reminder',phone,full_name:'Exemplo Fictício',period_id:'
 const args=j=>prepare(j)?.components[0].parameters.map(v=>v.text.replace(/\s/g,' '));
 test('WhatsApp · estorno total, parcial e quitação sem cobrar outra competência',()=>{
  const j=item();
- assert.deepEqual(args(j),['Exemplo','R$ 100,00','AMANHÃ (20/12/2026)']);
+ assert.deepEqual(args(j),['Exemplo','R$ 100,00','AMANHÃ (20/12/2026). Saldos anteriores: out/2026 — R$ 60,00. Total em aberto até esta fatura: R$ 160,00']);
  j.data.payment_adjustments[0].amount=15.42;
  assert.equal(args(j)[1],'R$ 15,42');
  j.data.payment_adjustments=[];
@@ -140,7 +140,7 @@ test('WhatsApp · transição só com seis versões aprovadas e com orientação
  for(const [first,ok,ending] of [[true,true,'inicial_v2'],[false,true,'regular_v2'],[true,false,'v1']]){
   const j={...item(),first_notice:first};let name,date;
   const state=await processOne('reminder:test',{rpc:async op=>op==='source'?j:op==='reserve'?{id:'x',phone}:true,useVariants:async()=>ok,check:async()=>true,send:async b=>{name=b.template.name;date=b.template.components[0].parameters[2].text;return Response.json({messages:[{id:'fake'}]})}});
-  assert.equal(date,'AMANHÃ (20/12/2026)');
+  assert.equal(date.replace(/\s/g,' '),args(j)[2]);assert.match(date,/Saldos anteriores/);
   assert.equal(state,'accepted');assert.equal(name,'pontal_lembrete_vencimento_'+ending);
  }
 });
@@ -159,6 +159,7 @@ test('Faturas · segunda-feira apenas para o dia 20 de novas competências',()=>
 test('WhatsApp · AMANHÃ apenas na véspera real, incluindo domingo para a segunda 21 ou 22',()=>{
  for(const [month,day] of [['01',20],['02',22],['06',21]]){
   const j=item(),prefix='2027-'+month+'-';
+  j.data.invoices[0].current_amount=0;
   j.data.invoices[1].due_date=prefix+day;
   for(let d=18;d<=day;d++){
    j.today=prefix+d;
@@ -184,4 +185,55 @@ test('Preferência pessoal · sem escolha automática, um botão para cancelar o
  assert.match(screen('no'),/data-choice="yes"/);
  assert.match(screen('yes'),/desligados/);
  assert.doesNotMatch(preferenceText({last4:'<script>',state:'ask'}),/<script>/);
+});
+
+test('120 · dois meses, parcial, estorno, saldos e total no mesmo lembrete',async()=>{
+ const j=item();
+ j.today='2027-02-21'; j.period_id='2027-01';
+ j.data.invoices=[
+  {id:'old',owner_id:'a',period_id:'2026-11',current_amount:100,due_date:'2026-12-20'},
+  {id:'recent',owner_id:'a',period_id:'2026-12',current_amount:90,due_date:'2027-01-20'},
+  {id:'i',owner_id:'a',period_id:j.period_id,current_amount:150,due_date:'2027-02-22'},
+  {id:'other',owner_id:'b',period_id:'2026-11',current_amount:333,due_date:'2026-12-20'},
+  {id:'future',owner_id:'a',period_id:'2027-02',current_amount:700,due_date:'2027-03-22'}];
+ j.data.payments=[{id:'p',owner_id:'a',amount:40,paid_at:'2027-01-01',debt_targets:['old']}];
+ j.data.payment_adjustments=[];
+ assert.deepEqual(args(j),['Exemplo','R$ 150,00','AMANHÃ (22/02/2027). Saldos anteriores: nov/2026 — R$ 60,00 • dez/2026 — R$ 90,00. Subtotal anterior: R$ 150,00. Total em aberto até esta fatura: R$ 300,00']);
+ const messages=[];
+ await processOne('reminder:test',{rpc:async op=>op==='source'?j:op==='reserve'?{id:'slot',phone}:true,check:async()=>true,send:async body=>{messages.push(body);return Response.json({messages:[{id:'simulado'}]});}});
+ assert.equal(messages.length,1);assert.equal(messages[0].to,phone);
+ assert.equal(messages[0].template.components[0].parameters.length,3);
+ j.data.payment_adjustments=[{payment_id:'p',effective_on:'2027-01-02',amount:10.01}];
+ assert.match(args(j)[2],/nov\/2026 — R\$ 70,01.+R\$ 310,01$/);
+ j.data.payments.push({id:'p2',owner_id:'a',paid_at:j.today,amount:150,debt_targets:['i']});
+ assert.equal(prepare(j),null);
+});
+test('120 · sem histórico em aberto mantém mensagem curta, revisão não entra na soma',()=>{
+ const j=item();
+ j.data.invoices[0].under_review=true;
+ assert.equal(args(j)[2],'AMANHÃ (20/12/2026). Valores em revisão fora da soma');
+ j.data.invoices[0].under_review=false;
+ j.data.payments.push({id:'oldpaid',owner_id:'a',amount:60,paid_at:j.today,debt_targets:['old']});
+ assert.equal(args(j)[2],'AMANHÃ (20/12/2026)');
+ j.data.invoices[1].under_review=true;
+ assert.equal(prepare(j),null);
+});
+test('120 · fatura importada e emitida uma vez só, saldo inicial sem competência, saldo em conferência',()=>{
+ const j=item();
+ j.data.invoices[0].snapshot={imported_debt_id:'imp'};
+ j.data.historical_invoices=[{id:'imp',owner_id:'a',period_id:'2026-10',original_amount:60,remaining_amount:12.25}];
+ assert.match(args(j)[2],/out\/2026 — R\$ 12,25\. Total em aberto até esta fatura: R\$ 112,25$/);
+ j.data.owners[0].opening_balance=15;
+ assert.equal(prepare(j),null);
+ j.data.owners[0].opening_balance_source='Histórico consolidado';
+ assert.match(args(j)[2],/saldo sem mês detalhado — R\$ 15,00.+R\$ 127,25$/);
+ j.data.owners[0].opening_breakdown=[{period:'2026-09',amount:15}];
+ assert.match(args(j)[2],/set\/2026 — R\$ 15,00.+out\/2026.+127,25$/);
+});
+test('120 · sem excesso de texto e sem perder centavos em históricos extensos',()=>{
+ const j=item();
+ j.data.historical_invoices=Array.from({length:60},(_,i)=>({id:String(i),owner_id:'a',period_id:(2020+Math.floor(i/12))+'-'+String(i%12+1).padStart(2,'0'),original_amount:100,remaining_amount:0.01}));
+ const msg=args(j)[2];
+ assert.equal(msg,'AMANHÃ (20/12/2026). Saldos anteriores: R$ 60,60 (detalhes em Faturas). Total em aberto até esta fatura: R$ 160,60');
+ assert.doesNotMatch(prepare(j).components[0].parameters[2].text,/[\r\n\t]/);
 });

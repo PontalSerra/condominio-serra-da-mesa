@@ -131,9 +131,10 @@ create or replace function pontal_wa.source(k text) returns jsonb language sql s
  'data',jsonb_build_object(
  'owners',(select jsonb_agg(to_jsonb(x)) from (select id,opening_balance,opening_breakdown,opening_balance_source from public.owners where id=j.owner_id) x),
  'invoices',coalesce((select jsonb_agg(to_jsonb(x) order by x.id) from (
-   select id,owner_id,period_id,issued_at,due_date,current_amount,
-     jsonb_build_object('imported_debt_id',snapshot->'imported_debt_id') snapshot
-   from public.invoices where owner_id=j.owner_id) x),'[]'),
+   select i.id,i.owner_id,i.period_id,i.issued_at,i.due_date,i.current_amount,
+     (p.revision_open or p.status<>'closed') as under_review,
+     jsonb_build_object('imported_debt_id',i.snapshot->'imported_debt_id') snapshot
+   from public.invoices i join public.periods p on p.id=i.period_id where i.owner_id=j.owner_id) x),'[]'),
  'payments',coalesce((select jsonb_agg(to_jsonb(x) order by x.id) from (
    select id,owner_id,amount,paid_at,debt_targets from public.payments where owner_id=j.owner_id) x),'[]'),
  'payment_adjustments',coalesce((select jsonb_agg(to_jsonb(x) order by x.id) from (

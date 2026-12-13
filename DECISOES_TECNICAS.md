@@ -1,3 +1,7 @@
+## 0.3.59 · Saldos anteriores no lembrete · melhoria 120
+
+O serviço usa o mesmo ownerLedger das faturas, com cálculo em centavos. A função privada pontal_wa.source inclui a situação de revisão da competência. A versão conferida na reserva muda se o saldo ou a revisão mudar. Mantidos os três parâmetros de texto do lembrete e uma reserva por responsável e competência.
+
 ## 0.3.58 · Comprovante bancário em Recebimentos · melhoria 119
 
 Aplicar supabase/comprovante_recebimento_119.sql antes da interface. Armazenamento privado payment-proofs, limite 5 MiB, JPEG, PNG, WebP ou PDF. O caminho usa a chave do pagamento e um nome fixo. Políticas permitem apenas consulta e inserção administrativas para pagamento existente. Sem sobrescrita. O PDF do recibo não incorpora o anexo. Se necessário, restaurar a interface anterior preservando os arquivos privados.

@@ -1370,6 +1370,7 @@ test('WhatsApp 117 · esquema local do projeto, acesso privado, consentimento, r
  assert.deepEqual(await call('jobs'),[key]);
  const first=await call('source',{key});
  assert.equal(first.data.invoices.length,1);
+ assert.equal(first.data.invoices[0].under_review,false);
  assert.equal(first.first_notice,true);
  await db.exec('begin');
  await incoming(short,'Se eu precisar, como faço para sair?','question');

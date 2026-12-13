@@ -1,3 +1,7 @@
+## 0.3.59 · Saldos anteriores no lembrete · melhoria 120
+
+O aviso de véspera depende de saldo na fatura que vence amanhã. Somar apenas os saldos positivos de competências anteriores do mesmo responsável e o saldo da fatura atual, após baixas parciais, créditos aplicados e estornos. Preservar os vencimentos originais. Excluir competências posteriores e faturas em revisão. Identificar saldo histórico consolidado sem inventar competência. Um saldo inicial pendente de conferência bloqueia o aviso.
+
 ## 0.3.58 · Comprovante bancário em Recebimentos · melhoria 119
 
 Quando outra pessoa paga pelo titular, a administração identifica o titular e as faturas e confere o crédito no extrato antes da baixa. O comprovante não gera lançamento nem muda o saldo. Uma falha no envio do arquivo permite repetir só o anexo.
