@@ -1,3 +1,7 @@
+## WhatsApp · Atendimento privado · v32 · 13/12/2026
+
+O diagnóstico de envio não altera faturas ou pagamentos. As cobranças automáticas seguem pausadas. A recusa de uma resposta não dispara envio de modelo pago nem nova tentativa automática.
+
 ## WhatsApp · Atendente virtual · v28 · 13/12/2026
 
 Os comandos de atendimento não autorizam mensagens financeiras. O atendente não consulta dívidas, não fornece chaves Pix e não dá baixa em pagamentos. Fotos e PDFs seguem no painel para conferência humana. O recebimento do arquivo não comprova a quitação.

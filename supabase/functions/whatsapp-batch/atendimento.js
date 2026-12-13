@@ -73,13 +73,26 @@ export async function atender(m,input,rpc,send){
   return rpc('inbound',input);
  const ticket=await rpc('support_receive',{...input,topic:tema});
  if(!ticket?.reply)return;
- // A reserva por mensagem precede o envio. Uma falha nunca gera repetição cega.
- let provider=null;
+ await enviarResposta(m.from,tema,ticket.reply,rpc,send);
+}
+
+// Nunca registrar credenciais, conteúdo de mensagens ou o telefone no diagnóstico.
+export async function enviarResposta(phone,tema,key,rpc,send){
+ const result={key,provider:null};
  try{
   const res=await send({messaging_product:'whatsapp',recipient_type:'individual',type:'text',
-    to:m.from,biz_opaque_callback_data:'p139:'+ticket.reply,
+    to:phone,biz_opaque_callback_data:'p139:'+key,
     text:{preview_url:false,body:resposta(tema)}});
-  if(res.ok)provider=(await res.json()).messages?.[0]?.id||null;
- }catch{ /* A mensagem fica no painel para atendimento. */ }
- await rpc('support_result',{key:ticket.reply,provider});
+  result.http=res.status;
+  const data=await res.json();
+  if(res.ok&&data.messages?.[0]?.id)result.provider=data.messages[0].id;
+  else{
+   const err=data.error||{};
+   result.error=Number.isInteger(err.code)?'meta_'+err.code:'response';
+   if(Number.isInteger(err.error_subcode))result.subcode=err.error_subcode;
+  }
+ }catch(e){
+  result.error=e?.message==='Credenciais ausentes'?'configuration':e?.name==='TimeoutError'?'timeout':result.http?'response':'network';
+ }
+ await rpc('support_result',result);
 }

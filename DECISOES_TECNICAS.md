@@ -1,3 +1,7 @@
+## WhatsApp · Atendimento privado · v32 · 13/12/2026
+
+A função whatsapp-batch registra o código HTTP, o código de falha e o subcódigo quando disponíveis. O diagnóstico exclui o corpo da resposta da Meta, a mensagem do morador e as credenciais. A recusa mantém o atendimento aberto e o evento não é reenviado automaticamente. A versão 32 mantém o código da versão 30 após a consulta de situação do nome.
+
 ## WhatsApp · Atendente virtual · v28 · 13/12/2026
 
 Atendimento separado dos avisos financeiros. A assinatura da Meta, a conta e o número são validados antes de usar `pontal_wa_support`, restrita ao serviço. Aceita mensagens novas de números brasileiros com até uma hora. A reserva pelo ID evita reenvio. Cada pergunta usa texto fixo, sem repassar dados a um modelo externo. Só retirar uma orientação simples da fila após entrega ou leitura confirmada. O bot é suspenso se a Meta informar cobrança em um retorno identificado. Para pausar, desativar `enabled` em `pontal_wa.support_config`. Para reverter a função, restaurar a v27. A compilação da v28 preservou a lógica financeira da v27 com `saldos.js` da revisão `c9ad5e6`. Verificar as diferenças de adiamento de saldos antes da próxima compilação financeira.

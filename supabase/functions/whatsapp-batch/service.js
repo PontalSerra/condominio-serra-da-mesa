@@ -160,7 +160,7 @@ export async function ingest(event,config,rpc,client=graphClient){
    for(const s of v.statuses||[]){
     if(!s.id||!s.recipient_id||!['sent','delivered','read','failed'].includes(s.status))continue;
     if(s.biz_opaque_callback_data?.startsWith('p139:')){
-     await rpc('support_status',{key:s.biz_opaque_callback_data.slice(5),provider:s.id,phone:s.recipient_id,state:s.status,billable:s.pricing?.billable});
+     await rpc('support_status',{key:s.biz_opaque_callback_data.slice(5),provider:s.id,phone:s.recipient_id,state:s.status,billable:s.pricing?.billable,code:s.errors?.[0]?.code});
      continue;
     }
     await rpc('status',{id:s.biz_opaque_callback_data,provider:s.id,phone:s.recipient_id,state:s.status,

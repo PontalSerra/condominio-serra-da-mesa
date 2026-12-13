@@ -1,3 +1,7 @@
+## WhatsApp · Atendimento privado · v32 · 13/12/2026
+
+Os 25 testes locais passaram com dois bancos de teste isolados. A simulação de HTTP 400 com erro 131037 verifica o registro restrito dos códigos, a permanência da mensagem na fila e a prevenção de duplicatas. Falta validar a entrega real após a liberação da Meta. Conferir um novo “Oi” no privado, menu recebido no aparelho e confirmação de entrega no sistema.
+
 ## WhatsApp · Atendente virtual · v28 · 13/12/2026
 
 Rodar `node --test tests/whatsapp.test.js tests/atendimento.test.js`. Cobrir mensagens novas assinadas, texto livre e quatro perguntas do perfil, número diferente, grupo, recusa, evento repetido, retorno fora de ordem, foto, PDF, convite, pedido ao síndico e falha de entrega. Testes em banco isolado. Na homologação real, iniciar por “Oi” no privado, conferir as opções, pedir localização e validar no painel a entrega e o atendimento humano. Não enviar cobrança de teste.

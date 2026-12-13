@@ -59,6 +59,7 @@ test('139 · conversa assinada, sem rede, duplicatas, entrega e encaminhamento n
   return 'true';
  end$$;`);
  await db.exec(await readFile(new URL('../supabase/migrations/20261213134636_atendimento_139.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261213140725_diagnostico_atendimento_139.sql',import.meta.url),'utf8'));
  const query=async(sql,params=[])=>(await db.query(sql,params)).rows[0];
  const rpc=async(op,arg)=>(await query('select public.pontal_wa_support($1,$2::jsonb) as answer',[op,JSON.stringify(arg)])).answer;
  const admin=async sql=>{await db.exec('reset role');try{return await query(sql)}finally{await db.exec('set role service_role')}};
@@ -89,6 +90,17 @@ test('139 · conversa assinada, sem rede, duplicatas, entrega e encaminhamento n
  await go(message('3','q8b'));assert.equal(sent.length,7);await status(7,'read');
  await go({...message('','pdf'),from:'556190001111',type:'document',document:{mime_type:'application/pdf',id:'94'}});
  assert.equal(sent[7].to,'556190001111');await status(8,'delivered','556190001111');assert.equal(await closed('pdf'),false);
+ await go(message('oi','negada'),async()=>Response.json({error:{code:131037,message:'dado privado',error_subcode:123}},{status:400}));
+ assert.deepEqual(await admin("select state,provider,http_status,error_code,error_subcode from pontal_wa.support_replies where event_id='negada'"),
+   {state:'failed',provider:null,http_status:400,error_code:'meta_131037',error_subcode:123});
+ assert.equal(await closed('negada'),false);await go(message('oi','negada'));assert.equal(sent.length,8);
  await go(message('menu','last'));await status(9,'delivered',phone,true);
  await go(message('oi','q9'));assert.equal(sent.length,9);
+});
+test('139 · registrar a recusa sem guardar dados da conversa ou da conta no diagnóstico',async()=>{
+ const {enviarResposta}=await import('../supabase/functions/whatsapp-batch/atendimento.js');
+ let seen;
+ await enviarResposta(phone,'menu','test',(op,arg)=>{assert.equal(op,'support_result');seen=arg},
+  async()=>Response.json({error:{code:131037,message:'dado privado',error_subcode:123}},{status:400}));
+ assert.deepEqual(seen,{key:'test',provider:null,http:400,error:'meta_131037',subcode:123});
 });

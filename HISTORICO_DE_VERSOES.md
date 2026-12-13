@@ -1,3 +1,7 @@
+## WhatsApp · Atendimento privado · v32 · 13/12/2026
+
+Melhoria nº 139 em andamento. Diagnóstico de recusas de envio no atendimento privado. A entrega continua bloqueada pela Meta. Interface mantida em 0.3.73.
+
 ## WhatsApp · Atendente virtual · v28 · 13/12/2026
 
 Melhoria nº 139. Atendimento privado no WhatsApp da Administração com seis opções, dúvidas por texto e encaminhamento ao síndico. Atualização do servidor sem mudar a interface 0.3.73.

@@ -1,3 +1,7 @@
+## WhatsApp · Atendimento privado · v32 · 13/12/2026
+
+O canal recebe mensagens privadas. A Meta bloqueou as respostas reais com o erro 131037. O número está conectado e o nome aparece como disponível sem análise, sem pedido de troca. Manter a melhoria nº 139 em andamento até confirmar a entrega de uma resposta nova. A Administração pode consultar as mensagens em Avisos → Acompanhar WhatsApp → Respostas a atender.
+
 ## WhatsApp · Atendente virtual · v28 · 13/12/2026
 
 Em 13/12/2026, a função whatsapp-batch v28 passou a responder às mensagens novas no privado. O morador pode escrever “Oi”, usar os números de 1 a 6 ou fazer uma pergunta. No painel, consultar Avisos → Acompanhar WhatsApp → Respostas a atender. Os avisos de cobrança continuam pausados. As perguntas gerais têm respostas prontas. Os comprovantes, as solicitações de convite e as dúvidas individuais seguem para análise da Administração.
