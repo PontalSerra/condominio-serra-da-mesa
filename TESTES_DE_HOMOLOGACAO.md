@@ -1,6 +1,6 @@
 ## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
-Verificados em ambiente local o acesso administrativo, o bloqueio de perfis indevidos, o cancelamento com o número curto, a recusa de autorização abreviada, o piloto gratuito e a validação de arquivos. Download simulado em 320, 390 e 1280 px. Antes da ativação conferir um anexo real, a autorização do responsável e cada modelo de utilidade.
+Verificados em ambiente local o acesso administrativo, o bloqueio de perfis indevidos, o cancelamento com o número curto, a recusa de autorização abreviada, o piloto gratuito e a validação de arquivos. Download simulado em 320, 390 e 1280 px. Anexo JPEG real recuperado e verificado no servidor, sem gravar outra cópia. Relatório testado com múltiplos testes técnicos. Antes da ativação conferir a autorização do responsável e cada modelo de utilidade.
 
 ## 0.3.54 · Controles do Caixa
 

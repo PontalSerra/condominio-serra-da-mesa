@@ -1358,6 +1358,9 @@ test('WhatsApp 117 · esquema local do projeto, acesso privado, consentimento, r
  await call('status',{provider:'test.1',state:'delivered',phone,billable:false});
  assert.equal((await call('summary')).stats[0].estimated_mills,0);
  assert.equal((await call('summary')).stats[0].free_qty,1);
+ await db.exec("begin;reset role;insert into pontal_wa.dispatch(dedup,kind,month_key,phone) values('pilot:sample','pilot','2000-01','test');set role service_role");
+ assert.equal((await call('summary')).pilot,'read');
+ await db.exec('rollback');
  assert.equal((await call('summary')).pilot,'read');
  await db.exec("reset role;update pontal_wa.settings set live_from=now()-interval '20 minutes';set role service_role");
  assert.deepEqual(await call('jobs'),[]);

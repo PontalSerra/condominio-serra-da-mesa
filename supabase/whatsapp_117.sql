@@ -142,7 +142,7 @@ begin
   return jsonb_build_object('month',mk,'paused',(select paused from pontal_wa.settings),
     'enabled',(select coalesce(live_from<=now(),false) and not paused from pontal_wa.settings),
     'authorized',(select count(*) from pontal_wa.contacts where authorized),
-    'pilot',(select state from pontal_wa.dispatch where kind='pilot'),
+    'pilot',(select state from pontal_wa.dispatch where kind='pilot' and dedup='pilot:1'),
     'stats',coalesce((select jsonb_agg(to_jsonb(z)) from (select kind,state,count(*) qty,sum(mills) mills,
        count(*) filter(where free_delivery) free_qty,coalesce(sum(mills) filter(where not free_delivery),0) estimated_mills
      from (select d.*,coalesce((select not bool_or(e.billable) from pontal_wa.events e

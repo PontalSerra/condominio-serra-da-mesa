@@ -1,6 +1,6 @@
 ## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
-O controle preventivo reserva R$ 0,035 por tentativa até R$ 10,00 e alerta a partir de R$ 7,00. Entregas com gratuidade informada pela Meta não entram no gasto estimado. Conferir o extrato antes de lançar despesa ou reembolso, uma única vez. Receber um comprovante não dá baixa na fatura.
+O controle preventivo reserva R$ 0,035 por tentativa até R$ 10,00 e alerta a partir de R$ 7,00. Entregas com gratuidade informada pela Meta não entram no gasto estimado. Conferir o extrato antes de lançar despesa ou reembolso, uma única vez. Receber um comprovante não dá baixa na fatura. Desde 01/10/2026, a janela de atendimento de 24 horas, por si só, não garante gratuidade para modelos de utilidade. Ver [preços da Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/).
 
 ## 0.3.54 · Controles do Caixa
 

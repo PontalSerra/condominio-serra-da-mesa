@@ -1,6 +1,6 @@
 ## 0.3.55 · WhatsApp do Pontal · melhoria 117
 
-Sem cópia permanente de mídia no Pontal. A função de servidor solicita o arquivo à Meta sob demanda por até sete dias para administradores com sessão válida. Limite de 5 MiB. Não expor token, endereço da mídia ou sua chave ao navegador. Ao atender, remover o identificador de mídia. A reserva técnica continua bloqueando a duplicação do piloto.
+Sem cópia permanente de mídia no Pontal. A função de servidor solicita o arquivo à Meta sob demanda por até sete dias para administradores com sessão válida. Limite de 5 MiB. Não expor token, endereço da mídia ou sua chave ao navegador. Ao atender, remover o identificador de mídia. Cada teste possui uma reserva única. O campo de situação do primeiro piloto consulta apenas a reserva pilot:1. As estatísticas incluem todas as tentativas e distinguem as entregas marcadas como gratuitas.
 
 ## 0.3.54 · Controles do Caixa
 
