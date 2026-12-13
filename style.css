@@ -464,3 +464,7 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
 .cash-analysis .table-wrap{margin:10px 0}
 .cash-query [data-query][hidden]{display:none!important}
 .cash-links,.cash-tabs{row-gap:16px}
+
+#registration-notice:not([hidden]){display:grid;gap:10px;justify-items:start}
+#registration-notice>div{max-width:100%;min-width:0}
+#registration-notice .btn{white-space:normal;max-width:100%;height:auto;overflow-wrap:anywhere}

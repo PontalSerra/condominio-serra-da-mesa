@@ -50,7 +50,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.61';
+const VERSION='0.3.62';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -2244,40 +2244,56 @@ async function mountRegistrationReview(host){
   if(error||!data)throw Error(error?.message||'Não foi possível verificar os cadastros.');
   return data;
  };
+ // A consulta ordena as correções recebidas e os novos cadastros antes dos pedidos em aberto.
  let waiting=false;
  function banner({total,missing,waiting:pending=0,corrected=0}){
   if(!valid())return;
   host.replaceChildren();host.hidden=!total;
   if(!total)return;
-  const btn=document.createElement('button');btn.className='btn primary';btn.textContent='Conferir cadastros ('+total+')';
-  btn.onclick=()=>open(0);
-  host.append(btn);
-  if(corrected){const label=document.createElement('strong');label.textContent=corrected===1?' 1 correção recebida.':' '+corrected+' correções recebidas.';host.append(label);}
-  if(pending)host.append(document.createTextNode(' Aguardando correção em '+pending+' cadastro(s).'));
-  if(missing)host.append(document.createTextNode(' '+missing+' sem identidade anexada.'));
+  const count=total-pending;
+  const line=(tag,content)=>{
+   const row=document.createElement('div'),el=document.createElement(tag);
+   el.textContent=content;row.append(el);host.append(row);return el;
+  };
+  const action=(label,style,index,tracking)=>{
+   const btn=line('button',label);btn.type='button';btn.className='btn '+style;
+   btn.onclick=()=>open(index,tracking);
+  };
+  if(count){
+   action('Conferir cadastros ('+count+')','primary',0,false);
+   if(corrected)line('strong',corrected===1?'1 correção recebida.':corrected+' correções recebidas.');
+  }else line('strong','Nenhum cadastro para conferir agora.');
+  if(pending)action('Aguardando correção ('+pending+')','outline',count,true);
+  if(missing)line('span',missing===1?'1 cadastro sem identidade anexada.':missing+' cadastros sem identidade anexada.');
  }
- async function open(index,done=null){
+ async function open(index,tracking,done=null){
   if(!valid()||waiting)return;
   waiting=true;
+  let panelOpened=false;
   try{
    const result=await request({p_index:index,...(done?{p_done:done.id,p_rev:done.revision}:{})});
    if(!valid())return;
    banner(result);
    if(done)hideModal();
-   const {card:c,total}=result;
-   if(!c){message(total?'A lista mudou. Reabra a conferência.':'Conferências concluídas.');return;}
+   const {card:c,total,waiting:pending=0}=result;
+   const count=total-pending, start=tracking?count:0, size=tracking?pending:count;
+   if(!tracking&&!count){message('Nenhum cadastro para conferir agora.');return;}
+   if(!c||Boolean(c.waiting)!==tracking||index<start||index>=start+size){
+    message('A lista mudou. Consulte a tela inicial.');return;
+   }
+   const position=index-start;
    const doc=c.document;
    const fields=[['Nome',c.full_name],['Nascimento',c.birth_date&&fmtDate(c.birth_date)],['CPF',c.cpf],['Telefone',c.phone],['Endereço',profileAddressText(c.address)],['Rancho',c.ranch||'Etapa pendente']];
-   showModal('Conferência · '+(index+1)+' de '+total,`<section id="review-registration" class="no-print" style="overflow-wrap:anywhere">
-    <div class="actions">${total>1?'<button type="button" class="btn outline" id="review-next">Ver próximo</button>':''}
+   showModal((tracking?'Aguardando correção':'Conferência')+' · '+(position+1)+' de '+size,`<section id="review-registration" class="no-print" style="overflow-wrap:anywhere">
+    <div class="actions">${size>1?'<button type="button" class="btn outline" id="review-next">Ver próximo</button>':''}
     ${doc&&!c.waiting?'<button type="button" class="btn primary" id="review-confirm" disabled>Conferi os dados</button>':''}</div>
     <p role="status">${c.waiting?'Aguardando a correção solicitada ao titular.':c.corrected?'Correção recebida. Confira novamente os dados e o documento.':doc?'Compare os dados com as imagens. Em caso de divergência, deixe pendente.':'Cadastro incompleto. Falta anexar a frente e o verso da identidade.'}</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap"><div id="review-portrait"></div><div style="flex:1;min-width:145px">${fields.map(([k,v])=>'<strong>'+k+'</strong> · '+h(v||'Não informado')+'<br>').join('')}</div></div>
     <div id="review-sides" class="form-grid two"></div></section>`,true);
    const panel=$('#review-registration'),confirmBtn=$('#review-confirm'),next=$('#review-next');
    const live=()=>valid()&&panel?.isConnected;
-   if(next)next.onclick=()=>{if(live()&&!waiting){hideModal();void open((index+1)%total);}};
-   if(confirmBtn)confirmBtn.onclick=()=>{if(live()&&!waiting&&confirm('Confirmar que os dados conferem com a identidade? A pendência será encerrada para a administração.'))void open(index===total-1?0:index,c);};
+   if(next)next.onclick=()=>{if(live()&&!waiting){hideModal();void open(start+(position+1)%size,tracking);}};
+   if(confirmBtn)confirmBtn.onclick=()=>{if(live()&&!waiting&&confirm('Confirmar que os dados conferem com a identidade? A pendência será encerrada para a administração.'))void open(position===size-1?0:index,false,c);};
    const photo=async(folder,path,alt,portrait=false)=>{
     if(!path)throw Error('Foto ausente');
     const {data,error}=await sb.storage.from(folder).download(path);
@@ -2287,7 +2303,7 @@ async function mountRegistrationReview(host){
     img.alt=alt;img.style.cssText=portrait?'width:95px;max-width:100%':'width:100%;min-width:0';
     try{img.src=url;await img.decode();if(live())return img;}finally{URL.revokeObjectURL(url);}
    };
-   waiting=false;
+   panelOpened=true;waiting=false;
    try{
     const pictures=await Promise.all([photo(PORTRAITS_BUCKET,c.portrait,'Selfie',true),
      ...(doc?[photo(IDENTITY_BUCKET,doc.front,doc.combined?'Frente e verso':'Frente'),...(doc.combined?[]:[photo(IDENTITY_BUCKET,doc.back,'Verso')])]:[])]);
@@ -2295,9 +2311,9 @@ async function mountRegistrationReview(host){
     panel.querySelector('#review-portrait').append(pictures[0]);
     panel.querySelector('#review-sides').append(...pictures.slice(1));
     if(confirmBtn)confirmBtn.disabled=false;
-   }catch{if(live())panel.querySelector('[role=status]').textContent='Não foi possível abrir todas as fotos. A conferência continua pendente.';}
+   }catch{if(live())panel.querySelector('[role=status]').textContent=c.waiting?'Aguardando correção pelo titular. Algumas fotos estão indisponíveis.':'Não foi possível abrir todas as fotos. A conferência continua pendente.';}
   }catch(e){if(valid())message(e.message);}
-  finally{waiting=false;}
+  finally{if(!panelOpened)waiting=false;}
  }
  try{banner(await request());}catch{if(valid()){host.hidden=false;host.textContent='Não foi possível consultar as conferências. Atualize a página.';}}
 }

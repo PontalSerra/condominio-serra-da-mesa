@@ -1,3 +1,7 @@
+## 0.3.62 · Conferência e acompanhamento de cadastros
+
+A tela inicial separa a fila da administração dos pedidos de correção em aberto. Os moradores mantêm os mesmos requisitos de acesso.
+
 ## 0.3.61 · Correções obrigatórias e nova conferência
 
 O titular com solicitação obrigatória vê a etapa a corrigir ao entrar. Depois de salvar, volta a usar o sistema e a correção ganha destaque na fila da administração. A revisão das imagens continua humana.

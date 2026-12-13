@@ -1,3 +1,7 @@
+## 0.3.62 · Conferência e acompanhamento de cadastros
+
+A consulta existente ordena os pedidos em aberto por último. A interface reserva para eles os últimos índices, limita a navegação a cada fila e verifica a situação de cada ficha ao abrir. Nenhuma alteração de dados ou migração. Para reverter, restaurar a interface da versão 0.3.61 com um novo identificador de cache.
+
 ## 0.3.61 · Correções obrigatórias e nova conferência
 
 Aplicar correcoes_125.sql e ativar_restricao_125.sql após atendimento_121.sql. O controle vale para pedidos obrigatórios associados à conta. A interface verifica a sessão antes de buscar dados do painel e a API de dados limita os caminhos permitidos até a conclusão. A permissão de envio de documentos fica restrita ao titular e ao lado solicitado. A troca do verso preserva a frente.

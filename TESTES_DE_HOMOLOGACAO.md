@@ -1,3 +1,7 @@
+## 0.3.62 · Conferência e acompanhamento de cadastros
+
+Simular apenas pedidos em aberto e depois duas correções recebidas. Verificar contagens, navegação isolada, confirmação após carregar fotos, encerramento da última ficha e reabertura sem pendência administrativa. Validar também o retorno à fila após correção no banco de teste. Larguras simuladas de 320, 390 e 1280 px.
+
 ## 0.3.61 · Correções obrigatórias e nova conferência
 
 Cobrir acesso de outra conta, fechamento do aviso sem correção, tentativa de salvar dado divergente, frente preservada, arquivo incompleto, finalização do rancho e liberação automática. Conferir o retorno de um cadastro revisado ao início da fila e a recusa de uma revisão desatualizada.

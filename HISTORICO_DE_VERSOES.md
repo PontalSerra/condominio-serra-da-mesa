@@ -1,3 +1,7 @@
+## 0.3.62 · Conferência e acompanhamento de cadastros
+
+Melhoria 126. O botão de conferência exclui quem aguarda correção. Ao terminar o último cadastro da fila, a janela fecha. A lista de acompanhamento permanece disponível em “Aguardando correção”.
+
 ## 0.3.61 · Correções obrigatórias e nova conferência
 
 Melhoria 125. Avisos privados com correção obrigatória de nome, nascimento, documento, verso ou finalização do cadastro. O painel administrativo identifica as correções recebidas e as coloca em primeiro lugar para nova conferência.
