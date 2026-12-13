@@ -1,3 +1,7 @@
+## WhatsApp · Atendente virtual · v28 · 13/12/2026
+
+Os comandos de atendimento não autorizam mensagens financeiras. O atendente não consulta dívidas, não fornece chaves Pix e não dá baixa em pagamentos. Fotos e PDFs seguem no painel para conferência humana. O recebimento do arquivo não comprova a quitação.
+
 ## 0.3.73 · WhatsApp da Administração
 
 Abrir uma conversa ou salvar o contato não envia dados, não autoriza avisos automáticos e não confirma pagamentos. A conferência do comprovante permanece com a Administração.

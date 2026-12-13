@@ -1,3 +1,7 @@
+## WhatsApp · Atendente virtual · v28 · 13/12/2026
+
+Em 13/12/2026, a função whatsapp-batch v28 passou a responder às mensagens novas no privado. O morador pode escrever “Oi”, usar os números de 1 a 6 ou fazer uma pergunta. No painel, consultar Avisos → Acompanhar WhatsApp → Respostas a atender. Os avisos de cobrança continuam pausados. As perguntas gerais têm respostas prontas. Os comprovantes, as solicitações de convite e as dúvidas individuais seguem para análise da Administração.
+
 ## 0.3.73 · WhatsApp da Administração
 
 O destaque institucional fica na tela inicial dos moradores e da administração de 13/12/2026 até o fim de 13/02/2027, no horário de Brasília. O calendário é fixo nesta versão, separado do cadastro de destaques internos.

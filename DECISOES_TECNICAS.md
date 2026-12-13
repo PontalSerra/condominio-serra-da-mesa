@@ -1,3 +1,7 @@
+## WhatsApp · Atendente virtual · v28 · 13/12/2026
+
+Atendimento separado dos avisos financeiros. A assinatura da Meta, a conta e o número são validados antes de usar `pontal_wa_support`, restrita ao serviço. Aceita mensagens novas de números brasileiros com até uma hora. A reserva pelo ID evita reenvio. Cada pergunta usa texto fixo, sem repassar dados a um modelo externo. Só retirar uma orientação simples da fila após entrega ou leitura confirmada. O bot é suspenso se a Meta informar cobrança em um retorno identificado. Para pausar, desativar `enabled` em `pontal_wa.support_config`. Para reverter a função, restaurar a v27. A compilação da v28 preservou a lógica financeira da v27 com `saldos.js` da revisão `c9ad5e6`. Verificar as diferenças de adiamento de saldos antes da próxima compilação financeira.
+
 ## 0.3.73 · WhatsApp da Administração
 
 O banner temporário usa dois links fixos, sem interpolar textos de moradores em URLs. O contato vCard 3.0 e a imagem entram no cache da versão. A agenda do aparelho exige confirmação do morador. Não há alteração no esquema do banco. Para reverter, restaurar a interface e o cache da versão 0.3.72.

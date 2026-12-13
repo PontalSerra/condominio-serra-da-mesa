@@ -1,3 +1,7 @@
+## WhatsApp · Atendente virtual · v28 · 13/12/2026
+
+Rodar `node --test tests/whatsapp.test.js tests/atendimento.test.js`. Cobrir mensagens novas assinadas, texto livre e quatro perguntas do perfil, número diferente, grupo, recusa, evento repetido, retorno fora de ordem, foto, PDF, convite, pedido ao síndico e falha de entrega. Testes em banco isolado. Na homologação real, iniciar por “Oi” no privado, conferir as opções, pedir localização e validar no painel a entrega e o atendimento humano. Não enviar cobrança de teste.
+
 ## 0.3.73 · WhatsApp da Administração
 
 Verificar início e término em Brasília, convivência com outros destaques e ausência no modo de demonstração. Conferir o número dos links, download da vCard com e sem rede, botões em 320 a 1280 px e letra ampliada. Conferir a importação na agenda em aparelhos Android e iOS na homologação.

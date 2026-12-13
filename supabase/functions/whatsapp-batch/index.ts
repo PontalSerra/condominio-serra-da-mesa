@@ -24,7 +24,8 @@ async function getUser(authorization: string|null) {
   return res.ok ? (await res.json()).id : null;
 }
 async function rpc(op: string, arg: Record<string,unknown>) {
-  const res = await fetch(base+'/rest/v1/rpc/pontal_wa_run', {
+  const route=op.startsWith('support_')?'pontal_wa_support':'pontal_wa_run';
+  const res = await fetch(base+'/rest/v1/rpc/'+route, {
     method:'POST', headers:{apikey:service, Authorization:'Bearer '+service,'Content-Type':'application/json'},
     redirect:'error', body: JSON.stringify({op,arg}), signal:AbortSignal.timeout(8000)
   });

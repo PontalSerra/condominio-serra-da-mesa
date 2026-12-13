@@ -1,3 +1,4 @@
+import {atender} from './atendimento.js';
 import {reminderDueTomorrow} from '../../../cobrancas-individuais.js';
 import {ownerLedger} from '../../../saldos.js';
 
@@ -140,7 +141,7 @@ export async function validSignature(bytes,signature,secret){
  const sig=Uint8Array.from(signature.slice(7).match(/../g),s=>parseInt(s,16));
  return crypto.subtle.verify('HMAC',key,sig,bytes);
 }
-export async function ingest(event,config,rpc){
+export async function ingest(event,config,rpc,client=graphClient){
  if(event.object!=='whatsapp_business_account')return;
  for(const entry of event.entry||[]){
   if(entry.id!==config.accountId)continue;
@@ -149,11 +150,19 @@ export async function ingest(event,config,rpc){
    for(const m of v.messages||[]){
     const file=m.type==='image'?m.image:m.type==='document'?m.document:null;
     const body=m.text?.body??m.button?.text??m.interactive?.button_reply?.title??null;
-    if(m.from&&m.id&&m.timestamp)await rpc('inbound',{phone:m.from,id:m.id,time:m.timestamp,
-     body,stop:wantsToStop(body??file?.caption),media:file?.id,mime:file?.mime_type,caption:file?.caption});
+    if(!m.from||!m.id||!m.timestamp||m.group_id||v.group_id)continue;
+    const input={phone:m.from,id:m.id,time:m.timestamp,
+     body,stop:wantsToStop(body??file?.caption),media:file?.id,mime:file?.mime_type,caption:file?.caption};
+    if(config.phoneId==='1482369851636079'&&config.token&&!input.stop){
+     await atender(m,input,rpc,msg=>client(config).send(msg));
+    }else await rpc('inbound',input);
    }
    for(const s of v.statuses||[]){
     if(!s.id||!s.recipient_id||!['sent','delivered','read','failed'].includes(s.status))continue;
+    if(s.biz_opaque_callback_data?.startsWith('p139:')){
+     await rpc('support_status',{key:s.biz_opaque_callback_data.slice(5),provider:s.id,phone:s.recipient_id,state:s.status,billable:s.pricing?.billable});
+     continue;
+    }
     await rpc('status',{id:s.biz_opaque_callback_data,provider:s.id,phone:s.recipient_id,state:s.status,
        billable:s.pricing?.billable,category:s.pricing?.category,code:s.errors?.[0]?.code});
    }
@@ -255,7 +264,7 @@ export async function handle(req,{config:c,rpc,getUser,client=graphClient}){
    const bytes=await req.arrayBuffer();
    if(bytes.byteLength>3000000||!await validSignature(bytes,req.headers.get('x-hub-signature-256'),c.appSecret))return reply({},403);
    if(!c.accountId||!c.phoneId)return reply({},503);
-   await ingest(JSON.parse(new TextDecoder().decode(bytes)),c,rpc);
+   await ingest(JSON.parse(new TextDecoder().decode(bytes)),c,rpc,client);
    return reply({ok:true});
   }
   const cron=c.cron&&req.headers.get('x-cron-secret')===c.cron;

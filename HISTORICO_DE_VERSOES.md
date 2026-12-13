@@ -1,3 +1,7 @@
+## WhatsApp · Atendente virtual · v28 · 13/12/2026
+
+Melhoria nº 139. Atendimento privado no WhatsApp da Administração com seis opções, dúvidas por texto e encaminhamento ao síndico. Atualização do servidor sem mudar a interface 0.3.73.
+
 ## 0.3.73 · WhatsApp da Administração
 
 Melhoria nº 138. Banner com o WhatsApp oficial, link para conversa privada e cartão de contato. O morador escolhe se quer enviar um comprovante ou tirar dúvidas.
