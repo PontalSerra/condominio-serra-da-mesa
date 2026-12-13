@@ -22,7 +22,7 @@ import {openingValues,openingForm,latestOpening,startDate,annualCashReport,finan
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
-import {receiptSummary} from './recebimentos.js';
+import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof} from './recebimentos.js';
 import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices} from './saldos.js';
 import {competenceHtml,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
@@ -50,7 +50,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.57';
+const VERSION='0.3.58';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -825,7 +825,7 @@ function paymentHistoryHtml(ownerId,admin=false){
  const archived=audit.length?`<details class="no-print"><summary>Consultar auditoria dos cancelamentos</summary><div class="table-wrap"><table><thead><tr><th>Data</th><th>Responsável</th><th>Valor</th><th>Justificativa</th></tr></thead><tbody>${audit.map(e=>`<tr><td>${fmtDate(e.effective_on)}</td><td>${h(store.owners.find(o=>o.id===e.owner_id)?.name)}</td><td>${brl(e.amount)}</td><td>${h(e.reason)}<small>Registro ${h(e.id)} · ${h(e.created_at)} · ${h(e.created_by)}</small></td></tr>`).join('')}</tbody></table></div></details>`:'';
  return installments+`<div class="table-wrap"><table><thead><tr><th>Data</th>${admin?'<th>Responsável</th>':''}<th>Descrição / referência</th><th>Depósito original</th><th>Valor líquido mantido</th><th>Ações / situação</th></tr></thead><tbody>${original.filter(p=>(admin&&showReceiptReversals)||paymentNet(store,p,today)>0).map(p=>{
  const net=paymentNet(store,p,today),events=adjustments.filter(e=>e.payment_id===p.id&&e.kind==='refund').sort((a,b)=>a.effective_on.localeCompare(b.effective_on)||a.id.localeCompare(b.id));
- return `<tr><td>${fmtDate(p.paid_at)}</td>${admin?`<td>${h(store.owners.find(o=>o.id===p.owner_id)?.name)}</td>`:''}<td>${h(p.method)} · ${h(p.reference||'')}${(allocated.get(p.id)||[]).map(a=>`<small>Abateu ${a.period?h(labelMonth(a.period)):'saldo anterior'} · ${brl(a.amount)}</small>`).join('')}</td><td class="amount">${brl(asMoney(p.amount-(corrections.get(p.id)||0)))}</td><td class="amount">${brl(net)}</td><td><button class="btn sm light no-print" data-action="paymentreceipt" data-id="${h(p.id)}">Comprovante</button> ${admin&&net>0?`<button class="btn sm outline" data-action="paymentadjust" data-id="${h(p.id)}">Cancelar / devolver</button>`:net===0?'Integralmente estornado':'Registrado'}</td></tr>${(admin&&showReceiptReversals?events:[]).map(e=>`<tr><td>${fmtDate(e.effective_on)}</td>${admin?'<td></td>':''}<td>${e.kind==='refund'?'Devolução efetiva':'Cancelamento de registro'}: ${h(e.reason)}${e.reference?' · '+h(e.reference):''}<div class="mini muted">Registro ${h(e.id)} · ${h(e.created_at||'')} · responsável ${h(e.created_by||'')}</div></td><td class="amount">− ${brl(e.amount)}</td><td></td><td>Histórico preservado</td></tr>`).join('')}`;
+ return `<tr><td>${fmtDate(p.paid_at)}</td>${admin?`<td>${h(store.owners.find(o=>o.id===p.owner_id)?.name)}</td>`:''}<td>${h(p.method)} · ${h(p.reference||'')}${(allocated.get(p.id)||[]).map(a=>`<small>Abateu ${a.period?h(labelMonth(a.period)):'saldo anterior'} · ${brl(a.amount)}</small>`).join('')}</td><td class="amount">${brl(asMoney(p.amount-(corrections.get(p.id)||0)))}</td><td class="amount">${brl(net)}</td><td><button class="btn sm light no-print" data-action="paymentreceipt" data-id="${h(p.id)}">${admin?'Recibo e anexo':'Comprovante'}</button> ${admin&&net>0?`<button class="btn sm outline" data-action="paymentadjust" data-id="${h(p.id)}">Cancelar / devolver</button>`:net===0?'Integralmente estornado':'Registrado'}</td></tr>${(admin&&showReceiptReversals?events:[]).map(e=>`<tr><td>${fmtDate(e.effective_on)}</td>${admin?'<td></td>':''}<td>${e.kind==='refund'?'Devolução efetiva':'Cancelamento de registro'}: ${h(e.reason)}${e.reference?' · '+h(e.reference):''}<div class="mini muted">Registro ${h(e.id)} · ${h(e.created_at||'')} · responsável ${h(e.created_by||'')}</div></td><td class="amount">− ${brl(e.amount)}</td><td></td><td>Histórico preservado</td></tr>`).join('')}`;
  }).join('')||`<tr><td colspan="${admin?6:5}">Nenhum pagamento.</td></tr>`}</tbody></table></div>`+archived;
 }
 function announcementsView(){return `<section class="card"><div class="sect" style="flex-wrap:wrap"><h2>Revisar envios de ${h(labelMonth(periodId))}</h2>${DEMO?'':'<button data-action="wa-panel" class="btn primary">Acompanhar WhatsApp</button>'}</div>${invoiceExportRows(periodId)}<p>O PDF é individual. No envio manual por WhatsApp, confira o destinatário e anexe o arquivo da pessoa.</p></section><div class="sect"><p>Comunicados sobre pagamentos, uso do porto, área de banho, convivência e obras.</p><button class="btn primary" data-action="noticenew">＋ Novo comunicado</button></div><section class="card"><div class="sect"><h2>Comunicados registrados</h2><span class="pill">${store.announcements.length}</span></div>
@@ -1050,7 +1050,12 @@ function updatePaymentReference(form){
 }
 function showPaymentForm(){
  const ownerId='';
- showModal('Registrar pagamento',`<form id="payment-form"><div class="form-grid two"><div class="field full"><label for="payment-owner">Titular do recebimento</label><select name="owner_id" id="payment-owner" required><option value="" disabled selected>Escolha o titular</option>${orderedOwners().map(o=>`<option value="${o.id}">${h(o.name)}</option>`).join('')}</select></div>${field('paid_at','Data efetiva do recebimento',todayISO(),'date')}${field('amount','Valor efetivamente recebido (R$)','','number',false,'required min="0.01" step="0.01"')}<div class="field"><label>Forma de pagamento</label><select name="method"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></div>${field('reference','Descrição / referência','')}<div class="field full"><label for="payment-period">Competência da fatura</label><select id="payment-period">${paymentPeriodOptions(ownerId)}</select></div><div class="field full"><label>Identificação do Pix selecionado pelo condômino</label><select name="payment_request_id" id="payment-request">${paymentRequestOptions(ownerId)}</select></div><div class="field full"><label>Ou indicar faturas para a baixa</label><select name="debt_targets" id="payment-targets" multiple size="5">${paymentTargetOptions(ownerId)}</select><small>Sem seleção nem identificação do Pix, o valor abate os débitos mais antigos. Com indicação, somente as faturas selecionadas; eventual excesso fica como crédito.</small></div></div><button class="btn primary" type="submit">Confirmar recebimento conferido</button></form>`,true);
+ showModal('Registrar pagamento',`<form id="payment-form"><div class="form-grid two"><div class="field full"><label for="payment-owner">Titular do recebimento</label><select name="owner_id" id="payment-owner" required><option value="" disabled selected>Escolha o titular</option>${orderedOwners().map(o=>`<option value="${o.id}">${h(o.name)}</option>`).join('')}</select></div>${field('paid_at','Data efetiva do recebimento',todayISO(),'date')}${field('amount','Valor efetivamente recebido (R$)','','number',false,'required min="0.01" step="0.01"')}<div class="field"><label>Forma de pagamento</label><select name="method"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></div>${field('reference','Descrição / referência','')}<div class="field full"><label for="payment-period">Competência da fatura</label><select id="payment-period">${paymentPeriodOptions(ownerId)}</select></div><div class="field full"><label>Identificação do Pix selecionado pelo condômino</label><select name="payment_request_id" id="payment-request">${paymentRequestOptions(ownerId)}</select></div><div class="field full"><label>Ou indicar faturas para a baixa</label><select name="debt_targets" id="payment-targets" multiple size="5">${paymentTargetOptions(ownerId)}</select><small>Sem seleção nem identificação do Pix, o valor abate os débitos mais antigos. Com indicação, somente as faturas selecionadas; eventual excesso fica como crédito.</small></div>${DEMO?'':proofField()+'<button hidden type="button" id="clear-bank-proof" class="btn light">Retirar arquivo</button>'}</div><button class="btn primary" type="submit">Confirmar recebimento conferido</button></form>`,true);
+ const input=$('#payment-form #bank-proof'),clear=$('#clear-bank-proof');
+ if(input&&clear){
+  input.onchange=()=>{clear.hidden=!input.files.length;};
+  clear.onclick=()=>{input.value='';clear.hidden=true;};
+ }
 }
 function showExpenseForm(){const p=activePeriod();showModal('Lançar despesa ou taxa extra',`<form id="expense-form"><div class="form-grid two"><div class="field full"><label>Descrição clara da cobrança</label><input name="title" placeholder="Ex.: Conserto da porteira / Taxa de manutenção" required maxlength="140"></div>
  <div class="field"><label>Natureza</label><select name="kind"><option value="expense">Despesa extra</option><option value="fee">Taxa extra</option></select></div>
@@ -1514,7 +1519,7 @@ async function correctFinancialEntry(form){
 }
 
 function downloadText(name,text,type='text/plain;charset=utf-8'){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-function showPaymentReceipt(id,justRecorded=false){
+function showPaymentReceipt(id,justRecorded=false,proofFailed=false){
  const p=store.payments.find(payment=>payment.id===id);
  if(!p||(!adminAllowed()&&(role!=='owner'||p.owner_id!==currentOwnerId)))throw Error('Recebimento não autorizado.');
  const owner=store.owners.find(o=>o.id===p.owner_id);
@@ -1535,7 +1540,11 @@ function showPaymentReceipt(id,justRecorded=false){
    <p class="mini">Identificador: ${h(p.id)}</p>
    <p class="note">Este documento reproduz o lançamento feito pela administração. Não declara quitação integral de outras faturas nem substitui o comprovante bancário. Para correção ou confirmação, procure o síndico.</p>
    <p>Emitido em ${h(fmtDate(today))}.</p>
-  </article>`,true);
+  </article>
+  ${adminAllowed()&&!DEMO?'<section class="card no-print"><h3>Arquivo do banco</h3><div id="bank-proof-panel"></div></section>':''}`,true);
+ const proofRoot=$('#modal-root #bank-proof-panel');
+ if(proofRoot)void mountBankProof(proofRoot,{sb,id,assertAdmin,failed:proofFailed,
+  confirmText:'Anexar ao recebimento de '+brl(p.amount)+' de '+(owner?.name||'cadastro histórico')+' em '+fmtDate(p.paid_at)+'? O arquivo ficará restrito à administração.'});
  const content=$('#modal-root .payment-receipt');
  const filename=pdfFilename('Comprovante Pontal '+p.paid_at+' '+p.id);
  $('[data-receipt-pdf-actions]').replaceWith(pdfActions(()=>documentBytes(reportFromElement(content,title)),filename,
@@ -1719,17 +1728,27 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
   case 'opening-breakdown-form':await submitOpeningBreakdown(form);break;
   case 'payment-form':{const titular=store.owners.find(o=>o.id===form.elements.owner_id.value);if(!titular)throw Error('Escolha o titular do recebimento.');updatePaymentReference(form);const d=getForm(form);if(asMoney(d.amount)<=0)throw Error('Valor precisa ser positivo');if(!d.paid_at||d.paid_at>todayISO())throw Error('Informe uma data de recebimento até hoje');d.id=form.dataset.entryId||(form.dataset.entryId=uuid());d.amount=asMoney(d.amount);const requestId=d.payment_request_id||null,request=(store.payment_requests||[]).find(r=>r.id===requestId);d.debt_targets=request?request.debt_targets:[...form.elements.debt_targets.selectedOptions].map(x=>x.value);d.payment_request_id=requestId;
    if(request&&request.owner_id!==titular.id)throw Error('A solicitação pertence a outro titular.');
+   const proof=form.querySelector('#bank-proof')?.files[0];
+   if(proof)await validateProof(proof);
+   if(!form.isConnected)return;
+   assertAdmin();
    const lots=permittedLots(titular.id).map(l=>l.number).join(', ');
-   if(!confirm('Registrar '+brl(d.amount)+' para '+titular.name+'?\nLotes: '+(lots||'sem lote')+' · '+fmtDate(d.paid_at)))return;
+   if(!confirm('Registrar '+brl(d.amount)+' para '+titular.name+'?\nLotes: '+(lots||'sem lote')+' · '+fmtDate(d.paid_at)+(proof?'\nAnexar o comprovante bancário selecionado a este recebimento.':'')))return;
    if(DEMO)await saveRow('payments',d);else{const {error}=await sb.rpc('pontal_record_payment',{p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}
+   // Falha no arquivo não desfaz o crédito e nunca repete a RPC financeira.
    hideModal();
+   let proofFailed=false;
+   if(proof){
+    try{assertAdmin();await saveBankProof(sb,d.id,proof);}
+    catch{proofFailed=true;}
+   }
    try{
     const ok=await load();
     if(ok===false)throw Error('Consulta indisponível');
     render();
-    showPaymentReceipt(d.id,true);
+    showPaymentReceipt(d.id,true,proofFailed);
    }catch{
-    message('Pagamento registrado. Abra o comprovante em Recebimentos depois de atualizar a consulta.');
+    message(proofFailed?'Pagamento registrado. Não repita a baixa. Confira o anexo em Recebimentos.':'Pagamento registrado. Abra o comprovante em Recebimentos depois de atualizar a consulta.');
    }
    break;
   }

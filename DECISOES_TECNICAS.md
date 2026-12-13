@@ -1,3 +1,7 @@
+## 0.3.58 · Comprovante bancário em Recebimentos · melhoria 119
+
+Aplicar supabase/comprovante_recebimento_119.sql antes da interface. Armazenamento privado payment-proofs, limite 5 MiB, JPEG, PNG, WebP ou PDF. O caminho usa a chave do pagamento e um nome fixo. Políticas permitem apenas consulta e inserção administrativas para pagamento existente. Sem sobrescrita. O PDF do recibo não incorpora o anexo. Se necessário, restaurar a interface anterior preservando os arquivos privados.
+
 ## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
 
 A função de preferências autentica o usuário e consulta apenas seu vínculo de cobrança elegível. Grava cada mudança no histórico com horário do servidor. Confere uma revisão vinculada ao contato e à decisão mais recente antes de registrar. Atualizações concorrentes exigem nova consulta. Sem acesso direto às tabelas privadas.

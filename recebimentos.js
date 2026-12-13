@@ -17,3 +17,80 @@ export function receiptSummary(data,month,asOf='9999-12-31'){
  rows.sort((a,b)=>a.paid_at.localeCompare(b.paid_at)||String(a.id).localeCompare(String(b.id)));
  return {month,asOf,rows,deposited:deposited/100,cancelled:cancelled/100,refunds:refunds/100,priorCorrections:priorCorrections/100,received:(deposited-cancelled-refunds)/100,count:rows.filter(r=>r.amount>0).length};
 }
+
+// Arquivo bancário privado, independente do recibo emitido pelo Pontal.
+const proofTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
+export function proofField(){
+ return '<div class="field full"><label for="bank-proof">Comprovante bancário (opcional)</label><input id="bank-proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" style="max-width:100%;min-width:0"><small>Foto ou PDF de até 5 MB. Pode ser de quem pagou pelo titular. Só a administração terá acesso.</small></div>';
+}
+export async function validateProof(file){
+ if(!file?.size||!Object.hasOwn(proofTypes,file.type))throw Error('Escolha uma foto JPG, PNG ou WebP ou um PDF.');
+ if(file.size>5*1024*1024)throw Error('O limite do comprovante é 5 MB. Se preferir, retire o arquivo e anexe depois em Recebimentos.');
+ const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const starts=(...values)=>values.every((value,i)=>bytes[i]===value);
+ const ok={'image/jpeg':starts(255,216,255),'image/png':starts(137,80,78,71,13,10,26,10),
+  'application/pdf':starts(37,80,68,70,45),'image/webp':starts(82,73,70,70)&&String.fromCharCode(...bytes.slice(8))==='WEBP'};
+ if(!ok[file.type])throw Error('O formato não corresponde ao arquivo. Escolha outra foto ou PDF.');
+ return proofTypes[file.type];
+}
+export async function saveBankProof(sb,id,file){
+ await validateProof(file);
+ const {error}=await sb.storage.from('payment-proofs').upload(id+'/banco',file,{contentType:file.type,upsert:false,cacheControl:'0'});
+ if(error)throw Error('Não foi possível confirmar o anexo. Consulte o recebimento antes de tentar novamente.');
+}
+export async function mountBankProof(root,{sb,id,assertAdmin,confirmText,failed=false}){
+ if(!root)return;
+ const live=()=>{assertAdmin();return root.isConnected;};
+ const errorText='Não foi possível consultar o arquivo. Confira a conexão e tente novamente.';
+ const reload=()=>mountBankProof(root,{sb,id,assertAdmin,confirmText,failed});
+ const retry=()=>{
+  root.innerHTML='<p role="alert"></p><button type="button" class="btn outline">Tentar novamente</button>';
+  root.querySelector('p').textContent=(failed?'Recebimento registrado. Não lance de novo. ':'')+errorText;
+  root.querySelector('button').onclick=reload;
+ };
+ try{
+  if(!live())return;
+  root.textContent='Conferindo anexo bancário…';
+  const bucket=sb.storage.from('payment-proofs');
+  const {data,error}=await bucket.list(id,{limit:2});
+  if(!live())return;
+  if(error||!Array.isArray(data))return retry();
+  const stored=data.some(x=>x.name==='banco');
+  root.innerHTML=(stored?'<p>Comprovante bancário arquivado. Somente a administração pode consultá-lo.</p>':
+    (failed?'<p role="alert">O pagamento já foi registrado. Falta só o anexo. Não registre o pagamento novamente.</p>':'')+proofField())+
+   '<button class="btn outline" type="button">'+(stored?'Baixar comprovante bancário':'Anexar ao recebimento')+'</button><p role="status"></p>';
+  const btn=root.querySelector('button'),status=root.querySelector('[role=status]'),input=root.querySelector('input');
+  if(input){btn.disabled=true;input.onchange=()=>{btn.disabled=!input.files.length;status.textContent='';};}
+  btn.onclick=async()=>{
+   if(btn.disabled)return;
+   btn.disabled=true;
+   try{
+    if(!live())return;
+    if(stored){
+     status.textContent='Baixando…';
+     const {data:blob,error}=await bucket.download(id+'/banco');
+     if(error||!blob)throw Error('Não foi possível baixar. Tente novamente.');
+     const ext=await validateProof(blob);
+     if(!live())return;
+     const a=document.createElement('a'),url=URL.createObjectURL(blob);
+     a.href=url;a.download='Comprovante_bancario_'+id.slice(0,8)+'.'+ext;
+     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+     status.textContent='Download solicitado.';
+    }else{
+     const file=input.files[0];
+     if(!file||!confirm(confirmText))return;
+     input.disabled=true;status.textContent='Arquivando…';
+     await saveBankProof(sb,id,file);
+     if(live()){failed=false;await reload();}
+    }
+   }catch(e){
+    if(!root.isConnected)return;
+    status.textContent=e.message;
+    if(!stored){
+     const check=document.createElement('button');check.type='button';check.className='btn light';
+     check.textContent='Conferir anexo';check.onclick=reload;status.append(check);
+    }
+   }finally{btn.disabled=false;if(input)input.disabled=false;}
+  };
+ }catch{if(root.isConnected)retry();}
+}

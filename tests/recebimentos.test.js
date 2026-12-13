@@ -6,3 +6,23 @@ test('devolução efetiva é descontada na data em que o dinheiro saiu',()=>{con
 test('projeção do razão não duplica ajustes e registros futuros não entram',()=>{const d=data();d.payments=paymentMovements(d);d.payments.push({id:'future',owner_id:'a',paid_at:'2026-12-01',amount:999});assert.equal(receiptSummary(d,'2026-11','2026-11-30').received,640.32);assert.equal(receiptSummary(d,'2026-12','2026-11-30').received,0);assert.throws(()=>receiptSummary(d,'2026-99','2026-11-30'));});
 test('relatório e resumo de recebimentos conciliam sem lançar baixas históricas como depósitos',()=>{const d=data();d.historical_invoices=[{owner_id:'a',original_amount:9999,remaining_amount:0,paid_date:'2026-11-30'}];const report=adminReport(d,'receipts','2026-11','2026-11-30'),summary=receiptSummary(d,'2026-11','2026-11-30');assert.equal(report.totalRow[4],summary.received);assert.equal(report.rows.length,1);assert.equal(adminReport(d,'receipts','2026-10','2026-11-30').rows.length,0);
  assert.ok(!report.notes.some(n=>n.includes('350')));});
+
+test('119 · anexo sem nome ou telefone do pagador, sem substituir o original e sem nova baixa',async()=>{
+ const {proofField,saveBankProof,validateProof}=await import('../recebimentos.js');
+ assert.doesNotMatch(proofField(),/required|name=|telefone/i);
+ const file=new Blob(['%PDF-1.7\n'],{type:'application/pdf'});
+ assert.equal(await validateProof(file),'pdf');
+ for(const [type,header] of [['image/jpeg',[255,216,255]],['image/png',[137,80,78,71,13,10,26,10]],['image/webp',[82,73,70,70,0,0,0,0,87,69,66,80]]]){
+  await validateProof(new Blob([Uint8Array.from(header)],{type}));
+ }
+ await assert.rejects(()=>validateProof(new Blob(['falso'],{type:'image/jpeg'})),/formato/);
+ await assert.rejects(()=>validateProof(new Blob(['oi'],{type:'text/plain'})),/foto/);
+ await assert.rejects(()=>validateProof(new Blob([new Uint8Array(5242881)],{type:'application/pdf'})),/limite/);
+ let stored=false;
+ const sb={storage:{from:name=>{assert.equal(name,'payment-proofs');return {upload:async(path,blob,options)=>{
+  assert.equal(path,'pagamento/banco');assert.equal(blob,file);assert.equal(options.upsert,false);
+  if(stored)return {error:'conflito'};stored=true;return {error:null};
+ }}}}};
+ await saveBankProof(sb,'pagamento',file);
+ await assert.rejects(()=>saveBankProof(sb,'pagamento',file),/confirmar o anexo/);
+});

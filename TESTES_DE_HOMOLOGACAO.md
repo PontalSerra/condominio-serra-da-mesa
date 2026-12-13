@@ -1,3 +1,7 @@
+## 0.3.58 · Comprovante bancário em Recebimentos · melhoria 119
+
+224 testes aprovados, com isolamento de acesso e preservação do lançamento. Em telas de 320, 390 e 1280 px, simulações de inclusão imediata, posterior, falha de envio, nova tentativa sem repetir a baixa, download e acesso individual. Não gravar dados pessoais em testes.
+
 ## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
 
 222 testes passaram. Incluídos recusa, várias mudanças de ideia, nova sessão, outro titular, acesso anônimo, mudança de telefone, pedido de saída externo e bloqueio de tela desatualizada. Testes de interface a 320, 390 e 1280 px. Sem mensagens reais.

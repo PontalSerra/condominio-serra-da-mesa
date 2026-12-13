@@ -1460,3 +1460,28 @@ test('WhatsApp · conta antiga, recusa, adesões repetidas, outra sessão e troc
  assert.equal((await choose()).last4,'6342');
  assert.equal((await db.query('select * from pontal_wa.dispatch where owner_id=$1',[owner])).rows.length,0);
 });
+
+test('119 · arquivo bancário privado, só para administração e para recebimento existente',async()=>{
+ const sql=await fs.readFile(new URL('../supabase/comprovante_recebimento_119.sql',import.meta.url),'utf8');
+ await db.exec(sql);await db.exec(sql);
+ await db.exec("grant insert,select,update,delete on storage.objects to authenticated");
+ const bucket=(await db.query("select * from storage.buckets where id='payment-proofs'")).rows[0];
+ assert.equal(bucket.public,false);assert.equal(Number(bucket.file_size_limit),5242880);
+ assert.deepEqual(bucket.allowed_mime_types,['image/jpeg','image/png','image/webp','application/pdf']);
+ const pay=(await db.query('select * from public.payments limit 1')).rows[0];
+ assert.ok(pay);
+ const add=(user,name)=>asUser(user,()=>db.query("insert into storage.objects(bucket_id,name) values('payment-proofs',$1)",[name]));
+ const list=user=>asUser(user,()=>db.query("select name from storage.objects where bucket_id='payment-proofs'"));
+ const name=pay.id+'/banco';
+ await assert.rejects(()=>add(userA,name),/row-level security/);
+ await assert.rejects(()=>add(admin,crypto.randomUUID()+'/banco'),/row-level security/);
+ await assert.rejects(()=>add(admin,pay.id+'/outro.pdf'),/row-level security/);
+ await add(admin,name);
+ assert.equal((await list(userB)).rows.length,0);assert.equal((await list(userA)).rows.length,0);
+ assert.deepEqual((await list(admin)).rows,[{name}]);
+ for(const cmd of ["update storage.objects set name='outro'","delete from storage.objects"]){
+  const result=await asUser(admin,()=>db.query(cmd+" where bucket_id='payment-proofs' returning name"));
+  assert.equal(result.rows.length,0);
+ }
+ assert.deepEqual((await db.query('select * from public.payments where id=$1',[pay.id])).rows[0],pay);
+});

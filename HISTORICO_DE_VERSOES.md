@@ -1,3 +1,7 @@
+## 0.3.58 · Comprovante bancário em Recebimentos · melhoria 119
+
+Anexo bancário opcional por recebimento, inclusive no histórico. O recibo do Pontal para impressão ou compartilhamento continua separado do documento privado.
+
 ## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
 
 Pergunta opcional para cadastros antigos e novos sem resposta. Nenhuma alternativa vem selecionada. Agora não dispensa a pergunta. Em Faturas é possível cancelar e voltar a autorizar a qualquer momento.

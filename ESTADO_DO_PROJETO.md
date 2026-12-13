@@ -1,3 +1,7 @@
+## 0.3.58 · Comprovante bancário em Recebimentos · melhoria 119
+
+Em Recebimentos, a administração pode incluir uma foto ou um PDF ao registrar o pagamento ou em Recibo e anexo. Não há dependência do WhatsApp nem de cadastro de quem fez a transferência.
+
 ## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
 
 O contato de cobrança pode decidir no primeiro acesso após a atualização ou em Faturas → Avisos pelo WhatsApp. A preferência fica salva mesmo com a automação suspensa. Sem disparo na adesão.

@@ -1,3 +1,7 @@
+## 0.3.58 · Comprovante bancário em Recebimentos · melhoria 119
+
+Quando outra pessoa paga pelo titular, a administração identifica o titular e as faturas e confere o crédito no extrato antes da baixa. O comprovante não gera lançamento nem muda o saldo. Uma falha no envio do arquivo permite repetir só o anexo.
+
 ## 0.3.57 · Escolha dos avisos pelo WhatsApp · melhoria 117
 
 A preferência por WhatsApp não interfere na emissão, nos vencimentos ou nos pagamentos. Autorização limitada ao telefone elegível do próprio responsável financeiro, para faturas, lembretes e confirmações de pagamento. A escolha por si só não ativa os disparos.
