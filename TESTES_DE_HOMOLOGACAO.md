@@ -1,3 +1,7 @@
+## 0.3.55 · WhatsApp do Pontal · melhoria 117
+
+Verificados em ambiente local o acesso administrativo, o bloqueio de perfis indevidos, o cancelamento com o número curto, a recusa de autorização abreviada, o piloto gratuito e a validação de arquivos. Download simulado em 320, 390 e 1280 px. Antes da ativação conferir um anexo real, a autorização do responsável e cada modelo de utilidade.
+
 ## 0.3.54 · Controles do Caixa
 
 Testar a virada com base fictícia, conta de dezembro paga em janeiro, estorno, devolução solar, histórico de retificações e perfil sem permissão. Conferir as visões por responsável, último fechamento, vencimento no mês anterior e próximas semanas. Comparar o resultado com PDF e Excel. Antes do uso real, conferir o demonstrativo com o extrato junto ao síndico.

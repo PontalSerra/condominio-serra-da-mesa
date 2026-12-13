@@ -1,3 +1,7 @@
+## 0.3.55 · WhatsApp do Pontal · melhoria 117
+
+Painel administrativo do WhatsApp com indicação de gratuidade, cancelamento inclusive sem nono dígito e acesso temporário a imagens JPEG, PNG e arquivos PDF. Os avisos automáticos seguem desligados.
+
 ## 0.3.54 · Controles do Caixa
 
 Caixa → Controles reúne consultas privadas, conta bancária, fornecedores, energia solar, férias e 13º, extras e resumo anual. O demonstrativo da Gestão usa os valores da conta única a partir da abertura. A publicação continua manual.

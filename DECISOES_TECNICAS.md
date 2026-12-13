@@ -1,3 +1,7 @@
+## 0.3.55 · WhatsApp do Pontal · melhoria 117
+
+Sem cópia permanente de mídia no Pontal. A função de servidor solicita o arquivo à Meta sob demanda por até sete dias para administradores com sessão válida. Limite de 5 MiB. Não expor token, endereço da mídia ou sua chave ao navegador. Ao atender, remover o identificador de mídia. A reserva técnica continua bloqueando a duplicação do piloto.
+
 ## 0.3.54 · Controles do Caixa
 
 Consultas filtram o razão por responsável antes de agrupar os títulos já abatidos. Os filtros nunca redistribuem os pagamentos. Abertura administrativa com histórico somente por inclusão, restrição de data no servidor e uma única sucessora por versão. Os movimentos de caixa excluem o histórico anterior ao marco bancário apenas no cálculo do banco. A conferência por saldo não importa o extrato nem faz a conciliação de cada linha.

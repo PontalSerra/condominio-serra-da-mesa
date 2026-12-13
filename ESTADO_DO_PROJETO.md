@@ -1,3 +1,7 @@
+## 0.3.55 · WhatsApp do Pontal · melhoria 117
+
+Painel da administração em Avisos → Acompanhar WhatsApp. Resposta real do piloto entregue e lida sem cobrança. Automação suspensa e sem data de início. Nenhum envio a moradores. Consulte supabase/WHATSAPP_117.md.
+
 ## 0.3.54 · Controles do Caixa
 
 Melhorias 114–116 em homologação. Antes de atualizar a interface, aplicar supabase/abertura_caixa_2027.sql e conferir permissões. Conferir as obrigações com o controle manual e o extrato até 31/12/2026. A abertura depende de confirmação da administração a partir de 01/01/2027. Reverter a interface para 0.3.53 se necessário, conservando a tabela e todas as versões do saldo.
