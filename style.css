@@ -695,3 +695,18 @@ body .registry-directory .registry-list button.registry-row,body .person-file bu
 .modal dl.personal-fields>div{display:block;padding:0;min-width:0}
 .modal .personal-fields dt{color:var(--muted);font-size:14px;font-weight:500}
 .modal .personal-fields dd{font-size:16px;margin:2px 0 0;font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
+
+/* Gerenciamento de destaques */
+#feature-manager{overflow-wrap:anywhere;font-size:16px;padding-bottom:12px}
+#feature-manager .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#feature-manager label{display:grid;gap:6px;min-width:0;font-weight:600}
+#feature-manager :is(select,input){font:inherit;font-weight:400;width:100%;min-width:0;max-width:100%;min-height:46px;background:var(--surface);color:var(--ink);padding:9px 10px;border-radius:10px;border:1px solid var(--line)}
+#feature-manager :is(label:nth-child(-n+2),.actions,form>p){grid-column:1/-1}
+#feature-manager .actions{flex-wrap:wrap;row-gap:16px}
+#feature-manager button{min-height:45px;font-size:16px;white-space:normal;overflow-wrap:normal}
+#feature-manager .community-item{padding-bottom:22px}
+#feature-manager [role=status]:not(:empty){margin-top:20px;font-weight:700}
+@media(max-width:620px){
+ #feature-manager .form-grid{grid-template-columns:minmax(0,1fr)}
+}
+html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid-template-columns:minmax(0,1fr)}

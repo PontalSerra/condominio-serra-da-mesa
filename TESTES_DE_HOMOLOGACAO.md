@@ -1,3 +1,7 @@
+## 0.3.72 · Gerenciar destaques
+
+Abrir Gerenciar destaques com registros existentes. Em demonstração, editar, salvar, criar, encerrar e cancelar. Conferir o formulário com texto ampliado. Testar falha de leitura e nova tentativa, sem repetir gravações.
+
 ## 0.3.71 · Dados pessoais na ficha
 
 Validar perfis individuais e administração, respostas atrasadas, telefone com DDD, endereço longo, coproprietários, familiar sem conta e leitura ampliada. Confirmar que o CPF não aparece na relação geral.

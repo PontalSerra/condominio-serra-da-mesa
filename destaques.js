@@ -26,15 +26,18 @@ export async function manageFeatures(host,{sb,h,labels,fmtDate,onSaved}){
  const choices=Object.entries(labels).filter(([k])=>['estatuto','gestao','projetos','vida','consumo','faturas','relatorios','explicacao','pagamentos','solar','carteirinha','avisos','eleicoes'].includes(k));
  async function paint(){
   const data=await read(sb,true);if(!host.isConnected)return;
+  if(!data?.can_manage||!Array.isArray(data.records))throw Error('Não foi possível consultar os destaques com esta conta.');
   records=data.records;
   host.innerHTML=`<button class="btn primary" type="button" data-feature="new">Novo destaque</button><p role="status"></p>
   ${records.map(r=>`<article class="community-item"><h3>${h(labels[r.destination])}</h3><p>${h(fmtDate(r.starts_on))} a ${h(fmtDate(r.ends_on))} · ${r.stopped?'Encerrado':current(r)?'No início agora':r.starts_on>today()?'Agendado':'Período concluído'}</p><p>${h(r.message)}</p>
-   <div class="actions"><button class="btn outline" data-feature="edit" value="${h(r.id)}">Editar</button>${!r.stopped&&today()<=r.ends_on?`<button class="btn outline" data-feature="stop" value="${h(r.id)}">Encerrar destaque</button>`:''}</div>${owner?`<p class="feature-path">Onde encontrar depois · ${['faturas','avisos'].includes(r.destination)?'Barra inferior':'Mais'} › ${h(labels[r.destination]||'Eleições')}</p>`:''}</article>`).join('')||'<p>Nenhum destaque cadastrado.</p>'}`;
+   <div class="actions"><button class="btn outline" data-feature="edit" value="${h(r.id)}">Editar</button>${!r.stopped&&today()<=r.ends_on?`<button class="btn outline" data-feature="stop" value="${h(r.id)}">Encerrar destaque</button>`:''}</div></article>`).join('')||'<p>Nenhum destaque cadastrado.</p>'}`;
  }
  function edit(old){
   const start=old?.starts_on||today();
+  const previous=old&&!choices.some(([id])=>id===old.destination);
+  const choose=previous?'<option value="" selected disabled>Escolha uma funcionalidade disponível</option>':'';
   host.innerHTML=`<form data-feature-form data-id="${h(old?.id||crypto.randomUUID())}" data-version="${old?.version||0}" class="form-grid">
-  <label>Funcionalidade<select name="destination" required>${choices.map(([id,label])=>`<option value="${id}" ${id===(old?.destination||'conecta')?'selected':''}>${h(label)}</option>`).join('')}</select></label>
+  <label>Funcionalidade<select name="destination" required>${choose}${choices.map(([id,label])=>`<option value="${id}" ${id===(old?.destination||'vida')?'selected':''}>${h(label)}</option>`).join('')}</select></label>
   <label>Mensagem opcional<input name="message" maxlength="180" value="${h(old?.message||'')}"></label><label>Mostrar a partir de<input name="starts_on" type="date" required value="${h(start)}"></label><label>Mostrar até o fim de<input name="ends_on" type="date" required value="${h(old?.ends_on||start)}"></label>
   <p>O atalho aparece para as pessoas com acesso à funcionalidade, nas datas de Brasília.</p>
   <div class="actions"><button type="submit" class="btn primary">Salvar destaque</button><button type="button" class="btn outline" data-feature="cancel">Cancelar</button></div></form><p role="status"></p>`;
@@ -43,9 +46,10 @@ export async function manageFeatures(host,{sb,h,labels,fmtDate,onSaved}){
  host.onclick=async e=>{
   const b=e.target.closest('[data-feature]');if(!b)return;b.disabled=true;
   try{const r=records.find(x=>x.id===b.value);
-   if(b.dataset.feature==='new'||b.dataset.feature==='edit')edit(r);
-   if(b.dataset.feature==='cancel')await paint();
-   if(b.dataset.feature==='stop'&&confirm('Retirar este destaque da tela inicial?')){await save(sb,r.id,r.version,{action:'stop'});await paint();onSaved();}
+   if(b.dataset.feature==='new')edit();
+   if(b.dataset.feature==='edit')edit(r);
+   if(['cancel','retry'].includes(b.dataset.feature))await reload();
+   if(b.dataset.feature==='stop'&&confirm('Retirar este destaque da tela inicial?')){await save(sb,r.id,r.version,{action:'stop'});onSaved();await reload(true);}
   }catch(ex){error(ex);}finally{b.disabled=false;}
  };
  host.onsubmit=async e=>{
@@ -54,8 +58,15 @@ export async function manageFeatures(host,{sb,h,labels,fmtDate,onSaved}){
   f.dataset.saving='true';button.disabled=true;
   try{
    if(data.ends_on<data.starts_on)throw Error('A data final precisa ser igual ou posterior à inicial.');
-   await save(sb,f.dataset.id,Number(f.dataset.version),data);await paint();onSaved();
+   await save(sb,f.dataset.id,Number(f.dataset.version),data);onSaved();await reload(true);
   }catch(ex){error(ex);}finally{delete f.dataset.saving;button.disabled=false;}
  };
- await paint();
+ async function reload(saved=false){
+  try{await paint();}
+  catch(ex){
+   if(!host.isConnected)return;
+   host.innerHTML='<p role="alert">'+(saved?'Destaque salvo. Não foi possível atualizar a lista.':'Não foi possível abrir a lista de destaques.')+'</p><p>'+h(ex.message)+'</p><button type="button" class="btn outline" data-feature="retry">Tentar novamente</button>';
+  }
+ }
+ await reload();
 }

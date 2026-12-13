@@ -1,3 +1,7 @@
+## 0.3.72 · Gerenciar destaques
+
+Melhoria nº 137. Correção da abertura de Gerenciar destaques com registros existentes. Campos maiores no celular e nova tentativa de leitura em caso de falha.
+
 ## 0.3.71 · Dados pessoais na ficha
 
 Melhoria nº 136. Os dados aparecem junto ao nome selecionado. Documentos e histórico continuam em uma etapa separada. A ficha sem conta orienta sobre o preenchimento no primeiro acesso.

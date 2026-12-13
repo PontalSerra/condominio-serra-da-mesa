@@ -1,3 +1,7 @@
+## 0.3.72 · Gerenciar destaques
+
+O síndico e o administrador técnico gerenciam os destaques na tela inicial. A indicação do caminho permanente para a funcionalidade permanece na tela do morador.
+
 ## 0.3.71 · Dados pessoais na ficha
 
 A administração abre a ficha em Pessoas e toca no nome para ver CPF, nascimento, telefone e endereço. O e-mail aparece com a conta. O morador consulta os próprios dados em Meu cadastro.

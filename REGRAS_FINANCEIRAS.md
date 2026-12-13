@@ -1,3 +1,7 @@
+## 0.3.72 · Gerenciar destaques
+
+A correção do painel de destaques não altera cobranças, saldos ou autorizações.
+
 ## 0.3.71 · Dados pessoais na ficha
 
 O telefone do perfil e o WhatsApp do cadastro financeiro continuam distintos. O próprio usuário informa os dados pessoais. O ajuste não altera a cobrança, as permissões nem os envios.

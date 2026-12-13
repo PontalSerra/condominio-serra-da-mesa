@@ -1,3 +1,7 @@
+## 0.3.72 · Gerenciar destaques
+
+A montagem da lista administrativa independe da variável da tela do morador. Se a atualização da lista falhar após uma gravação, Tentar novamente refaz somente a consulta.
+
 ## 0.3.71 · Dados pessoais na ficha
 
 A ficha consulta pontal_owner_profile pelo vínculo e pela conta ao expandir o nome. Ao fechar, o conteúdo é limpo e respostas atrasadas são descartadas. Meu cadastro usa pontal_my_profile. Não há cópia dos dados pessoais no cadastro financeiro.
