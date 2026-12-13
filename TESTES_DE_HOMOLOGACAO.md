@@ -1,3 +1,7 @@
+## 0.3.64 · Destaque na tela de faturas
+
+Conferir o título com e sem crédito, histórico, seleção única ou múltipla para Pix e saldo em retificação. Verificar o tamanho e o peso do título nos quatro temas em 320, 390, 430 e 1280 px.
+
 ## 0.3.63 · Decisão sobre pedidos de correção
 
 Validar isolamento entre contas, decisão por administrador, recusa de revisão ou motivo desatualizado, manutenção do pedido, dispensa sem recibo do titular e sem substituição do documento. Simular 320, 390 e 1280 px, cancelamento e falha de comunicação.

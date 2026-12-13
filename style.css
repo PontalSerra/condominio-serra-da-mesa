@@ -468,3 +468,7 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
 #registration-notice:not([hidden]){display:grid;gap:10px;justify-items:start}
 #registration-notice>div{max-width:100%;min-width:0}
 #registration-notice .btn{white-space:normal;max-width:100%;height:auto;overflow-wrap:anywhere}
+
+.invoice-clear{display:flex;align-items:center;gap:10px;margin:0;font-weight:800;line-height:1.25;text-wrap:balance}
+.invoice-clear svg{flex:none}
+.invoice-clear+p{margin:12px 0 0}

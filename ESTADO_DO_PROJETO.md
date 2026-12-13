@@ -1,3 +1,7 @@
+## 0.3.64 · Destaque na tela de faturas
+
+Na tela Faturas, o morador vê a ausência de faturas em aberto no título do cartão, com confirmação verde. O crédito e o histórico continuam disponíveis.
+
 ## 0.3.63 · Decisão sobre pedidos de correção
 
 Em Aguardando correção, a administração vê o pedido junto da ficha. Pode manter a exigência ou aprovar o cadastro como está após conferir as imagens. O preenchimento inicial continua obrigatório.

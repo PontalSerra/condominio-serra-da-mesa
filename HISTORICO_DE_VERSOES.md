@@ -1,3 +1,7 @@
+## 0.3.64 · Destaque na tela de faturas
+
+Melhoria 129. A seleção de faturas e as instruções de Pix aparecem somente quando há faturas disponíveis para pagamento. O cartão distingue o saldo em retificação.
+
 ## 0.3.63 · Decisão sobre pedidos de correção
 
 Melhoria 127. O painel mostra o aviso dirigido ao titular, registra a decisão e atualiza a contagem. A dispensa encerra somente o pedido selecionado e preserva os anexos.

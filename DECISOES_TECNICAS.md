@@ -1,3 +1,7 @@
+## 0.3.64 · Destaque na tela de faturas
+
+O título do cartão usa os débitos selecionáveis e o saldo em aberto já calculados pelo sistema. Sem alterações no banco, na seleção de pagamentos ou nos cálculos. Para reverter, restaurar a interface 0.3.63 com nova versão de cache.
+
 ## 0.3.63 · Decisão sobre pedidos de correção
 
 Instalar supabase/decisao_cadastro_127.sql após correcoes_125.sql. A decisão exige administrador distinto do titular, revisão vigente e confirmação do mesmo pedido. A aprovação e seu registro são atômicos. A escolha de manter preserva as restrições. Para reverter a tela, publicar 0.3.62 com novo cache. Para desativar a ação, revogar a execução das duas novas funções para authenticated. Preservar as decisões anteriores.
