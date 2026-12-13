@@ -1,3 +1,7 @@
+## 0.3.71 · Dados pessoais na ficha
+
+O telefone do perfil e o WhatsApp do cadastro financeiro continuam distintos. O próprio usuário informa os dados pessoais. O ajuste não altera a cobrança, as permissões nem os envios.
+
 ## 0.3.70 · Cadastro de pessoas e histórico de cargos
 
 As pessoas que compartilham a propriedade continuam na mesma posição cadastral. Contato de cobrança e representante de votação são funções distintas. O agrupamento visual preserva os vínculos financeiros, rateios, casas independentes, cobranças, mandatos e votações anteriores. A adesão aos avisos continua na conta do próprio contato.

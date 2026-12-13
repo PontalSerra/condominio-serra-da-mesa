@@ -1,3 +1,7 @@
+## 0.3.71 · Dados pessoais na ficha
+
+A ficha consulta pontal_owner_profile pelo vínculo e pela conta ao expandir o nome. Ao fechar, o conteúdo é limpo e respostas atrasadas são descartadas. Meu cadastro usa pontal_my_profile. Não há cópia dos dados pessoais no cadastro financeiro.
+
 ## 0.3.70 · Cadastro de pessoas e histórico de cargos
 
 Aplicar supabase/pessoas_135.sql antes da interface. A consulta administrativa agrupa os registros por conta e indica a situação dos avisos sem expor telefone, mensagens ou documentos. O histórico da composição inicial registra as substituições futuras em tabela privada. Alteração cadastral não constitui prova de mandato. A versão anterior da interface pode ser restaurada sem apagar o histórico.

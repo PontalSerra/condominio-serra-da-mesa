@@ -1,4 +1,4 @@
-import {household,personFile,personList,searchable} from './pessoas.js';
+import {household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
 import {loadSheets} from './planilhas.js';
 import {life,reserve,services,restricted,labels,menu,serviceGrid,setupSearch,trapDialog,residentTabs} from './experiencia.js';
 import {waAction,mountWaPreference} from './whatsapp-pontal.js';
@@ -53,7 +53,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.70';
+const VERSION='0.3.71';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1109,7 +1109,7 @@ function showTableReport(title,report,prefix=''){
  modal.querySelector('[data-action="print"]')?.remove();
  if(!adminAllowed())modal.querySelectorAll('[data-action="reportxlsx"],[data-action="reportcsv"]').forEach(button=>button.remove());
 }
-function showOwnerForm(id){const o=store.owners.find(x=>x.id===id)||{id:uuid(),name:'',whatsapp:'',monthly_fee:null,opening_balance:0,login_user_id:''};showModal(id?'Editar condômino':'Cadastrar condômino',`<form id="owner-form"><input name="id" type="hidden" value="${o.id}"><div class="form-grid two">${field('name','Nome do condômino / titular',o.name)}${field('whatsapp','WhatsApp (DDD + número)',o.whatsapp||'')}
+function showOwnerForm(id){const o=store.owners.find(x=>x.id===id)||{id:uuid(),name:'',whatsapp:'',monthly_fee:null,opening_balance:0,login_user_id:''};showModal(id?'Editar cadastro financeiro':'Novo cadastro financeiro',`<p>${id?'Para consultar CPF, telefone e endereço, volte à ficha e toque no nome da pessoa.':'Depois de salvar, gere um convite na ficha. Cada pessoa preenche os próprios dados pessoais no primeiro acesso.'}</p><form id="owner-form"><input name="id" type="hidden" value="${o.id}"><div class="form-grid two">${field('name','Nome do condômino / titular',o.name)}${field('whatsapp','WhatsApp (DDD + número)',o.whatsapp||'')}
 
  ${field('monthly_fee','Taxa padrão (R$; regras por vigência podem prevalecer)',o.monthly_fee??'','number',false,'min="0" step="0.01"')}
  ${field('opening_balance','Saldo anterior manual (R$; deixe em branco se não houver)',o.opening_balance||'','number',false,'step="0.01"')}<div class="field"><label><input type="checkbox" name="active" ${o.active!==false?'checked':''}> Cadastro ativo para novas cobranças</label></div><div class="field full"><label><input type="checkbox" name="opening_balance_reviewed" ${o.opening_balance_reviewed!==false?'checked':''}> Saldo inicial conferido</label><small>${h(o.opening_balance_source||'')}</small></div><details class="field full"><summary>Vínculo técnico da conta</summary>${field('login_user_id','Identificador da conta (opcional)',o.login_user_id||'')}</details>
@@ -1134,6 +1134,15 @@ function showMembers(id){
  }).join('')}</dl></details>`:'';
  if($('#modal-root .person-file')&&$('#modal-root .person-file')?.dataset.owner!==id)hideModal();
  showModal(group.numbers.length?(group.numbers.length>1?'Lotes ':'Lote ')+group.numbers.join(', '):'Cadastro de pessoas',personFile(group,ctx,info));
+ const file=$('#modal-root .person-file'),actor=remoteUser?.id;
+ if(file&&!DEMO)mountPersonFields(file,{h,fmtDate,
+  valid:()=>adminAllowed()&&actor===remoteUser?.id&&(file.isConnected||modalTrail.some(page=>page.contains(file))),
+  load:async(owner,user)=>{
+   const result=await sb.rpc('pontal_owner_profile',{p_owner:owner,p_user:user});
+   if(result.error)throw result.error;
+   return result.data;
+  }
+ });
 }
 
 function showLotAccess(id){const l=store.lots.find(x=>x.id===id);if(!l)return;const other=(store.lot_access||[]).filter(x=>x.lot_id===id);
@@ -2153,7 +2162,7 @@ async function showPersonalProfile(){
    const request=edit.status==='requested'
     ?`<p class="note">Aguardando autorização · Pedido de ${fmtDate(edit.requested_at)}. ${h(edit.reason)}</p>`
     :`<form id="profile-edit-request-form" data-owner="${h(owner.id)}"><div class="field"><label for="profile-edit-reason">O que precisa ser alterado?</label><textarea name="reason" id="profile-edit-reason" required minlength="3" maxlength="500"></textarea></div><button class="btn primary" type="submit">Solicitar autorização</button></form>`;
-   showModal('Meu cadastro',`<p><strong>${h(profile.full_name)}</strong></p><p>Telefone ${h(profile.phone)}<br>Endereço ${h(profileAddressText(profile.address))}</p><p>As alterações precisam de autorização do síndico ou do técnico.</p>${request}${ranch}${linked}${invite}`);
+   showModal('Meu cadastro',`<p><strong>${h(profile.full_name)}</strong></p>${personalFields(profile,{h,fmtDate})}<p>As alterações precisam de autorização do síndico ou do técnico.</p>${request}${ranch}${linked}${invite}`);
    return;
   }
  }
@@ -2528,6 +2537,7 @@ const registrationFields={name:'Titular',whatsapp:'WhatsApp',login_user_id:'Cont
 
 async function showOwnerProfile(ownerId,userId){
  assertAdmin();
+ const actor=remoteUser?.id,origin=$('#modal-root')?.firstChild;
  if(DEMO)throw Error('Dados pessoais não são gravados na demonstração.');
  const [profileResult,editResult,identityResult]=await Promise.all([
   sb.rpc('pontal_owner_profile',{p_owner:ownerId,p_user:userId}),
@@ -2558,7 +2568,8 @@ async function showOwnerProfile(ownerId,userId){
  const status=edit?.status==='approved'
   ?`<p class="note">Alteração autorizada em ${fmtDate(edit.approved_at)}. Válida para um salvamento.</p>`
   :edit?`${edit.reason?`<p class="note"><strong>Pedido de ${fmtDate(edit.requested_at)}</strong><br>${h(edit.reason)}</p>`:''}<button class="btn primary" data-action="profileauthorize" data-owner="${h(ownerId)}" data-id="${h(userId)}">Autorizar uma alteração</button>`:'';
- showModal('Dados cadastrais',`${profile.full_name?`<p><strong>${h(profile.full_name)}</strong></p><p>CPF ${h(profile.cpf)}<br>Nascimento ${profile.birth_date?h(fmtDate(profile.birth_date)):"Não informado"}<br>Telefone ${h(profile.phone)}<br>Endereço ${h(profileAddressText(profile.address))}</p>${photo}${identityLinks}`:'<p>Esta pessoa ainda não preencheu o cadastro.</p>'}${status}${edit?`<h3>Histórico cadastral</h3>${history?`<ul>${history}</ul>`:'<p>Nenhuma alteração registrada.</p>'}`:''}`,true);
+ if(actor!==remoteUser?.id||!adminAllowed()||origin!==$('#modal-root')?.firstChild)return;
+ showModal('Dados cadastrais',`${profile.full_name?`<p><strong>${h(profile.full_name)}</strong></p>${personalFields(profile,{h,fmtDate})}${photo}${identityLinks}`:'<p>Esta pessoa ainda não preencheu o cadastro.</p>'}${status}${edit?`<h3>Histórico cadastral</h3>${history?`<ul>${history}</ul>`:'<p>Nenhuma alteração registrada.</p>'}`:''}`,true);
 }
 
 async function authorizeProfileEdit(ownerId,userId){

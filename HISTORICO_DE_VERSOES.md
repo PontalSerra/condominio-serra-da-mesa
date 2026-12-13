@@ -1,3 +1,7 @@
+## 0.3.71 · Dados pessoais na ficha
+
+Melhoria nº 136. Os dados aparecem junto ao nome selecionado. Documentos e histórico continuam em uma etapa separada. A ficha sem conta orienta sobre o preenchimento no primeiro acesso.
+
 ## 0.3.70 · Cadastro de pessoas e histórico de cargos
 
 Melhoria nº 135. A lista administrativa mostra os responsáveis e permite localizar familiares e coproprietários. A ficha mostra os cargos atuais e o histórico de cada conta. Configurações deixou de repetir a lista de convites e a de regras. A aba Caseiro continua separada da cobrança dos lotes.

@@ -1,5 +1,48 @@
 import {accountIds,inviteStatus} from './gestao-acessos.js';
 
+import {formatCPF} from './carteirinha.js';
+
+export function phoneText(value){
+ const raw=String(value||'').trim(),digits=raw.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+ return /^\d{10,11}$/.test(digits)?digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3'):raw;
+}
+export function personalFields(profile,{h,fmtDate}){
+ const field=(label,value)=>`<div><dt>${label}</dt><dd>${h(value||'Não informado')}</dd></div>`;
+ const a=profile.address||{};
+ const street=[a.street,a.number,a.complement].filter(Boolean).join(', ');
+ const area=[a.district,[a.city,a.uf].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
+ const zip=String(a.cep||'').replace(/^(\d{5})(\d{3})$/,'$1-$2');
+ return `<dl class="personal-fields">
+  ${field('CPF',formatCPF(profile.cpf)||profile.cpf)}
+  ${field('Data de nascimento',profile.birth_date&&fmtDate(profile.birth_date))}
+  ${field('Telefone',phoneText(profile.phone))}
+  ${field('Endereço',typeof a==='string'?a:[street,area,zip&&'CEP '+zip].filter(Boolean).join('\n'))}
+ </dl>`;
+}
+
+// Consulta apenas a conta aberta, com verificação de vínculo no servidor.
+export function mountPersonFields(file,{load,valid,h,fmtDate}){
+ for(const panel of file.querySelectorAll('.file-person[data-account]')){
+  const host=panel.querySelector('.person-fields-host');
+  let sequence=0;
+  panel.ontoggle=async()=>{
+   const turn=++sequence;
+   host.replaceChildren();
+   if(!panel.open||!valid())return;
+   const active=()=>panel.open&&sequence===turn&&valid();
+   host.textContent='Consultando dados pessoais…';
+   try{
+    const profile=await load(file.dataset.owner,panel.dataset.account);
+    if(!active())return;
+    host.innerHTML=personalFields(profile||{},{h,fmtDate})+(profile?.full_name?'':'<p>Esta pessoa ainda precisa concluir o cadastro.</p>');
+   }catch{
+    if(!active())return;
+    host.textContent='Não foi possível consultar os dados. Feche e abra o nome para tentar novamente.';
+   }
+  };
+ }
+}
+
 export const searchable=value=>String(value||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR').trim();
 const current=t=>['current','post'].includes(t.state);
 export function household(o,ctx){
@@ -31,7 +74,7 @@ export function household(o,ctx){
  if(!o.login_user_id)people.push({owner:true,primary:true,name:o.name,roles:[]});
  for(const contact of group?.contacts||[]){
   if(contact.user_id&&ids.includes(contact.user_id))continue;
-  people.push({name:contact.full_name||'Contato',owner:contact.relationship==='co_owner',kinship:contact.kinship,pending:true,roles:[]});
+  people.push({name:contact.full_name||'Contato',owner:contact.relationship==='co_owner',kinship:contact.kinship,pending:true,contactPhone:contact.phone,roles:[]});
  }
  const owners=people.filter(p=>p.owner).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
  const linked=people.filter(p=>!p.owner);
@@ -78,13 +121,18 @@ export function personFile(g,ctx,ruleDetails){
  const person=p=>{
   const a=p.account;
   const controls=p.id?`<div class="file-buttons">
-   ${!demo?action('profiledata','Dados cadastrais',p.id):''}
+   ${!demo?action('profiledata','Documentos e histórico',p.id):''}
    ${!demo&&!o.login_user_id&&a?.confirmed?action('setprimary','Definir como responsável',p.id):''}
    ${a&&!a.is_admin&&p.member&&!p.primary?action('removemember','Retirar vínculo',p.id,'red'):''}</div>`:'';
   const relationship=p.owner?(owners.length+peers.length>1?'Coproprietário':'Proprietário'):p.kinship?'Familiar · '+p.kinship:'Pessoa autorizada';
-  return `<details class="file-person"><summary><strong>${h(p.name)}</strong><small>${h([relationship,...p.roles.filter(current).map(t=>t.title)].join(' · '))}${p.id?'':' · Sem conta vinculada'}</small></summary>
-   ${p.id?`<div class="file-access">${ctx.userPortrait(p.id)}<div>${h(a?.email||'E-mail indisponível')}<small>${a?.confirmed?'E-mail confirmado':'Confirmação pendente ou indisponível'}</small>${a?.is_admin?'<small>Acesso administrativo</small>':''}</div></div>`:''}
-   ${controls}${p.roles.length?`<h4>Cargos e histórico</h4>${rolesHtml(p.roles,h)}`:''}</details>`;
+  const account=p.id&&!demo?` data-account="${h(p.id)}"`:'';
+  const phone=p.primary?o.whatsapp:p.contactPhone;
+  const details=account?'<div class="person-fields-host" aria-live="polite"></div>':`
+   ${phone?`<p>${p.primary?'WhatsApp do cadastro financeiro':'Telefone informado'} <strong>${h(phoneText(phone))}</strong></p>`:''}
+   <p>${demo?'Dados pessoais disponíveis apenas na conta real.':'CPF, nascimento, telefone e endereço ficam disponíveis quando a pessoa concluir o cadastro.'}</p>`;
+  return `<details class="file-person"${account}><summary><strong>${h(p.name)}</strong><small>${h([relationship,...p.roles.filter(current).map(t=>t.title)].join(' · '))}${p.id?'':' · Sem conta vinculada'}</small></summary>
+   ${p.id?`<div class="file-access">${ctx.userPortrait(p.id)}<div>${a?.email?'E-mail · '+h(a.email):'E-mail indisponível'}<small>${a?.confirmed?'E-mail confirmado':'Confirmação pendente ou indisponível'}</small>${a?.is_admin?'<small>Acesso administrativo</small>':''}</div></div>`:''}
+   ${details}${controls}${p.roles.length?`<h4>Cargos e histórico</h4>${rolesHtml(p.roles,h)}`:''}</details>`;
  };
  const representative=type=>{
   const key=group?.[type+'_user_id']||o[type+'_contact_user_id']||o.login_user_id;
@@ -99,6 +147,7 @@ export function personFile(g,ctx,ruleDetails){
   ${inviteStatus(i)==='Aguardando vínculo'?action('revokeinvite','Revogar convite',i.id,'red'):''}</div>`).join('');
  return `<div class="person-file" data-owner="${id}">
   <h3>${owners.length+peers.length>1?'Proprietários':'Proprietário'}</h3>
+  <p class="person-hint">Toque no nome para ver CPF, telefone e endereço.</p>
   ${owners.map(person).join('')}
   ${!o.login_user_id&&people.some(p=>p.id)?'<p class="note">Conta responsável ainda não definida. Abra o nome de uma pessoa com e-mail confirmado para fazer a escolha.</p>':''}
   ${peers.map(({other,lot})=>`<button class="file-peer" data-action="members" data-id="${h(other.id)}"><strong>${h(other.name)}</strong><small>Coproprietário · lote ${h(lot.number)} · Abrir ficha</small></button>`).join('')}

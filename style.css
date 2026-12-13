@@ -690,3 +690,8 @@ body .registry-directory .registry-list button.registry-row,body .person-file bu
 .registry-directory .field{display:grid;gap:7px}
 .registry-directory .registry-list{margin-top:14px}
 .person-file .file-person summary,.person-file .file-peer{padding-block:12px}
+.person-file .person-hint{color:var(--muted);font-size:15px;margin:6px 0 15px}
+.modal dl.personal-fields{display:grid;gap:12px;margin:16px 0;line-height:1.4}
+.modal dl.personal-fields>div{display:block;padding:0;min-width:0}
+.modal .personal-fields dt{color:var(--muted);font-size:14px;font-weight:500}
+.modal .personal-fields dd{font-size:16px;margin:2px 0 0;font-weight:600;overflow-wrap:anywhere;white-space:pre-line}

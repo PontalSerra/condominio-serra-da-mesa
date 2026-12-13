@@ -76,3 +76,39 @@ test('135 · Configurações não repete a lista, os convites ou o painel de rat
  const settings=source.slice(source.indexOf('function settingsView()'),source.indexOf('async function loadMemberCard()'));
  assert.doesNotMatch(settings,/allocationRulesView|accessSettingsView|accessinvite/);
 });
+
+import {personalFields,mountPersonFields,phoneText} from '../pessoas.js';
+
+test('136 · dados individuais formatados, com endereço completo e campos ausentes',()=>{
+ const helpers={h:value=>String(value).replaceAll('<','&lt;'),fmtDate:value=>value.split('-').reverse().join('/')};
+ const html=personalFields({cpf:'00000000000',birth_date:'1990-07-22',phone:'+5500900000000',
+  address:{street:'Rua <Exemplo>',number:'12',complement:'Apto 1',district:'Bairro A',city:'Cidade',uf:'GO',cep:'00000000'}},helpers);
+ for(const value of ['000.000.000-00','22/07/1990','(00) 90000-0000','Rua &lt;Exemplo>, 12, Apto 1','Bairro A · Cidade / GO','CEP 00000-000'])assert.ok(html.includes(value));
+ assert.doesNotMatch(html,/<Exemplo>/);
+ assert.equal(phoneText('0033334444'),'(00) 3333-4444');
+ assert.equal(personalFields({},helpers).match(/Não informado/g).length,4);
+});
+test('136 · apenas a conta aberta é consultada e uma resposta atrasada não volta a exibir o CPF',async()=>{
+ const host={replaceChildren(){this.innerHTML='';this.textContent=''}};
+ const panel={dataset:{account:'pessoa'},open:false,querySelector:()=>host};
+ let finish;const calls=[];
+ mountPersonFields({dataset:{owner:'cadastro'},querySelectorAll:()=>[panel]},{
+  load:(...args)=>{calls.push(args);return new Promise(resolve=>{finish=resolve})},
+  valid:()=>true,h:String,fmtDate:String});
+ assert.equal(calls.length,0);
+ panel.open=true;const pending=panel.ontoggle();
+ assert.deepEqual(calls,[['cadastro','pessoa']]);
+ panel.open=false;await panel.ontoggle();
+ finish({cpf:'00000000000'});await pending;
+ assert.equal(host.innerHTML,'');
+});
+test('136 · convite pendente não recebe os dados do titular e a lista não traz o CPF',()=>{
+ const {o,ctx}=family();o.whatsapp='00911112222';
+ ctx.ownerships[0].contacts=[{full_name:'Pessoa sem acesso',relationship:'authorized',phone:'00999998888'}];
+ const g=household(o,ctx),list=personList([g],ctx),body=personFile(g,ctx,'');
+ assert.doesNotMatch(list,/CPF|00911112222|00999998888/);
+ const pending=body.split('Pessoa sem acesso')[1].split('</details>')[0];
+ assert.match(pending,/99999-8888/);
+ assert.doesNotMatch(pending,/91111-2222|profiledata|data-account/);
+ assert.equal((body.match(/class="person-fields-host"/g)||[]).length,3);
+});

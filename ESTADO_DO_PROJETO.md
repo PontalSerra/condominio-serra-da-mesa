@@ -1,3 +1,7 @@
+## 0.3.71 · Dados pessoais na ficha
+
+A administração abre a ficha em Pessoas e toca no nome para ver CPF, nascimento, telefone e endereço. O e-mail aparece com a conta. O morador consulta os próprios dados em Meu cadastro.
+
 ## 0.3.70 · Cadastro de pessoas e histórico de cargos
 
 Pessoas centraliza a busca por nome, lote ou cargo, os dados individuais, familiares, acessos, convites, regras, cobrança, votação e consulta de autorização do WhatsApp. Pessoas vinculadas como coproprietárias aparecem juntas. A manutenção de cargos e mandatos continua em Gestão, com acesso em Pessoas, nas opções da administração.

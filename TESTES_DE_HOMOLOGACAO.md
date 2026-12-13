@@ -1,3 +1,7 @@
+## 0.3.71 · Dados pessoais na ficha
+
+Validar perfis individuais e administração, respostas atrasadas, telefone com DDD, endereço longo, coproprietários, familiar sem conta e leitura ampliada. Confirmar que o CPF não aparece na relação geral.
+
 ## 0.3.70 · Cadastro de pessoas e histórico de cargos
 
 Conferir busca sem acentos e por lote, coproprietários no mesmo nível, vínculo familiar e manutenção dos vínculos por identificador. Verificar seleção de representantes distintos, convites e retorno à ficha sem salvar. Validar os três tamanhos de texto entre 320 e 1440 px. Em banco de teste conferir bloqueio a usuários comuns e anônimos, histórico de cargos e preferência sem número de telefone.
