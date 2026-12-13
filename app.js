@@ -50,7 +50,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.60';
+const VERSION='0.3.61';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>conectaPilot&&!DEMO&&!collectorScreen;
@@ -141,6 +141,25 @@ function syncSelectedCompetence(){
  const draft=periods.find(p=>p.status!=='closed'||p.revision_open);
  periodId=draft?.id??periods[0]?.id??monthToday();
 }
+let registrationGate=null;
+async function readGate(){
+ const {data,error}=await sb.rpc('pontal_pendencia_cadastro');
+ if(error)throw Error('Não foi possível verificar o cadastro. Atualize o aplicativo e tente novamente.');
+ return data;
+}
+async function checkRegistrationStatus(){
+ if(DEMO||!navigator.onLine||document.hidden||!remoteUser||!sb)return;
+ const user=remoteUser.id;
+ try{
+  const gate=await readGate();
+  if(remoteUser?.id!==user)return;
+  if(gate?.item!==registrationGate?.item||gate?.identity!==registrationGate?.identity){
+   await refresh();return;
+  }
+  const host=$('#registration-notice');
+  if(!gate&&host&&!modalOpen&&adminAllowed())await mountRegistrationReview(host);
+ }catch{}
+}
 async function load(){
  if(DEMO){try{store=JSON.parse(localStorage.getItem(LS))||freshDemo()}catch{store=freshDemo()}for(const t of TABLES)store[t]??=[];currentOwnerId??=store.owners[0]?.id||null;governance=store.governance||={available:true};release0316=store.roundMonthlyInvoices=true;if(role==='admin'){syncSelectedCompetence();await syncNoteResults();}return true}
  revisionPeriods=[];referralsEnabled=false;conectaPilot=false;
@@ -149,9 +168,19 @@ async function load(){
   if(preparedRonda){collectorScreen=true;hasOwnArea=false;return true;}
  }
  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
- if(!session){approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideReturn=false;workingProfile=null;clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
+ if(!session){registrationGate=null;approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideReturn=false;workingProfile=null;clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
  if(remoteUser?.id!==session.user.id){approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideStep=0;guideReturn=false;workingProfile=null;individualMode=false;periodId='';archivePeriodId=null;}
  remoteUser=session.user;
+ if(navigator.onLine){
+  registrationGate=await readGate();
+  if(registrationGate){
+   collectorScreen=false;preparedRonda=null;workingProfile=null;individualMode=false;role='owner';
+   accountIsAdmin=false;hasOwnArea=false;currentOwnerId=null;myProfile={};myRanch=null;store={};
+   profileRequired=false;identityRequired=registrationGate.identity;ranchRequired=registrationGate.ranch;
+   lastPage=null;pageTrail.length=0;memberCard=null;rondaPermissions=null;
+   clearOfflineAccount();hideModal();return true;
+  }
+ }
  collectorScreen=false;
  preparedRonda=null;
  if(!navigator.onLine){
@@ -397,9 +426,34 @@ function rememberPage(){
  lastPage=current;modalTrail.length=0;modalOpen=false;
 }
 const checkAlerts=watchAlerts(()=>!DEMO&&sb&&remoteUser&&!workingProfile&&navigator.onLine&&
- (document.querySelector('.system-banner')||collectorScreen&&document.querySelector('#ronda-collector'))?{id:remoteUser.id,sb,onUpdated:()=>refresh().catch(fail)}:null);
+ (document.querySelector('.system-banner,#identity-documents-form,#ranch-form,#correction-entry')||collectorScreen&&document.querySelector('#ronda-collector'))?
+ {id:remoteUser.id,sb,onUpdated:()=>refresh().catch(fail),onFinish:openPendingRegistration,identityForm,bindIdentity,bucket:IDENTITY_BUCKET,
+  gate:registrationGate?.item,required:identityRequired||ranchRequired,needsRanch:ranchRequired&&!identityRequired}:null);
+function renderCorrectionEntry(){
+ authLayout(`<div id="correction-entry"><h2>Conclua seu cadastro</h2>
+  <p>Para acessar o Pontal, corrija a pendência indicada no aviso. O acesso volta assim que você concluir.</p>
+  <button type="button" class="btn primary" id="open-correction">Ver pendência</button>
+  <button type="button" class="btn outline" data-action="logout">Sair da conta</button>
+  <p class="mini">Se os dados do documento estiverem incorretos, procure a administração.</p></div>`);
+ $('#open-correction').onclick=()=>checkAlerts(true);
+ setTimeout(()=>checkAlerts(true),150);
+}
+async function openPendingRegistration(){
+ if(accountIsAdmin&&!individualMode)await switchMyArea();
+ const step=$('#identity-documents-form,#ranch-form');
+ if(step){
+  step.scrollIntoView({block:'center'});
+  if(step.id==='ranch-form')step.elements.ranch_name.focus();
+  else step.querySelector('button').focus({preventScroll:true});
+ }else await refresh();
+}
 function alertPanel(editId){return openAlerts({sb,h,today:todayISO(),fmtDate,showModal,technical:technicalArea,editId});}
 function render(){
+ if(registrationGate){
+  if(identityRequired)return renderRequiredIdentity();
+  if(ranchRequired)return renderRequiredRanch();
+  return renderCorrectionEntry();
+ }
  if(collectorScreen){openCollector({offline:preparedRonda,standalone:true}).catch(fail);return;}
  if(!DEMO&&profileRequired)return renderRequiredProfile();
  if(!DEMO&&identityRequired)return renderRequiredIdentity();
@@ -1847,6 +1901,7 @@ async function scanCouncil(){
  if(screen?.isConnected){render();$('#council-board')?.scrollIntoView();message(failed?failed+' competência(s) ainda sem conferência. Tente novamente.':'Conferência atualizada.');}
 }
 async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el)return;const action=el.dataset.action,id=el.dataset.id;
+ if(registrationGate&&action!=='logout')return;
  if(el.dataset.busy)return;el.dataset.busy='1';const oldDisabled=el.disabled;if('disabled' in el)el.disabled=true;try{
  if(action.startsWith('wa-')){
   assertAdmin();if(DEMO)return;
@@ -2094,6 +2149,7 @@ function renderRequiredIdentity(){
  authLayout(`<h2>Seu documento de identificação</h2><p>Para confirmar a identidade no cadastro do condomínio, envie a frente e o verso da identidade, sem cortar as bordas.</p>
  ${identityForm()}<div class="actions">${accountIsAdmin?'<button class="btn light" data-action="myarea">Voltar à administração</button>':''}<button class="btn light" data-action="logout">Sair da conta</button></div>`);
  bindIdentity($('#identity-documents-form'));
+ setTimeout(checkAlerts,300);
 }
 async function saveIdentityDocuments(form){
  if(DEMO||!identityRequired||!remoteUser)throw Error('Abra seu cadastro para enviar o documento.');
@@ -2127,9 +2183,10 @@ function ranchForm(){
 function renderRequiredRanch(){
  authLayout(`<h2>Nome do seu rancho</h2><p>Informe o nome que deve aparecer no seu painel e na sua carteirinha.</p>${ranchForm()}
  <div class="actions">${accountIsAdmin?'<button class="btn light" data-action="myarea">Voltar à administração</button>':''}<button class="btn light" data-action="logout">Sair da conta</button></div>`);
+ setTimeout(checkAlerts,300);
 }
 async function saveRanch(form){
- if(DEMO||role!=='owner'||!currentOwnerId)throw Error('Abra seu cadastro pessoal.');
+ if(DEMO||role!=='owner'||(!currentOwnerId&&!registrationGate?.ranch))throw Error('Abra seu cadastro pessoal.');
  const name=form.elements.ranch_name.value.trim(),none=form.elements.no_ranch_name.checked;
  if(!none&&!name)throw Error('Informe o nome do rancho ou marque que ele não tem nome específico.');
  const {error}=await sb.rpc('pontal_save_ranch',{p_name:none?null:name,p_no_name:none});
@@ -2188,13 +2245,16 @@ async function mountRegistrationReview(host){
   return data;
  };
  let waiting=false;
- function banner({total,missing}){
+ function banner({total,missing,waiting:pending=0,corrected=0}){
   if(!valid())return;
   host.replaceChildren();host.hidden=!total;
   if(!total)return;
   const btn=document.createElement('button');btn.className='btn primary';btn.textContent='Conferir cadastros ('+total+')';
   btn.onclick=()=>open(0);
-  host.append(btn,document.createTextNode(' '+(missing?missing+' sem identidade anexada.':'Identidades disponíveis para revisão.')));
+  host.append(btn);
+  if(corrected){const label=document.createElement('strong');label.textContent=corrected===1?' 1 correção recebida.':' '+corrected+' correções recebidas.';host.append(label);}
+  if(pending)host.append(document.createTextNode(' Aguardando correção em '+pending+' cadastro(s).'));
+  if(missing)host.append(document.createTextNode(' '+missing+' sem identidade anexada.'));
  }
  async function open(index,done=null){
   if(!valid()||waiting)return;
@@ -2210,8 +2270,8 @@ async function mountRegistrationReview(host){
    const fields=[['Nome',c.full_name],['Nascimento',c.birth_date&&fmtDate(c.birth_date)],['CPF',c.cpf],['Telefone',c.phone],['Endereço',profileAddressText(c.address)],['Rancho',c.ranch||'Etapa pendente']];
    showModal('Conferência · '+(index+1)+' de '+total,`<section id="review-registration" class="no-print" style="overflow-wrap:anywhere">
     <div class="actions">${total>1?'<button type="button" class="btn outline" id="review-next">Ver próximo</button>':''}
-    ${doc?'<button type="button" class="btn primary" id="review-confirm" disabled>Conferi os dados</button>':''}</div>
-    <p role="status">${doc?'Compare os dados com as imagens. Em caso de divergência, deixe pendente.':'Cadastro incompleto. Falta anexar a frente e o verso da identidade.'}</p>
+    ${doc&&!c.waiting?'<button type="button" class="btn primary" id="review-confirm" disabled>Conferi os dados</button>':''}</div>
+    <p role="status">${c.waiting?'Aguardando a correção solicitada ao titular.':c.corrected?'Correção recebida. Confira novamente os dados e o documento.':doc?'Compare os dados com as imagens. Em caso de divergência, deixe pendente.':'Cadastro incompleto. Falta anexar a frente e o verso da identidade.'}</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap"><div id="review-portrait"></div><div style="flex:1;min-width:145px">${fields.map(([k,v])=>'<strong>'+k+'</strong> · '+h(v||'Não informado')+'<br>').join('')}</div></div>
     <div id="review-sides" class="form-grid two"></div></section>`,true);
    const panel=$('#review-registration'),confirmBtn=$('#review-confirm'),next=$('#review-next');
@@ -2333,8 +2393,8 @@ async function openCommunityDocument(id){const c=store.community_items.find(c=>c
 async function signOutCurrent(){
  stopActiveCamera();
  if(!sb)return;
- await appUsage.logout();
- workingProfile=null;receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});const result=await sb.auth.signOut({scope:'local'});if(result.error)throw Error(result.error.message);window.dispatchEvent(new Event('pontal-signout'));residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;hideModal();renderLogin();
+ if(!registrationGate)await appUsage.logout();
+ workingProfile=null;receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});const result=await sb.auth.signOut({scope:'local'});if(result.error)throw Error(result.error.message);registrationGate=null;window.dispatchEvent(new Event('pontal-signout'));residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;hideModal();renderLogin();
  lastPage=null;pageTrail.length=0;approvedInvoices.clear();councilAudits.clear();
 }
 function stopActiveCamera(){
@@ -2349,6 +2409,7 @@ function allowLeave(){
 async function goBack(){
  const dialog=[...document.querySelectorAll('dialog[open]:not(.pontal-exit)')].pop();
  if(dialog){dialog.close();return true;}
+ if(registrationGate)return false;
  if(document.getElementById('member-card-viewer')){closeFullMemberCard();return true;}
  const sub=document.querySelector('#ronda-collector [data-ronda="cancel"]');if(sub){sub.click();return true;}
  if(modalOpen&&$('#modal-root .modal')){
@@ -2378,7 +2439,10 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){appUsage.background();return;}
  if($('.resident-shell')&&!profileRequired&&!identityRequired&&!ranchRequired)void appUsage.record(active,{screen:true});
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshHomeFeatures();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!registrationGate)refreshHomeFeatures();});
+document.addEventListener('visibilitychange',checkRegistrationStatus);
+window.addEventListener('online',checkRegistrationStatus);
+window.setInterval(checkRegistrationStatus,60000);
 setInterval(()=>{
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
  if(featureDay&&featureDay!==day&&!document.hidden)refreshHomeFeatures();featureDay=day;
@@ -2387,7 +2451,7 @@ watchEdits();
 installNavigation({back:goBack,signOut:signOutCurrent,signedIn:()=>!!remoteUser,confirmLeave:allowLeave});
 async function boot(){try{
  if(!DEMO){const mod=await import('./vendor/supabase.js');sb=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}})}
- const ok=await load();if(ok!==false){render();if(location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});
+ const ok=await load();if(ok!==false){render();if(!registrationGate&&location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});
  document.addEventListener('change',e=>{
  if(e.target.form?.id==='readings-form'&&e.target.name==='due_date'){
   const date=draftDueDate(activePeriod(),e.target.value);
@@ -3033,6 +3097,7 @@ async function readNavigation(contacts=false){
  return navigationRpc('read',{p_contacts:contacts});
 }
 async function loadNavigation(){
+ if(registrationGate)return;
  const plans=$('#navigation-plans'),alert=$('#navigation-alert');
  if((!plans&&!alert))return;
  try{

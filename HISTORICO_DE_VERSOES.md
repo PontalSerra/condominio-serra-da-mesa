@@ -1,3 +1,7 @@
+## 0.3.61 · Correções obrigatórias e nova conferência
+
+Melhoria 125. Avisos privados com correção obrigatória de nome, nascimento, documento, verso ou finalização do cadastro. O painel administrativo identifica as correções recebidas e as coloca em primeiro lugar para nova conferência.
+
 ## 0.3.60 · Conferência de cadastros e comprovantes
 
 Melhorias 121 a 124. Aproveitamento de comprovante de WhatsApp no registro manual, orientação de privacidade, correção individual do nascimento, conferência privada pela administração e escolha de fotos ou PDF do celular. Integração dos lembretes pessoais da melhoria 103 com os envios suspensos.

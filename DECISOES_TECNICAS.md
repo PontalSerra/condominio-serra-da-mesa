@@ -1,3 +1,7 @@
+## 0.3.61 · Correções obrigatórias e nova conferência
+
+Aplicar correcoes_125.sql e ativar_restricao_125.sql após atendimento_121.sql. O controle vale para pedidos obrigatórios associados à conta. A interface verifica a sessão antes de buscar dados do painel e a API de dados limita os caminhos permitidos até a conclusão. A permissão de envio de documentos fica restrita ao titular e ao lado solicitado. A troca do verso preserva a frente.
+
 ## 0.3.60 · Conferência de cadastros e comprovantes
 
 Aplicar a atualização de whatsapp_117.sql e depois atendimento_121.sql. A revisão administrativa identifica a versão do perfil e do documento sem replicar as imagens. Só a abertura da conferência consulta os dados. O PDF é convertido em imagens no aparelho com PDF.js. Não há reconhecimento automático de dados.

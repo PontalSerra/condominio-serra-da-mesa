@@ -46,34 +46,83 @@ export async function openAlerts({sb,h,today,fmtDate,showModal,technical,editId}
 }
 
 export function birthCorrection(box,item,sb,valid,done){
+ const isName=item.action==='name';
  const btn=box.querySelector('button');
  btn.textContent='Corrigir no cadastro';
- const later=document.createElement('button');later.className='btn outline';later.textContent='Mais tarde';
+ const later=document.createElement('button');later.className='btn outline';later.textContent=item.mandatory?'Voltar':'Mais tarde';
  later.onclick=()=>box.close();box.append(later);
  btn.onclick=()=>{
   if(!valid())return box.close();
-  box.innerHTML='<h2>Meu cadastro</h2><form><label class="field">Data de nascimento<input name="birth" type="date" min="1900-01-01" required></label><p>Confira o dia, o mês e o ano antes de salvar.</p><button class="btn primary" type="submit">Salvar data de nascimento</button><p role="status"></p></form>';
+  box.innerHTML=isName?'<h2>Meu cadastro</h2><form><label class="field">Nome completo<input name="full_name" autocomplete="name" maxlength="160" required></label><p>Inclua todos os sobrenomes, como aparecem no documento.</p><button class="btn primary" type="submit">Salvar nome completo</button><p role="status"></p></form>':'<h2>Meu cadastro</h2><form><label class="field">Data de nascimento<input name="birth" type="date" min="1900-01-01" required></label><p>Confira o dia, o mês e o ano antes de salvar.</p><button class="btn primary" type="submit">Salvar data de nascimento</button><p role="status"></p></form>';
   box.append(later);
-  const form=box.querySelector('form'),input=form.elements.birth,save=form.querySelector('button'),status=form.querySelector('[role=status]');
+  const form=box.querySelector('form'),input=isName?form.elements.full_name:form.elements.birth,save=form.querySelector('button'),status=form.querySelector('[role=status]');
   input.focus();
   form.onsubmit=async e=>{
    e.preventDefault();e.stopPropagation();
    if(!input.value||save.disabled||!valid())return;
-   if(!confirm('Salvar '+input.value.split('-').reverse().join('/')+' como sua data de nascimento?'))return;
+   if(!confirm(isName?'Salvar “'+input.value.trim()+'” como seu nome completo?':'Salvar '+input.value.split('-').reverse().join('/')+' como sua data de nascimento?'))return;
    save.disabled=true;later.disabled=true;
    try{
-    const {error}=await sb.rpc('pontal_corrigir_nascimento',{p_item:item.id,p_date:input.value});
+    const {error}=isName?await sb.rpc('pontal_corrigir_cadastro',{p_item:item.id,p_name:input.value.trim()}):await sb.rpc('pontal_corrigir_nascimento',{p_item:item.id,p_date:input.value});
     if(error)throw error;
     if(!valid())return;
-    box.innerHTML='<h2>Cadastro atualizado</h2><p>Data de nascimento salva.</p><button class="btn primary">Concluir</button>';
+    box.innerHTML='<h2>Cadastro atualizado</h2><p>'+(isName?'Nome completo salvo.':'Data de nascimento salva.')+'</p><button class="btn primary">Concluir</button>';
     box.querySelector('button').onclick=()=>{box.close();done?.();};
-   }catch(error){status.textContent=error.message||'Confira a data e tente outra vez.';save.disabled=false;later.disabled=false;}
+   }catch(error){status.textContent=error.message||'Confira os dados e tente outra vez.';save.disabled=false;later.disabled=false;}
+  };
+ };
+}
+function documentCorrection(box,item,session,valid){
+ const btn=box.querySelector('button'),back=item.action==='back',finish=item.action==='finish';
+ const later=document.createElement('button');later.className='btn outline';later.textContent=item.mandatory?'Voltar':'Mais tarde';
+ later.onclick=()=>box.close();box.append(later);
+ if(finish&&session.needsRanch)box.querySelector('p').textContent='Seu documento já foi recebido. Informe o nome do rancho ou marque que ele não tem nome específico.';
+ btn.textContent=finish?'Completar cadastro':back?'Enviar o verso':'Corrigir documento';
+ btn.onclick=async()=>{
+  if(!valid())return box.close();
+  if(finish){
+   btn.disabled=true;
+   try{box.close();await session.onFinish();}
+   catch(e){btn.disabled=false;box.querySelector('[role=status]').textContent=e.message;}
+   return;
+  }
+  box.innerHTML='<h2>'+(back?'Verso do documento':'Frente e verso da identidade')+'</h2>'+session.identityForm();
+  const form=box.querySelector('form');form.removeAttribute('id');box.append(later);
+  session.bindIdentity(form,back);
+  const submit=form.querySelector('[type=submit]'),status=form.querySelector('[role=status]');
+  form.onsubmit=async event=>{
+   event.preventDefault();event.stopPropagation();
+   const images=form.imagesReady;
+   if(!valid()||!images?.length||!form.elements.both.checked||submit.disabled||later.disabled)return;
+   const batch=crypto.randomUUID(),combined=!back&&images.length===1;
+   const storage=session.sb.storage.from(session.bucket),sent=[];
+   const controls=[...form.querySelectorAll('input,button'),later];
+   controls.forEach(c=>c.disabled=true);box.oncancel=e=>e.preventDefault();
+   status.textContent='Enviando…';
+   try{
+    for(const [n,image] of images.entries()){
+     if(!valid())throw Error('Entre novamente.');
+     const path=session.id+'/'+batch+(back||n?'-verso.jpg':'-frente.jpg');
+     const {error}=await storage.upload(path,image,{upsert:false,contentType:'image/jpeg'});
+     if(error)throw Error('Não foi possível enviar a foto. Confira a conexão.');
+     sent.push(path);
+    }
+    if(!valid())throw Error('Entre novamente.');
+    const {error}=await session.sb.rpc('pontal_corrigir_cadastro',{p_item:item.id,p_batch:batch,p_combined:combined});
+    if(error)throw error;
+    if(!valid())return;
+    box.innerHTML='<h2>Documento recebido</h2><p>A administração poderá conferir as imagens no Pontal.</p><button class="btn primary">Concluir</button>';
+    box.querySelector('button').onclick=()=>{box.close();session.onUpdated?.();};
+   }catch(e){
+    if(sent.length&&valid())await storage.remove(sent).catch(()=>{});
+    if(valid()){status.textContent=e.message||'Não foi possível concluir o envio.';controls.forEach(c=>c.disabled=false);}
+   }finally{box.oncancel=null;}
   };
  };
 }
 export function watchAlerts(getSession){
  let busy=false,dialog=null;const deferred=new Set();
- async function check(){
+ async function check(force=false){
   const session=getSession();
   if(dialog&&session?.id!==dialog.dataset.user){dialog.remove();dialog=null;}
   if(!session||busy||dialog||document.hidden||document.querySelector('[role="dialog"],dialog[open]'))return;
@@ -81,14 +130,20 @@ export function watchAlerts(getSession){
   try{
    const {data,error}=await session.sb.rpc('pontal_alertas_receber');
    if(error||!data?.length||session.id!==getSession()?.id||document.hidden||document.querySelector('[role="dialog"],dialog[open]'))return;
-   const item=data.find(x=>!deferred.has(x.id));if(!item)return;
+   const item=data.find(x=>(force===true||!deferred.has(x.id))&&(session.gate?x.id===session.gate:!session.required||x.action==='finish'));if(!item)return;
+   item.mandatory=!!session.gate;
    const box=document.createElement('dialog');
    box.className='card';box.dataset.user=session.id;box.setAttribute('aria-label','Aviso do Pontal');
    const title=document.createElement('h2'),body=document.createElement('p'),button=document.createElement('button'),status=document.createElement('p');
-   title.textContent=item.title;body.textContent=item.body;button.textContent='Entendi';button.className='btn primary';status.setAttribute('role','status');
+   title.textContent=item.title;body.textContent=item.body+(item.mandatory&&!session.needsRanch?' Para usar o Pontal, conclua esta etapa.':'');button.textContent='Entendi';button.className='btn primary';status.setAttribute('role','status');
    box.append(title,body,button,status);document.body.append(box);dialog=box;box.showModal();
    box.addEventListener('close',()=>{box.remove();if(dialog===box)dialog=null;},{once:true});
-   if(item.action==='birth'){
+   if(['birth','name','finish','document','back'].includes(item.action)){
+    box.style.cssText='width:min(92vw,500px);max-height:88dvh;overflow:auto;overflow-wrap:anywhere;color:var(--text);margin:auto';
+    if(['document','back','finish'].includes(item.action)){
+     deferred.add(item.id);
+     documentCorrection(box,item,session,()=>session.id===getSession()?.id&&box.isConnected);return;
+    }
     deferred.add(item.id);
     birthCorrection(box,item,session.sb,()=>session.id===getSession()?.id&&box.isConnected,session.onUpdated);return;
    }

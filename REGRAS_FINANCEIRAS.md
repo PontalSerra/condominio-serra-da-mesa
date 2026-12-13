@@ -1,3 +1,7 @@
+## 0.3.61 · Correções obrigatórias e nova conferência
+
+A restrição de uso por cadastro pendente não altera vencimentos, saldos, faturas, pagamentos ou consentimentos de WhatsApp.
+
 ## 0.3.60 · Conferência de cadastros e comprovantes
 
 O telefone sugere o titular apenas em caso de vínculo único. A administração confere titular, depósito e extrato antes de registrar. Uma resposta vinculada impede nova baixa pelo mesmo evento. Falha no anexo permite concluir o arquivo sem repetir o crédito. Comprovantes de terceiros continuam aceitos manualmente.

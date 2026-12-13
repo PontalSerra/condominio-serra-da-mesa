@@ -1,3 +1,7 @@
+## 0.3.61 · Correções obrigatórias e nova conferência
+
+Cobrir acesso de outra conta, fechamento do aviso sem correção, tentativa de salvar dado divergente, frente preservada, arquivo incompleto, finalização do rancho e liberação automática. Conferir o retorno de um cadastro revisado ao início da fila e a recusa de uma revisão desatualizada.
+
 ## 0.3.60 · Conferência de cadastros e comprovantes
 
 Verificar conta comum e administrador, cadastro incompleto, imagens em separado ou combinadas, escolha de PDF com uma e duas páginas, tentativa de correção fora da própria conta e versão desatualizada. Testar registro manual, terceiro, falha no anexo e duplicidade. Verificar pausa global e modelos pendentes sem envio real.

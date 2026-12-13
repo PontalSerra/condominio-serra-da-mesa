@@ -160,9 +160,16 @@ async function encodeIdentity(canvas){
  throw Error('A imagem ficou grande. Tente novamente com o documento inteiro enquadrado.');
 }
 
-export function bindIdentity(form){
+export function bindIdentity(form,backOnly=false){
  const q=sel=>form.querySelector(sel),file=q('#identity-file'),camera=q('#identity-camera-fields'),
   preview=q('#identity-preview'),status=q('[role=status]'),submit=q('[type=submit]'),both=q('[name=both]');
+ if(backOnly){
+  q('#identity-camera').textContent='Fotografar o verso';
+  file.multiple=false;
+  q('.mini').textContent='A frente será mantida. Envie uma foto ou um PDF de uma página com o verso.';
+  both.nextSibling.textContent=' Conferi que o verso está completo e legível.';
+  submit.textContent='Enviar verso';
+ }
  let version=0;
  function reset(){
   version++;form.imagesReady=null;both.checked=false;both.required=false;both.parentElement.hidden=true;
@@ -176,23 +183,24 @@ export function bindIdentity(form){
    if(files.length>2||pdf&&files.length!==1)throw Error('Escolha um PDF ou até duas imagens.');
    status.textContent='Preparando a prévia…';
    const images=pdf?await renderDocumentPDF(files[0]):await Promise.all(files.map(prepareIdentityPhoto));
+   if(backOnly&&images.length!==1)throw Error('Escolha só o verso, em uma foto ou uma página de PDF.');
    if(v!==version||!form.isConnected)return;
    for(const [i,blob] of images.entries()){
     const img=document.createElement('img'),url=URL.createObjectURL(blob);
-    img.alt=images.length===1?'Frente e verso':i?'Verso':'Frente';img.style.width='100%';
+    img.alt=backOnly?'Verso':images.length===1?'Frente e verso':i?'Verso':'Frente';img.style.width='100%';
     img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;preview.append(img);
    }
    form.imagesReady=images;both.parentElement.hidden=false;both.required=true;
-   status.textContent=images.length===1?'Os dois lados devem aparecer nesta imagem. Se faltar um lado, selecione as duas fotos juntas.':'Confira os dois lados antes de enviar.';
+   status.textContent=backOnly?'Confira o verso antes de enviar.':images.length===1?'Os dois lados devem aparecer nesta imagem. Se faltar um lado, selecione as duas fotos juntas.':'Confira os dois lados antes de enviar.';
   }catch(e){if(version===v)status.textContent=e.message||'Não consegui abrir o arquivo.';}
  }
  both.onchange=()=>{submit.disabled=!both.checked||!form.imagesReady;};
- q('#identity-camera').onclick=()=>{reset();camera.hidden=false;form.elements.front.value='';form.elements.back.value='';form.elements.front.click();};
+ q('#identity-camera').onclick=()=>{reset();camera.hidden=backOnly;form.elements.front.value='';form.elements.back.value='';(backOnly?form.elements.back:form.elements.front).click();};
  q('#identity-saved').onclick=()=>{file.value='';file.click();};
  file.onchange=()=>{if(file.files.length){camera.hidden=true;void prepare([...file.files]);}};
  camera.onchange=()=>{
   const a=form.elements.front.files[0],b=form.elements.back.files[0];
-  if(a&&b)void prepare([a,b]);else{reset();status.textContent=a?'Agora tire a foto do verso.':'Envie também a frente.';}
+  if(backOnly&&b)void prepare([b]);else if(a&&b)void prepare([a,b]);else{reset();status.textContent=a?'Agora tire a foto do verso.':'Envie também a frente.';}
  };
 }
 export async function prepareIdentityPhoto(file) {

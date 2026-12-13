@@ -1,3 +1,7 @@
+## 0.3.61 · Correções obrigatórias e nova conferência
+
+O titular com solicitação obrigatória vê a etapa a corrigir ao entrar. Depois de salvar, volta a usar o sistema e a correção ganha destaque na fila da administração. A revisão das imagens continua humana.
+
 ## 0.3.60 · Conferência de cadastros e comprovantes
 
 A administração recebe a contagem de cadastros atuais e futuros. Com um toque, confere os dados e a identidade. A falta do documento mantém o cadastro pendente. Uma solicitação individual pode abrir somente a correção da própria data de nascimento. A automação do WhatsApp continua desligada.

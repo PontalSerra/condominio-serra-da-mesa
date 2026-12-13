@@ -1586,3 +1586,114 @@ test('124 · imagem combinada exige os dois lados confirmados e arquivo da próp
   await assert.rejects(()=>db.query('select public.pontal_identity_documents($1)',[userA]),/restrito/);
  }finally{await db.exec('rollback');}
 });
+
+test('125 · avisos individuais, nome e correção da imagem pela própria conta',async()=>{
+ const mig=await fs.readFile(new URL('../supabase/correcoes_125.sql',import.meta.url),'utf8');
+ await db.exec(mig);await db.exec(mig);
+ const ask=async(kind,user=userA)=>{
+  const id=crypto.randomUUID();
+  await db.query(`insert into pontal_alertas.items(id,author,title,body,mode,starts_on,recipients,preset)
+   values($1,$2,'Correção','Confira','popup',pontal_alertas.today(),array[$3::uuid],$4||':'||$3::uuid::text)`,[id,admin,user,kind]);
+  return id;
+ };
+ const card=async (item,u=userA)=>(await asUser(u,()=>db.query("select public.pontal_alertas_receber($1,(now() at time zone 'America/Sao_Paulo')::date) a",[item]))).rows[0].a.find(r=>r.id===item);
+ const update=(item,name=null,batch=null,both=false,u=userA)=>asUser(u,()=>db.query('select public.pontal_corrigir_cadastro($1,$2,$3,$4)',[item,name,batch,both]));
+ const photo=async(u=userA)=>(await asUser(u,()=>db.query('select public.pontal_identity_documents($1) r',[userA]))).rows[0].r;
+ const allowed=async(path,op,u=userA)=>(await asUser(u,()=>db.query('select public.pontal_identity_storage_allowed($1,$2) r',[path,op]))).rows[0].r;
+ const attach=path=>db.query("insert into storage.objects(bucket_id,name) values('pontal-identity-documents',$1)",[path]);
+ const n=await ask('corrigir_nome');
+ assert.equal(await card(n,userB),undefined);
+ assert.equal((await card(n)).action,'name');
+ await assert.rejects(()=>update(n,'Nome Fictício',null,false,userB),/indisponível/);
+ await assert.rejects(()=>update(n,'Parcial'),/completo/);
+ await assert.rejects(()=>update(n,null,crypto.randomUUID()),/completo/);
+ await update(n,'Nome Completo Fictício');
+ assert.equal(await card(n),undefined);
+ await assert.rejects(()=>update(n,'Outro Nome'),/indisponível/);
+ const first=await photo(),id=crypto.randomUUID(),prefix=userA+'/'+id;
+ assert.equal(await allowed(prefix+'-verso.jpg','upload'),false);
+ const back=await ask('corrigir_verso');
+ assert.equal((await card(back)).action,'back');
+ assert.equal(await allowed(prefix+'-frente.jpg','upload'),false);
+ assert.equal(await allowed(prefix+'-verso.jpg','upload'),true);
+ assert.equal(await allowed(prefix+'-verso.jpg','upload',userB),false);
+ await assert.rejects(()=>update(back,null,id,true),/documento/);
+ await assert.rejects(()=>update(back,null,id),/imagens/);
+ await attach(prefix+'-verso.jpg');
+ await update(back,null,id);
+ assert.equal((await photo(admin)).front,first.front);
+ assert.equal((await photo()).back,prefix+'-verso.jpg');
+ assert.equal(await allowed(first.front,'read',admin),true);
+ assert.equal(await allowed(first.front,'delete'),false);
+ assert.equal(await allowed(first.back,'read',admin),false);
+ assert.equal(await allowed(prefix+'-verso.jpg','upload'),false);
+ const doc=await ask('corrigir_documento'),batch=crypto.randomUUID(),img=userA+'/'+batch+'-frente.jpg';
+ assert.equal((await card(doc)).action,'document');
+ assert.equal(await allowed(img,'upload'),true);
+ await attach(img);
+ await assert.rejects(()=>update(doc,null,batch),/imagens/);
+ await update(doc,null,batch,true);
+ assert.equal((await photo()).front,img);
+ assert.equal((await photo()).combined,true);
+ assert.equal(await allowed(img,'delete'),false);
+ assert.equal(await card(doc),undefined);
+ const complete=await ask('completar_cadastro',userB);
+ assert.equal((await card(complete,userB)).action,'finish');
+ await db.exec('begin');
+ try{
+  await db.query('delete from pontal_private.ranch_names where user_id=$1',[userB]);
+  await db.query('insert into pontal_private.identity_documents(user_id,batch) values($1,gen_random_uuid()) on conflict(user_id) do update set batch=excluded.batch',[userB]);
+  assert.equal((await card(complete,userB)).action,'finish');
+  await db.query('insert into pontal_private.ranch_names(user_id,no_name) values($1,true)',[userB]);
+  assert.equal(await card(complete,userB),undefined);
+ }finally{await db.exec('rollback');}
+});
+
+test('125 · restrição só do destinatário, correção compatível, liberação e nova conferência',async()=>{
+ const request=async(user,kind,expected=null)=>{
+  const id=crypto.randomUUID();
+  await db.query(`insert into pontal_alertas.items(id,author,title,body,mode,starts_on,recipients,preset)
+   values($1,$2,'Revisão','Dados','popup',pontal_alertas.today(),array[$3::uuid],$4||':'||$3::uuid::text)`,[id,admin,user,kind]);
+  await db.query('insert into pontal_atendimento.requests(item,account,expected) values($1,$2,pontal_atendimento.fingerprint($1,$3))',[id,user,expected]);
+  return id;
+ };
+ const gate=async user=>(await asUser(user,()=>db.query('select public.pontal_pendencia_cadastro() g'))).rows[0].g;
+ const access=(user,path)=>asUser(user,async()=>{
+  await db.query("select set_config('request.path',$1,false)",[path]);
+  return db.query('select pontal_atendimento.request_check()');
+ });
+ const review=async(...params)=>(await asUser(admin,()=>db.query('select public.pontal_conferir_cadastros($1,$2,$3) r',params))).rows[0].r;
+ const date=await request(userA,'corrigir_nascimento','1985-02-28');
+ assert.equal((await gate(userA)).item,date);
+ assert.equal(await gate(userB),null);
+ await access(userB,'/invoices');
+ await assert.rejects(()=>access(userA,'/invoices'),/correção/);
+ await assert.rejects(()=>access(userA,'/rpc/pontal_my_area'),/correção/);
+ await access(userA,'/rpc/pontal_alertas_receber');
+ await access(userA,'/rpc/pontal_pendencia_cadastro');
+ await access(userA,'/rpc/pontal_corrigir_nascimento');
+ const rev=(await db.query('select rev from pontal_atendimento.pending where user_id=$1',[userA])).rows[0].rev;
+ await assert.rejects(()=>review(0,userA,rev),/incompleto/);
+ const correct=d=>asUser(userA,()=>db.query('select public.pontal_corrigir_nascimento($1,$2)',[date,d]));
+ await assert.rejects(()=>correct('1985-02-27'),/difere/);
+ assert.equal((await gate(userA)).item,date);
+ await correct('1985-02-28');
+ assert.equal(await gate(userA),null);
+ await access(userA,'/invoices');
+ const after=await review(0,null,null);
+ assert.equal(after.corrected,1);assert.equal(after.card.corrected,true);
+ assert.equal(after.card.id,userA);assert.notEqual(after.card.revision,rev);
+ assert.equal((await review(0,userA,after.card.revision)).corrected,0);
+ const named=await request(userB,'corrigir_nome','Teste Completo de Revisão');
+ const save=name=>asUser(userB,()=>db.query('select public.pontal_corrigir_cadastro($1,$2)',[named,name]));
+ await assert.rejects(()=>save('Nome Incompleto'),/difere/);
+ await save('TESTE COMPLETO DE REVISAO');
+ assert.equal(await gate(userB),null);
+ await db.query('delete from pontal_private.ranch_names where user_id=$1',[userA]);
+ await request(userA,'completar_cadastro');
+ assert.equal((await gate(userA)).ranch,true);
+ await access(userA,'/rpc/pontal_save_ranch');
+ await asUser(userA,()=>db.query("select public.pontal_save_ranch(null,true)"));
+ assert.equal(await gate(userA),null);
+ assert.equal((await review(0,null,null)).card.id,userA);
+});
