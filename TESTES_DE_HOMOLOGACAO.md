@@ -1,3 +1,7 @@
+## 0.3.79 · Nomes no cadastro · nº 142
+
+Conferir titular com cargo, coproprietário com contato antigo, homônimos, busca por nome civil, foto e dois convites pendentes. Verificar nomes e fotos em 320, 390, 430 e 1080 px com as três opções de tamanho do texto.
+
 ## 0.3.78 · Fotos, identificação e lotes de cobrança · nº 141
 
 Conferir acesso de consulta, casa independente, busca por ambos os nomes e distinção entre titular e familiar. Comparar largura e altura das linhas com e sem foto em 320, 390, 430 e 1080 px, com letra normal e maior.

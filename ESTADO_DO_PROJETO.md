@@ -1,3 +1,7 @@
+## 0.3.79 · Nomes no cadastro · nº 142
+
+Pessoas exibe o titular primeiro, o cargo junto à pessoa e os nomes em caixa alta. Os convites mantêm o texto original e ficam na ficha.
+
 ## 0.3.78 · Fotos, identificação e lotes de cobrança · nº 141
 
 Pessoas e Lotes exibem a foto do titular. A lista e a confirmação de recebimento identificam os lotes de cobrança. A ficha mostra acessos compartilhados separadamente.

@@ -1,3 +1,7 @@
+## 0.3.79 · Nomes no cadastro · nº 142
+
+A lista usa caixa alta na apresentação e associa o cargo ao nome. Um contato avulso de coproprietário só fica oculto se houver uma única conta do mesmo grupo com vínculo, nome e telefone correspondentes. Contas diferentes continuam separadas.
+
 ## 0.3.78 · Fotos, identificação e lotes de cobrança · nº 141
 
 A identificação da cobrança usa financialLots, incluindo casas independentes. O acesso de consulta continua disponível na ficha. O titular individual usa o nome de referência de owners na identificação cotidiana e mantém o nome completo no perfil e na carteirinha.

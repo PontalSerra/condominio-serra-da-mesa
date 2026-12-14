@@ -1,3 +1,7 @@
+## 0.3.79 · Nomes no cadastro · nº 142
+
+A lista de Pessoas evita repetir o nome de quem tem cargo na gestão ou contato antigo correspondente à conta. O nome de referência continua disponível na busca.
+
 ## 0.3.78 · Fotos, identificação e lotes de cobrança · nº 141
 
 Fotos compactas nos cadastros. Nome de referência para o titular individual na lista, mapa e saudação. Busca pelo nome completo ou de referência.

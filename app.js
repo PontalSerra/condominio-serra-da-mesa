@@ -1,5 +1,5 @@
 import {mountLotMap} from './mapa-lotes.js';
-import {referenceName,household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
+import {registryName,referenceName,household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
 import {loadSheets} from './planilhas.js';
 import {life,reserve,services,restricted,labels,menu,serviceGrid,setupSearch,trapDialog,residentTabs} from './experiencia.js';
 import {waAction,mountWaPreference} from './whatsapp-pontal.js';
@@ -54,7 +54,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.78';
+const VERSION='0.3.79';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -842,7 +842,7 @@ function caretakerRegistry(){
 }
 function caretakerPerson(profile,photoUrl=''){
  return `${photoUrl?`<img class="profile-portrait portrait-thumb" src="${h(photoUrl)}" alt="" width="45" height="60" referrerpolicy="no-referrer">`:`<span class="portrait-placeholder mini">${profile.photo_path?'Foto indisponível':'Foto pendente'}</span>`}
- <strong>${h(profile.full_name||'Identificação pendente')}</strong>`;
+ <strong>${h(registryName(profile.full_name)||'Identificação pendente')}</strong>`;
 }
 async function loadCaretakerCard(profile){
  const host=$('#caretaker-person');
@@ -869,7 +869,7 @@ function peopleContext(){
 }
 function ownerRegistry(){
  const ctx=peopleContext(),groups=orderedOwners().map(o=>household(o,ctx));
- const requests=profileEditRequests.map(r=>`<div class="balance-row"><div><strong>${h(r.name)}</strong><div>${h(r.reason)}</div><small>${h(r.owner_name)} · ${fmtDate(r.requested_at)}</small></div><button class="btn sm light" data-action="profiledata" data-owner="${h(r.owner_id)}" data-id="${h(r.user_id)}">Analisar pedido</button></div>`).join('');
+ const requests=profileEditRequests.map(r=>`<div class="balance-row"><div><strong>${h(registryName(r.name))}</strong><div>${h(r.reason)}</div><small>${h(r.owner_name)} · ${fmtDate(r.requested_at)}</small></div><button class="btn sm light" data-action="profiledata" data-owner="${h(r.owner_id)}" data-id="${h(r.user_id)}">Analisar pedido</button></div>`).join('');
  return `${requests?`<section class="card"><h2>Pedidos de alteração cadastral</h2>${requests}</section>`:''}
  <section class="card registry-directory"><div class="sect"><h2>Cadastros (${groups.length})</h2><button class="btn primary" data-action="ownernew">Novo cadastro</button></div>
  ${!DEMO&&!peopleDirectory?'<p role="alert">Cargos e preferências indisponíveis. Atualize os acessos.</p>':''}
@@ -896,7 +896,7 @@ async function showLotMap(host){
   for(const id of ids){
    for(const person of groups.get(id)?.owners||[]){
     const key=person.id||id+':'+person.name;
-    list.set(key,{...person,key,lotName:groups.get(id).o.name,ranch:ranchByUser.get(person.id)});
+    list.set(key,{...person,key,lotName:registryName(groups.get(id).o.name),ranch:ranchByUser.get(person.id)});
    }
   }
   return [...list.values()];
@@ -914,7 +914,7 @@ function lotRegistry(){
  const toggle=canMap?`<button type="button" class="btn outline" data-action="lot-map-mode" aria-pressed="${map}">${map?'Ver em lista':'Ver no mapa'}</button>`:'';
  if(map)return `<section class="card plan-page"><div class="sect"><h2>Mapa dos lotes</h2>${toggle}</div><div id="lot-map-view"></div></section>`;
  return `<section class="card"><div class="sect"><h2>Cadastro de lotes</h2>${toggle}<button class="btn primary" data-action="lotnew">＋ Novo lote</button><span class="mini muted">Inclui 9-A, 9-B, 18-A e 18-B quando cadastrados</span></div>
- <div class="table-wrap people-table"><table aria-label="Lotes"><thead><tr><th>Lote</th><th>Responsável financeiro</th><th>Construção</th><th>Energia solar</th><th>Ações</th></tr></thead>${[...store.lots].sort((a,b)=>a.number.localeCompare(b.number,'pt-BR',{numeric:true})).map(l=>`<tbody><tr class="people-record"><td class="people-name lot-heading"><strong>Lote ${h(l.number)}</strong>${registryPhoto(ownersById.get(l.owner_id)?.login_user_id)}</td><td data-field="Responsável financeiro"><span>${h(ownersById.get(l.owner_id)?.name||'—')}</span></td><td data-field="Construção">${l.built?'<span class="pill green">Sim</span>':'<span class="pill gray">Vazio</span>'}</td><td data-field="Energia solar"><span>${l.solar_opt_in?'Participa':'Não'}</span></td><td class="people-tools lot-tools"><div><button class="btn sm light" data-action="lotedit" data-id="${l.id}">Editar</button> <button class="btn sm outline" data-action="lotaccess" data-id="${l.id}">Coproprietários</button> <button class="btn sm light" data-action="financiallink" data-id="${l.id}">Casa independente</button></div></td></tr></tbody>`).join('')}</table></div></section>
+ <div class="table-wrap people-table"><table aria-label="Lotes"><thead><tr><th>Lote</th><th>Responsável financeiro</th><th>Construção</th><th>Energia solar</th><th>Ações</th></tr></thead>${[...store.lots].sort((a,b)=>a.number.localeCompare(b.number,'pt-BR',{numeric:true})).map(l=>`<tbody><tr class="people-record"><td class="people-name lot-heading"><strong>Lote ${h(l.number)}</strong>${registryPhoto(ownersById.get(l.owner_id)?.login_user_id)}</td><td data-field="Responsável financeiro"><span>${h(registryName(ownersById.get(l.owner_id)?.name)||'—')}</span></td><td data-field="Construção">${l.built?'<span class="pill green">Sim</span>':'<span class="pill gray">Vazio</span>'}</td><td data-field="Energia solar"><span>${l.solar_opt_in?'Participa':'Não'}</span></td><td class="people-tools lot-tools"><div><button class="btn sm light" data-action="lotedit" data-id="${l.id}">Editar</button> <button class="btn sm outline" data-action="lotaccess" data-id="${l.id}">Coproprietários</button> <button class="btn sm light" data-action="financiallink" data-id="${l.id}">Casa independente</button></div></td></tr></tbody>`).join('')}</table></div></section>
  <div class="note alert" style="margin-top:15px">Se duas pessoas são proprietárias do mesmo lote, use um responsável por cobrança conjunta. Para duas casas independentes com cobranças separadas, use Casa independente. O segundo coproprietário pode ser autorizado a consultar os dados daquele lote, sem acesso às cobranças pessoais do titular. O vínculo de acesso é feito pelo convite individual gerado em Pessoas.</div>`}
 function paymentsView(){return `<div class="sect"><p>Registre pagamentos conferidos no extrato.</p><button class="btn primary" data-action="paymentnew">＋ Registrar pagamento</button></div>
  <section class="card admin-report"><h2>Recebimentos</h2><div class="form-grid"><label class="field">Condômino<select id="receipt-owner-filter"><option value="">Todos os condôminos</option>${orderedOwners().map(o=>`<option value="${h(o.id)}" ${o.id===receiptOwnerFilter?'selected':''}>${h(o.name)} · Lote(s) ${h(ownLots(o.id).map(l=>l.number).join(', '))}</option>`).join('')}</select></label><label class="field"><span>Auditoria</span><span><input type="checkbox" id="receipt-show-reversals" ${showReceiptReversals?'checked':''}> Mostrar estornos e cancelamentos</span></label></div><div id="receipt-filter-results">${paymentHistoryHtml(receiptOwnerFilter||null,true)}</div></section>`;}
@@ -2197,7 +2197,7 @@ async function showPersonalProfile(){
    const request=edit.status==='requested'
     ?`<p class="note">Aguardando autorização · Pedido de ${fmtDate(edit.requested_at)}. ${h(edit.reason)}</p>`
     :`<form id="profile-edit-request-form" data-owner="${h(owner.id)}"><div class="field"><label for="profile-edit-reason">O que precisa ser alterado?</label><textarea name="reason" id="profile-edit-reason" required minlength="3" maxlength="500"></textarea></div><button class="btn primary" type="submit">Solicitar autorização</button></form>`;
-   showModal('Meu cadastro',`<p><strong>${h(profile.full_name)}</strong></p>${personalFields(profile,{h,fmtDate})}<p>As alterações precisam de autorização do síndico ou do técnico.</p>${request}${ranch}${linked}${invite}`);
+   showModal('Meu cadastro',`<p><strong>${h(registryName(profile.full_name))}</strong></p>${personalFields(profile,{h,fmtDate})}<p>As alterações precisam de autorização do síndico ou do técnico.</p>${request}${ranch}${linked}${invite}`);
    return;
   }
  }
@@ -2309,9 +2309,9 @@ function showOwnerRoles(ownerId){
   const fallback=users.find(u=>u.user_id===owner.login_user_id);
   const keep=selected&&!users.some(u=>u.user_id===selected);
   return `<label class="field">${label}<select name="${kind}_user_id">
-   <option value="">${fallback?'Padrão · '+h(fallback.full_name):'Sem representante definido'}</option>
+   <option value="">${fallback?'Padrão · '+h(registryName(fallback.full_name)):'Sem representante definido'}</option>
    ${keep?'<option selected disabled value="pending">Vínculo pendente · escolha outra conta</option>':''}
-   ${users.map(u=>`<option value="${h(u.user_id)}" ${selected===u.user_id?'selected':''}>${h(u.full_name)}</option>`).join('')}</select></label>`;
+   ${users.map(u=>`<option value="${h(u.user_id)}" ${selected===u.user_id?'selected':''}>${h(registryName(u.full_name))}</option>`).join('')}</select></label>`;
  };
  showModal('Cobrança e votação',`<form id="owner-roles-form" data-owner="${h(ownerId)}"><p>${h(owner.name)}</p>
  ${choice('billing','Contato de cobrança')}${choice('voting','Representante para votação')}
@@ -2424,7 +2424,7 @@ async function mountRegistrationReview(host){
    const detail=tracking?await decide('consultar'):null;
    if(!valid())return;
    const eligible=Boolean(doc&&detail?.can_approve);
-   const fields=[['Nome',c.full_name],['Nascimento',c.birth_date&&fmtDate(c.birth_date)],['CPF',c.cpf],['Telefone',c.phone],['Endereço',profileAddressText(c.address)],['Rancho',c.ranch||'Etapa pendente']];
+   const fields=[['Nome',registryName(c.full_name)],['Nascimento',c.birth_date&&fmtDate(c.birth_date)],['CPF',c.cpf],['Telefone',c.phone],['Endereço',profileAddressText(c.address)],['Rancho',c.ranch||'Etapa pendente']];
    showModal((tracking?'Aguardando correção':'Conferência')+' · '+(position+1)+' de '+size,`<section id="review-registration" class="no-print" style="overflow-wrap:anywhere">
     ${tracking?'<div class="note"><strong>Correção solicitada ao morador</strong><div>'+h(detail.reason)+'</div></div>':''}
     <div class="actions" id="review-actions">${size>1?'<button type="button" class="btn outline" id="review-next">Ver próximo</button>':''}
@@ -2604,7 +2604,7 @@ async function showOwnerProfile(ownerId,userId){
   ?`<p class="note">Alteração autorizada em ${fmtDate(edit.approved_at)}. Válida para um salvamento.</p>`
   :edit?`${edit.reason?`<p class="note"><strong>Pedido de ${fmtDate(edit.requested_at)}</strong><br>${h(edit.reason)}</p>`:''}<button class="btn primary" data-action="profileauthorize" data-owner="${h(ownerId)}" data-id="${h(userId)}">Autorizar uma alteração</button>`:'';
  if(actor!==remoteUser?.id||!adminAllowed()||origin!==$('#modal-root')?.firstChild)return;
- showModal('Dados cadastrais',`${profile.full_name?`<p><strong>${h(profile.full_name)}</strong></p>${personalFields(profile,{h,fmtDate})}${photo}${identityLinks}`:'<p>Esta pessoa ainda não preencheu o cadastro.</p>'}${status}${edit?`<h3>Histórico cadastral</h3>${history?`<ul>${history}</ul>`:'<p>Nenhuma alteração registrada.</p>'}`:''}`,true);
+ showModal('Dados cadastrais',`${profile.full_name?`<p><strong>${h(registryName(profile.full_name))}</strong></p>${personalFields(profile,{h,fmtDate})}${photo}${identityLinks}`:'<p>Esta pessoa ainda não preencheu o cadastro.</p>'}${status}${edit?`<h3>Histórico cadastral</h3>${history?`<ul>${history}</ul>`:'<p>Nenhuma alteração registrada.</p>'}`:''}`,true);
 }
 
 async function authorizeProfileEdit(ownerId,userId){
@@ -3282,7 +3282,7 @@ function userPortrait(userId) {
 }
 function linkedPeopleHtml(people=[],showContact=false) {
  if(!people.length)return '';
- return `<section><h3>Pessoas vinculadas</h3><ul class="linked-people">${people.map(p=>`<li class="owner-identity">${personPortrait(p,true)}<span>${h(p.full_name)}<small>${h(p.relationship==='owner'?'Titular':p.relationship==='co_owner'?'Coproprietário':p.kinship?'Familiar — '+p.kinship:'Agregado / indicado')}</small>${showContact?`<small>${p.is_minor===true?'Menor de idade':p.list_whatsapp?'WhatsApp '+h(p.list_whatsapp):'—'}</small>`:''}</span></li>`).join('')}</ul></section>`;
+ return `<section><h3>Pessoas vinculadas</h3><ul class="linked-people">${people.map(p=>`<li class="owner-identity">${personPortrait(p,true)}<span>${h(registryName(p.full_name))}<small>${h(p.relationship==='owner'?'Titular':p.relationship==='co_owner'?'Coproprietário':p.kinship?'Familiar — '+p.kinship:'Agregado / indicado')}</small>${showContact?`<small>${p.is_minor===true?'Menor de idade':p.list_whatsapp?'WhatsApp '+h(p.list_whatsapp):'—'}</small>`:''}</span></li>`).join('')}</ul></section>`;
 }
 function showProfilePhoto(form,profile) {
  const holder=form.querySelector('.profile-current-photo');

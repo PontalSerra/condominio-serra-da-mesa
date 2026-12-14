@@ -44,11 +44,24 @@ export function mountPersonFields(file,{load,valid,h,fmtDate}){
 }
 
 export const searchable=value=>String(value||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR').trim();
+export const registryName=value=>String(value||'').trim().toLocaleUpperCase('pt-BR');
 const current=t=>['current','post'].includes(t.state);
 // O nome de referência pertence ao cadastro financeiro. O nome civil fica na ficha.
 export function referenceName(owner,userId,fullName){
  if(userId && owner.login_user_id===userId && !owner.has_coowners && owner.name?.trim())return owner.name.trim();
  return fullName || owner.name;
+}
+
+// Um contato antigo pode ter ficado sem vínculo após o aceite do convite.
+// Apenas a apresentação muda. Contas distintas e casos ambíguos ficam visíveis.
+function matchesAccount(contact,users,ids){
+ if(contact.user_id)return ids.includes(contact.user_id);
+ if(contact.relationship!=='co_owner')return false;
+ const phone=phoneText(contact.phone),name=registryName(contact.full_name).replace(/\s+/g,' ');
+ if(!name||!/^\(\d{2}\) \d{4,5}-\d{4}$/.test(phone))return false;
+ const matches=users.filter(u=>ids.includes(u.user_id)&&u.relationship===contact.relationship&&
+  phoneText(u.phone)===phone&&registryName(u.full_name).replace(/\s+/g,' ')===name);
+ return matches.length===1;
 }
 
 export function household(o,ctx){
@@ -73,33 +86,34 @@ export function household(o,ctx){
   const contact=group?.contacts?.find(p=>p.user_id===id);
   const primary=id===o.login_user_id;
   const owner=primary||[u,m,contact].some(p=>p?.relationship==='co_owner');
-  const fullName=profile?.full_name||u?.full_name||contact?.full_name||a?.name;
-  const name=primary?referenceName(o,id,fullName):fullName||'Conta vinculada';
+  const fullName=registryName(profile?.full_name||u?.full_name||contact?.full_name||a?.name);
+  const name=registryName(primary?referenceName(o,id,fullName):fullName)||'Conta vinculada';
   return {id,name,fullName,primary,owner,kinship:u?.kinship||m?.kinship||contact?.kinship,account:a,member:!!m,
    roles:positions.filter(t=>t.user_id===id)};
  });
- if(!o.login_user_id)people.push({owner:true,primary:true,name:o.name,roles:[]});
+ if(!o.login_user_id)people.push({owner:true,primary:true,name:registryName(o.name),roles:[]});
  for(const contact of group?.contacts||[]){
-  if(contact.user_id&&ids.includes(contact.user_id))continue;
-  people.push({name:contact.full_name||'Contato',owner:contact.relationship==='co_owner',kinship:contact.kinship,pending:true,contactPhone:contact.phone,roles:[]});
+  if(matchesAccount(contact,group.users||[],ids))continue;
+  people.push({name:registryName(contact.full_name)||'Contato',owner:contact.relationship==='co_owner',kinship:contact.kinship,pending:true,contactPhone:contact.phone,roles:[]});
  }
- const owners=people.filter(p=>p.owner).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+ const owners=people.filter(p=>p.owner).sort((a,b)=>Number(!!b.primary)-Number(!!a.primary)||a.name.localeCompare(b.name,'pt-BR'));
  const linked=people.filter(p=>!p.owner);
  const numbers=[...new Set(lots.map(l=>l.number))];
- const offices=people.flatMap(p=>p.roles.filter(current).map(t=>({name:p.name,title:t.title})));
+ const offices=people.flatMap(p=>p.roles.filter(current).map(t=>({name:p.name,title:t.title,owner:p.owner})));
  return {o,group,overview,people,owners,linked,peers,lots,numbers,offices};
 }
 
 export function personList(groups,{h,directory,registryPhoto}){
  const nodes=groups.map(({o,people,owners,linked,peers,numbers,offices})=>{
   const fields=[o.name,...people.flatMap(p=>[p.name,p.fullName].filter(Boolean)),...numbers.flatMap(n=>[n,'lote '+n]),...offices.map(r=>r.title)];
-  const names=owners.map(p=>p.name);
+  const names=owners.map(p=>`<strong>${h(p.name)}</strong>`+
+   p.roles.filter(current).map(r=>`<small class="registry-post">${h(r.title)}</small>`).join('')).join('');
   const photo=registryPhoto?.(o.login_user_id);
   return `<li data-finder="${h(searchable(fields.join(' ')))}"><button type="button" class="registry-row${photo?' has-photo':''}" data-action="members" data-id="${h(o.id)}">
     <span class="registry-lot">${numbers.length?(numbers.length>1?'Lotes':'Lote'):'Sem lote'}<b>${h(numbers.join(', '))}</b></span>
-    <span class="registry-names">${names.map(n=>`<strong>${h(n)}</strong>`).join('')}
+    <span class="registry-names">${names}
     ${linked.length?`<small>${linked.length} ${linked.length===1?'pessoa vinculada':'pessoas vinculadas'}</small>`:''}
-    ${offices.map(r=>`<small class="registry-post">${h(r.title)}${names.length>1||linked.length?' · '+h(r.name):''}</small>`).join('')}
+    ${offices.filter(r=>!r.owner).map(r=>`<small class="registry-post">${h(r.title)} · ${h(r.name)}</small>`).join('')}
     ${o.active===false?'<small>Inativo</small>':''}</span>${photo||'<span aria-hidden="true">›</span>'}</button></li>`;
  });
  const seen=new Set(groups.flatMap(g=>g.people.map(p=>p.id)));
@@ -107,7 +121,7 @@ export function personList(groups,{h,directory,registryPhoto}){
   if(seen.has(t.user_id))continue;
   seen.add(t.user_id);
   const roles=directory.positions.filter(r=>r.user_id===t.user_id);
-  nodes.push(`<li data-finder="${h(searchable([t.name,...roles.map(r=>r.title)].join(' ')))}"><details><summary>${h(t.name||'Conta sem vínculo atual')} · ${h(roles.find(current)?.title||'Histórico da gestão')}</summary>${rolesHtml(roles,h)}</details></li>`);
+  nodes.push(`<li data-finder="${h(searchable([t.name,...roles.map(r=>r.title)].join(' ')))}"><details><summary>${h(registryName(t.name)||'Conta sem vínculo atual')} · ${h(roles.find(current)?.title||'Histórico da gestão')}</summary>${rolesHtml(roles,h)}</details></li>`);
  }
  return `<label class="field">Buscar pessoa, lote ou cargo<input type="search" id="person-search" autocomplete="off" placeholder="Digite o nome ou o lote"></label>
  <ul class="registry-list">${nodes.join('')}</ul><p role="status" id="person-empty" ${nodes.length?'hidden':''}>Nenhum cadastro encontrado.</p>`;
@@ -159,7 +173,7 @@ export function personFile(g,ctx,ruleDetails){
   <p class="person-hint">Toque no nome para ver CPF, telefone e endereço.</p>
   ${owners.map(person).join('')}
   ${!o.login_user_id&&people.some(p=>p.id)?'<p class="note">Conta responsável ainda não definida. Abra o nome de uma pessoa com e-mail confirmado para fazer a escolha.</p>':''}
-  ${peers.map(({other,lot})=>`<button class="file-peer" data-action="members" data-id="${h(other.id)}"><strong>${h(other.name)}</strong><small>Lote ${h(lot.number)} · ${lot.owner_id===o.id?'Coproprietário com acesso':'Cobrança na outra ficha'} · Abrir ficha</small></button>`).join('')}
+  ${peers.map(({other,lot})=>`<button class="file-peer" data-action="members" data-id="${h(other.id)}"><strong>${h(registryName(other.name))}</strong><small>Lote ${h(lot.number)} · ${lot.owner_id===o.id?'Coproprietário com acesso':'Cobrança na outra ficha'} · Abrir ficha</small></button>`).join('')}
   ${linked.length?`<h3>Familiares e pessoas autorizadas</h3>${linked.map(person).join('')}`:''}
   <div class="file-buttons">${o.active!==false?action('accessinvite','Gerar convite',o.id,'primary'):''}${action('owneredit','Editar cadastro financeiro')}</div>
   <details><summary>Acessos e convites</summary>
@@ -177,7 +191,7 @@ export function personFile(g,ctx,ruleDetails){
    ${directory?.paused?'<p>Envios automáticos desligados.</p>':''}
    <p>O contato de cobrança pode aceitar ou cancelar os avisos em Faturas, na própria conta.</p></details>
   <details><summary>Regras de cobrança</summary>
-   <dl>${line('Cadastro financeiro',o.name)}${line('WhatsApp cadastrado',o.whatsapp||'Não informado')}${line('Taxa mensal',brl(feeDue(o)))}${line('Saldo histórico',brl(balance(o.id)))}</dl>
+   <dl>${line('Cadastro financeiro',registryName(o.name))}${line('WhatsApp cadastrado',o.whatsapp||'Não informado')}${line('Taxa mensal',brl(feeDue(o)))}${line('Saldo histórico',brl(balance(o.id)))}</dl>
    ${action('allocationrule','Editar regras de cobrança')}${ruleDetails}</details>
   <details><summary>Lotes e copropriedade</summary>${lots.map(l=>`<p><strong>Lote ${h(l.number)}</strong>${l.independent?' · Casa independente':''}</p><div class="file-buttons">${l.independent?'':action('lotedit','Editar lote',l.id)}${action('lotaccess','Coproprietários',l.id)}${action('financiallink','Casa independente',l.id)}</div>`).join('')||'<p>Sem lote de cobrança.</p>'}</details>
   </div>`;
