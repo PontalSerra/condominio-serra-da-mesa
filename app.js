@@ -54,7 +54,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.75';
+const VERSION='0.3.76';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -904,8 +904,7 @@ async function showLotMap(host){
  const photoPaths=new Map(portraitProfiles.map(p=>[p.user_id,p.photo_path]));
  for(const group of ownerships)for(const p of group.users||[])if(p.photo_path&&!photoPaths.get(p.user_id))photoPaths.set(p.user_id,p.photo_path);
  return mountLotMap(host,{doc:store.community_items.find(d=>d.lot_map_layout&&d.published===false),lots:store.lots,people,h,showModal,ranchError:!!ranchError,
-  renewPhotos:()=>loadPortraitUrls([...photoPaths.values()]),photo:p=>portraitUrls.get(photoPaths.get(p.id)),
-  loadImage:async path=>{const {data,error}=await sb.storage.from('condominium-documents').createSignedUrl(path,900);if(error)throw error;return data.signedUrl;}
+  renewPhotos:()=>loadPortraitUrls([...photoPaths.values()]),photo:p=>portraitUrls.get(photoPaths.get(p.id))
  });
 }
 function lotRegistry(){

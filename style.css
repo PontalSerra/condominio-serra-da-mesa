@@ -748,18 +748,44 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
  html[data-texto=maior] .pontal-whatsapp .wa-heading{flex-direction:column;text-align:center;gap:5px}
 }
 
-.lot-viewport{max-height:70vh;overflow:auto;border:1px solid #a4b5af;border-radius:12px;margin-top:1rem;background:#f2f2ee;overscroll-behavior:contain}
-.lot-sheet{position:relative;width:clamp(440px,100%,760px);margin:0 auto}
-.lot-sheet.enlarged{width:1100px}
-.lot-sheet svg{position:absolute;inset:0;width:100%;height:100%;filter:contrast(1.14) brightness(1.03)}
-.lot-pin{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:2px;min-height:24px;padding:2px 4px;border:1px solid #376356;border-radius:16px;background:#fff;color:#103f35;box-shadow:0 1px 3px #0004;cursor:pointer}
-.lot-pin b{font:700 14px/1.1 system-ui}
-img.lot-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none}
-.lot-face{display:inline-flex;align-items:center}
-.lot-name{font:600 12px/1.12 system-ui;color:#163c32;max-width:9em;white-space:normal;overflow-wrap:anywhere}
-.lot-pin{max-width:42%;flex-wrap:wrap;justify-content:center}
-.lot-person{display:flex;gap:.75rem;align-items:center}
-.lot-person .lot-avatar{width:58px;height:58px}
-
-.lot-ranch{display:block;color:#365845;font:600 .9rem/1.2 system-ui}
-.lot-pin .lot-ranch{flex-basis:100%;max-width:10em;font-size:11px;overflow-wrap:anywhere}
+/* Planta administrativa de lotes */
+.plan-controls,.plan-key,.plan-zoom,.plan-person{display:flex;align-items:center}
+.plan-controls{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.plan-controls label{display:grid;gap:4px;color:#294d45;font-weight:650}
+.plan-controls select{max-width:100%;min-height:44px;padding:7px 12px;border:1px solid #a2b5ad;border-radius:8px;background:#fff;color:#123c35}
+.plan-zoom{border:1px solid #adc0b8;border-radius:10px;overflow:hidden;background:white}
+.plan-zoom button{width:44px;height:44px;background:white;color:#164d40;border:0;font:600 21px system-ui;cursor:pointer}
+.plan-zoom button:disabled{color:#86968f;background:#eff2ef}
+.plan-zoom output{font:600 13px system-ui;color:#284b40;min-width:47px;text-align:center}
+.plan-hint,.plan-caption{line-height:1.45}
+.plan-caption{font-size:.88rem;color:#52635d}
+.plan-frame{border:1px solid #aebfb5;border-radius:14px;overflow:hidden;background:#f9faf4}
+.plan-scroll{overflow:auto;max-height:65vh;overscroll-behavior:contain;scrollbar-gutter:stable}
+.plan-sheet{position:relative;width:100%;background:#f8f9f2}
+.parcel-drawing{display:block;width:100%;height:auto;overflow:visible}
+.plan-water-side{padding:.5em .9em;color:#2f6369;background:#e6efeb;font-weight:650;font-size:.86rem;letter-spacing:.03em}
+.plan-road{fill:#ddbc91;stroke:#aa8761;stroke-width:.25}
+.plan-parcel{cursor:pointer;outline:none}
+.plan-parcel polygon{fill:#e5eddf;stroke:#788c7d;stroke-width:.38;stroke-linejoin:round}
+.plan-parcel text{font:650 4.2px system-ui,sans-serif;fill:#254035;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.plan-parcel.house polygon,.plan-key i.house{fill:#dcaa84;background:#dcaa84}
+.plan-parcel.garden polygon,.plan-key i.garden{fill:#afca92;background:#afca92}
+.plan-parcel:hover polygon,.plan-parcel:focus polygon,.plan-parcel.selected polygon{fill:#276755;stroke:#174739;stroke-width:.72}
+.plan-parcel:hover text,.plan-parcel:focus text,.plan-parcel.selected text{fill:#fff}
+.plan-lakeside{fill:none;stroke:#538d92;stroke-width:.8;pointer-events:none}
+.plan-key{flex-wrap:wrap;gap:.45em 1.3em;padding:10px 14px;background:#fff;border-top:1px solid #cdd6ce;color:#324e42;font-size:.85rem}
+.plan-key span{display:inline-flex;align-items:center;gap:.45em}
+.plan-key i{display:inline-block;width:16px;height:11px;border:1px solid #7d8c79;border-radius:2px}
+.plan-key i.road{background:#ddbc91}
+.plan-details{color:#234036}
+.plan-record{padding:10px 0;border-bottom:1px solid #dce4dc}
+.plan-record:last-child{border:0}
+.plan-person{gap:12px;margin:6px 0;overflow-wrap:anywhere}
+.plan-face{height:58px;width:58px;border-radius:50%;object-fit:cover}
+.plan-field{display:grid;grid-template-columns:minmax(8em,auto) 1fr;gap:12px;align-items:baseline;margin-top:8px}
+.plan-field span{color:#506358}
+.plan-use{border-left:4px solid #758b68;background:#f0f4e9;padding:10px 14px}
+.plan-use.house{border-color:#af7956;background:#f8eee6}
+.plan-use p{margin:.2em 0}
+@media(max-width:450px){.plan-field{display:block}.plan-field b{display:block}.plan-scroll{max-height:60vh}}
+.plan-scale path{fill:none;stroke:#486257;stroke-width:.5}.plan-scale text{fill:#435a4e;font:500 3.1px system-ui}

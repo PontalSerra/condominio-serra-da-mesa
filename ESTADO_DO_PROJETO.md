@@ -1,3 +1,7 @@
+## 0.3.76 · Planta do condomínio · nº 140
+
+Vista administrativa em planta vetorial. O número abre a ficha, com proprietários e rancho. As referências de ocupação são pontuais e a administração ainda precisa conferir as subdivisões.
+
 ## 0.3.75 · Mapa no cadastro de lotes · nº 140
 
 A Administração pode consultar o desenho em Pessoas → Lotes → Ver no mapa. As subdivisões do cadastro aparecem agrupadas no ponto do lote original até a conferência em campo.

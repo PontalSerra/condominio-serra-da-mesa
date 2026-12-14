@@ -1,3 +1,7 @@
+## 0.3.76 · Planta do condomínio · nº 140
+
+Conferir orientação vertical e horizontal, ampliação, seleção de terreno, abertura por teclado, lotes sem vínculo e acesso restrito. A geometria aproximada serve à identificação administrativa.
+
 ## 0.3.75 · Mapa no cadastro de lotes · nº 140
 
 Conferir alternância, abertura por número ou marcador e ampliação. Verificar coproprietários, nome do cadastro quando falta foto e agrupamento das subdivisões.

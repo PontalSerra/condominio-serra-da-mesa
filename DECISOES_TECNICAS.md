@@ -1,3 +1,7 @@
+## 0.3.76 · Planta do condomínio · nº 140
+
+Contornos com vértices compartilhados e escala aproximada ajustada às cotas do croqui. Geometria e indicações de uso ficam no documento privado. A planta adota orientação vertical ou horizontal conforme o espaço disponível.
+
 ## 0.3.75 · Mapa no cadastro de lotes · nº 140
 
 Anexo e posições ficam no documento privado. A leitura exige as regras de acesso existentes. O mapa usa a foto de perfil, os vínculos do cadastro e endereços temporários.

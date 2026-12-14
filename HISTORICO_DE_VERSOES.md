@@ -1,3 +1,7 @@
+## 0.3.76 · Planta do condomínio · nº 140
+
+A planta substitui a fotografia de fundo. Fotos e nomes abrem ao tocar no lote. A seleção pelo número e a ampliação facilitam a consulta no celular.
+
 ## 0.3.75 · Mapa no cadastro de lotes · nº 140
 
 Pessoas → Lotes permite alternar entre a lista e o croqui privado. Os marcadores consultam os proprietários do cadastro.
