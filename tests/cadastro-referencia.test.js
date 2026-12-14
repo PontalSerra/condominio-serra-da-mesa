@@ -29,13 +29,14 @@ test('nome de referência, foto e busca por nome civil coexistem sem trocar o no
  assert.match(personFile(group,ctx,''),/Nome completo · BEATRIZ EXEMPLO/);
  assert.match(lotDetails({key:'2',lots:[group.lots[0]]},()=>group.owners,()=>'teste',String),/<strong>BIA<\/strong>/);
  assert.equal(referenceName(owner,'familiar','Rita Exemplo'),'Rita Exemplo');
- assert.equal(referenceName({...owner,has_coowners:true},'u','Beatriz Exemplo'),'Beatriz Exemplo');
+ assert.equal(referenceName({...owner,has_coowners:true},'u','Beatriz Exemplo'),'Bia');
  assert.doesNotMatch(personList([household(ctx.store.owners[0],ctx)],ctx),/registry-photo/);
 });
 
 function coowners(){
  const ctx=fixture(),owner=ctx.store.owners[1];
  owner.has_coowners=true;
+ owner.name='Bia e família';
  const account={user_id:'v',full_name:'Ágata Exemplo',relationship:'co_owner',phone:'+55 (00) 90000-0001'};
  ctx.store.owner_members.push({owner_id:'b',user_id:'v',relationship:'co_owner'});
  const contact={full_name:' ÁGATA  EXEMPLO ',phone:'00900000001',relationship:'co_owner'};
@@ -49,9 +50,16 @@ test('titular com cargo e coproprietário aparecem uma vez, sem alterar os convi
  ctx.fmtDate=String;
  ctx.accessOverview=[{owner_id:'b',users:[],invites:['Lia','Iara'].map(recipient_label=>({recipient_label,expires_at:'2099-01-01'}))}];
  const g=household(owner,ctx),rows=personList([g],ctx),file=personFile(g,ctx,'');
- assert.deepEqual(g.owners.map(p=>p.name),['BEATRIZ EXEMPLO','ÁGATA EXEMPLO']);
- assert.match(rows,/<strong>BEATRIZ EXEMPLO<\/strong><small class="registry-post">Síndica<\/small><strong>ÁGATA EXEMPLO<\/strong>/);
- assert.equal(rows.match(/BEATRIZ EXEMPLO/g).length,1);
+ assert.deepEqual(g.owners.map(p=>p.name),['BIA E FAMÍLIA','ÁGATA EXEMPLO']);
+ assert.match(rows,/<strong>BIA E FAMÍLIA<\/strong><small class="registry-post">Síndica<\/small><strong>ÁGATA EXEMPLO<\/strong>/);
+ assert.doesNotMatch(rows,/BEATRIZ EXEMPLO/);
+ assert.match(rows,/beatriz exemplo/);
+ assert.match(file,/Nome completo · BEATRIZ EXEMPLO/);
+ assert.equal(rows.match(/BIA E FAMÍLIA/g).length,1);
+ assert.equal(referenceName(owner,'u','Beatriz Exemplo'),'Bia e família');
+ assert.equal(referenceName(owner,'v','Ágata Exemplo'),'Ágata Exemplo');
+ assert.equal(referenceName({...owner,name:' '},'u','Beatriz Exemplo'),'Beatriz Exemplo');
+ assert.equal(ctx.portraitProfiles[0].full_name,'Beatriz Exemplo');
  assert.equal(rows.match(/ÁGATA EXEMPLO/g).length,1);
  assert.match(file,/<strong>Lia<\/strong>/);
  assert.match(file,/<strong>Iara<\/strong>/);
@@ -71,4 +79,11 @@ test('preserva homônimos, outro vínculo e contatos sem telefone ou com corresp
  ctx.ownerships[0].users.push({...account,user_id:'z'});
  ctx.store.owner_members.push({owner_id:'b',user_id:'z',relationship:'co_owner'});
  assert.equal(household(owner,ctx).owners.length,4);
+});
+
+test('a foto só substitui a seta e não muda as colunas da linha',()=>{
+ const ctx=fixture(),group=household(ctx.store.owners[1],ctx);
+ const withPhoto=personList([group],ctx);
+ const withoutPhoto=personList([group],{...ctx,registryPhoto:()=>''});
+ assert.equal(withPhoto.replace('<img class="registry-photo">','<span aria-hidden="true">›</span>'),withoutPhoto);
 });

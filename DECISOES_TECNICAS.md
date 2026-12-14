@@ -1,3 +1,7 @@
+## 0.3.80 · Alinhamento e nome preferido · nº 143
+
+A presença de coproprietários não muda o nome preferido do titular. Cada outra pessoa mantém seu próprio nome. A identificação pessoal continua disponível na ficha e na busca. A foto e a seta ocupam a mesma coluna de 30 px.
+
 ## 0.3.79 · Nomes no cadastro · nº 142
 
 A lista usa caixa alta na apresentação e associa o cargo ao nome. Um contato avulso de coproprietário só fica oculto se houver uma única conta do mesmo grupo com vínculo, nome e telefone correspondentes. Contas diferentes continuam separadas.

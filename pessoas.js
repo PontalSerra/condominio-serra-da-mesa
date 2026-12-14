@@ -46,9 +46,9 @@ export function mountPersonFields(file,{load,valid,h,fmtDate}){
 export const searchable=value=>String(value||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR').trim();
 export const registryName=value=>String(value||'').trim().toLocaleUpperCase('pt-BR');
 const current=t=>['current','post'].includes(t.state);
-// O nome de referência pertence ao cadastro financeiro. O nome civil fica na ficha.
+// O titular mantém a referência do cadastro mesmo com coproprietários. Cada outra pessoa mantém seu nome.
 export function referenceName(owner,userId,fullName){
- if(userId && owner.login_user_id===userId && !owner.has_coowners && owner.name?.trim())return owner.name.trim();
+ if(userId && owner.login_user_id===userId && owner.name?.trim())return owner.name.trim();
  return fullName || owner.name;
 }
 
@@ -109,7 +109,7 @@ export function personList(groups,{h,directory,registryPhoto}){
   const names=owners.map(p=>`<strong>${h(p.name)}</strong>`+
    p.roles.filter(current).map(r=>`<small class="registry-post">${h(r.title)}</small>`).join('')).join('');
   const photo=registryPhoto?.(o.login_user_id);
-  return `<li data-finder="${h(searchable(fields.join(' ')))}"><button type="button" class="registry-row${photo?' has-photo':''}" data-action="members" data-id="${h(o.id)}">
+  return `<li data-finder="${h(searchable(fields.join(' ')))}"><button type="button" class="registry-row" data-action="members" data-id="${h(o.id)}">
     <span class="registry-lot">${numbers.length?(numbers.length>1?'Lotes':'Lote'):'Sem lote'}<b>${h(numbers.join(', '))}</b></span>
     <span class="registry-names">${names}
     ${linked.length?`<small>${linked.length} ${linked.length===1?'pessoa vinculada':'pessoas vinculadas'}</small>`:''}

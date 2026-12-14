@@ -54,7 +54,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.79';
+const VERSION='0.3.80';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1143,7 +1143,7 @@ function showTableReport(title,report,prefix=''){
  modal.querySelector('[data-action="print"]')?.remove();
  if(!adminAllowed())modal.querySelectorAll('[data-action="reportxlsx"],[data-action="reportcsv"]').forEach(button=>button.remove());
 }
-function showOwnerForm(id){const o=store.owners.find(x=>x.id===id)||{id:uuid(),name:'',whatsapp:'',monthly_fee:null,opening_balance:0,login_user_id:''};showModal(id?'Editar cadastro financeiro':'Novo cadastro financeiro',`<p>${id?'Para consultar CPF, telefone e endereço, volte à ficha e toque no nome da pessoa.':'Depois de salvar, gere um convite na ficha. Cada pessoa preenche os próprios dados pessoais no primeiro acesso.'}</p><form id="owner-form"><input name="id" type="hidden" value="${o.id}"><div class="form-grid two">${field('name','Nome de referência do cadastro',o.name)}${field('whatsapp','WhatsApp (DDD + número)',o.whatsapp||'')}
+function showOwnerForm(id){const o=store.owners.find(x=>x.id===id)||{id:uuid(),name:'',whatsapp:'',monthly_fee:null,opening_balance:0,login_user_id:''};showModal(id?'Editar cadastro financeiro':'Novo cadastro financeiro',`<p>${id?'Para consultar CPF, telefone e endereço, volte à ficha e toque no nome da pessoa.':'Depois de salvar, gere um convite na ficha. Cada pessoa preenche os próprios dados pessoais no primeiro acesso.'}</p><form id="owner-form"><input name="id" type="hidden" value="${o.id}"><div class="form-grid two">${field('name','Nome preferido nas listas e cobranças',o.name)}${field('whatsapp','WhatsApp (DDD + número)',o.whatsapp||'')}
 
  ${field('monthly_fee','Taxa padrão (R$; regras por vigência podem prevalecer)',o.monthly_fee??'','number',false,'min="0" step="0.01"')}
  ${field('opening_balance','Saldo anterior manual (R$; deixe em branco se não houver)',o.opening_balance||'','number',false,'step="0.01"')}<div class="field"><label><input type="checkbox" name="active" ${o.active!==false?'checked':''}> Cadastro ativo para novas cobranças</label></div><div class="field full"><label><input type="checkbox" name="opening_balance_reviewed" ${o.opening_balance_reviewed!==false?'checked':''}> Saldo inicial conferido</label><small>${h(o.opening_balance_source||'')}</small></div><details class="field full"><summary>Vínculo técnico da conta</summary>${field('login_user_id','Identificador da conta (opcional)',o.login_user_id||'')}</details>

@@ -1,3 +1,7 @@
+## 0.3.80 · Alinhamento e nome preferido · nº 143
+
+A lista de Pessoas e a saudação de cobrança do titular usam o nome preferido mesmo com coproprietários. O cadastro financeiro identifica o campo como Nome preferido nas listas e cobranças.
+
 ## 0.3.79 · Nomes no cadastro · nº 142
 
 Pessoas exibe o titular primeiro, o cargo junto à pessoa e os nomes em caixa alta. Os convites mantêm o texto original e ficam na ficha.
