@@ -27,7 +27,6 @@ function centroid(poly) {
 const validPolygon = points => Array.isArray(points) && points.length>=3 && points.every(
  p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
 );
-const useClass = use => ['house','garden'].includes(use?.kind)?use.kind:'';
 const title = group => group.lots.map(l=>l.number).join(' / ') || group.key;
 
 // Only geometry is drawn on the plan. Details share the existing private registry.
@@ -38,15 +37,14 @@ export function planView(plan, groups, wide, h) {
  const xs=vertices.map(p=>p[0]), ys=vertices.map(p=>p[1]);
  const x=Math.min(...xs)-6,y=Math.min(...ys)-7;
  const w=Math.max(...xs)-x+6,height=Math.max(...ys)-y+15;
- const direction=wide?'→':'↑';
  const shapes=groups.map(group=>{
   const polygon=plan.parcels[group.key];
   if(!polygon)return '';
   const [cx,cy]=rotate(centroid(polygon));
-  return `<g class="plan-parcel ${useClass(plan.uses?.[group.key])}" role="button" tabindex="0" data-map-lot="${h(group.key)}" aria-label="Lote ${h(title(group))}">
+  return `<g class="plan-parcel" role="button" tabindex="0" data-map-lot="${h(group.key)}" aria-label="Lote ${h(title(group))}">
    <polygon points="${lines(polygon)}"/><text x="${cx}" y="${cy}">${h(group.key)}</text></g>`;
  }).join('');
- return `<div class="plan-water-side">Lado do lago ${direction}</div><svg class="parcel-drawing" viewBox="${x} ${y} ${w} ${height}" role="group" aria-label="Planta dos lotes e da via interna">
+ return `<svg class="parcel-drawing" viewBox="${x} ${y} ${w} ${height}" role="group" aria-label="Planta dos lotes e da via interna">
  <defs><pattern id="lot-plan-grid" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#dfe5dd" stroke-width=".16"/></pattern></defs>
  <rect x="${x}" y="${y}" width="${w}" height="${height}" fill="url(#lot-plan-grid)"/>
  <polygon class="plan-road" points="${lines(plan.road)}"/>${shapes}
@@ -55,7 +53,7 @@ export function planView(plan, groups, wide, h) {
  </svg>`;
 }
 
-export function lotDetails(group, use, people, photo, h) {
+export function lotDetails(group, people, photo, h) {
  const split=group.lots.some(l=>String(l.number)!==group.key);
  const sections=group.lots.map(lot=>{
   const residents=people(lot), names=new Set();
@@ -71,7 +69,7 @@ export function lotDetails(group, use, people, photo, h) {
   ${records||'<p>Proprietário ainda sem cadastro.</p>'}
   ${ranches.map(r=>`<div class="plan-field"><span>Nome do rancho</span><b>${h(r)}</b></div>`).join('')}${built}</section>`;
  }).join('');
- return `<div class="plan-details">${use?`<div class="plan-use ${useClass(use)}"><strong>${h(use.label)}</strong><p>${h(use.note)}</p></div>`:''}
+ return `<div class="plan-details">
  ${split?'<p>As partes ocupam o mesmo lote no desenho antigo. A divisa entre elas ainda precisa ser conferida.</p>':''}
  ${sections||'<p>Este número consta na planta e ainda está sem vínculo no cadastro.</p>'}</div>`;
 }
@@ -93,20 +91,22 @@ export async function mountLotMap(host,{doc,lots,people,renewPhotos,photo,h,show
    <div class="plan-zoom" role="group" aria-label="Tamanho da planta"><button type="button" data-zoom="-1" aria-label="Diminuir planta" disabled>−</button><output>100%</output><button type="button" data-zoom="1" aria-label="Ampliar planta">+</button></div></div>
    <p class="plan-hint">Toque em um lote para ver as fotos, os nomes e o rancho.</p>
    <div class="plan-frame"><div class="plan-scroll" tabindex="0" aria-label="Planta ampliável, com rolagem"><div class="plan-sheet"></div></div>
-   <div class="plan-key"><span><i class="road"></i>Via interna</span><span><i class="house"></i>Casa indicada</span><span><i class="garden"></i>Plantio e área livre</span></div></div>
-   <p class="plan-caption">Proporções aproximadas pelas medidas do croqui. A foto aérea é antiga e mostra apenas parte do condomínio.</p>
+   <div class="plan-key"><span><i class="road"></i>Via interna</span><span data-lake-side></span></div></div>
+   <p class="plan-caption">Proporções aproximadas pelas medidas do croqui.</p>
    ${ranchError?'<p role="status">Os nomes dos ranchos estão indisponíveis agora.</p>':''}`;
   const scroll=host.querySelector('.plan-scroll'), sheet=host.querySelector('.plan-sheet'), pick=host.querySelector('[data-lot-pick]');
-  let horizontal=null, selected='', level=0;
-  const zoom=[1,1.5,2,3];
+  let horizontal=null, selected='', scale=1, pinch=null;
+  const steps=[1,1.5,2,3];
   function mark(){
    sheet.querySelectorAll('[data-map-lot]').forEach(el=>el.classList.toggle('selected',el.dataset.mapLot===selected));
   }
   function redraw(){
-   const wide=scroll.clientWidth>=650;
+   const fit=getComputedStyle(host).getPropertyValue('--fit-plan').trim()==='1';
+   const wide=fit?scroll.clientWidth>scroll.clientHeight:scroll.clientWidth>=650;
    if(horizontal===wide)return;
    horizontal=wide;
    sheet.innerHTML=planView(plan,groups,wide,h);
+   host.querySelector('[data-lake-side]').textContent=wide?'Lado do lago →':'Lado do lago ↑';
    mark();
   }
   redraw();
@@ -119,24 +119,47 @@ export async function mountLotMap(host,{doc,lots,people,renewPhotos,photo,h,show
    if(!group)return;
    selected=key;mark();pick.value=key;
    if(locate)sheet.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
-   showModal('Lote '+title(group),lotDetails(group,plan.uses?.[key],people,photo,h));
+   showModal('Lote '+title(group),lotDetails(group,people,photo,h));
   }
   pick.onchange=()=>{if(pick.value)open(pick.value,true);};
+  function zoomAt(value, anchorX, anchorY, screenX, screenY){
+   scale=Math.max(1,Math.min(3,value));
+   sheet.style.setProperty('--plan-size',scale*100+'%');
+   scroll.scrollTo(anchorX*scale-screenX,anchorY*scale-screenY);
+   host.querySelector('output').textContent=Math.round(scale*100)+'%';
+   host.querySelector('[data-zoom="-1"]').disabled=scale<=1;
+   host.querySelector('[data-zoom="1"]').disabled=scale>=3;
+  }
   host.onclick=e=>{
    const lot=e.target.closest('[data-map-lot]');
    if(lot){open(lot.dataset.mapLot);return;}
    const control=e.target.closest('[data-zoom]');
    if(!control)return;
-   const old=zoom[level], next=Math.max(0,Math.min(zoom.length-1,level+Number(control.dataset.zoom)));
-   if(next===level)return;
-   const ratio=zoom[next]/old;
-   const left=(scroll.scrollLeft+scroll.clientWidth/2)*ratio-scroll.clientWidth/2;
-   const top=(scroll.scrollTop+scroll.clientHeight/2)*ratio-scroll.clientHeight/2;
-   level=next;sheet.style.width=zoom[level]*100+'%';scroll.scrollTo(left,top);
-   host.querySelector('output').textContent=zoom[level]*100+'%';
-   host.querySelector('[data-zoom="-1"]').disabled=level===0;
-   host.querySelector('[data-zoom="1"]').disabled=level===zoom.length-1;
+   const next=control.dataset.zoom==='1'?steps.find(v=>v>scale):[...steps].reverse().find(v=>v<scale);
+   if(next==null)return;
+   const cx=scroll.clientWidth/2,cy=scroll.clientHeight/2;
+   zoomAt(next,(scroll.scrollLeft+cx)/scale,(scroll.scrollTop+cy)/scale,cx,cy);
   };
+  function fingers(touches){
+   const [a,b]=touches, box=scroll.getBoundingClientRect();
+   return {x:(a.clientX+b.clientX)/2-box.left,y:(a.clientY+b.clientY)/2-box.top,
+    distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+  }
+  scroll.addEventListener('touchstart',e=>{
+   if(e.touches.length!==2){pinch=null;return;}
+   const f=fingers(e.touches);
+   if(!f.distance)return;
+   e.preventDefault();
+   pinch={start:scale,distance:f.distance,anchorX:(scroll.scrollLeft+f.x)/scale,anchorY:(scroll.scrollTop+f.y)/scale};
+  },{passive:false});
+  scroll.addEventListener('touchmove',e=>{
+   if(!pinch||e.touches.length!==2)return;
+   e.preventDefault();
+   const f=fingers(e.touches);
+   zoomAt(pinch.start*f.distance/pinch.distance,pinch.anchorX,pinch.anchorY,f.x,f.y);
+  },{passive:false});
+  scroll.addEventListener('touchend',e=>{if(pinch&&e.cancelable)e.preventDefault();pinch=null;},{passive:false});
+  scroll.addEventListener('touchcancel',()=>{pinch=null;});
   host.onkeydown=e=>{
    const lot=e.target.closest('[data-map-lot]');
    if(lot&&['Enter',' '].includes(e.key)){e.preventDefault();open(lot.dataset.mapLot);}

@@ -1,3 +1,7 @@
+## 0.3.77 · Planta em tela inteira · nº 140
+
+No celular, Ver no mapa abre o desenho completo na área disponível. Ver em lista volta ao cadastro.
+
 ## 0.3.76 · Planta do condomínio · nº 140
 
 Vista administrativa em planta vetorial. O número abre a ficha, com proprietários e rancho. As referências de ocupação são pontuais e a administração ainda precisa conferir as subdivisões.

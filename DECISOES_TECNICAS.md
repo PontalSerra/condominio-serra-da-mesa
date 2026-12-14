@@ -1,3 +1,7 @@
+## 0.3.77 · Planta em tela inteira · nº 140
+
+A planta usa escala uniforme, a altura disponível da janela e a orientação da área de desenho. Informações de referência sobre ocupação não são exibidas.
+
 ## 0.3.76 · Planta do condomínio · nº 140
 
 Contornos com vértices compartilhados e escala aproximada ajustada às cotas do croqui. Geometria e indicações de uso ficam no documento privado. A planta adota orientação vertical ou horizontal conforme o espaço disponível.

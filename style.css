@@ -760,16 +760,13 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 .plan-hint,.plan-caption{line-height:1.45}
 .plan-caption{font-size:.88rem;color:#52635d}
 .plan-frame{border:1px solid #aebfb5;border-radius:14px;overflow:hidden;background:#f9faf4}
-.plan-scroll{overflow:auto;max-height:65vh;overscroll-behavior:contain;scrollbar-gutter:stable}
-.plan-sheet{position:relative;width:100%;background:#f8f9f2}
+.plan-scroll{touch-action:pan-x pan-y;overflow:auto;max-height:65vh;overscroll-behavior:contain;scrollbar-gutter:stable}
+.plan-sheet{position:relative;width:var(--plan-size,100%);background:#f8f9f2}
 .parcel-drawing{display:block;width:100%;height:auto;overflow:visible}
-.plan-water-side{padding:.5em .9em;color:#2f6369;background:#e6efeb;font-weight:650;font-size:.86rem;letter-spacing:.03em}
 .plan-road{fill:#ddbc91;stroke:#aa8761;stroke-width:.25}
 .plan-parcel{cursor:pointer;outline:none}
 .plan-parcel polygon{fill:#e5eddf;stroke:#788c7d;stroke-width:.38;stroke-linejoin:round}
 .plan-parcel text{font:650 4.2px system-ui,sans-serif;fill:#254035;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.plan-parcel.house polygon,.plan-key i.house{fill:#dcaa84;background:#dcaa84}
-.plan-parcel.garden polygon,.plan-key i.garden{fill:#afca92;background:#afca92}
 .plan-parcel:hover polygon,.plan-parcel:focus polygon,.plan-parcel.selected polygon{fill:#276755;stroke:#174739;stroke-width:.72}
 .plan-parcel:hover text,.plan-parcel:focus text,.plan-parcel.selected text{fill:#fff}
 .plan-lakeside{fill:none;stroke:#538d92;stroke-width:.8;pointer-events:none}
@@ -784,8 +781,29 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 .plan-face{height:58px;width:58px;border-radius:50%;object-fit:cover}
 .plan-field{display:grid;grid-template-columns:minmax(8em,auto) 1fr;gap:12px;align-items:baseline;margin-top:8px}
 .plan-field span{color:#506358}
-.plan-use{border-left:4px solid #758b68;background:#f0f4e9;padding:10px 14px}
-.plan-use.house{border-color:#af7956;background:#f8eee6}
-.plan-use p{margin:.2em 0}
 @media(max-width:450px){.plan-field{display:block}.plan-field b{display:block}.plan-scroll{max-height:60vh}}
 .plan-scale path{fill:none;stroke:#486257;stroke-width:.5}.plan-scale text{fill:#435a4e;font:500 3.1px system-ui}
+
+@media screen and (max-width:760px), screen and (max-height:540px) and (max-width:1024px){
+ body:has(.plan-page){overflow:hidden}
+ body:has(.plan-page)>.pontal-navigation,
+ .shell:has(.plan-page) :is(.nav.mobile,.sidebar),
+ .shell .main:has(.plan-page)>:not(.plan-page):not(:has(.plan-page)){display:none}
+ .shell .main .plan-page{--fit-plan:1;position:fixed;inset:0;z-index:26;box-sizing:border-box;
+  height:100%;height:100dvh;max-width:none;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border:0;border-radius:0;display:flex;flex-direction:column;background:#f8f9f2}
+ .plan-page>.sect{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0;padding:4px 10px;background:#fff}
+ .plan-page>.sect h2{margin:0;font-size:max(1.05rem,var(--letra,1rem))}
+ .plan-page #lot-map-view{min-height:0;flex:1;display:flex;flex-direction:column}
+ .plan-page .plan-controls{padding:3px 10px 6px;gap:6px;background:#fff}
+ .plan-page .plan-controls label{display:block;font-size:0;flex:1;min-width:115px}
+ .plan-page .plan-controls select{font-size:max(1rem,var(--letra,1rem));width:100%;padding-inline:6px}
+ .plan-page .plan-hint,.plan-page .plan-caption{display:none}
+ .plan-page .plan-frame{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:0;border-width:1px 0 0}
+ .plan-page .plan-scroll{flex:1;min-height:0;max-height:none;scrollbar-gutter:auto}
+ .plan-page .plan-sheet{height:var(--plan-size,100%)}
+ .plan-page .parcel-drawing{width:100%;height:100%}
+ .plan-page .plan-parcel text{font-size:5.7px}
+ .plan-page .plan-key{justify-content:space-between;padding:4px 10px}
+ .plan-page [role=status]{margin:0}
+}

@@ -1,3 +1,7 @@
+## 0.3.77 · Planta em tela inteira · nº 140
+
+Todos os terrenos têm a mesma apresentação. O mapa abre inteiro no celular, em pé ou deitado. O gesto de pinça amplia ou reduz em torno dos dedos.
+
 ## 0.3.76 · Planta do condomínio · nº 140
 
 A planta substitui a fotografia de fundo. Fotos e nomes abrem ao tocar no lote. A seleção pelo número e a ampliação facilitam a consulta no celular.

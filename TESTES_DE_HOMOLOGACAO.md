@@ -1,3 +1,7 @@
+## 0.3.77 · Planta em tela inteira · nº 140
+
+Verificar todos os lotes no enquadramento inicial, ampliação, retorno a 100%, rotação, abertura da ficha e volta à lista. Testar pinça, arraste e toque no lote após soltar os dedos.
+
 ## 0.3.76 · Planta do condomínio · nº 140
 
 Conferir orientação vertical e horizontal, ampliação, seleção de terreno, abertura por teclado, lotes sem vínculo e acesso restrito. A geometria aproximada serve à identificação administrativa.

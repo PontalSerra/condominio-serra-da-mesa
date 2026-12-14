@@ -54,7 +54,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.76';
+const VERSION='0.3.77';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -911,7 +911,7 @@ function lotRegistry(){
  const canMap=adminAllowed()&&!DEMO;
  const map=canMap&&lotMapMode;
  const toggle=canMap?`<button type="button" class="btn outline" data-action="lot-map-mode" aria-pressed="${map}">${map?'Ver em lista':'Ver no mapa'}</button>`:'';
- if(map)return `<section class="card"><div class="sect"><h2>Cadastro de lotes</h2>${toggle}</div><div id="lot-map-view"></div></section>`;
+ if(map)return `<section class="card plan-page"><div class="sect"><h2>Mapa dos lotes</h2>${toggle}</div><div id="lot-map-view"></div></section>`;
  return `<section class="card"><div class="sect"><h2>Cadastro de lotes</h2>${toggle}<button class="btn primary" data-action="lotnew">＋ Novo lote</button><span class="mini muted">Inclui 9-A, 9-B, 18-A e 18-B quando cadastrados</span></div>
  <div class="table-wrap people-table"><table aria-label="Lotes"><thead><tr><th>Lote</th><th>Responsável financeiro</th><th>Construção</th><th>Energia solar</th><th>Ações</th></tr></thead>${[...store.lots].sort((a,b)=>a.number.localeCompare(b.number,'pt-BR',{numeric:true})).map(l=>`<tbody><tr class="people-record"><td class="people-name"><strong>Lote ${h(l.number)}</strong></td><td data-field="Responsável financeiro"><span>${h(store.owners.find(o=>o.id===l.owner_id)?.name||'—')}</span></td><td data-field="Construção">${l.built?'<span class="pill green">Sim</span>':'<span class="pill gray">Vazio</span>'}</td><td data-field="Energia solar"><span>${l.solar_opt_in?'Participa':'Não'}</span></td><td class="people-tools lot-tools"><div><button class="btn sm light" data-action="lotedit" data-id="${l.id}">Editar</button> <button class="btn sm outline" data-action="lotaccess" data-id="${l.id}">Coproprietários</button> <button class="btn sm light" data-action="financiallink" data-id="${l.id}">Casa independente</button></div></td></tr></tbody>`).join('')}</table></div></section>
  <div class="note alert" style="margin-top:15px">Se duas pessoas são proprietárias do mesmo lote, use um responsável por cobrança conjunta. Para duas casas independentes com cobranças separadas, use Casa independente. O segundo coproprietário pode ser autorizado a consultar os dados daquele lote, sem acesso às cobranças pessoais do titular. O vínculo de acesso é feito pelo convite individual gerado em Pessoas.</div>`}
@@ -2687,6 +2687,9 @@ async function goBack(){
  if(modalOpen&&$('#modal-root .modal')){
   if(modalTrail.length){$('#modal-root').replaceChildren(modalTrail.pop());trapDialog($('#modal-root'));}else hideModal();
   return true;
+ }
+ if(lotMapMode&&document.querySelector('.plan-page')){
+  lotMapMode=false;render();$('#app [data-action="lot-map-mode"]')?.focus();return true;
  }
  if(document.querySelector('#ronda-collector')){const exit=document.querySelector('#ronda-collector [data-ronda=back]');if(exit){exit.click();return true;}return false;}
  const community=$('#community-services');if(community?.pontalBack?.())return true;
