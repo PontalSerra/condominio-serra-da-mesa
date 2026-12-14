@@ -1,3 +1,4 @@
+import {mountLotMap} from './mapa-lotes.js';
 import {household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
 import {loadSheets} from './planilhas.js';
 import {life,reserve,services,restricted,labels,menu,serviceGrid,setupSearch,trapDialog,residentTabs} from './experiencia.js';
@@ -53,7 +54,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.74';
+const VERSION='0.3.75';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -517,6 +518,8 @@ function render(){
  if(!DEMO&&active==='gestao')mountGovernancePortraits($('#management-team'),sb);
  if(!DEMO&&adminAllowed())void loadCaretakerCard();
  mountMonthlyPdfs($('#app'));
+ const mapHost=$('#lot-map-view');
+ if(mapHost&&adminAllowed())void showLotMap(mapHost);
  const communityHost=$('#community-services');
  if(communityHost)mountCommunity(communityHost,{sb,admin:adminAllowed(),user:remoteUser?.id||'demo',h,brl,fmtDate,today:todayISO(),events:store.community_items,conecta:false,initial:active,back:goBack});
  for(const panel of document.querySelectorAll('[data-guide-step]')){
@@ -815,7 +818,7 @@ function showReadingTotals(form){
   });
  });
 }
-let registrySection='owners';
+let registrySection='owners', lotMapMode=false;
 let caretakerCardRequest=0;
 function ownersView(){
  const selected=registrySection;
@@ -879,7 +882,38 @@ function ownerRegistry(){
  ${allocationRulesView()}</details>`;
 }
 
-function lotRegistry(){return `<section class="card"><div class="sect"><h2>Cadastro de lotes</h2><button class="btn primary" data-action="lotnew">＋ Novo lote</button><span class="mini muted">Inclui 9-A, 9-B, 18-A e 18-B quando cadastrados</span></div>
+async function showLotMap(host){
+ if(!adminAllowed())return;
+ host.textContent='Abrindo o mapa…';
+ const {data:ranches,error:ranchError}=await sb.rpc('pontal_admin_map_ranches');
+ if(!host.isConnected||!adminAllowed())return;
+ const ranchByUser=new Map((ranches||[]).map(r=>[r.user_id,r.ranch_name]));
+ const ctx=peopleContext();
+ const groups=new Map(store.owners.map(o=>[o.id,household(o,ctx)]));
+ function people(lot){
+  const ids=new Set([lot.owner_id,...store.lot_access.filter(a=>a.lot_id===lot.id).map(a=>a.owner_id)]);
+  const list=new Map();
+  for(const id of ids){
+   for(const person of groups.get(id)?.owners||[]){
+    const key=person.id||id+':'+person.name;
+    list.set(key,{...person,key,lotName:groups.get(id).o.name,ranch:ranchByUser.get(person.id)});
+   }
+  }
+  return [...list.values()];
+ }
+ const photoPaths=new Map(portraitProfiles.map(p=>[p.user_id,p.photo_path]));
+ for(const group of ownerships)for(const p of group.users||[])if(p.photo_path&&!photoPaths.get(p.user_id))photoPaths.set(p.user_id,p.photo_path);
+ return mountLotMap(host,{doc:store.community_items.find(d=>d.lot_map_layout&&d.published===false),lots:store.lots,people,h,showModal,ranchError:!!ranchError,
+  renewPhotos:()=>loadPortraitUrls([...photoPaths.values()]),photo:p=>portraitUrls.get(photoPaths.get(p.id)),
+  loadImage:async path=>{const {data,error}=await sb.storage.from('condominium-documents').createSignedUrl(path,900);if(error)throw error;return data.signedUrl;}
+ });
+}
+function lotRegistry(){
+ const canMap=adminAllowed()&&!DEMO;
+ const map=canMap&&lotMapMode;
+ const toggle=canMap?`<button type="button" class="btn outline" data-action="lot-map-mode" aria-pressed="${map}">${map?'Ver em lista':'Ver no mapa'}</button>`:'';
+ if(map)return `<section class="card"><div class="sect"><h2>Cadastro de lotes</h2>${toggle}</div><div id="lot-map-view"></div></section>`;
+ return `<section class="card"><div class="sect"><h2>Cadastro de lotes</h2>${toggle}<button class="btn primary" data-action="lotnew">＋ Novo lote</button><span class="mini muted">Inclui 9-A, 9-B, 18-A e 18-B quando cadastrados</span></div>
  <div class="table-wrap people-table"><table aria-label="Lotes"><thead><tr><th>Lote</th><th>Responsável financeiro</th><th>Construção</th><th>Energia solar</th><th>Ações</th></tr></thead>${[...store.lots].sort((a,b)=>a.number.localeCompare(b.number,'pt-BR',{numeric:true})).map(l=>`<tbody><tr class="people-record"><td class="people-name"><strong>Lote ${h(l.number)}</strong></td><td data-field="Responsável financeiro"><span>${h(store.owners.find(o=>o.id===l.owner_id)?.name||'—')}</span></td><td data-field="Construção">${l.built?'<span class="pill green">Sim</span>':'<span class="pill gray">Vazio</span>'}</td><td data-field="Energia solar"><span>${l.solar_opt_in?'Participa':'Não'}</span></td><td class="people-tools lot-tools"><div><button class="btn sm light" data-action="lotedit" data-id="${l.id}">Editar</button> <button class="btn sm outline" data-action="lotaccess" data-id="${l.id}">Coproprietários</button> <button class="btn sm light" data-action="financiallink" data-id="${l.id}">Casa independente</button></div></td></tr></tbody>`).join('')}</table></div></section>
  <div class="note alert" style="margin-top:15px">Se duas pessoas são proprietárias do mesmo lote, use um responsável por cobrança conjunta. Para duas casas independentes com cobranças separadas, use Casa independente. O segundo coproprietário pode ser autorizado a consultar os dados daquele lote, sem acesso às cobranças pessoais do titular. O vínculo de acesso é feito pelo convite individual gerado em Pessoas.</div>`}
 function paymentsView(){return `<div class="sect"><p>Registre pagamentos conferidos no extrato.</p><button class="btn primary" data-action="paymentnew">＋ Registrar pagamento</button></div>
@@ -2082,6 +2116,7 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action.startsWith('gov')){await showGovernanceForm(action,id);return;}
  if(action==='solar-addendum'){showSolarAddendum();return;}
  if(action==='edit-ranch'){if(role!=='owner'||!currentOwnerId)throw Error('Abra seu cadastro pessoal.');showModal('Nome do rancho',ranchForm());return;}
+ if(action==='lot-map-mode'){assertAdmin();lotMapMode=!lotMapMode;render();$('#app [data-action="lot-map-mode"]')?.focus();return;}
  if(action==='registry-section'){
   assertAdmin();registrySection=id;active='cadastros';render();
   if(id==='caretaker')$('#caretaker-salary')?.focus();
@@ -2623,7 +2658,7 @@ async function showSecurity(){
 async function passkeyLogin(){if(DEMO||!supportsPasskeys())throw Error('Use o navegador compatível e a conta online para entrar com uma chave.');try{await signInPasskey(sb);await refresh();void appUsage.record('login');}catch(e){renderLogin(e.message);}}
 async function activatePasskey(){if(DEMO||!remoteUser||!supportsPasskeys())throw Error('Entre na sua conta em um aparelho compatível.');await registerPasskey(sb);await showSecurity();message('Chave de acesso cadastrada. Na próxima entrada você pode escolher Entrar com chave de acesso.');}
 
-function showCommunityForm(id,month=null,context='condominio'){assertAdmin();const c=store.community_items.find(c=>c.id===id)||{period_id:month,document_kind:month?'conta_energia':'geral',context};showModal(id?'Editar informação':'Publicar no Vida no Pontal',`<form id="community-form" data-entry-id="${h(c.id||uuid())}"><div class="field"><label>Área da publicação</label><select name="context"><option value="condominio" ${c.context!=='solar'?'selected':''}>Condomínio / documentos do mês</option><option value="solar" ${c.context==='solar'?'selected':''}>Investimento solar — notas e comprovantes</option></select></div><div class="form-grid">${field('title','Título',c.title||'','text',false,'required maxlength="160"')}<div class="field"><label>Categoria</label><select name="category">${Object.entries(COMMUNITY_CATEGORIES).map(([value,label])=>`<option value="${value}" ${c.category===value?'selected':''}>${h(label)}</option>`).join('')}</select></div><div class="field"><label>Competência do documento</label><select name="period_id"><option value="">Documento geral, sem mês</option>${store.periods.slice().sort((a,b)=>b.id.localeCompare(a.id)).map(p=>`<option value="${p.id}" ${c.period_id===p.id?'selected':''}>${h(labelMonth(p.id))}</option>`).join('')}</select></div><div class="field"><label>Tipo de documento</label><select name="document_kind">${Object.entries(DOCUMENT_KINDS).map(([v,l])=>`<option value="${v}" ${c.document_kind===v?'selected':''}>${h(l)}</option>`).join('')}</select></div>${field('event_date','Data do evento, se houver',c.event_date||'','date')}${field('url','Endereço externo, se houver',c.url||'','url')}</div><div class="field"><label>Texto / orientações</label><textarea name="body" maxlength="12000" rows="6">${h(c.body||'')}</textarea></div><div class="field"><label>Documento PDF ou imagem — até 5 MB</label><input type="file" name="document" accept="application/pdf,image/jpeg,image/png,image/webp"></div>${c.document_name?`<p>Anexo atual: ${h(c.document_name)}. Um novo arquivo substituirá o anexo exibido.</p><label><input type="checkbox" name="remove_document"> Retirar o anexo desta publicação</label>`:''}<p><label><input type="checkbox" name="published" ${c.published!==false?'checked':''}> Disponibilizar a todos os condôminos cadastrados</label></p><button class="btn primary" type="submit">Salvar informação</button></form>`,true);}
+function showCommunityForm(id,month=null,context='condominio'){assertAdmin();const c=store.community_items.find(c=>c.id===id)||{period_id:month,document_kind:month?'conta_energia':'geral',context};showModal(id?'Editar informação':'Publicar no Vida no Pontal',`<form id="community-form" data-entry-id="${h(c.id||uuid())}"><div class="field"><label>Área da publicação</label><select name="context"><option value="condominio" ${c.context!=='solar'?'selected':''}>Condomínio / documentos do mês</option><option value="solar" ${c.context==='solar'?'selected':''}>Investimento solar — notas e comprovantes</option></select></div><div class="form-grid">${field('title','Título',c.title||'','text',false,'required maxlength="160"')}<div class="field"><label>Categoria</label><select name="category">${Object.entries(COMMUNITY_CATEGORIES).map(([value,label])=>`<option value="${value}" ${c.category===value?'selected':''}>${h(label)}</option>`).join('')}</select></div><div class="field"><label>Competência do documento</label><select name="period_id"><option value="">Documento geral, sem mês</option>${store.periods.slice().sort((a,b)=>b.id.localeCompare(a.id)).map(p=>`<option value="${p.id}" ${c.period_id===p.id?'selected':''}>${h(labelMonth(p.id))}</option>`).join('')}</select></div><div class="field"><label>Tipo de documento</label><select name="document_kind">${Object.entries(DOCUMENT_KINDS).map(([v,l])=>`<option value="${v}" ${c.document_kind===v?'selected':''}>${h(l)}</option>`).join('')}</select></div>${field('event_date','Data do evento, se houver',c.event_date||'','date')}${field('url','Endereço externo, se houver',c.url||'','url')}</div><div class="field"><label>Texto / orientações</label><textarea name="body" maxlength="12000" rows="6">${h(c.body||'')}</textarea></div><div class="field"><label>Documento PDF ou imagem — até 5 MB</label><input type="file" name="document" accept="application/pdf,image/jpeg,image/png,image/webp"></div>${c.document_name?`<p>Anexo atual: ${h(c.document_name)}. Um novo arquivo substituirá o anexo exibido.</p><label><input type="checkbox" name="remove_document"> Retirar o anexo desta publicação</label>`:''}<p><label><input type="checkbox" name="published" ${c.lot_map_layout?'disabled':''} ${c.published!==false?'checked':''}> Disponibilizar a todos os condôminos cadastrados</label></p><button class="btn primary" type="submit">Salvar informação</button></form>`,true);}
 async function saveCommunity(form){assertAdmin();const d=getForm(form),old=store.community_items.find(c=>c.id===form.dataset.entryId)||{},row={id:form.dataset.entryId,title:d.title.trim(),category:d.category,context:d.context||'condominio',body:d.body||'',url:(d.url||'').trim(),event_date:d.event_date||null,period_id:d.period_id||null,document_kind:d.document_kind||'geral',published:form.elements.published.checked,updated_at:new Date().toISOString(),document_path:old.document_path||null,document_name:old.document_name||null};const errors=communityErrors(row);if(errors.length)throw Error(errors.join(' '));if(form.elements.remove_document?.checked){row.document_path=null;row.document_name=null;}
  const file=form.elements.document.files[0];if(file){if(!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Use PDF ou imagem de até 5 MB.');if(DEMO){if(file.size>350*1024)throw Error('Na demonstração, limite de 350 KB.');row.document_path=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}else{row.document_path='documentos/'+uuid()+'_'+(file.name.replace(/[^a-z0-9_.-]/gi,'_').slice(-100)||'documento');const {error}=await sb.storage.from('condominium-documents').upload(row.document_path,file,{contentType:file.type,upsert:false});if(error)throw Error('Não foi possível anexar o documento: '+error.message);}row.document_name=file.name;}
  await saveRow('community_items',row);hideModal();await refresh();message(row.published?'Informação publicada para os condôminos.':'Rascunho salvo; visível somente à administração.');}

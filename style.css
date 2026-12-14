@@ -747,3 +747,19 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 @container (max-width:370px){
  html[data-texto=maior] .pontal-whatsapp .wa-heading{flex-direction:column;text-align:center;gap:5px}
 }
+
+.lot-viewport{max-height:70vh;overflow:auto;border:1px solid #a4b5af;border-radius:12px;margin-top:1rem;background:#f2f2ee;overscroll-behavior:contain}
+.lot-sheet{position:relative;width:clamp(440px,100%,760px);margin:0 auto}
+.lot-sheet.enlarged{width:1100px}
+.lot-sheet svg{position:absolute;inset:0;width:100%;height:100%;filter:contrast(1.14) brightness(1.03)}
+.lot-pin{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:2px;min-height:24px;padding:2px 4px;border:1px solid #376356;border-radius:16px;background:#fff;color:#103f35;box-shadow:0 1px 3px #0004;cursor:pointer}
+.lot-pin b{font:700 14px/1.1 system-ui}
+img.lot-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none}
+.lot-face{display:inline-flex;align-items:center}
+.lot-name{font:600 12px/1.12 system-ui;color:#163c32;max-width:9em;white-space:normal;overflow-wrap:anywhere}
+.lot-pin{max-width:42%;flex-wrap:wrap;justify-content:center}
+.lot-person{display:flex;gap:.75rem;align-items:center}
+.lot-person .lot-avatar{width:58px;height:58px}
+
+.lot-ranch{display:block;color:#365845;font:600 .9rem/1.2 system-ui}
+.lot-pin .lot-ranch{flex-basis:100%;max-width:10em;font-size:11px;overflow-wrap:anywhere}

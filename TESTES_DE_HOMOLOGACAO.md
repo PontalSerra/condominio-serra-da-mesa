@@ -1,3 +1,7 @@
+## 0.3.75 · Mapa no cadastro de lotes · nº 140
+
+Conferir alternância, abertura por número ou marcador e ampliação. Verificar coproprietários, nome do cadastro quando falta foto e agrupamento das subdivisões.
+
 ## 0.3.74 · Suspensão do banner do WhatsApp
 
 Verificar que a tela inicial mantém os outros destaques durante a suspensão. Validar também a falha na consulta de destaques e a atualização do cache da interface.

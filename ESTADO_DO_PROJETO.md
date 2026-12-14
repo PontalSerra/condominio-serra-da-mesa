@@ -1,3 +1,7 @@
+## 0.3.75 · Mapa no cadastro de lotes · nº 140
+
+A Administração pode consultar o desenho em Pessoas → Lotes → Ver no mapa. As subdivisões do cadastro aparecem agrupadas no ponto do lote original até a conferência em campo.
+
 ## 0.3.74 · Suspensão do banner do WhatsApp
 
 Banner do WhatsApp oficial suspenso da tela inicial até a Administração decidir retomá-lo. Outros destaques e o painel de atendimento seguem disponíveis.

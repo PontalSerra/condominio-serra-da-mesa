@@ -1,3 +1,7 @@
+## 0.3.75 · Mapa no cadastro de lotes · nº 140
+
+Anexo e posições ficam no documento privado. A leitura exige as regras de acesso existentes. O mapa usa a foto de perfil, os vínculos do cadastro e endereços temporários.
+
 ## 0.3.74 · Suspensão do banner do WhatsApp
 
 A suspensão do banner é controlada em `destaques.js` e independe da consulta ao banco. O service worker distribui a mudança por um novo cache da interface.

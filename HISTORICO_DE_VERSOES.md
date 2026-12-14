@@ -1,3 +1,7 @@
+## 0.3.75 · Mapa no cadastro de lotes · nº 140
+
+Pessoas → Lotes permite alternar entre a lista e o croqui privado. Os marcadores consultam os proprietários do cadastro.
+
 ## 0.3.74 · Suspensão do banner do WhatsApp
 
 Melhoria nº 138. Oculta temporariamente o banner do WhatsApp oficial na tela inicial. O conteúdo e as artes ficam disponíveis para uma futura retomada.
