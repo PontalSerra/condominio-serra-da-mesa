@@ -45,6 +45,12 @@ export function mountPersonFields(file,{load,valid,h,fmtDate}){
 
 export const searchable=value=>String(value||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR').trim();
 const current=t=>['current','post'].includes(t.state);
+// O nome de referência pertence ao cadastro financeiro. O nome civil fica na ficha.
+export function referenceName(owner,userId,fullName){
+ if(userId && owner.login_user_id===userId && !owner.has_coowners && owner.name?.trim())return owner.name.trim();
+ return fullName || owner.name;
+}
+
 export function household(o,ctx){
  const {store,ownerships,accessOverview,portraitProfiles,directory,ownLots}=ctx;
  const group=ownerships.find(g=>g.owner_id===o.id);
@@ -67,8 +73,9 @@ export function household(o,ctx){
   const contact=group?.contacts?.find(p=>p.user_id===id);
   const primary=id===o.login_user_id;
   const owner=primary||[u,m,contact].some(p=>p?.relationship==='co_owner');
-  const name=profile?.full_name||u?.full_name||contact?.full_name||a?.name||(primary?o.name:'Conta vinculada');
-  return {id,name,primary,owner,kinship:u?.kinship||m?.kinship||contact?.kinship,account:a,member:!!m,
+  const fullName=profile?.full_name||u?.full_name||contact?.full_name||a?.name;
+  const name=primary?referenceName(o,id,fullName):fullName||'Conta vinculada';
+  return {id,name,fullName,primary,owner,kinship:u?.kinship||m?.kinship||contact?.kinship,account:a,member:!!m,
    roles:positions.filter(t=>t.user_id===id)};
  });
  if(!o.login_user_id)people.push({owner:true,primary:true,name:o.name,roles:[]});
@@ -78,21 +85,22 @@ export function household(o,ctx){
  }
  const owners=people.filter(p=>p.owner).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
  const linked=people.filter(p=>!p.owner);
- const numbers=[...new Set([...lots,...peers.map(p=>p.lot)].map(l=>l.number))];
+ const numbers=[...new Set(lots.map(l=>l.number))];
  const offices=people.flatMap(p=>p.roles.filter(current).map(t=>({name:p.name,title:t.title})));
  return {o,group,overview,people,owners,linked,peers,lots,numbers,offices};
 }
 
-export function personList(groups,{h,directory}){
+export function personList(groups,{h,directory,registryPhoto}){
  const nodes=groups.map(({o,people,owners,linked,peers,numbers,offices})=>{
-  const fields=[o.name,...people.map(p=>p.name),...numbers.flatMap(n=>[n,'lote '+n]),...offices.map(r=>r.title)];
+  const fields=[o.name,...people.flatMap(p=>[p.name,p.fullName].filter(Boolean)),...numbers.flatMap(n=>[n,'lote '+n]),...offices.map(r=>r.title)];
   const names=owners.map(p=>p.name);
-  return `<li data-finder="${h(searchable(fields.join(' ')))}"><button type="button" class="registry-row" data-action="members" data-id="${h(o.id)}">
+  const photo=registryPhoto?.(o.login_user_id);
+  return `<li data-finder="${h(searchable(fields.join(' ')))}"><button type="button" class="registry-row${photo?' has-photo':''}" data-action="members" data-id="${h(o.id)}">
     <span class="registry-lot">${numbers.length?(numbers.length>1?'Lotes':'Lote'):'Sem lote'}<b>${h(numbers.join(', '))}</b></span>
     <span class="registry-names">${names.map(n=>`<strong>${h(n)}</strong>`).join('')}
     ${linked.length?`<small>${linked.length} ${linked.length===1?'pessoa vinculada':'pessoas vinculadas'}</small>`:''}
     ${offices.map(r=>`<small class="registry-post">${h(r.title)}${names.length>1||linked.length?' · '+h(r.name):''}</small>`).join('')}
-    ${o.active===false?'<small>Inativo</small>':''}</span><span aria-hidden="true">›</span></button></li>`;
+    ${o.active===false?'<small>Inativo</small>':''}</span>${photo||'<span aria-hidden="true">›</span>'}</button></li>`;
  });
  const seen=new Set(groups.flatMap(g=>g.people.map(p=>p.id)));
  for(const t of directory?.positions||[]){
@@ -132,6 +140,7 @@ export function personFile(g,ctx,ruleDetails){
    <p>${demo?'Dados pessoais disponíveis apenas na conta real.':'CPF, nascimento, telefone e endereço ficam disponíveis quando a pessoa concluir o cadastro.'}</p>`;
   return `<details class="file-person"${account}><summary><strong>${h(p.name)}</strong><small>${h([relationship,...p.roles.filter(current).map(t=>t.title)].join(' · '))}${p.id?'':' · Sem conta vinculada'}</small></summary>
    ${p.id?`<div class="file-access">${ctx.userPortrait(p.id)}<div>${a?.email?'E-mail · '+h(a.email):'E-mail indisponível'}<small>${a?.confirmed?'E-mail confirmado':'Confirmação pendente ou indisponível'}</small>${a?.is_admin?'<small>Acesso administrativo</small>':''}</div></div>`:''}
+   ${p.fullName&&p.fullName!==p.name?`<p>Nome completo · ${h(p.fullName)}</p>`:''}
    ${details}${controls}${p.roles.length?`<h4>Cargos e histórico</h4>${rolesHtml(p.roles,h)}`:''}</details>`;
  };
  const representative=type=>{
@@ -150,7 +159,7 @@ export function personFile(g,ctx,ruleDetails){
   <p class="person-hint">Toque no nome para ver CPF, telefone e endereço.</p>
   ${owners.map(person).join('')}
   ${!o.login_user_id&&people.some(p=>p.id)?'<p class="note">Conta responsável ainda não definida. Abra o nome de uma pessoa com e-mail confirmado para fazer a escolha.</p>':''}
-  ${peers.map(({other,lot})=>`<button class="file-peer" data-action="members" data-id="${h(other.id)}"><strong>${h(other.name)}</strong><small>Coproprietário · lote ${h(lot.number)} · Abrir ficha</small></button>`).join('')}
+  ${peers.map(({other,lot})=>`<button class="file-peer" data-action="members" data-id="${h(other.id)}"><strong>${h(other.name)}</strong><small>Lote ${h(lot.number)} · ${lot.owner_id===o.id?'Coproprietário com acesso':'Cobrança na outra ficha'} · Abrir ficha</small></button>`).join('')}
   ${linked.length?`<h3>Familiares e pessoas autorizadas</h3>${linked.map(person).join('')}`:''}
   <div class="file-buttons">${o.active!==false?action('accessinvite','Gerar convite',o.id,'primary'):''}${action('owneredit','Editar cadastro financeiro')}</div>
   <details><summary>Acessos e convites</summary>

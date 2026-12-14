@@ -651,6 +651,10 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
 .registry-list .registry-row{grid-template-columns:minmax(54px,17%) minmax(0,1fr) 14px;align-items:center;gap:10px}
 .registry-list .registry-row:hover,.registry-list .registry-row:focus-visible,.person-file summary:hover,.person-file .file-peer:hover{background:var(--soft)}
 .registry-row>span:last-child{font-size:1.6em;color:var(--muted)}
+.registry-photo{width:30px;height:30px;object-fit:cover;border-radius:50%;vertical-align:middle}
+.registry-list .registry-row.has-photo{grid-template-columns:minmax(54px,17%) minmax(0,1fr) 30px;column-gap:2px}
+.people-table .lot-heading{position:relative}
+.people-table .lot-heading .registry-photo{position:absolute;right:0;top:0}
 .registry-lot{text-align:center;color:var(--muted);font-size:.88em}
 .registry-lot b{display:block;font-size:1.16em;color:var(--ink)}
 .registry-names strong,.registry-names small,.person-file small,.registry-list small{display:block}

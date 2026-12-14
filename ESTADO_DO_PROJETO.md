@@ -1,3 +1,7 @@
+## 0.3.78 · Fotos, identificação e lotes de cobrança · nº 141
+
+Pessoas e Lotes exibem a foto do titular. A lista e a confirmação de recebimento identificam os lotes de cobrança. A ficha mostra acessos compartilhados separadamente.
+
 ## 0.3.77 · Planta em tela inteira · nº 140
 
 No celular, Ver no mapa abre o desenho completo na área disponível. Ver em lista volta ao cadastro.

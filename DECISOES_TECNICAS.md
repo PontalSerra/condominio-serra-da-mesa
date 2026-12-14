@@ -1,3 +1,7 @@
+## 0.3.78 · Fotos, identificação e lotes de cobrança · nº 141
+
+A identificação da cobrança usa financialLots, incluindo casas independentes. O acesso de consulta continua disponível na ficha. O titular individual usa o nome de referência de owners na identificação cotidiana e mantém o nome completo no perfil e na carteirinha.
+
 ## 0.3.77 · Planta em tela inteira · nº 140
 
 A planta usa escala uniforme, a altura disponível da janela e a orientação da área de desenho. Informações de referência sobre ocupação não são exibidas.

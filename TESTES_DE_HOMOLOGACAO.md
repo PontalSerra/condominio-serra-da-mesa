@@ -1,3 +1,7 @@
+## 0.3.78 · Fotos, identificação e lotes de cobrança · nº 141
+
+Conferir acesso de consulta, casa independente, busca por ambos os nomes e distinção entre titular e familiar. Comparar largura e altura das linhas com e sem foto em 320, 390, 430 e 1080 px, com letra normal e maior.
+
 ## 0.3.77 · Planta em tela inteira · nº 140
 
 Verificar todos os lotes no enquadramento inicial, ampliação, retorno a 100%, rotação, abertura da ficha e volta à lista. Testar pinça, arraste e toque no lote após soltar os dedos.

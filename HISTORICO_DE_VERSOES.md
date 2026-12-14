@@ -1,3 +1,7 @@
+## 0.3.78 · Fotos, identificação e lotes de cobrança · nº 141
+
+Fotos compactas nos cadastros. Nome de referência para o titular individual na lista, mapa e saudação. Busca pelo nome completo ou de referência.
+
 ## 0.3.77 · Planta em tela inteira · nº 140
 
 Todos os terrenos têm a mesma apresentação. O mapa abre inteiro no celular, em pé ou deitado. O gesto de pinça amplia ou reduz em torno dos dedos.
