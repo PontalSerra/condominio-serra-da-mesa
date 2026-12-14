@@ -61,18 +61,13 @@ test('138 · número visível, conversa e vCard identificam a mesma Administraç
  assert.ok(vcf.includes('FN:Pontal da Serra - Administração\r\n'));
  assert.ok(vcf.endsWith('END:VCARD\r\n'));
 });
-test('138 · contato permanece acessível sem conexão, mas não aparece na demonstração',async t=>{
- t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-02-14T02:59:59Z')});
+test('138 · pausa oculta o banner e mantém os demais destaques',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-01-12T12:00:00Z')});
  const host={isConnected:true},sb={rpc:async()=>({error:{message:'offline'}})};
  await assert.rejects(homeFeatures(host,{...options,sb}),/offline/);
- assert.match(host.innerHTML,/Salvar contato/);
- await homeFeatures(host,{...options,available:['vida'],owner:true});
- assert.match(host.innerHTML,/WhatsApp oficial[\s\S]*Teste 0/);
- assert.doesNotMatch(host.innerHTML,/manage-features/);
- await homeFeatures(host,{...options,sb:null,available:[]});
- assert.doesNotMatch(host.innerHTML,/wa.me/);
- t.mock.timers.tick(1000);
- await homeFeatures(host,{...options,available:['vida'],canShowManager:true});
- assert.doesNotMatch(host.innerHTML,/WhatsApp oficial/);
+ assert.equal(host.innerHTML,'');
+ await homeFeatures(host,{...options,available:['vida'],owner:true,canShowManager:true});
+ assert.match(host.innerHTML,/Teste 0/);
  assert.match(host.innerHTML,/manage-features/);
+ assert.doesNotMatch(host.innerHTML,/WhatsApp oficial|Salvar contato|wa[.]me/);
 });

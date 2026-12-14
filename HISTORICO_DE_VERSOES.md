@@ -1,3 +1,7 @@
+## 0.3.74 · Suspensão do banner do WhatsApp
+
+Melhoria nº 138. Oculta temporariamente o banner do WhatsApp oficial na tela inicial. O conteúdo e as artes ficam disponíveis para uma futura retomada.
+
 ## WhatsApp · Atendimento privado · v32 · 13/12/2026
 
 Melhoria nº 139 em andamento. Diagnóstico de recusas de envio no atendimento privado. A entrega continua bloqueada pela Meta. Interface mantida em 0.3.73.

@@ -1,3 +1,7 @@
+## 0.3.74 · Suspensão do banner do WhatsApp
+
+Banner do WhatsApp oficial suspenso da tela inicial até a Administração decidir retomá-lo. Outros destaques e o painel de atendimento seguem disponíveis.
+
 ## WhatsApp · Atendimento privado · v32 · 13/12/2026
 
 O canal recebe mensagens privadas. A Meta bloqueou as respostas reais com o erro 131037. O número está conectado e o nome aparece como disponível sem análise, sem pedido de troca. Manter a melhoria nº 139 em andamento até confirmar a entrega de uma resposta nova. A Administração pode consultar as mensagens em Avisos → Acompanhar WhatsApp → Respostas a atender.

@@ -1,3 +1,7 @@
+## 0.3.74 · Suspensão do banner do WhatsApp
+
+A suspensão do banner é controlada em `destaques.js` e independe da consulta ao banco. O service worker distribui a mudança por um novo cache da interface.
+
 ## WhatsApp · Atendimento privado · v32 · 13/12/2026
 
 A função whatsapp-batch registra o código HTTP, o código de falha e o subcódigo quando disponíveis. O diagnóstico exclui o corpo da resposta da Meta, a mensagem do morador e as credenciais. A recusa mantém o atendimento aberto e o evento não é reenviado automaticamente. A versão 32 mantém o código da versão 30 após a consulta de situação do nome.

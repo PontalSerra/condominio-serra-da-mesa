@@ -1,3 +1,7 @@
+## 0.3.74 · Suspensão do banner do WhatsApp
+
+Verificar que a tela inicial mantém os outros destaques durante a suspensão. Validar também a falha na consulta de destaques e a atualização do cache da interface.
+
 ## WhatsApp · Atendimento privado · v32 · 13/12/2026
 
 Os 25 testes locais passaram com dois bancos de teste isolados. A simulação de HTTP 400 com erro 131037 verifica o registro restrito dos códigos, a permanência da mensagem na fila e a prevenção de duplicatas. Falta validar a entrega real após a liberação da Meta. Conferir um novo “Oi” no privado, menu recebido no aparelho e confirmação de entrega no sistema.

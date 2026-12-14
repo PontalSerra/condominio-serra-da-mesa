@@ -37,9 +37,12 @@ export function whatsappBanner(day=today()){
  </section>`;
 }
 
+// Retomar após a liberação do envio pela Meta e a confirmação da Administração.
+const whatsappBannerPaused = true;
+
 export async function homeFeatures(host,{sb,h,labels,available,owner,canShowManager}){
  // O contato também deve aparecer se a consulta dos outros destaques falhar.
- const banner=sb?whatsappBanner():'';
+ const banner=sb&&!whatsappBannerPaused?whatsappBanner():'';
  let data;
  try{data=await read(sb,false);}
  catch(error){if(host.isConnected)host.innerHTML=banner;throw error;}
