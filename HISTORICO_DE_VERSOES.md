@@ -1,3 +1,7 @@
+## 0.3.81 · Registrar despesa paga · nº 144
+
+O Caixa registra uma despesa já paga em um único formulário. A saída entra no histórico e a conta fica quitada.
+
 ## 0.3.80 · Alinhamento e nome preferido · nº 143
 
 Alinhados os nomes com e sem foto. Corrigido o uso do nome preferido do titular quando o lote tem coproprietários. O nome completo permanece na ficha.

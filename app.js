@@ -22,7 +22,7 @@ import {navigationForm,navigationView} from './navegacao.js';
 import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
 import {caretakerPhotoUrl,caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
 import {openingValues,openingForm,latestOpening,startDate,annualCashReport,financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
- financialEntryForm,financialEntryDetails,financialSettlementForm,financialSupplierForm} from './financeiro-admin.js';
+ paidExpenseForm,financialEntryForm,financialEntryDetails,financialSettlementForm,financialSupplierForm} from './financeiro-admin.js';
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
@@ -54,7 +54,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.80';
+const VERSION='0.3.81';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1625,6 +1625,8 @@ async function openFinancialAction(action,id,kind){
    showModal('Alterar vencimento',`<form id="finance-due-form" data-id="${h(id)}" data-previous="${h(entry.due_on)}"><p>${h(entry.description)}</p><label class="field">Novo vencimento<input name="due_on" type="date" value="${h(entry.due_on)}" min="${h(entry.issued_on)}" required></label><button class="btn primary" type="submit">Salvar vencimento</button></form>`);
    return;
   }
+  case 'finance-paid-expense':
+   showModal('Registrar despesa paga',paidExpenseForm(ui));return;
   case 'finance-new':
    if(!['payable','receivable'].includes(id))return;
    showModal(id==='payable'?'Nova conta a pagar':'Nova conta a receber',financialEntryForm(id,store.finance_suppliers,ui));return;
@@ -1654,6 +1656,36 @@ async function saveFinancialSupplier(form){
   throw Error('Já existe um fornecedor com esse nome.');
  await saveRow('finance_suppliers',{id:form.dataset.id||(form.dataset.entryId||=uuid()),name,contact:fields.contact.trim(),active:form.elements.active?.checked??true});
  hideModal();await refresh();message('Fornecedor salvo.');
+}
+async function savePaidExpense(form){
+ assertAdmin();
+ const fields=getForm(form);
+ const description=fields.description.trim(),category=fields.category.trim();
+ const amount=asMoney(fields.amount),date=fields.settled_on;
+ if(description.length<3||category.length<2||!(amount>0)||!validFinancialRange(date,date,todayISO()))
+  throw Error('Confira o que foi pago, o valor e a data.');
+ const id=form.dataset.entryId||=uuid();
+ const file=form.elements.receipt.files[0];
+ if(!form.financeReceipt||form.financeReceipt.file!==file)
+  form.financeReceipt={file,document:await prepareReceipt(file)};
+ const receipt=form.financeReceipt.document;
+ if(DEMO){
+  const entry={id,direction:'payable',description,category,amount,issued_on:date,due_on:date};
+  const settlement={id,entry_id:id,settled_on:date,amount,reference:'',...receipt};
+  const next={...store,finance_entries:[...(store.finance_entries||[]),entry],
+   finance_settlements:[...(store.finance_settlements||[]),settlement]};
+  if(!store.finance_entries?.some(row=>row.id===id)){
+   localStorage.setItem(LS,JSON.stringify(next));
+   Object.assign(store,next);
+  }
+ }else{
+  const {error}=await sb.rpc('pontal_finance_paid_expense',{p_id:id,p_description:description,
+   p_category:category,p_date:date,p_amount:amount,p_receipt_path:receipt.receipt_path,p_receipt_name:receipt.receipt_name});
+  if(error)throw Error(error.message);
+ }
+ hideModal();
+ await refresh();
+ message('Despesa paga registrada no Caixa.');
 }
 async function saveFinancialEntry(form){
  const fields=getForm(form),direction=form.dataset.direction,today=todayISO();
@@ -1883,6 +1915,7 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
    else {const {error}=await sb.rpc('pontal_finance_due_date',{p_id:entry.id,p_previous:form.dataset.previous,p_due:date});if(error)throw Error(error.message);}
    hideModal();await refresh();message('Vencimento atualizado.');break;
   }
+  case 'paid-expense-form':await savePaidExpense(form);break;
   case 'finance-entry-form':await saveFinancialEntry(form);break;
   case 'finance-supplier-form':await saveFinancialSupplier(form);break;
   case 'finance-settlement-form':await settleFinancialEntry(form);break;

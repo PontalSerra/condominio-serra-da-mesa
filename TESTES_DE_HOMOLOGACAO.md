@@ -1,3 +1,7 @@
+## 0.3.81 · Registrar despesa paga · nº 144
+
+No celular, abrir Caixa, registrar uma despesa com comprovante e enviar o formulário duas vezes. Conferir saída única e saldo zero. No banco de teste verificar repetição, comprovante inválido, acesso de morador e valor divergente.
+
 ## 0.3.80 · Alinhamento e nome preferido · nº 143
 
 Comparar a posição inicial dos nomes em linhas com foto e com seta e as dimensões antes e depois de carregar a foto. Testar 320, 360, 390, 412, 430, 768 e 1080 px e os três tamanhos de letra. Conferir o nome preferido do titular com coproprietário na lista, nos lotes e na saudação de cobrança, a busca pelo nome civil e os nomes individuais na ficha.

@@ -318,13 +318,24 @@ export function financialView(data,section,overview,ui){
   ['Total a pagar',overview.totalPayable],['Total a receber',overview.totalReceivable]];
  const range=overview.range;
  return tabs+`<section class="card">
-  <div class="sect"><h2>Movimentações do condomínio</h2><button class="btn primary" data-action="finance-report">Prestação de contas</button></div>
+  <div class="sect"><h2>Movimentações do condomínio</h2><button class="btn primary" data-action="finance-paid-expense">Registrar despesa paga</button><button class="btn outline" data-action="finance-report">Prestação de contas</button></div>
   <form id="finance-range-form" class="actions finance-range"><label class="field">De<input type="date" name="from" value="${h(range.from)}" max="${h(overview.today)}" required></label>
    <label class="field">Até<input type="date" name="to" value="${h(range.to)}" max="${h(overview.today)}" required></label><button class="btn outline" type="submit">Consultar</button></form>
   <p class="mini">As entradas e saídas abaixo não incluem cotas solares. As pendências mostram a posição de hoje.</p>
   <div class="finance-metrics">${metrics.map(([label,value])=>`<div class="metric"><small>${label}</small><div class="num">${amount(value,brl)}</div></div>`).join('')}</div>
   ${overview.bank?`<h3>Conta única com energia solar</h3>${bankSummary(overview.bank,brl)}<h3>Movimentações sem as cotas solares</h3>`:''}
   ${cashTable(overview.movements,ui)}</section>`;
+}
+
+export function paidExpenseForm({h,today}){
+ return `<form id="paid-expense-form">
+  <p>Se a despesa já está em Contas a pagar, abra a conta e toque em Registrar pagamento.</p>
+  <label class="field">O que foi pago?<input name="description" placeholder="Ex.: Torneira para a portaria" minlength="3" maxlength="200" required></label>
+  <div class="form-grid two"><label class="field">Valor pago (R$)<input type="number" name="amount" min="0.01" max="9999999999.99" step="0.01" required></label>
+   <label class="field">Data do pagamento<input type="date" name="settled_on" value="${h(today)}" max="${h(today)}" required></label></div>
+  <label class="field">Categoria<select name="category">${categories.map(c=>`<option${c==='Outros'?' selected':''}>${h(c)}</option>`).join('')}</select></label>
+  <label class="field">Comprovante (opcional)<input type="file" name="receipt" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+  <button class="btn primary" type="submit">Salvar despesa paga</button></form>`;
 }
 
 export function financialEntryForm(direction,suppliers,{h,today}){

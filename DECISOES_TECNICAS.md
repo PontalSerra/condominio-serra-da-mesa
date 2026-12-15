@@ -1,3 +1,7 @@
+## 0.3.81 · Registrar despesa paga · nº 144
+
+Uma operação transacional cria a conta à vista e sua baixa pelo mesmo valor e data. O identificador do formulário permite repetir o pedido com segurança. A baixa usa as permissões e os comprovantes existentes.
+
 ## 0.3.80 · Alinhamento e nome preferido · nº 143
 
 A presença de coproprietários não muda o nome preferido do titular. Cada outra pessoa mantém seu próprio nome. A identificação pessoal continua disponível na ficha e na busca. A foto e a seta ocupam a mesma coluna de 30 px.

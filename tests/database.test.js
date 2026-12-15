@@ -1852,3 +1852,26 @@ test('132 · recursos guardados mantêm histórico e exigem conta técnica até 
  assert.equal((await asUser(admin,()=>db.query('SELECT public.pontal_resident_directory_read() as result'))).rows[0].result.ok,1);
  }finally{await db.exec('ROLLBACK;RESET ROLE');}
 });
+
+test('144 · despesa paga entra uma vez e a falha de comprovante desfaz a conta',async()=>{
+ const migration=await fs.readFile(new URL('../supabase/despesa_paga_caixa.sql',import.meta.url),'utf8');
+ await db.exec(migration);
+ const id='81000000-0000-4000-8000-000000000001';
+ const record=(actor,receipt=null,value=18.75)=>asUser(actor,()=>db.query(
+  "select public.pontal_finance_paid_expense($1,'Torneira de teste','Materiais','2025-01-12',$2,$3,$4)",
+  [id,value,receipt,receipt?'nota.pdf':null]));
+ const count=async table=>(await db.query('select count(*)::int as n from public.'+table+' where id=$1',[id])).rows[0].n;
+ await assert.rejects(()=>record(userA),/administrativo/);
+ await assert.rejects(()=>record(admin,'documento-inexistente'),/Comprovante/);
+ assert.equal(await count('finance_entries'),0);
+ await db.query("insert into storage.objects(bucket_id,name) values('expense-receipts','nota-ficticia-144')");
+ await record(admin,'nota-ficticia-144');
+ await record(admin,'nota-ficticia-144');
+ await assert.rejects(()=>record(admin,'nota-ficticia-144',20),/lançamento/);
+ assert.equal(await count('finance_entries'),1);
+ assert.equal(await count('finance_settlements'),1);
+ const result=await db.query('select e.direction,e.amount-s.amount as balance,s.receipt_name from public.finance_entries e join public.finance_settlements s on e.id=s.entry_id where e.id=$1',[id]);
+ assert.equal(result.rows[0].direction,'payable');
+ assert.equal(Number(result.rows[0].balance),0);
+ assert.equal(result.rows[0].receipt_name,'nota.pdf');
+});

@@ -1,3 +1,7 @@
+## 0.3.81 · Registrar despesa paga · nº 144
+
+Em Caixa → Resumo, Registrar despesa paga salva uma compra à vista com a data, valor e comprovante opcional. Para uma compra já lançada a prazo, abrir a conta e registrar o pagamento.
+
 ## 0.3.80 · Alinhamento e nome preferido · nº 143
 
 A lista de Pessoas e a saudação de cobrança do titular usam o nome preferido mesmo com coproprietários. O cadastro financeiro identifica o campo como Nome preferido nas listas e cobranças.
