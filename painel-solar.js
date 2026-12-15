@@ -34,6 +34,51 @@ function bars(series, format) {
     </div>`).join('')}</dl>`;
 }
 
+function contributionsHtml(rows, {h, money}) {
+  const title = '<h3>Contribuições por responsável</h3>';
+  if (!rows.length) return title + '<p>Nenhuma participação cadastrada.</p>';
+
+  const entries = rows.map(row => {
+    const {status, color} = stages[row.stage];
+    return {
+      name: h(row.name),
+      lots: row.lots.length ? `<small>Lote${row.lots.length > 1 ? 's' : ''} ${h(row.lots.join(' / '))}</small>` : '',
+      due: money(row.due),
+      paid: money(row.paid),
+      balance: money(Math.abs(row.balance)),
+      credit: row.balance < 0,
+      badge: `<span class="pill ${color}">${status}</span>`,
+    };
+  });
+
+  return `${title}<div class="solar-contributions">
+    <ul class="solar-contribution-list">
+      ${entries.map(entry => `<li class="solar-contribution">
+        <div class="solar-contribution-heading">
+          <div><h4>${entry.name}</h4>${entry.lots}</div>
+          ${entry.badge}
+        </div>
+        <dl class="solar-contribution-values">
+          <div><dt>Cota ajustada</dt><dd>${entry.due}</dd></div>
+          <div><dt>Recebido</dt><dd>${entry.paid}</dd></div>
+          <div><dt>${entry.credit ? 'Crédito' : 'Saldo'}</dt><dd>${entry.balance}</dd></div>
+        </dl>
+      </li>`).join('')}
+    </ul>
+    <div class="table-wrap solar-contribution-table">
+      <table class="solar-participants-table">
+        <thead><tr><th scope="col">Responsável e lotes</th><th scope="col">Cota ajustada</th><th scope="col">Recebido</th><th scope="col">Saldo</th><th scope="col">Situação</th></tr></thead>
+        <tbody>${entries.map(entry => `<tr>
+          <th scope="row">${entry.name}${entry.lots}</th>
+          <td class="amount">${entry.due}</td><td class="amount">${entry.paid}</td>
+          <td class="amount">${entry.credit ? `Crédito de ${entry.balance}` : entry.balance}</td>
+          <td>${entry.badge}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
 export function solarDashboardHtml(entries, {h,brl}, showParticipants) {
   const { counts, totals, rows } = solarDashboardSummary(entries);
   const money = value => brl(value / 100);
@@ -50,19 +95,7 @@ export function solarDashboardHtml(entries, {h,brl}, showParticipants) {
       <section aria-label="Situação das cotas"><h3>Situação das cotas</h3>${bars(status,value => value)}</section>
     </div>
     ${rows.some(row => row.source_reported) ? '<p class="note">Alguns recebimentos vieram da planilha de origem e estão sujeitos à conferência pela administração.</p>' : ''}
-    ${showParticipants ? `<h3>Contribuições por responsável</h3>
-      <div class="table-wrap"><table class="solar-participants-table">
-        <thead><tr><th scope="col">Responsável e lotes</th><th scope="col">Cota ajustada</th><th scope="col">Recebido</th><th scope="col">Saldo</th></tr></thead>
-        <tbody>${rows.map(row => {
-          const { status, color } = stages[row.stage];
-          return `<tr>
-            <th scope="row">${h(row.name)}${row.lots.length ? `<small>Lote${row.lots.length > 1 ? 's' : ''} ${h(row.lots.join(' / '))}</small>` : ''}</th>
-            <td class="amount">${money(row.due)}</td><td class="amount">${money(row.paid)}</td>
-            <td class="amount">${row.balance < 0 ? `Crédito de ${money(-row.balance)}` : money(row.balance)}
-              <span class="pill ${color}">${status}</span></td>
-          </tr>`;
-        }).join('') || '<tr><td colspan="4">Nenhuma participação cadastrada.</td></tr>'}</tbody>
-      </table></div>` : ''}
+    ${showParticipants ? contributionsHtml(rows, {h, money}) : ''}
   `;
 }
 

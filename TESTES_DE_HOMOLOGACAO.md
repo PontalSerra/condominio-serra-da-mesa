@@ -1,3 +1,7 @@
+## 0.3.84 · Contribuições de energia solar no celular · nº 148
+
+Abrir Energia solar pelo Início e por Mais. Verificar nomes longos e múltiplos lotes, cota, recebido, saldo, crédito e situação nos três tamanhos de letra, de 320 a 1440 px.
+
 ## 0.3.83 · Consumo e rateios no celular · nº 145 e 146
 
 Conferir Consumo e Rateios em 320, 390, 430 e 1080 px nos três tamanhos de letra. Cobrir divisor em litros e em metros cúbicos, unidade pendente, zero, planilha consolidada e rateio calculado.

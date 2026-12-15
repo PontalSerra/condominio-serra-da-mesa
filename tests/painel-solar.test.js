@@ -22,3 +22,21 @@ test('painel solar resume cotas, pagamentos parciais e créditos sem compensar p
   assert.match(member,/Saldos em aberto/);
   assert.doesNotMatch(solarDashboardHtml(rows,ui,false),/Exemplo C/);
 });
+
+test('cada ficha de contribuição traz nome, lotes e os mesmos valores da tabela', () => {
+  const html = solarDashboardHtml([
+    {name:'Pessoa Exemplo & Família',lots:['23','19-A'],due:1274.19,paid:400},
+    {name:'Pessoa com crédito',lots:[],due:100,paid:125},
+  ],{
+    h:value => String(value).replaceAll('&','&amp;'),
+    brl:value => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value),
+  },true);
+  const cards = html.slice(html.indexOf('<ul class="solar-contribution-list">'),html.indexOf('</ul>'));
+  assert.match(cards,/<h4>Pessoa Exemplo &amp; Família<\/h4><small>Lotes 19-A \/ 23<\/small>/);
+  assert.match(cards,/<dt>Cota ajustada<\/dt><dd>R\$\s1\.274,19<\/dd>/);
+  assert.match(cards,/<dt>Recebido<\/dt><dd>R\$\s400,00<\/dd>/);
+  assert.match(cards,/<dt>Saldo<\/dt><dd>R\$\s874,19<\/dd>/);
+  assert.match(cards,/<dt>Crédito<\/dt><dd>R\$\s25,00<\/dd>/);
+  assert.match(cards,/class="pill yellow">Pagamento parcial<\/span>/);
+  assert.match(html,/<td class="amount">R\$\s874,19<\/td>/);
+});

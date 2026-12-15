@@ -1,3 +1,7 @@
+## 0.3.84 · Contribuições de energia solar no celular · nº 148
+
+Na consulta coletiva da energia solar, telas estreitas ou com letra ampliada exibem uma ficha por participante. Em telas largas com letra normal, a tabela facilita a comparação.
+
 ## 0.3.83 · Consumo e rateios no celular · nº 145 e 146
 
 Consumo mostra cada mês num bloco com as leituras e as unidades. A explicação dos rateios identifica os valores da planilha consolidada e a parcela do morador.

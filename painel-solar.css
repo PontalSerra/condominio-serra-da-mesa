@@ -34,11 +34,54 @@
 .solar-bar::-webkit-meter-bar { background: #dcd4c8; }
 .solar-bar::-webkit-meter-optimum-value { background: var(--bar); }
 .solar-bar::-moz-meter-bar { background: var(--bar); }
-.solar-participants-table th[scope="row"] { text-align: left; }
-.solar-participants-table small, .solar-participants-table .pill { display: block; }
-.solar-participants-table .pill { margin-top: .25rem; white-space: normal; }
+.solar-contributions { container-type: inline-size; }
+.solar-contribution-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.solar-contribution {
+  padding: .75rem 0;
+  border-top: 1px solid var(--line);
+}
+.solar-contribution-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .35rem .75rem;
+}
+.solar-contribution-heading > div { min-width: 0; }
+.solar-contribution-heading h4 {
+  margin: 0;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+}
+.solar-contribution-heading small,
+.solar-participants-table th small { display: block; color: var(--muted); }
+.solar-contribution-heading .pill,
+.solar-participants-table .pill { white-space: nowrap; overflow-wrap: normal; }
+.solar-contribution-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+  margin: .4rem 0 0;
+}
+.solar-contribution-values > div { flex: 1 1 6.5rem; min-width: max-content; }
+.solar-contribution-values dt { color: var(--muted); font-size: .9rem; }
+.solar-contribution-values dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.solar-contribution-table { display: none; }
+.solar-participants-table th[scope="row"] { text-align: left; white-space: normal; overflow-wrap: break-word; }
+.solar-participants-table :is(td.amount,th[scope="col"]) { white-space: nowrap; }
+@container (min-width: 45rem) {
+  html:not([data-texto="grande"],[data-texto="maior"]) .solar-contribution-list { display: none; }
+  html:not([data-texto="grande"],[data-texto="maior"]) .solar-contribution-table { display: block; }
+}
 @media (max-width: 620px) {
   .solar-charts { grid-template-columns: 1fr; }
-  .solar-participants-table { font-size: .78rem; min-width: 0; }
-  .solar-participants-table th, .solar-participants-table td { padding: .45rem .25rem; }
 }

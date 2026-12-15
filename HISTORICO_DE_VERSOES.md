@@ -1,3 +1,7 @@
+## 0.3.84 · Contribuições de energia solar no celular · nº 148
+
+A página de Energia solar exibe nomes, lotes, valores e situação do pagamento de forma legível no celular.
+
 ## 0.3.83 · Consumo e rateios no celular · nº 145 e 146
 
 Histórico de consumo e rateios legíveis no celular. O demonstrativo identifica a rubrica conjunta do caseiro e distingue a provisão calculada do total faturado.

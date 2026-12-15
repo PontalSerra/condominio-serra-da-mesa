@@ -1,3 +1,7 @@
+## 0.3.84 · Contribuições de energia solar no celular · nº 148
+
+As fichas e a tabela da consulta coletiva usam as mesmas contribuições. A largura disponível e o tamanho da letra determinam a apresentação.
+
 ## 0.3.83 · Consumo e rateios no celular · nº 145 e 146
 
 Consumo usa o divisor confirmado para informar litros e metros cúbicos. Em competências com planilha consolidada, a explicação usa as rubricas faturadas e mostra separadamente a provisão de referência. Os blocos de leitura e rateio funcionam sem rolagem lateral.
