@@ -1,3 +1,7 @@
+## 0.3.82 · Consulta coletiva da energia solar · nº 147
+
+Em Energia solar, a visão do condômino mostra as contribuições de todos os participantes, com cota, valor recebido e saldo. A edição continua na área administrativa.
+
 ## 0.3.81 · Registrar despesa paga · nº 144
 
 Em Caixa → Resumo, Registrar despesa paga salva uma compra à vista com a data, valor e comprovante opcional. Para uma compra já lançada a prazo, abrir a conta e registrar o pagamento.

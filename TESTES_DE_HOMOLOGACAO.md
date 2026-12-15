@@ -1,3 +1,7 @@
+## 0.3.82 · Consulta coletiva da energia solar · nº 147
+
+Na visão do condômino, abra Energia solar pelo início e pelo menu Mais. Confira cotas quitadas, parciais e em aberto, inclusive com o menu Mais ativo. Verifique que o painel coletivo aparece uma vez e que a edição fica na administração.
+
 ## 0.3.81 · Registrar despesa paga · nº 144
 
 No celular, abrir Caixa, registrar uma despesa com comprovante e enviar o formulário duas vezes. Conferir saída única e saldo zero. No banco de teste verificar repetição, comprovante inválido, acesso de morador e valor divergente.

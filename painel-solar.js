@@ -67,10 +67,8 @@ export function solarDashboardHtml(entries, {h,brl}, showParticipants) {
 }
 
 export function mountSolarDashboard(app, getClient, config, ui) {
-  if (!config.supabaseUrl || !config.supabaseAnonKey ||
-      !app.querySelector('.sidebar .nav [data-id="solar"].active') ||
-      app.querySelector('#solar-project-dashboard')) return;
-  const intro = app.querySelector('.main > .sect');
+  if (!config.supabaseUrl || !config.supabaseAnonKey || app.querySelector('#solar-project-dashboard')) return;
+  const intro = app.querySelector('[data-solar-overview-anchor]');
   if (!intro) return;
   const admin = Boolean(intro.querySelector('[data-action="solarnew"]'));
   const panel = document.createElement('section');

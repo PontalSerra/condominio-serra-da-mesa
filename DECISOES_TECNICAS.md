@@ -1,3 +1,7 @@
+## 0.3.82 · Consulta coletiva da energia solar · nº 147
+
+A própria tela de Energia solar identifica o local da consulta coletiva. O painel usa a consulta existente, que retorna totais e situação por participante para contas vinculadas.
+
 ## 0.3.81 · Registrar despesa paga · nº 144
 
 Uma operação transacional cria a conta à vista e sua baixa pelo mesmo valor e data. O identificador do formulário permite repetir o pedido com segurança. A baixa usa as permissões e os comprovantes existentes.

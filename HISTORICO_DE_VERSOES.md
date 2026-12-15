@@ -1,3 +1,7 @@
+## 0.3.82 · Consulta coletiva da energia solar · nº 147
+
+Restabelecida a exibição do painel de contribuições por participante no menu atual da Energia solar.
+
 ## 0.3.81 · Registrar despesa paga · nº 144
 
 O Caixa registra uma despesa já paga em um único formulário. A saída entra no histórico e a conta fica quitada.
