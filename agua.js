@@ -12,6 +12,13 @@ export function volumeAgua(leitura, divisor) {
   return volume === null ? 'm³ a confirmar' : numero.format(volume) + ' m³';
 }
 
+export function consumoAgua(leitura, divisor) {
+  if (!temValor(leitura)) return '—';
+  const volume = metrosCubicos(leitura, divisor);
+  if (volume === null) return numero.format(leitura) + ' unidades do visor (conversão a confirmar)';
+  return numero.format(volume * 1000) + (volume === 1 / 1000 ? ' litro' : ' litros') + ' (' + volumeAgua(leitura, divisor) + ')';
+}
+
 export function leituraAgua(leitura, divisor) {
   if (!temValor(leitura)) return '—';
   return numero.format(leitura) + ' (' + volumeAgua(leitura, divisor) + ')';

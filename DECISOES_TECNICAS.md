@@ -1,3 +1,7 @@
+## 0.3.83 · Consumo e rateios no celular · nº 145 e 146
+
+Consumo usa o divisor confirmado para informar litros e metros cúbicos. Em competências com planilha consolidada, a explicação usa as rubricas faturadas e mostra separadamente a provisão de referência. Os blocos de leitura e rateio funcionam sem rolagem lateral.
+
 ## 0.3.82 · Consulta coletiva da energia solar · nº 147
 
 A própria tela de Energia solar identifica o local da consulta coletiva. O painel usa a consulta existente, que retorna totais e situação por participante para contas vinculadas.

@@ -1,3 +1,7 @@
+## 0.3.83 · Consumo e rateios no celular · nº 145 e 146
+
+Histórico de consumo e rateios legíveis no celular. O demonstrativo identifica a rubrica conjunta do caseiro e distingue a provisão calculada do total faturado.
+
 ## 0.3.82 · Consulta coletiva da energia solar · nº 147
 
 Restabelecida a exibição do painel de contribuições por participante no menu atual da Energia solar.

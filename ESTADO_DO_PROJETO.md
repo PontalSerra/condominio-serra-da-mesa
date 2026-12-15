@@ -1,3 +1,7 @@
+## 0.3.83 · Consumo e rateios no celular · nº 145 e 146
+
+Consumo mostra cada mês num bloco com as leituras e as unidades. A explicação dos rateios identifica os valores da planilha consolidada e a parcela do morador.
+
 ## 0.3.82 · Consulta coletiva da energia solar · nº 147
 
 Em Energia solar, a visão do condômino mostra as contribuições de todos os participantes, com cota, valor recebido e saldo. A edição continua na área administrativa.

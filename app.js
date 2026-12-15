@@ -12,7 +12,7 @@ import {mountCommunity} from './comunidade.js';
 import {closingGuide,reviewQueue,reviewBoard} from './roteiro.js';
 import {preferenciasDeToque,preferenciaDeLetras} from './botoes.js';
 import {debtOverview,delinquencyChartHtml,dueSoonContent} from './visao-debitos.js';
-import {leituraAgua, volumeAgua, detalheLeitura} from './agua.js';
+import {consumoAgua, leituraAgua, volumeAgua, detalheLeitura} from './agua.js';
 import {invoiceEmailRecipient,invoiceEmailMime,connectInvoiceGmail,preloadInvoiceGmail,sendInvoiceGmail,isGmailClientId} from './invoice-email.js';
 import {invoicePdfFilename,invoicePeriodFileTag,makeInvoicePdf,makeInvoiceBundle,zipInvoiceFiles} from './invoice-export.js';
 import {reportFromElement} from './report-pdf.js';
@@ -54,7 +54,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.82';
+const VERSION='0.3.83';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1087,12 +1087,33 @@ function portalConsumption(){
  const readings=store.meter_readings.filter(r=>r.owner_id===id).slice().sort((a,b)=>b.period_id.localeCompare(a.period_id));
  const entry=(r,prefix)=>{const prev=r[prefix+'_prev'],curr=r[prefix+'_curr'];
   return isNum(prev)&&isNum(curr)?{prev:num(prev),curr:num(curr),delta:prefix==='water'?num(curr)-num(prev):round(num(curr)-num(prev))}:null};
- const latest=readings[0],energy=latest?entry(latest,'energy'):null,water=latest?entry(latest,'water'):null;
- return `<div class="note" style="margin-bottom:16px">Leituras cadastradas por titular financeiro. O consumo corresponde à diferença entre a leitura atual e a anterior; as leituras de água mostram o número do visor e o equivalente em metros cúbicos (m³). Valores cobrados constam na fatura emitida.</div>
- <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="metric"><small>Energia elétrica • ${latest?h(labelMonth(latest.period_id)):'sem leitura'}</small><div class="num">${energy?`${nf(energy.delta)} kWh`:'—'}</div></div><div class="metric"><small>Água • ${latest?h(labelMonth(latest.period_id)):'sem leitura'}</small><div class="num">${water?leituraAgua(water.delta,divisorAgua(latest.period_id)):'—'}</div></div></div>
- <section class="card"><div class="sect"><h2>Histórico das minhas leituras</h2><span class="pill">Somente meu cadastro</span></div><div class="table-wrap"><table><thead><tr><th>Mês</th><th>Energia: anterior → atual</th><th class="right">Consumo (kWh)</th><th>Água: anterior → atual</th><th class="right">Consumo de água (visor e m³)</th></tr></thead><tbody>
- ${readings.map(r=>{const e=entry(r,'energy'),scale=divisorAgua(r.period_id);return `<tr><td><strong>${h(labelMonth(r.period_id))}</strong></td><td>${e?`${nf(e.prev)} → ${nf(e.curr)}`:'—'}</td><td class="amount">${e?nf(e.delta):'—'}</td><td>${leituraAgua(r.water_prev,scale)} → ${leituraAgua(r.water_curr,scale)}</td><td class="amount">${isNum(r.water_prev)&&isNum(r.water_curr)?leituraAgua(num(r.water_curr)-num(r.water_prev),scale):'—'}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Nenhuma leitura disponível.</td></tr>'}</tbody></table></div></section>${!DEMO?'<div id="ronda-resident"></div>':''}`;
+ const latest=readings[0];
+ const energy=latest?entry(latest,'energy'):null,water=latest?entry(latest,'water'):null;
+ const month=latest?h(labelMonth(latest.period_id)):'Sem leitura';
+ const waterUse=(value,period)=>h(consumoAgua(value,divisorAgua(period)));
+ const cards=readings.map(r=>{
+  const e=entry(r,'energy'),w=entry(r,'water'),scale=divisorAgua(r.period_id);
+  return `<section class="reading-group">
+   <h3>${h(labelMonth(r.period_id))}</h3>
+   <div class="reading-utilities">
+    <dl class="reading-detail">
+     <dt>Energia elétrica</dt><dd><strong>${e?`${nf(e.delta)} kWh`:'Leitura incompleta'}</strong></dd>
+     ${e?`<dt>Leitura anterior e atual</dt><dd>${nf(e.prev)} → ${nf(e.curr)}</dd>`:''}
+    </dl>
+    <dl class="reading-detail">
+     <dt>Água</dt><dd><strong>${w?waterUse(w.delta,r.period_id):'Leitura incompleta'}</strong></dd>
+     <dt>Leitura anterior</dt><dd>${h(leituraAgua(r.water_prev,scale))}</dd>
+     <dt>Leitura atual</dt><dd>${h(leituraAgua(r.water_curr,scale))}</dd>
+    </dl>
+   </div>
+  </section>`;
+ }).join('');
+ return `<div class="note" style="margin-bottom:16px">O consumo é a diferença entre a leitura atual e a anterior. Consulte os valores cobrados na fatura do mês.</div>
+ <div class="stats reading-utilities"><div class="metric"><small>Energia elétrica • ${month}</small><div class="num">${energy?`${nf(energy.delta)} kWh`:'—'}</div></div><div class="metric"><small>Água • ${month}</small><div class="num">${water?waterUse(water.delta,latest.period_id):'—'}</div></div></div>
+ <section class="card"><div class="sect"><h2>Histórico das minhas leituras</h2><span class="pill">Somente meu cadastro</span></div>
+ ${cards||'<p class="empty">Nenhuma leitura disponível.</p>'}</section>${!DEMO?'<div id="ronda-resident"></div>':''}`;
 }
+
 function portalPayments(){if(!currentOwnerId)return '<p>Conta não vinculada.</p>';return `<section class="card resident-payments"><h2>Meus pagamentos</h2><p>O recibo fica disponível quando a administração registra o pagamento. O comprovante do banco é outro documento.</p>${paymentHistoryHtml(currentOwnerId)}</section><details class="card"><summary>Consultar saldos por mês</summary>${ledgerHtml(ownerLedger(store,currentOwnerId,todayISO()),{h,brl,residentData:store})}</details>`;}
 function portalNotices(){if(!currentOwnerId)return '<div class="note">Conta não vinculada.</div>';return `<section class="card"><h2>Comunicados do condomínio</h2>${scopedAnnouncements().map(a=>`<div class="listitem notice"><div class="circle">✉</div><div><strong>${h(a.title)}</strong><div class="mini muted">${fmtDate(a.created_at)} • ${h(a.category)}</div><p style="white-space:pre-wrap;margin-top:10px">${h(a.body)}</p></div></div>`).join('')||'<div class="empty">Nenhum comunicado.</div>'}</section>`}
 function showModal(title,body,wide=false){const root=$('#modal-root');if(!root)return;
@@ -1569,7 +1590,16 @@ function reportFor(month){
  if(DEMO||adminAllowed()){const p=store.periods.find(p=>p.id===month);if(p)return p.financial_snapshot?.transparency||monthlyReport(p,calcMonth(p));}
  return null;
 }
-function reportMarkup(report,ownerId=currentOwnerId){return reportHtml(report,store.invoices.find(i=>i.period_id===report.period_id&&i.owner_id===ownerId)||store.month_explanations?.find(x=>x.period_id===report.period_id&&x.owner_id===ownerId)?.own_calculation||(DEMO&&report.status!=='closed'?draftInvoice(report.period_id,ownerId):null),{h,brl,nf,fmtDate,labelMonth,reading:store.meter_readings.find(x=>x.owner_id===ownerId&&x.period_id===report.period_id)});}
+function reportMarkup(report,ownerId=currentOwnerId){
+ const period=report.period_id;
+ const invoice=store.invoices.find(i=>i.period_id===period&&i.owner_id===ownerId)
+  ||store.month_explanations?.find(x=>x.period_id===period&&x.owner_id===ownerId)?.own_calculation
+  ||(DEMO&&report.status!=='closed'?draftInvoice(period,ownerId):null);
+ const manualBilling=invoice?.snapshot?.manual_billing||store.periods?.find(p=>p.id===period)?.manual_billing
+  ||store.invoices.find(i=>i.period_id===period&&i.snapshot?.manual_billing)?.snapshot.manual_billing;
+ const reading=store.meter_readings.find(x=>x.owner_id===ownerId&&x.period_id===period);
+ return reportHtml(report,invoice,{h,brl,nf,fmtDate,labelMonth,reading,manualBilling});
+}
 function draftInvoice(month,ownerId){const p=store.periods.find(p=>p.id===month);if(!p)return null;const c=calcMonth(p),r=c.result.find(r=>r.owner.id===ownerId);return r?{items:r.items,current_amount:r.total,snapshot:{previous_debts_at_issue:ownerLedger(store,r.owner.id,todayISO(),prevYm(periodId)),readings:store.meter_readings.find(x=>x.owner_id===ownerId&&x.period_id===month)||null,allocation_rules:Object.fromEntries(Object.entries(c.allocationGroups).map(([key,g])=>[key,{weight:g.weights[ownerId]||0}]))}}:null;}
 function portalExplanation(){
  if(!currentOwnerId)return '<div class="note">Vincule seu convite para consultar os demonstrativos.</div>';

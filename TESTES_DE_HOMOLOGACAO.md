@@ -1,3 +1,7 @@
+## 0.3.83 · Consumo e rateios no celular · nº 145 e 146
+
+Conferir Consumo e Rateios em 320, 390, 430 e 1080 px nos três tamanhos de letra. Cobrir divisor em litros e em metros cúbicos, unidade pendente, zero, planilha consolidada e rateio calculado.
+
 ## 0.3.82 · Consulta coletiva da energia solar · nº 147
 
 Na visão do condômino, abra Energia solar pelo início e pelo menu Mais. Confira cotas quitadas, parciais e em aberto, inclusive com o menu Mais ativo. Verifique que o painel coletivo aparece uma vez e que a edição fica na administração.

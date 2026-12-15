@@ -810,3 +810,15 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
  .plan-page .plan-key{justify-content:space-between;padding:4px 10px}
  .plan-page [role=status]{margin:0}
 }
+
+/* Leituras e rateios continuam visíveis com texto ampliado. */
+.reading-utilities,.allocation-details{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.reading-group,.allocation-group{border-top:1px solid var(--line);padding:14px 0}
+.reading-group h3,.allocation-group h4{margin:0 0 10px;overflow-wrap:break-word}
+.reading-detail,.allocation-details{margin:0}
+.reading-detail dt,.allocation-details dt{color:var(--muted);margin:0}
+.reading-detail dd,.allocation-details dd{margin:0;font-weight:600;overflow-wrap:break-word}
+.reading-detail dt:not(:first-child){margin-top:8px}
+.reading-utilities .metric{min-width:0}
+.reading-utilities .num{overflow-wrap:break-word}
+.allocation-group{break-inside:avoid}

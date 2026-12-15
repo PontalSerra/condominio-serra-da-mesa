@@ -16,15 +16,18 @@ export function monthlyReport(p,c) {
 
 export function reportHtml(report,invoice,ui) {
  const {h,brl,nf,fmtDate,labelMonth}=ui,r=report,e=r.energy,w=r.water,c=r.caretaker;
+ const manual=r.manual_billing||invoice?.snapshot?.manual_billing||ui.manualBilling;
+ const consolidated=manual?.consolidated_columns===true;
+ const detailed=Boolean(c?.provisions&&e&&w&&r.dates&&r.groups);
  const value=v=>v===null||v===undefined?'Não informado':nf(v);
  const precise=v=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6});
  const row=(label,v,detail='')=>`<tr><td>${h(label)}${detail?`<div class="mini muted">${h(detail)}</div>`:''}</td><td class="amount">${h(v)}</td></tr>`;
  const table=(title,rows)=>`<section class="card report-block"><h3>${h(title)}</h3><div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Leitura ou valor</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
- if(r.manual_billing){
+ if(manual&&(!consolidated||!detailed)){
   const labels={energy:'Energia',water:'Água',fee:'Taxa de condomínio',salary:'Salário',caretakerUtilities:'Consumos do caseiro',
    lighting:'Iluminação e áreas comuns',provision13:'Provisão de 13º',vacation:'Provisão de férias',legacyExtra:'Outros rateios',
    solar:'Energia solar',rounding_previous:'Centavos da fatura anterior',rounding_deferred:'Centavos para a próxima fatura',rounding_discount:'Desconto anterior',rounding_carry:'Crédito a utilizar',sheetRounding:'Arredondamento da planilha'};
-  if(r.manual_billing.consolidated_columns){
+  if(consolidated){
    labels.lighting='Iluminação pública, energia e água do caseiro';labels.provision13='13º salário e férias';
   }
   return `<article class="monthly-report"><header class="report-heading"><h2>Explicação de ${h(labelMonth(r.period_id))}</h2>
@@ -37,22 +40,61 @@ export function reportHtml(report,invoice,ui) {
  const ownItems=invoice?.items||[],ownAmount=code=>Number(ownItems.find(i=>i.code===code)?.amount||0);
  const reading=invoice?.snapshot?.readings||ui.reading,delta=(a,b)=>a==null||b==null?null:Number(b)-Number(a);
  const rawDetail=code=>detalheLeitura(ownItems.find(i=>i.code===code));
- const groupRows=Object.entries({caretaker:'Caseiro: salário separado, energia e água',lighting:'Iluminação e áreas comuns',provision:'Provisões de 13º e férias',extra:'Extra do período'}).map(([key,label])=>{
-  const g=r.groups[key]||{},own=invoice?.snapshot?.allocation_rules?.[key],weight=own?.weight;
-  const amount=key==='caretaker'?ownAmount('salary')+ownAmount('caretakerUtilities'):key==='lighting'?ownAmount('lighting'):key==='provision'?ownAmount('provision13')+ownAmount('vacation'):ownAmount('legacyExtra');
-  return `<tr><td>${h(label)}</td><td class="amount">${brl(g.amount)}</td><td>${g.count==null?'Não registrado':nf(g.count)}</td><td>${g.quotas==null?'Não registrado':nf(g.quotas)}</td>${invoice?`<td>${weight==null?'Não registrado':`${nf(weight)} / ${nf(g.quotas)}`}</td><td class="amount">${brl(amount)}</td>`:''}</tr>`;
+ const groups=[
+  {key:'caretaker',label:'Casa do caseiro e salário separado',codes:['salary','caretakerUtilities']},
+  {key:'lighting',label:consolidated?'Iluminação pública, energia e água do caseiro':'Iluminação e áreas comuns',codes:['lighting']},
+  {key:'provision',label:consolidated?'13º salário e férias na fatura':'Provisões de 13º e férias',codes:['provision13','vacation']},
+  {key:'extra',label:'Extra do período',codes:['legacyExtra']},
+ ];
+ const billed=codes=>sum(codes.map(code=>r.totals[code]));
+ const chargedProvision=billed(['provision13','vacation']);
+ const groupRows=groups.map(({key,label,codes})=>{
+  const g=r.groups[key]||{};
+  const amount=sum(codes.map(ownAmount));
+  const total=consolidated?billed(codes):g.amount;
+  if(consolidated&&total===0&&amount===0&&['caretaker','extra'].includes(key))return '';
+  const weight=invoice?.snapshot?.allocation_rules?.[key]?.weight;
+  const metric=(label,value)=>`<div><dt>${h(label)}</dt><dd>${h(value)}</dd></div>`;
+  const count=v=>v==null?'Não registrado':nf(v);
+  return `<section class="allocation-group"><h4>${h(label)}</h4>
+   <dl class="allocation-details">
+    ${metric(consolidated?'Total nas faturas':'Custo total',total==null?'Não registrado':brl(total))}
+    ${consolidated?'':metric('Participantes',count(g.count))+metric('Cotas totais',count(g.quotas))}
+    ${invoice&&!consolidated?metric('Minhas cotas',count(weight)):''}
+    ${invoice?metric('Minha parcela',brl(amount)):''}
+   </dl></section>`;
+ }).join('');
+
+ const totals={
+  energy:'Energia dos ranchos',water:'Água dos ranchos',fee:'Taxas ordinárias',
+  salary:'Salário cobrado separadamente',lighting:groups[1].label,caretakerUtilities:'Energia e água do caseiro',
+  ...(consolidated?{combinedProvision:'13º salário e férias'}:{provision13:'Reserva de 13º',vacation:'Reserva de férias + 1/3'}),
+  expenses:'Despesas extraordinárias cadastradas',legacyExtra:'Extra do período',solar:'Cobrança solar mensal legada',
+  rounding_previous:'Centavos da fatura anterior',rounding_deferred:'Centavos a levar para a próxima fatura',
+  rounding_discount:'Desconto do arredondamento anterior',rounding:'Arredondamento do mês',
+  rounding_carry:'Crédito de arredondamento a utilizar',other:'Outras rubricas de faturas antigas',
+ };
+ const totalRows=Object.entries(totals).map(([key,label])=>{
+  const amount=key==='combinedProvision'?chargedProvision:Number(r.totals[key]||0);
+  if(amount===0&&(consolidated||key.startsWith('rounding')))return '';
+  return row(label,brl(amount));
  }).join('');
  return `<article class="monthly-report"><header class="report-heading"><p class="eyebrow">Pontal da Serra • Prestação de contas</p><h2>Explicação de ${h(labelMonth(r.period_id))}</h2><p>${r.status==='closed'?`Mês encerrado em ${h(fmtDate(r.closed_at))}. Valores preservados no fechamento.`:'EXPLICAÇÃO PROVISÓRIA — mês em rascunho, sujeito a alteração. Não é fatura e não autoriza pagamento.'}</p>${r.published_at?`<p>Prévia disponibilizada em ${h(fmtDate(r.published_at))}.</p>`:''}${r.pending?.length?`<div class="note warn">${r.pending.map(x=>h(x)).join('<br>')}</div>`:''}<p>Vencimento: ${h(fmtDate(r.due_date))} • Próxima leitura prevista: ${h(fmtDate(r.dates.next))}</p></header>
  <div class="note">Aqui você confere as contas coletivas e sua própria parcela. Saldos, pagamentos e leituras individuais de outros condôminos permanecem privados. Os totais abaixo se referem à competência, sem saldos anteriores. Para conferir pagamentos, débitos anteriores e o saldo atualizado, consulte Minhas faturas e Meus pagamentos.</div>
  ${table('1. Energia geral e conciliação',
   row('Data da leitura geral',fmtDate(r.dates.general))+row('Medidor geral: anterior → atual',`${value(e.previous)} → ${value(e.current)}`)+row('Consumo geral',`${nf(e.kwh)} kWh`)+row('Valor da conta geral',brl(e.invoice))+row('Tarifa utilizada',`R$ ${precise(e.rate)} / kWh`,'Quando não há tarifa manual, utiliza-se conta geral ÷ consumo geral. A conciliação abaixo verifica os componentes.')+
   row('Consumo somado dos ranchos',`${nf(e.individual_kwh)} kWh • ${brl(e.individual_cost)}`)+row('Casa do caseiro',`${nf(c.energy_kwh)} kWh • ${brl(c.energy_cost)}`)+row('Bomba de água',`${nf(e.pump_kwh)} kWh • ${brl(e.pump_cost)}`,e.pump_inside?'Incluída no geral; seu custo é distribuído pela água.':'Fora do geral; não se subtrai da iluminação.')+
-  row('Iluminação e áreas comuns',`${nf(e.lighting_kwh)} kWh • ${brl(e.lighting_cost)}`,`${nf(e.kwh)} − ${nf(e.individual_kwh)} − ${nf(c.energy_kwh)}${e.pump_inside?' − '+nf(e.pump_kwh):''} kWh`)+row('Soma dos componentes da conta geral',brl(e.expected))+row('Diferença da conciliação',brl(e.difference))) }
+  row(consolidated?'Iluminação e consumos do caseiro na fatura':'Iluminação e áreas comuns',
+   consolidated?brl(billed(['lighting'])):`${nf(e.lighting_kwh)} kWh • ${brl(e.lighting_cost)}`,
+   consolidated?'A planilha reúne iluminação, energia e água do caseiro nesta rubrica.':`${nf(e.kwh)} − ${nf(e.individual_kwh)} − ${nf(c.energy_kwh)}${e.pump_inside?' − '+nf(e.pump_kwh):''} kWh`)+row('Soma dos componentes da conta geral',brl(e.expected))+row('Diferença da conciliação',brl(e.difference))) }
  ${table('2. Bomba e distribuição da água',row('Data da leitura da bomba',fmtDate(r.dates.pump))+row('Medidor da bomba: anterior → atual',`${value(e.pump_previous)} → ${value(e.pump_current)}`)+row('Energia para bombear água',`${nf(e.pump_kwh)} kWh • ${brl(e.pump_cost)}`)+row('Conversão dos hidrômetros',`${nf(w.divisor)} unidade(s) bruta(s) = 1 m³`,w.confirmed?'Unidade conferida pela administração.':'Unidade ainda não confirmada; fechamento bloqueado.')+row('Água dos ranchos',`${nf(w.ranches)} m³`)+row('Água da casa do caseiro',`${nf(w.caretaker)} m³`)+row('Volume total usado no rateio',`${nf(w.total)} m³`)+row('Custo unitário da água',`R$ ${precise(w.rate)} / m³`,'Custo da bomba ÷ volume total; a água do caseiro entra no volume e seu custo é rateado integralmente no grupo caseiro.')+(invoice?row('Minha parcela de água',brl(ownAmount('water')),rawDetail('water')):''))}
- ${table('3. Casa do caseiro, salário e provisões',row('Data da leitura do caseiro',fmtDate(r.dates.caretaker))+row('Energia: anterior → atual',`${value(c.energy_previous)} → ${value(c.energy_current)}`)+row('Energia da casa',`${nf(c.energy_kwh)} kWh • ${brl(c.energy_cost)}`)+row('Água: anterior → atual',`${leituraAgua(c.water_previous,w.confirmed?w.divisor:null)} → ${leituraAgua(c.water_current,w.confirmed?w.divisor:null)}`)+row('Água da casa',`${nf(c.water_m3)} m³ • ${brl(c.water_cost)}`)+row('Total de energia e água do caseiro',brl(c.utilities),'100% distribuído entre os participantes do grupo caseiro.')+row('Salário-base',brl(c.salary),c.salary_in_fee?'Já incluído nas taxas ordinárias; não é cobrado novamente como parcela salarial.':'Cobrado separadamente pelo rateio do caseiro.')+row('Provisão mensal de 13º',brl(c.provisions.thirteenth),'Salário-base ÷ 12.')+row('Provisão mensal de férias + 1/3',brl(c.provisions.vacation),'Salário-base ÷ 9, com ajuste de centavos para o total das provisões.')+row('Total das provisões',brl(c.provisions.total),'Salário-base × 7/36 = 19,444444…%. Provisões são reservas; não comprovam pagamento ao empregado.'))}
- <section class="card report-block"><h3>4. Rateios e minha participação</h3><p>Parcela proporcional = custo do grupo × minhas cotas ÷ cotas totais. As regras individuais vigentes no fechamento definem a participação, independentemente do valor da taxa.</p><p class="mini muted">No celular, deslize a tabela para os lados para ver suas cotas e sua parcela.</p><div class="table-wrap"><table><thead><tr><th>Grupo</th><th>Custo total</th><th>Participantes</th><th>Cotas totais</th>${invoice?'<th>Minhas cotas / total</th><th>Minha parcela</th>':''}</tr></thead><tbody>${groupRows}</tbody></table></div><p class="mini muted">Centavos são distribuídos pelo maior resto, com desempate estável. Uma parcela pode diferir em R$ 0,01 da divisão arredondada isoladamente; a soma fecha no custo total. Em fechamentos antigos, dados não registrados aparecem como “Não registrado”.</p></section>
+ ${table('3. Casa do caseiro, salário e provisões',row('Data da leitura do caseiro',fmtDate(r.dates.caretaker))+row('Energia: anterior → atual',`${value(c.energy_previous)} → ${value(c.energy_current)}`)+row('Energia da casa',`${nf(c.energy_kwh)} kWh • ${brl(c.energy_cost)}`)+row('Água: anterior → atual',`${leituraAgua(c.water_previous,w.confirmed?w.divisor:null)} → ${leituraAgua(c.water_current,w.confirmed?w.divisor:null)}`)+row('Água da casa',`${nf(c.water_m3)} m³ • ${brl(c.water_cost)}`)+row('Total de energia e água do caseiro',brl(c.utilities),consolidated?'Valor calculado pelas leituras. A cobrança consta na rubrica conjunta com a iluminação.':'100% distribuído entre os participantes do grupo caseiro.')+row('Salário-base',brl(c.salary),c.salary_in_fee?'Já incluído nas taxas ordinárias; não é cobrado novamente como parcela salarial.':'Cobrado separadamente pelo rateio do caseiro.')+row('Provisão mensal de 13º',brl(c.provisions.thirteenth),'Salário-base ÷ 12.')+row('Provisão mensal de férias + 1/3',brl(c.provisions.vacation),'Salário-base ÷ 9, com ajuste de centavos para o total das provisões.')+row(consolidated?'Provisão calculada sobre o salário-base':'Total das provisões',brl(c.provisions.total),'Salário-base × 7/36. Este cálculo indica a reserva de referência.')+
+  (consolidated?row('13º e férias nas faturas',brl(chargedProvision),'Valor lançado na planilha da competência. Confira esse valor na cobrança.'):''))}
+ <section class="card report-block"><h3>4. Rateios e minha participação</h3>
+ ${consolidated?'<p>Neste mês, os valores das faturas vieram da planilha. Veja o total de cada grupo e quanto entrou na sua fatura.</p>':'<p>Para calcular sua parcela, multiplique o custo do grupo pelas suas cotas e divida pelo total de cotas. O aplicativo distribui os centavos para que a soma feche no valor do grupo.</p>'}
+ ${groupRows}</section>
  ${table('5. Despesas extraordinárias do mês',r.expenses.length?r.expenses.map(x=>row(x.label,brl(x.amount),`${({built:'Responsáveis com construção',all:'Todos os responsáveis com lote',lot:'Por lote',selected:'Grupo selecionado'})[x.scope]||x.scope}; ${x.start_period} a ${x.end_period}; ${x.mode==='installments'?'parcela de um valor total':'valor mensal'}; ${x.count==null?'participantes não registrados':nf(x.count)+' participante(s)'}; ${x.quotas==null?'cotas não registradas':nf(x.quotas)+' cota(s)'}`)).join(''):row('Sem despesas extraordinárias cadastradas',brl(0)))}
- ${table('6. Total mensal do condomínio',Object.entries({energy:'Energia dos ranchos',water:'Água dos ranchos',fee:'Taxas ordinárias',salary:'Salário cobrado separadamente',lighting:'Iluminação e áreas comuns',caretakerUtilities:'Energia e água do caseiro',provision13:'Reserva de 13º',vacation:'Reserva de férias + 1/3',expenses:'Despesas extraordinárias cadastradas',legacyExtra:'Extra do período',solar:'Cobrança solar mensal legada',rounding_previous:'Centavos da fatura anterior',rounding_deferred:'Centavos para a próxima fatura',rounding_discount:'Desconto do arredondamento anterior',rounding:'Arredondamento do mês',rounding_carry:'Crédito de arredondamento a utilizar',other:'Outras rubricas de faturas antigas'}).filter(([key])=>!key.startsWith('rounding')||r.totals[key]).map(([key,label])=>row(label,brl(r.totals[key]))).join('')+row('TOTAL DA COMPETÊNCIA',brl(r.totals.monthly),'O investimento solar com razão própria é consultado em Meu investimento e não está somado aqui.'))}
+ ${table('6. Total mensal do condomínio',totalRows+row('TOTAL DA COMPETÊNCIA',brl(r.totals.monthly),'Consulte o investimento à parte em Energia solar.'))}
  ${invoice&&reading?table('7. Como meu consumo é calculado',row('Meu medidor de energia: anterior → atual',`${value(reading.energy_prev)} → ${value(reading.energy_curr)}`)+row('Meu consumo de energia',delta(reading.energy_prev,reading.energy_curr)==null?'Leituras incompletas':`${nf(delta(reading.energy_prev,reading.energy_curr))} kWh`,'Leitura atual menos leitura anterior.')+row('Minha energia',brl(ownAmount('energy')),rawDetail('energy'))+row('Meu hidrômetro: anterior → atual',`${leituraAgua(reading.water_prev,w.confirmed?w.divisor:null)} → ${leituraAgua(reading.water_curr,w.confirmed?w.divisor:null)}`)+row('Meu consumo de água',delta(reading.water_prev,reading.water_curr)==null?'Leituras incompletas':volumeAgua(delta(reading.water_prev,reading.water_curr),w.confirmed?w.divisor:null),`${nf(w.divisor)} unidades brutas = 1 m³. Custo: consumo × valor unitário da água.`)+row('Minha água',brl(ownAmount('water')),rawDetail('water'))):''}
  ${invoice?table('8. Minha cobrança nesta competência',ownItems.map(i=>row(i.label,brl(i.amount),detalheLeitura(i))).join('')+row('Meu total do mês',brl(invoice?.current_amount))):''}
  <div class="actions no-print"><button class="btn primary" data-action="printreport">Imprimir / salvar explicação em PDF</button></div></article>`;
