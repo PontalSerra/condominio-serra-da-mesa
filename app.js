@@ -54,7 +54,7 @@ import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.84';
+const VERSION='0.3.85';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -422,15 +422,45 @@ function refreshHomeFeatures(){
  if(role==='owner'&&currentOwnerId&&!DEMO)available.push('eleicoes');
  homeFeatures(host,{sb,h,labels:areaNames,available,owner:role==='owner',canShowManager:adminAllowed()&&(!workingProfile||workingProfile==='syndic')}).catch(()=>{});
 }
-function mobileCards(root){
- for(const table of root.querySelectorAll('.resident-payments table,.debt-ledger table,.admin-report table,.community-item table,.closing-guide+div~section.card table')){
-  const headings=[...table.querySelectorAll('thead tr:only-child th')];
-  if(!headings.length||table.querySelector('tbody [colspan],tbody input,tbody select'))continue;
-  const rows=[...table.querySelectorAll('tbody tr')];if(!rows.every(row=>row.cells.length===headings.length))continue;
-  table.classList.add('sheet-cards');
-  for(const row of rows)[...row.cells].forEach((cell,i)=>{cell.dataset.label=headings[i].textContent.trim();});
+// Uma única tabela mantém a ordem, os controles e os totais na tela e na impressão.
+function prepareTable(table){
+ const host=table.parentElement;
+ if(!host?.matches('.table-wrap,.statute-table,.owner-debt-table,.closing-phone-table')||
+    host.matches('.people-table,.solar-contribution-table')||table.closest('.invoice-print-sheet'))return;
+ const header=table.tHead?.rows;
+ let labels=[];
+ if(header?.length===1)labels=Array.from(header[0].cells,c=>c.textContent.trim());
+ else if(table.matches('.reading-grid')&&header?.length===2){
+  const [person,lot,energy,water]=header[0].cells;
+  labels=[person.textContent,lot.textContent,...Array.from(header[1].cells,(c,i)=>
+   (i<energy.colSpan?energy:water).textContent+' · '+c.textContent)];
+ }else if(header?.length)return;
+ const rows=[...table.tBodies,table.tFoot].filter(Boolean).flatMap(section=>[...section.rows]);
+ if(!labels.length&&rows.some(row=>row.cells.length>2))return;
+ host.classList.add('sheet-host');
+ host.classList.toggle('sheet-wide',labels.length>=6);
+ table.classList.add('sheet-cards');
+ for(const row of rows){
+  let column=0;
+  for(const cell of row.cells){
+   const label=labels[column]||'';
+   cell.dataset.label=cell.colSpan===1?label:'';
+   column+=cell.colSpan;
+  }
  }
 }
+// Inclui janelas, relatórios e resultados carregados depois da navegação.
+new MutationObserver(changes=>{
+ const added=new Set();
+ for(const change of changes){
+  for(const node of change.addedNodes){
+   if(node.nodeType!==1||!node.isConnected)continue;
+   if(node.matches('table,thead,tbody,tfoot,tr,th,td'))added.add(node.closest('table'));
+   node.querySelectorAll('table').forEach(t=>added.add(t));
+  }
+ }
+ for(const table of added)if(table)prepareTable(table);
+}).observe(document.body,{childList:true,subtree:true});
 const modalTrail=[],pageTrail=[];
 let lastPage=null;
 const pageState=()=>({active,financeSection,profile:workingProfile,role,person:currentOwnerId,individual:individualMode,period:periodId,registry:typeof registrySection==='undefined'?null:registrySection});
@@ -509,7 +539,6 @@ function render(){
  if($('#registration-notice'))void mountRegistrationReview($('#registration-notice'));
  setTimeout(checkAlerts,800);
  refreshHomeFeatures();
- mobileCards($('#app'));
  if(adminAllowed()&&active==='financeiro'&&financeSection==='queries'){
   mountQuery(store,currentFinancialOverview(),{h,brl,open:report=>{
    assertAdmin();openedReport=report;showTableReport(report.title,report);
@@ -762,7 +791,7 @@ function closingView(p){if(!p)return `<div class="card"><h2>Comece criando um m�
  ${p.revision_open?'<p class="note">Mês em retificação. Os pagamentos já registrados serão abatidos da fatura revisada.</p>':''}
  <div class="actions"><button class="btn outline" data-action="nav" data-id="leituras">Conferir leituras</button><button class="btn outline" data-action="registry-section" data-id="caretaker">Cadastro do caseiro</button></div>
  <div class="layout two" style="margin:18px 0">${extrasCard(p)}${reserveCard(p,calc)}</div>
- ${consolidated?'':`<div class="stats" style="margin-top:18px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="metric"><small>Tarifa utilizada</small><div class="num">${brl(calc.rate)}<span class="mini muted">/kWh</span></div></div><div class="metric"><small>Custo da bomba</small><div class="num">${brl(calc.pumpCost)}</div></div><div class="metric"><small>Iluminação pública (diferença)</small><div class="num">${nf(calc.lightingKwh)} <span class="mini muted">kWh</span></div><div class="hint">${brl(calc.lightingCost)} • ${calc.bCount} participante(s)</div></div></div>
+ ${consolidated?'':`<div class="stats" style="margin-top:18px"><div class="metric"><small>Tarifa utilizada</small><div class="num">${brl(calc.rate)}<span class="mini muted">/kWh</span></div></div><div class="metric"><small>Custo da bomba</small><div class="num">${brl(calc.pumpCost)}</div></div><div class="metric"><small>Iluminação pública (diferença)</small><div class="num">${nf(calc.lightingKwh)} <span class="mini muted">kWh</span></div><div class="hint">${brl(calc.lightingCost)} • ${calc.bCount} participante(s)</div></div></div>
  ${allocationGroupSummary(calc)}`}
  ${!closed&&calc.errors.length?`<div class="note alert"><b>Corrija antes de fechar:</b><ul>${calc.errors.map(e=>`<li>${h(e)}</li>`).join('')}</ul></div>`:''}
  ${consolidated?'':`<div class="note ${Math.abs(calc.energyDifference)>.01?'alert':''}" style="margin:12px 0"><b>Conferência da energia:</b> conta geral ${brl(p.general_invoice)} • custos estimados (ranchos, iluminação e ${p.pump_inside_general!==false?'bomba incluída':'bomba fora da conta geral'}) ${brl(calc.expectedEnergy)} • diferença ${brl(calc.energyDifference)}. Se houver diferença, confira tarifa, créditos, tributos e medidores antes do fechamento. A diferença de kWh, e não a diferença em reais, forma a rubrica iluminação pública.</div>`}
@@ -2797,7 +2826,7 @@ async function boot(){try{
   if(date!==e.target.value){e.target.value=date;message('Vencimento ajustado para segunda-feira, '+fmtDate(date)+'.');}
  }
  if(e.target.id==='assist-owner'){if(adminAllowed())renderAssistedBills();return;}
- if(e.target.id==='receipt-owner-filter'||e.target.id==='receipt-show-reversals'){if(!adminAllowed())return;receiptOwnerFilter=$('#receipt-owner-filter')?.value||'';showReceiptReversals=$('#receipt-show-reversals')?.checked===true;const host=$('#receipt-filter-results');if(host){host.innerHTML=paymentHistoryHtml(receiptOwnerFilter||null,true);mobileCards(host);}return;}
+ if(e.target.id==='receipt-owner-filter'||e.target.id==='receipt-show-reversals'){if(!adminAllowed())return;receiptOwnerFilter=$('#receipt-owner-filter')?.value||'';showReceiptReversals=$('#receipt-show-reversals')?.checked===true;const host=$('#receipt-filter-results');if(host){host.innerHTML=paymentHistoryHtml(receiptOwnerFilter||null,true);}return;}
   if(e.target.form?.id==='household-invite-form'&&e.target.name==='relationship'){
    const form=e.target.form,family=e.target.value==='family';
    form.querySelector('#invite-kinship-field').hidden=!family;
@@ -3122,7 +3151,7 @@ function solarView(receiptsOnly=false){
  if(role==='owner'&&!currentOwnerId)return '<div class="note">Conta não vinculada.</div>';
  const participants=store.solar_participants.filter(p=>adminAllowed()||p.owner_id===currentOwnerId).sort(compareOwnerRows);
  const stats=participants.map(p=>solarBalance(p,store.solar_transactions));
- return `${receiptsOnly?'':`<div class="sect" data-solar-overview-anchor><p>Uma cota por responsável participante, incluindo seus vários lotes. Duas casas independentes de responsáveis diferentes podem ter duas participações no mesmo lote.</p>${adminAllowed()?'<div class="actions"><button class="btn primary" data-action="solarnew">＋ Participante</button><button class="btn light" data-action="solarimport">Importar Excel conferido</button><button class="btn outline" data-action="solar-addendum">Lançar adendo</button></div>':''}</div>`}${store.solar_transactions.some(t=>t.source_reported&&participants.some(p=>p.id===t.participant_id))?'<div class="pending-note" style="margin-bottom:16px">Há valores informados na planilha de origem. Os saldos são calculados pelos lançamentos registrados e estão sujeitos à conferência pela administração.</div>':''}<div class="stats"><div class="metric"><small>Cotas e ajustes</small><div class="num">${brl(sum(stats,x=>x.due))}</div></div><div class="metric green"><small>Recebimentos registrados</small><div class="num">${brl(sum(stats,x=>x.paid))}</div></div><div class="metric gold"><small>Pendente</small><div class="num">${brl(sum(stats,x=>Math.max(0,x.balance)))}</div></div><div class="metric"><small>Créditos</small><div class="num">${brl(sum(stats,x=>Math.max(0,-x.balance)))}</div></div></div><section class="card"><h2>${adminAllowed()?'Participantes do investimento':'Minha participação'}</h2><div class="table-wrap"><table><thead><tr><th>Responsável / lotes</th><th class="right">Cota ajustada</th><th class="right">Recebido</th><th class="right">Saldo devedor / crédito (−)</th><th></th></tr></thead><tbody>${participants.map((p,i)=>`<tr><td><b>${h(store.owners.find(o=>o.id===p.owner_id)?.name||'Responsável')}</b><div class="mini muted">${h((p.lot_ids||[]).map(id=>store.lots.find(l=>l.id===id)?.number||'Vínculo histórico').join(' / '))}</div></td><td class="amount">${brl(stats[i].due)}</td><td class="amount">${brl(stats[i].paid)}</td><td class="amount">${brl(stats[i].balance)}<div><span class="pill ${stats[i].balance>0?'red':'green'}">${stats[i].balance>0?'Em aberto':stats[i].balance<0?'Pago · com crédito':'Pago'}</span></div></td><td><button class="btn sm light" data-action="solarstatement" data-id="${p.id}">Extrato</button>${adminAllowed()?` <button class="btn sm primary" data-action="solarpayment" data-id="${p.id}">${receiptsOnly?'Registrar recebimento':'Lançamento'}</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma participação cadastrada.</td></tr>'}</tbody></table></div></section><div class="note">O investimento tem controle próprio. Seus recebimentos não quitam taxas ordinárias. Para evitar cobrança duplicada, não lance a mesma cota também no campo solar legado do fechamento mensal.</div>${receiptsOnly?'':investmentDocumentsHtml(store.community_items,adminAllowed(),{h,fmtDate})}`;
+ return `${receiptsOnly?'':`<div class="sect" data-solar-overview-anchor><p>Uma cota por responsável participante, incluindo seus vários lotes. Duas casas independentes de responsáveis diferentes podem ter duas participações no mesmo lote.</p>${adminAllowed()?'<div class="actions"><button class="btn primary" data-action="solarnew">＋ Participante</button><button class="btn light" data-action="solarimport">Importar Excel conferido</button><button class="btn outline" data-action="solar-addendum">Lançar adendo</button></div>':''}</div>`}${store.solar_transactions.some(t=>t.source_reported&&participants.some(p=>p.id===t.participant_id))?'<div class="pending-note" style="margin-bottom:16px">Há valores informados na planilha de origem. Os saldos são calculados pelos lançamentos registrados e estão sujeitos à conferência pela administração.</div>':''}<div class="stats"><div class="metric"><small>Cotas e ajustes</small><div class="num">${brl(sum(stats,x=>x.due))}</div></div><div class="metric green"><small>Recebimentos registrados</small><div class="num">${brl(sum(stats,x=>x.paid))}</div></div><div class="metric gold"><small>Pendente</small><div class="num">${brl(sum(stats,x=>Math.max(0,x.balance)))}</div></div><div class="metric"><small>Créditos</small><div class="num">${brl(sum(stats,x=>Math.max(0,-x.balance)))}</div></div></div><section class="card"><h2>${adminAllowed()?'Participantes do investimento':'Minha participação'}</h2><div class="table-wrap solar-investment"><table><thead><tr><th>Responsável / lotes</th><th class="right">Cota ajustada</th><th class="right">Recebido</th><th class="right">Saldo devedor / crédito (−)</th><th></th></tr></thead><tbody>${participants.map((p,i)=>`<tr><td><b>${h(store.owners.find(o=>o.id===p.owner_id)?.name||'Responsável')}</b><div class="mini muted">${p.lot_ids?.length>1?'Lotes':'Lote'} ${h((p.lot_ids||[]).map(id=>store.lots.find(l=>l.id===id)?.number||'Vínculo histórico').join(' / '))}</div></td><td class="amount">${brl(stats[i].due)}</td><td class="amount">${brl(stats[i].paid)}</td><td class="amount"><strong>${brl(stats[i].balance)}</strong><div><span class="pill ${stats[i].balance>0?'red':'green'}">${stats[i].balance>0?'Em aberto':stats[i].balance<0?'Pago · com crédito':'Pago'}</span></div></td><td><button class="btn sm light" data-action="solarstatement" data-id="${p.id}">Extrato</button>${adminAllowed()?` <button class="btn sm primary" data-action="solarpayment" data-id="${p.id}">${receiptsOnly?'Registrar recebimento':'Lançamento'}</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma participação cadastrada.</td></tr>'}</tbody></table></div></section><div class="note">O investimento tem controle próprio. Seus recebimentos não quitam taxas ordinárias. Para evitar cobrança duplicada, não lance a mesma cota também no campo solar legado do fechamento mensal.</div>${receiptsOnly?'':investmentDocumentsHtml(store.community_items,adminAllowed(),{h,fmtDate})}`;
 }
 function solarAddendumParticipants(){
  return store.solar_participants.filter(p=>store.owners.some(o=>o.id===p.owner_id&&o.active!==false)).sort((a,b)=>a.id.localeCompare(b.id));

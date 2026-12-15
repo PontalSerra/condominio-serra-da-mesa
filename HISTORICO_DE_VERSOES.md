@@ -1,3 +1,7 @@
+## 0.3.85 · Tabelas e colunas no celular · nº 149
+
+No celular, cada participante do investimento aparece com os lotes, os valores, a situação e as ações disponíveis. A revisão alcança também as demais tabelas, os campos de leitura, os totais, as janelas e os relatórios. O rateio individual mostra a fração de cotas quando conhecida.
+
 ## 0.3.84 · Contribuições de energia solar no celular · nº 148
 
 A página de Energia solar exibe nomes, lotes, valores e situação do pagamento de forma legível no celular.

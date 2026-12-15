@@ -1,3 +1,7 @@
+## 0.3.85 · Tabelas e colunas no celular · nº 149
+
+A tabela conserva os controles e a ordem de leitura. A largura do painel, o tamanho da letra e a quantidade de colunas determinam quando mostrar fichas. A impressão conserva as colunas. O mesmo tratamento se aplica às janelas e aos resultados de filtros.
+
 ## 0.3.84 · Contribuições de energia solar no celular · nº 148
 
 As fichas e a tabela da consulta coletiva usam as mesmas contribuições. A largura disponível e o tamanho da letra determinam a apresentação.

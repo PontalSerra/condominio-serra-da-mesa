@@ -1,3 +1,9 @@
+## 0.3.85 · Tabelas e colunas no celular · nº 149
+
+Executar `python tests/telas/verificar.py` com Playwright e Chromium. O teste usa dados fictícios e percorre a navegação da administração e do morador, seções, relatórios e formulários de 320 a 1440 px nos três tamanhos de letra. Conferir valores, lotes, crédito, ações e impressão. Repetir com `npm test` e `npm run check`. A simulação local não cobre sessões reais ou aparelhos físicos.
+
+Resultado em Chromium local com dados fictícios em 14/12/2026 — 103 cenários em sete larguras e três tamanhos de letra, sem falhas detectadas nas 2.163 combinações. Abertura de Extrato e Lançamento conferida sem gravar. A consulta coletiva do morador foi testada separadamente por Início e Mais. Conferidos também os modelos de ronda e conselho, nove páginas de entrada e apoio e a troca do cache com arquivo desatualizado. Sintaxe válida e 285 testes automatizados aprovados. O teste do cache acompanha a versão do pacote e o de pessoas verifica a referência em maiúsculas. Recursos restritos à conta técnica foram revisados no código.
+
 ## 0.3.84 · Contribuições de energia solar no celular · nº 148
 
 Abrir Energia solar pelo Início e por Mais. Verificar nomes longos e múltiplos lotes, cota, recebido, saldo, crédito e situação nos três tamanhos de letra, de 320 a 1440 px.

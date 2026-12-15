@@ -60,7 +60,7 @@ export function reportHtml(report,invoice,ui) {
    <dl class="allocation-details">
     ${metric(consolidated?'Total nas faturas':'Custo total',total==null?'Não registrado':brl(total))}
     ${consolidated?'':metric('Participantes',count(g.count))+metric('Cotas totais',count(g.quotas))}
-    ${invoice&&!consolidated?metric('Minhas cotas',count(weight)):''}
+    ${invoice&&!consolidated?metric('Minhas cotas',weight!=null&&g.quotas>0?`${count(weight)} / ${count(g.quotas)}`:count(weight)):''}
     ${invoice?metric('Minha parcela',brl(amount)):''}
    </dl></section>`;
  }).join('');
@@ -70,7 +70,7 @@ export function reportHtml(report,invoice,ui) {
   salary:'Salário cobrado separadamente',lighting:groups[1].label,caretakerUtilities:'Energia e água do caseiro',
   ...(consolidated?{combinedProvision:'13º salário e férias'}:{provision13:'Reserva de 13º',vacation:'Reserva de férias + 1/3'}),
   expenses:'Despesas extraordinárias cadastradas',legacyExtra:'Extra do período',solar:'Cobrança solar mensal legada',
-  rounding_previous:'Centavos da fatura anterior',rounding_deferred:'Centavos a levar para a próxima fatura',
+  rounding_previous:'Centavos da fatura anterior',rounding_deferred:'Centavos para a próxima fatura',
   rounding_discount:'Desconto do arredondamento anterior',rounding:'Arredondamento do mês',
   rounding_carry:'Crédito de arredondamento a utilizar',other:'Outras rubricas de faturas antigas',
  };

@@ -1,3 +1,7 @@
+## 0.3.85 · Tabelas e colunas no celular · nº 149
+
+Energia solar, Caixa, Leituras, cadastros e relatórios compartilham a adaptação das tabelas. A consulta coletiva de energia solar e a lista de lotes mantêm suas fichas específicas. As regras de edição e os cálculos permanecem iguais.
+
 ## 0.3.84 · Contribuições de energia solar no celular · nº 148
 
 Na consulta coletiva da energia solar, telas estreitas ou com letra ampliada exibem uma ficha por participante. Em telas largas com letra normal, a tabela facilita a comparação.

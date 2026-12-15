@@ -34,12 +34,15 @@ test('service worker não ativa pacote novo com script antigo no cache HTTP',asy
  let pending; const event={waitUntil:p=>pending=p};
  handlers.install(event); await assert.rejects(pending,/versão anterior de .\/app\.js/);assert.equal(commits.size,0);
  stale='report-pdf.js';handlers.install(event);await assert.rejects(pending,/versão anterior de .\/report-pdf\.js/);assert.equal(commits.size,0);
+ stale='style.css';handlers.install(event);await assert.rejects(pending,/versão anterior de .\/style\.css/);assert.equal(commits.size,0);
  stale=null;handlers.install(event);await pending;
- assert.match(commits.get(scope+'app.js'),/const VERSION='0\.3\.77'/);
+ const {version}=JSON.parse(await fs.readFile(new URL('../package.json',import.meta.url),'utf8'));
+ assert.ok(commits.get(scope+'app.js').includes(`const VERSION='${version}'`));
+ const cacheVersion='v'+version.replaceAll('.','');
  assert.ok(commits.has(scope+'pdf-acoes.js'));
  assert.ok(commits.has(scope+'invoice-print.js'));
  assert.match(commits.get(scope+'report-pdf.js'),/PONTAL DA SERRA · RELATÓRIO/);
- assert.ok(requests.every(([release,policy])=>release?.includes('v0377')&&policy==='reload'));
+ assert.ok(requests.every(([release,policy])=>release?.endsWith(cacheVersion)&&policy==='reload'));
  assert.ok([...commits.keys()].every(k=>!k.includes('?')));
 });
 

@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {registryName} from '../pessoas.js';
 
 const source=await readFile(new URL('../app.js',import.meta.url),'utf8');
 const views=source.slice(source.indexOf('function lotRegistry()'),source.indexOf('function paymentHistoryHtml('));
 const owners=[{id:'o1',name:'Titular A'},{id:'o2',name:'Titular B'}];
 const lots=owners.map((o,i)=>({id:'l'+i,owner_id:o.id,number:String(i+1)}));
-const context={store:{owners,lots},h:String};
+const context={store:{owners,lots},h:String,adminAllowed:()=>false,DEMO:true,registryPhoto:()=>'',registryName};
 for(const [view,rows,actions,field] of [
  ['lotRegistry',lots,['lotedit','lotaccess','financiallink'],'Responsável financeiro']
 ]){
@@ -19,7 +20,7 @@ for(const [view,rows,actions,field] of [
   cards.forEach((card,i)=>{
    assert.ok(card.includes('data-field="'+field+'"'));
    assert.ok(card.includes('class="people-tools'));
-   assert.ok(card.includes(owners[i].name));
+   assert.ok(card.includes(owners[i].name.toUpperCase()));
    assert.deepEqual([...card.matchAll(/data-action="(\w+)" data-id="(\w+)"/g)].map(m=>m.slice(1)),actions.map(a=>[a,rows[i].id]));
   });
  });
@@ -46,9 +47,9 @@ test('135 · cadastro compacto, duas pessoas proprietárias do mesmo nível e fa
  assert.doesNotMatch(list,/allocationrule|owneredit|profiledata|Saldo histórico|accessinvite/);
  const body=personFile(g,ctx,'');
  assert.equal((body.match(/<small>Coproprietário/g)||[]).length,2);
- assert.ok(body.indexOf('João')<body.indexOf('Familiares e pessoas autorizadas'));
- assert.match(body,/Contato de cobrança<\/dt><dd>João/);
- assert.match(body,/Representante para votação<\/dt><dd>Ana/);
+ assert.ok(body.includes('JOÃO')&&body.indexOf('JOÃO')<body.indexOf('Familiares e pessoas autorizadas'));
+ assert.match(body,/Contato de cobrança<\/dt><dd>JOÃO/);
+ assert.match(body,/Representante para votação<\/dt><dd>CONTA DE COBRANÇA/);
  assert.match(body,/Recebimento autorizado/);
  assert.doesNotMatch(body,/data-choice|data-action="removemember" data-id="a"/);
  assert.match(body,/Cargo atual · registro de 12\/10\/2026/);
@@ -66,7 +67,7 @@ test('135 · separar copropriedade de acesso à cobrança, contato sem conta e h
  const g=household(o,ctx),body=personFile(g,ctx,'');
  assert.equal(g.offices.length,0);
  assert.match(body,/Mandato encerrado/);
- assert.match(body,/Sem login/);
+ assert.match(body,/SEM LOGIN/);
  assert.doesNotMatch(body,/Recebimento autorizado|data-action="profiledata" data-id="other"/);
  assert.match(body,/data-action="members" data-id="other"/);
  assert.equal(g.people.filter(p=>p.id).length,3);
@@ -107,7 +108,7 @@ test('136 · convite pendente não recebe os dados do titular e a lista não tra
  ctx.ownerships[0].contacts=[{full_name:'Pessoa sem acesso',relationship:'authorized',phone:'00999998888'}];
  const g=household(o,ctx),list=personList([g],ctx),body=personFile(g,ctx,'');
  assert.doesNotMatch(list,/CPF|00911112222|00999998888/);
- const pending=body.split('Pessoa sem acesso')[1].split('</details>')[0];
+ const pending=body.split('PESSOA SEM ACESSO')[1].split('</details>')[0];
  assert.match(pending,/99999-8888/);
  assert.doesNotMatch(pending,/91111-2222|profiledata|data-account/);
  assert.equal((body.match(/class="person-fields-host"/g)||[]).length,3);

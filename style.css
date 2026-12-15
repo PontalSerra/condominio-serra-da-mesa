@@ -406,15 +406,6 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
  html:is([data-texto=grande],[data-texto=maior]) body :is(.actions,.sect,.top,.top-actions){flex-wrap:wrap}
  html:is([data-texto=grande],[data-texto=maior]) body :is(.btn,button){white-space:normal;overflow-wrap:anywhere;height:auto}
 }
-@media(max-width:650px){
- .sheet-cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .sheet-cards,.sheet-cards tbody,.sheet-cards tr{display:block;min-width:0;width:100%}
- .sheet-cards tbody tr{border:1px solid var(--border,#b5c6c2);border-radius:12px;margin:10px 0;padding:6px}
- .sheet-cards td{display:grid;grid-template-columns:minmax(85px,40%) minmax(0,1fr);gap:8px;text-align:left;white-space:normal;overflow-wrap:anywhere}
- .sheet-cards td::before{content:attr(data-label);font-weight:600}
- .sheet-cards tfoot{display:block}.sheet-cards tfoot tr{display:flex;flex-wrap:wrap;gap:4px}
- .sheet-cards tfoot td{display:block}.sheet-cards tfoot td::before{display:none}
-}
 .promoted-feature{border-inline-start:6px solid #00766c;margin:12px 0}.promoted-feature small{color:var(--ink);font-weight:700}
 #home-features:not(:empty){margin-bottom:14px}
 
@@ -528,12 +519,6 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
  .shell.resident-shell .nav.mobile{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding-inline:6px}
  .shell .nav.mobile button{font-size:14px;min-height:58px;white-space:normal;line-height:1.15}
  .shell .nav.mobile button.active{background:#fff7dc;color:#163b3a;border:2px solid #bc923e}
- .shell .resident-payments table :is(thead,tfoot){display:none}
- .shell .resident-payments table,.shell .resident-payments table :is(tbody,tr,td){display:block;white-space:normal;width:100%;min-width:0}
- .shell .resident-payments table td[data-label]{text-align:right;padding:9px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
- .resident-payments td[data-label]::before{content:attr(data-label);font-weight:700;text-align:left}
- .resident-payments td:last-child::before{display:none}
- .resident-payments tr{margin-bottom:16px}
  .shell .main .top-actions>label{flex-wrap:wrap}
  .shell .main .top-actions>label select{max-width:100%}
  .shell .main :is(.form-grid,.layout,.stats,.actions,.balance-row,.sect){max-width:100%;overflow-wrap:anywhere}
@@ -560,8 +545,6 @@ pontal-noticias.noticias-regiao{display:block;min-width:0}
 .main>.top .top-actions .size-control{flex:none}
 .resident-shell .main>.top>div:first-child{flex:1 1 155px}
 .shell .main .card .btn + p{margin-top:18px}
-.main .resident-payments .sheet-cards tr{padding-inline:0}
-.shell .main .card.resident-payments td[data-label]{min-width:0;white-space:normal}
 @media(max-width:760px){
  .resident-home .main>.top:has(.area-switch){order:0}
  .main>.top .top-actions:has(.area-switch){width:100%;justify-content:flex-start}
@@ -822,3 +805,83 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 .reading-utilities .metric{min-width:0}
 .reading-utilities .num{overflow-wrap:break-word}
 .allocation-group{break-inside:avoid}
+
+/* A largura útil da tabela inclui as limitações do painel ou da janela. */
+@media screen {
+ .sheet-host {container:sheet / inline-size;min-width:0;max-width:100%}
+ .sheet-host .sheet-cards :is(th,td) {overflow-wrap:normal;word-break:normal}
+ .sheet-host .sheet-cards :is(.amount,.pill,button) {overflow-wrap:normal;word-break:normal}
+ .sheet-host .sheet-cards td {overflow-wrap:break-word}
+ .sheet-host .sheet-cards td.amount {overflow-wrap:normal}
+ .sheet-host .sheet-cards :is(.amount,.pill) {font-variant-numeric:tabular-nums}
+ .sheet-host .sheet-cards .amount {white-space:normal}
+ .report-wide .sheet-host .sheet-cards {min-width:0}
+ .report-wide .sheet-host .sheet-cards th {white-space:normal}
+ .shell .delinquency-charts {grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+ .shell .delinquency-chart dl>div {flex-wrap:wrap}
+ .shell .delinquency-chart dl dd {white-space:nowrap}
+ .sheet-host .sheet-cards .owner-identity {flex-wrap:wrap}
+ .sheet-host .sheet-cards .owner-identity .portrait-placeholder {flex:none;width:min-content;min-width:4em;padding:4px;overflow-wrap:normal}
+ .sheet-host .sheet-cards .owner-identity strong {flex:1 1 10em;min-width:0}
+ .statute-table.sheet-host .sheet-cards tbody tr td {overflow-wrap:anywhere}
+ .shell .sect {flex-wrap:wrap}
+ .shell .sect>.btn {flex-shrink:0;max-width:100%}
+ .sheet-host .sheet-cards :is(th,td) .btn {max-width:100%;white-space:normal;overflow-wrap:normal}
+ .solar-investment .sheet-cards td:last-child .btn {margin-block:5px}
+ .modal .sort-control,.modal .sort-control select {min-width:0;max-width:100%;flex-wrap:wrap}
+ .shell .owner-debt-header {flex-wrap:wrap}
+ .shell .owner-debt-header .btn {flex:none}
+ .shell .owner-debt-header>div {flex:1 1 11rem}
+ .shell .cash-tabs {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+ html:is([data-texto=grande],[data-texto=maior]) .shell .cash-tabs {grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}
+ .shell .stats {grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr))}
+ .shell .main .stats .metric .num {overflow-wrap:normal;font-variant-numeric:tabular-nums}
+ /* O limite varia conforme o número de colunas e o tamanho de leitura. */
+ .sheet-host {font-size:1rem}
+ .report-wide .sheet-host,.sheet-host.sheet-wide,html:is([data-texto=grande],[data-texto=maior]) .sheet-host {font-size:1.55rem}
+ .sheet-host:has(th:nth-child(10)),html:is([data-texto=grande],[data-texto=maior]) .sheet-host.sheet-wide {font-size:2rem}
+ @container sheet (max-width:48em) {
+  .sheet-host table.sheet-cards,.sheet-host .sheet-cards :is(tbody,tfoot,tr) {
+   display:block;width:100%;min-width:0;max-width:100%;height:auto
+  }
+  .sheet-host table.sheet-cards {font-size:15px;position:relative}
+  .sheet-host .sheet-cards thead {
+   position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+  }
+  .sheet-host .sheet-cards :is(tbody,tfoot) tr {padding:10px 12px;background:var(--surface)}
+  .sheet-host .sheet-cards tr+tr,.sheet-host .sheet-cards tfoot tr {border-top:6px solid var(--line)}
+  .sheet-host table.sheet-cards :is(tbody,tfoot) tr>:is(td,th) {
+   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;
+   min-width:0;width:auto;max-width:100%;height:auto;position:static;padding:7px 0;
+   font-size:inherit;line-height:1.4;letter-spacing:normal;text-transform:none;white-space:normal;
+   border:0;text-align:left;box-shadow:none;overflow-wrap:normal
+  }
+  .sheet-host table.sheet-cards :is(tbody,tfoot) tr>:is(td,th):first-child {
+   display:block;font-weight:800;padding-top:4px;overflow-wrap:anywhere
+  }
+  .sheet-host table.sheet-cards :is(tbody,tfoot) [data-label]:not([data-label=""])::before {
+   content:attr(data-label);font-weight:500;color:var(--muted);text-align:left;white-space:normal;max-width:100%
+  }
+  .sheet-host table.sheet-cards :is(tbody,tfoot) tr>:first-child[data-label]:not([data-label=""])::before {
+   display:block;margin-bottom:3px;font-size:.9em
+  }
+  .sheet-host table.sheet-cards :is(tbody,tfoot) tr>:is(td,th):empty {display:none}
+  .sheet-host .sheet-cards :is(tbody,tfoot) tr>:is(th,td)+:is(th,td) {border-top:1px solid var(--line)}
+  .sheet-host .sheet-cards :is(td,th)>:is(.mini,small,details,div,fieldset) {flex-basis:100%;min-width:0;max-width:100%}
+  .sheet-host .sheet-cards :is(td,th)>:is(.mini,small,details,div) {overflow-wrap:anywhere}
+  .sheet-host .sheet-cards :is(td,th) .pill {font-size:14px;max-width:100%;white-space:normal}
+  .sheet-host .sheet-cards :is(td,th) .btn {font-size:14px;flex:1 1 auto;height:auto;min-height:42px;margin-block:4px}
+  .sheet-host .sheet-cards :is(input,select,textarea) {min-width:0;max-width:100%}
+  .sheet-host .sheet-cards input[data-meter-reading] {width:9em}
+  .sheet-host .sheet-cards .owner-debt-person {white-space:normal;overflow-wrap:anywhere}
+  .sheet-host .sheet-cards .owner-debt-name {min-height:40px}
+  .sheet-host.solar-investment table.sheet-cards tbody tr>td:first-child[data-label]:not([data-label=""])::before {display:none}
+  .sheet-host.solar-investment .sheet-cards .amount div {text-align:right}
+  .sheet-host.solar-investment .sheet-cards td:last-child {row-gap:10px}
+  .sheet-host.solar-investment .sheet-cards td:first-child {font-size:1.08em}
+  .sheet-host.solar-investment .sheet-cards td:first-child .mini {font-size:.94em;font-weight:500}
+ }
+}
+@media screen {
+ html:is([data-texto=grande],[data-texto=maior]) .shell .resident-shortcuts button {min-width:min(100%,9em)}
+}
