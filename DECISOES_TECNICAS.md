@@ -1,3 +1,7 @@
+## 0.3.88 · Uso do Pontal instalado no celular · nº 152
+
+A migração supabase/migracao_v0_3_88_uso_instalado.sql mantém as assinaturas das funções. O prefixo app: é removido antes da validação do evento e sinaliza a janela independente em iOS ou Android. A visita guarda um sinal cumulativo sem identificar o aparelho ou a origem do link. A consulta usa o vínculo de morador e reserva o indicador ao administrador técnico. A janela de coleta e a expiração são preservadas. Para reverter, restaurar a interface anterior e as duas funções da migração 0.3.24, mantendo a coluna opcional até a expiração dos dados.
+
 ## 0.3.87 · Ícone do Pontal depois do cadastro · nº 151
 
 A orientação é exibida depois de salvar o último dado obrigatório. Reutiliza a janela do Pontal e o evento de instalação do navegador. O morador escolhe iPhone ou Android. O endereço para copiar exclui dados do convite e da conta.

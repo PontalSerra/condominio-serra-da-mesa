@@ -1,3 +1,7 @@
+## 0.3.88 · Uso do Pontal instalado no celular · nº 152
+
+O indicador considera as aberturas da versão 0.3.88 em diante durante o acompanhamento temporário. Instalação não confirmada também abrange contas sem nova visita. Uma abertura anterior não comprova que o ícone continua no aparelho.
+
 ## 0.3.87 · Ícone do Pontal depois do cadastro · nº 151
 
 No celular, o Pontal pergunta qual aparelho o morador usa após a conclusão do cadastro. O botão Instalar aplicativo também abre a escolha. O acesso à área do morador independe da instalação.

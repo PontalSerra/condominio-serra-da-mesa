@@ -1,3 +1,10 @@
+import {installPlatform, installedAsApp} from './instalacao-facil.js';
+
+export function openedAsMobileApp(nav, win) {
+  return installPlatform(nav.userAgent, nav.platform, nav.maxTouchPoints) !== 'desktop'
+    && installedAsApp(win.matchMedia?.('(display-mode: standalone)')?.matches, nav.standalone === true);
+}
+
 const VISIT_KEY = 'pontal_uso_temporario';
 const VISIT_GAP = 30 * 60 * 1000;
 const CHECK_INTERVAL = 60 * 1000;
@@ -53,24 +60,36 @@ export function createUsageTracker(getClient, getUser) {
   async function record(event, {screen = false, period = null} = {}) {
     const client = getClient();
     const user = getUser();
-    if (!client || !user || !navigator.onLine || !Object.hasOwn(labels, event)) return;
+    if (!client || !user || !navigator.onLine) return;
+    let current, trackedEvent;
     try {
+      const installed = openedAsMobileApp(navigator, window);
+      // Em telas sem histórico próprio, registrar só a visita, sem o nome da tela.
+      if (!Object.hasOwn(labels, event) || event === 'visit') {
+        if (!screen || !installed) return;
+        event = 'visit';
+      }
+      trackedEvent = installed && event !== 'logout' ? 'app:' + event : event;
       if (!(await enabled(client, user)) || getUser() !== user) return;
-      const current = currentVisit(user);
-      if (screen && current.screen === event) return;
+      current = currentVisit(user);
+      if (screen && current.screen === trackedEvent) return;
       if (screen) {
-        current.screen = event;
+        current.screen = trackedEvent;
         saveVisit();
       }
       const {data} = await client.rpc('pontal_record_app_usage', {
-        p_visit: current.id, p_event: event, p_period: period
+        p_visit: current.id, p_event: trackedEvent, p_period: period
       });
-      if (screen && data !== true && visit === current && current.screen === event) {
+      if (screen && data !== true && visit === current && current.screen === trackedEvent) {
         delete current.screen;
         saveVisit();
       }
     } catch {
-      // Falhas da coleta não interferem no aplicativo.
+      // Uma falha de conexão permite nova tentativa na mesma tela.
+      if (screen && current && visit === current && current.screen === trackedEvent) {
+        delete current.screen;
+        saveVisit();
+      }
     }
   }
 
@@ -100,8 +119,12 @@ export function createUsageTracker(getClient, getUser) {
 
 export function usageReportHtml(report, h) {
   const {accounts = [], registrations = [], email = {}} = report;
+  const confirmed = accounts.filter(a => a.used_mobile_app === true).length;
+  const hasStatus = accounts.some(a => typeof a.used_mobile_app === 'boolean');
+  const installation = a => typeof a.used_mobile_app !== 'boolean' ? '' :
+    `<br><span class="pill usage-install${a.used_mobile_app ? ' green' : ''}">Instalação ${a.used_mobile_app ? 'confirmada' : 'não confirmada'}</span>`;
   const accountRows = accounts.map(account => `<tr>
-    <td><button class="btn sm light" data-action="usage-history" data-id="${h(account.user_id)}" data-name="${h(account.name)}" data-pdf-text>${h(account.name)}</button></td>
+    <td><button class="btn sm light" data-action="usage-history" data-id="${h(account.user_id)}" data-name="${h(account.name)}" data-pdf-text>${h(account.name)}</button>${installation(account)}</td>
     <td>${h(account.visits)}</td><td>${h(account.logins)}</td><td>${h(account.logouts)}</td>
     <td>${h(formattedDate(account.last_activity))}</td></tr>`).join('');
   const registrationRows = registrations.map(person => `<li>
@@ -129,8 +152,10 @@ export function usageReportHtml(report, h) {
     </section>
     <section class="card">
       <h3>Uso por morador</h3>
-      <p><strong>${accounts.length} conta(s) com uso registrado.</strong> Uma nova visita começa ao abrir o app ou voltar após 30 minutos fora. Saídas são registradas pelo botão Sair da conta.</p>
-      <div class="table-wrap"><table><thead><tr><th>Morador</th><th>Visitas</th><th>Logins</th><th>Saídas</th><th>Última atividade</th></tr></thead>
+      ${hasStatus ? `<p><strong>Uso do aplicativo instalado em ${confirmed} de ${accounts.length} contas.</strong></p>
+      <p>A confirmação aparece quando o morador usa o Pontal instalado no celular. Sem confirmação, a instalação é desconhecida. A remoção do ícone não é detectada.</p>` : ''}
+      <p>Uma nova visita começa ao abrir o app ou voltar após 30 minutos fora. Saídas são registradas pelo botão Sair da conta.</p>
+      <div class="table-wrap"><table class="usage-accounts"><thead><tr><th>Morador</th><th>Visitas</th><th>Logins</th><th>Saídas</th><th>Última atividade</th></tr></thead>
       <tbody>${accountRows || '<tr><td colspan="5">Nenhuma visita registrada.</td></tr>'}</tbody></table></div>
     </section></div>`;
 }

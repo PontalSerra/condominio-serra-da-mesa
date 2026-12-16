@@ -1,3 +1,7 @@
+## 0.3.88 · Uso do Pontal instalado no celular · nº 152
+
+Em Painel técnico → Uso do aplicativo → Uso por morador, cada conta vinculada mostra se já abriu o Pontal instalado no celular. A lista inclui cadastros anteriores, mesmo sem visita recente.
+
 ## 0.3.87 · Ícone do Pontal depois do cadastro · nº 151
 
 Instruções de instalação com o primeiro nome do morador, adaptadas ao iPhone ou ao Android, ao navegador e à disponibilidade da instalação direta. O ícone do tucunaré ajuda a reconhecer o aplicativo.

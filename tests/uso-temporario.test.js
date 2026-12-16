@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {usageReportHtml} from '../uso-temporario.js';
+import {usageReportHtml, openedAsMobileApp} from '../uso-temporario.js';
 
 const admin = '10000000-0000-4000-8000-000000000001';
 const resident = '20000000-0000-4000-8000-000000000002';
@@ -101,10 +101,85 @@ test('piloto respeita a janela, separa visitas de logins e restringe o relatóri
   assert.match(summary,/Último e-mail de confirmação/);
   assert.match(summary,/Referência conservadora/);
   await assert.rejects(asUser(resident,'SELECT public.pontal_stop_app_usage() AS value'),/administrativo/);
+  // A migração preserva os eventos antigos, incluindo o cadastro anterior à coleta.
+  await db.exec(`
+    CREATE FUNCTION public.pontal_minha_conta_tecnica() RETURNS boolean LANGUAGE sql STABLE AS
+      $$SELECT auth.uid()='${admin}'$$;
+    INSERT INTO public.owners VALUES(gen_random_uuid(),'${resident}','Outro lote');
+  `);
+  const update = await readFile(new URL('../supabase/migracao_v0_3_88_uso_instalado.sql',import.meta.url),'utf8');
+  await db.exec(update);
+  await db.exec(update);
+  const before = await report();
+  assert.deepEqual(before.accounts.map(a=>[a.user_id,a.visits,a.used_mobile_app]),[[relative,0,false],[resident,1,false]]);
+  assert.equal(before.accounts[0].last_activity,null);
+  await assert.rejects(asUser(relative,'SELECT public.pontal_app_usage_report() AS value'),/administrativo/);
+  assert.equal(await record(outsider,'app:inicio'),false);
+  assert.equal(await record(relative,'app:registration'),false);
+  assert.equal(await record(relative,'app:visit','2026-11'),false);
+  assert.equal(await record(relative,'app:inventado'),false);
+  assert.equal(await record(relative,'inicio'),true);
+  assert.equal(await record(resident,'app:inicio'),true);
+  assert.equal(await record(resident,'app:visit'),true);
+  assert.equal(await record(resident,'inicio'),true);
+  const after = await report();
+  assert.deepEqual(after.accounts.map(a=>[a.user_id,a.visits,a.used_mobile_app]),[[relative,1,false],[resident,1,true]]);
+  assert.equal((await report(resident)).events.filter(e=>e.event==='visit').length,1);
+  assert.equal((await report(resident)).events.some(e=>e.event.startsWith('app:')),false);
+  const html=usageReportHtml(after,String);
+  assert.match(html,/Instalação confirmada/);
+  assert.match(html,/Instalação não confirmada/);
+  assert.match(html,/1 de 2 contas/);
+  await db.exec('CREATE OR REPLACE FUNCTION public.pontal_minha_conta_tecnica() RETURNS boolean LANGUAGE sql STABLE AS $$SELECT false$$;');
+  assert.ok((await report()).accounts.every(a=>a.used_mobile_app===null));
   await asUser(admin,'SELECT public.pontal_stop_app_usage() AS value');
+  assert.equal(await record(relative,'app:inicio'),false);
   assert.equal(await record(resident,'avisos'),false);
-  assert.equal((await report()).accounts.length,1);
+  assert.equal((await report()).accounts.length,2);
   await db.exec("UPDATE pontal_private.app_usage_window SET started_at=now()-interval '2 days',ends_at=now()-interval '1 day',purge_at=now()-interval '1 hour'");
   assert.equal((await report()).accounts.length,0);
   assert.deepEqual((await report(resident)).events,[]);
+});
+
+test('152 · só a janela instalada no celular confirma o uso',()=>{
+  const app={matchMedia:q=>({matches:q==='(display-mode: standalone)'})};
+  const browser={matchMedia:()=>({matches:false})};
+  assert.equal(openedAsMobileApp({userAgent:'iPhone',standalone:true},browser),true);
+  assert.equal(openedAsMobileApp({userAgent:'iPhone WhatsApp'},browser),false);
+  assert.equal(openedAsMobileApp({userAgent:'Android Chrome'},app),true);
+  assert.equal(openedAsMobileApp({userAgent:'Android Chrome'},browser),false);
+  assert.equal(openedAsMobileApp({userAgent:'Windows'},app),false);
+});
+
+test('152 · confirma na mesma visita, ignora telas repetidas e tenta novamente após falha',async t=>{
+  const {createUsageTracker}=await import('../uso-temporario.js');
+  let mobile=false,fail=false;
+  const sent=[];
+  const client={rpc:async(name,params)=>{
+    if(name==='pontal_app_usage_active')return {data:true};
+    sent.push(params);
+    if(fail)throw Error('rede');
+    return {data:true};
+  }};
+  for(const [key,value] of Object.entries({
+    window:{matchMedia:()=>({matches:mobile})},navigator:{onLine:true,userAgent:'Android'},
+    sessionStorage:{getItem:()=>null,setItem:()=>{}}
+  })){
+    const old=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{value,configurable:true});
+    t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key];});
+  }
+  const tracker=createUsageTracker(()=>client,()=>resident);
+  const open=screen=>tracker.record(screen,{screen:true});
+  await open('inicio');
+  await open('inicio');
+  mobile=true;
+  fail=true;
+  await open('inicio');
+  fail=false;
+  await open('inicio');
+  await open('inicio');
+  await open('mais');
+  assert.deepEqual(sent.map(a=>a.p_event),['inicio','app:inicio','app:inicio','app:visit']);
+  assert.equal(new Set(sent.map(a=>a.p_visit)).size,1);
 });

@@ -1,3 +1,7 @@
+## 0.3.88 · Uso do Pontal instalado no celular · nº 152
+
+Executar node --test tests/uso-temporario.test.js e a suíte geral. Verificar cadastro anterior sem visita, navegador, abertura instalada, retorno pelo navegador, reconexão, familiar, restrições de acesso e fim da coleta. Conferir a tela Uso por morador com fonte ampliada e o PDF. Em aparelhos físicos, verificar o primeiro acesso autenticado pelo ícone após a atualização.
+
 ## 0.3.87 · Ícone do Pontal depois do cadastro · nº 151
 
 Executar python tests/telas/primeiro_acesso.py para simular iPhone, Android, navegador dentro de aplicativo, instalação direta cancelada, aplicativo em modo independente e computador. Conferir o ícone, o retorno à área do morador e a ausência do código no endereço de instalação. A confirmação do sistema operacional requer aparelho físico.

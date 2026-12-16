@@ -916,3 +916,8 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 .phone-setup summary{cursor:pointer;font-weight:600}
 .phone-icon{display:flex;align-items:center;gap:14px}
 .phone-icon img{border-radius:12px;flex-shrink:0}
+
+/* O estado fica junto do nome mesmo quando o painel é estreito. */
+.usage-accounts .usage-install{margin-top:9px;font-size:13px;white-space:normal}
+.usage-accounts .usage-install:not(.green){background:#eceff1;color:#3b4751}
+.usage-accounts [data-action="usage-history"]{max-width:100%;white-space:normal;overflow-wrap:anywhere}
