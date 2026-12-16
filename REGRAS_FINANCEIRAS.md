@@ -1,3 +1,7 @@
+## 0.3.89 · Central de relatórios e energia solar no celular
+
+A imagem usa as cotas e pagamentos líquidos do painel solar. Somam-se separadamente os saldos positivos a receber e os créditos por cota, em centavos. Um crédito já compõe o recebido e não reduz a pendência de outro lote. A consulta não grava lançamentos.
+
 ## WhatsApp · Atendimento privado · v32 · 13/12/2026
 
 O diagnóstico de envio não altera faturas ou pagamentos. As cobranças automáticas seguem pausadas. A recusa de uma resposta não dispara envio de modelo pago nem nova tentativa automática.

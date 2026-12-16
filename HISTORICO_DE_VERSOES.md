@@ -1,3 +1,7 @@
+## 0.3.89 · Central de relatórios e energia solar no celular
+
+Incluídos atalho no Início e PNG por lote de referência em Relatórios e Energia solar. Compartilhamento em dispositivos compatíveis e download. Sem alterações de dados ou de permissões. Versão anterior 0.3.88.
+
 ## 0.3.88 · Uso do Pontal instalado no celular · nº 152
 
 Em Painel técnico → Uso do aplicativo → Uso por morador, cada conta vinculada mostra se já abriu o Pontal instalado no celular. A lista inclui cadastros anteriores, mesmo sem visita recente.

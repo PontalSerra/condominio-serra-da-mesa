@@ -1,3 +1,7 @@
+## 0.3.89 · Central de relatórios e energia solar no celular
+
+Início administrativo → Relatórios reúne 18 relatórios em grupos abertos, memória de cálculo, acessos ao Caixa e documentos individuais. A imagem solar consulta a posição atual a cada abertura. O envio é manual.
+
 ## 0.3.88 · Uso do Pontal instalado no celular · nº 152
 
 O indicador considera as aberturas da versão 0.3.88 em diante durante o acompanhamento temporário. Instalação não confirmada também abrange contas sem nova visita. Uma abertura anterior não comprova que o ícone continua no aparelho.

@@ -1,3 +1,7 @@
+## 0.3.89 · Central de relatórios e energia solar no celular
+
+Rodar node --test tests/solar-celular.test.js. No iPhone, conferir os atalhos, o mês dos recebimentos, a seleção para extrato, a imagem sem nomes e o salvamento. Cancelar o compartilhamento antes do envio. Conferir indisponibilidade em perfil de coleta e ausência de imagem antiga ao falhar a consulta.
+
 ## 0.3.88 · Uso do Pontal instalado no celular · nº 152
 
 Executar node --test tests/uso-temporario.test.js e a suíte geral. Verificar cadastro anterior sem visita, navegador, abertura instalada, retorno pelo navegador, reconexão, familiar, restrições de acesso e fim da coleta. Conferir a tela Uso por morador com fonte ampliada e o PDF. Em aparelhos físicos, verificar o primeiro acesso autenticado pelo ícone após a atualização.
