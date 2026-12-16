@@ -1,3 +1,7 @@
+## 0.3.86 · Primeiro acesso guiado · nº 150
+
+O link individual começa em Criar minha conta. O usuário informa o e-mail, escolhe a senha, confirma pelo e-mail e completa os dados por etapas. A entrada normal para quem já tem conta continua disponível no endereço principal.
+
 ## 0.3.85 · Tabelas e colunas no celular · nº 149
 
 Energia solar, Caixa, Leituras, cadastros e relatórios compartilham a adaptação das tabelas. A consulta coletiva de energia solar e a lista de lotes mantêm suas fichas específicas. As regras de edição e os cálculos permanecem iguais.

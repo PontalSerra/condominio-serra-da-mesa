@@ -1,3 +1,7 @@
+## 0.3.86 · Primeiro acesso guiado · nº 150
+
+Executar python tests/telas/primeiro_acesso.py com Playwright e Chromium. O teste local simula o convite, a divergência de senhas, a volta à aba original, a confirmação em outra aba, dados pessoais, endereço, propriedade, foto, documento e rancho até a conclusão. Validar também o convite no celular com o navegador habitual e o retorno pelo aplicativo de e-mail.
+
 ## 0.3.85 · Tabelas e colunas no celular · nº 149
 
 Executar `python tests/telas/verificar.py` com Playwright e Chromium. O teste usa dados fictícios e percorre a navegação da administração e do morador, seções, relatórios e formulários de 320 a 1440 px nos três tamanhos de letra. Conferir valores, lotes, crédito, ações e impressão. Repetir com `npm test` e `npm run check`. A simulação local não cobre sessões reais ou aparelhos físicos.

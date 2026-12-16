@@ -5,9 +5,14 @@ export function addressErrors(address,birthDate,today=new Date().toLocaleDateStr
  if(!/^\d{8}$/.test(String(a.cep||'').replace(/\D/g,'')))errors.push('Informe o CEP com oito dígitos.');
  for(const [key,label] of [['street','endereço'],['number','número ou s/n'],['district','bairro'],['city','cidade']])if(!String(a[key]||'').trim())errors.push('Informe '+label+'.');
  if(!UFS.includes(a.uf))errors.push('Selecione a UF.');
- const date=/^\d{4}-\d{2}-\d{2}$/.test(birthDate||'')?new Date(birthDate+'T12:00:00Z'):null;
- if(!date||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==birthDate||birthDate<'1900-01-01'||birthDate>today)errors.push('Informe uma data de nascimento válida.');
+ const birthError=birthDateError(birthDate,today);
+ if(birthError)errors.push(birthError);
  return errors;
+}
+export function birthDateError(birthDate,today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'})){
+ const date=/^\d{4}-\d{2}-\d{2}$/.test(birthDate||'')?new Date(birthDate+'T12:00:00Z'):null;
+ if(!date||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==birthDate||birthDate<'1900-01-01'||birthDate>today)return 'Informe uma data de nascimento válida.';
+ return '';
 }
 export function addressForm(profile,{h}){
  const a=profile.address||{};

@@ -1,4 +1,4 @@
-import {addressForm,addressFromForm,addressErrors} from './endereco.js';
+import {addressForm,addressFromForm,addressErrors,birthDateError} from './endereco.js';
 export const PORTRAITS_BUCKET = 'pontal-responsible-portraits';
 export const PORTRAIT_MAX_BYTES = 40 * 1024;
 const TARGET_BYTES = 24 * 1024;
@@ -97,14 +97,19 @@ export function validCPF(value) {
   }
   return true;
 }
-export function profileErrors(data) {
+export function personalErrors(data) {
   const {full_name,cpf,phone}=data;
   const errors = [];
   if (!full_name?.trim() || full_name.trim().split(/\s+/).length < 2) errors.push('Informe seu nome completo, com sobrenome.');
   if (!validCPF(cpf)) errors.push('Confira o CPF informado.');
   const number = String(phone || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
   if (!/^\d{10,11}$/.test(number)) errors.push('Informe um telefone com DDD.');
-  return [...errors,...addressErrors(data.address||addressFromForm(data),data.birth_date)];
+  const birthError=birthDateError(data.birth_date);
+  if(birthError)errors.push(birthError);
+  return errors;
+}
+export function profileErrors(data) {
+  return [...new Set([...personalErrors(data),...addressErrors(data.address||addressFromForm(data),data.birth_date)])];
 }
 
 export function ownershipForm(ownership,{h}){

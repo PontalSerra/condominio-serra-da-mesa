@@ -17,17 +17,18 @@
   .invitation-copy p,.invitation-copy li{font-size:16px;line-height:1.5}
   .invitation-actions{display:grid;gap:8px}
   .invitation-actions .btn{min-height:48px;margin:0;font-size:16px;white-space:normal;text-align:center}
-  #install-invite[hidden],#install-help[hidden],#install-help [hidden]{display:none}
-  #install-help{margin:14px 0}
-  #install-help ol{margin:8px 0;padding-left:24px}
-  #install-help h2{margin:0;font-size:19px}
-  #install-help p{margin:8px 0}
+  .invitation-copy{min-width:0;overflow-wrap:break-word}
+  .invitation-actions .btn{width:100%;padding:15px;min-height:54px;font-size:18px}
+  .invitation-copy p{margin:0 0 22px}
   @media(max-width:760px){
-   .invitation-page{place-items:start center;padding:12px}
-   .invitation-welcome{width:100%}
-   .invitation-illustration{display:none}
-   .invitation-copy{padding:22px 18px}
+   .invitation-page{padding:16px;place-items:center}
+   .invitation-welcome{width:100%;max-width:420px}
+   .invitation-illustration{display:flex;padding:16px}
+   .invitation-illustration img{width:clamp(90px,23vh,186px)}
+   .invitation-copy{padding:24px 20px 28px}
+   .invitation-heading h1{font-size:1.4rem}
   }
+  @media(max-height:500px){.invitation-illustration{display:none}}
  </style>
 </head>
 <body class="invitation-page">
@@ -35,88 +36,25 @@
   <div class="invitation-illustration"><img src="assets/identidade/pontal-canoa.webp" alt="Pescador em uma canoa, com montanhas, sol e as águas da Serra da Mesa" width="420" height="420" fetchpriority="high"></div>
   <section class="invitation-copy">
    <div class="invitation-heading"><img src="assets/icon-192-v0314.png" alt="" width="54" height="54"><h1>Aplicativo do Pontal</h1></div>
+   <p id="invite-instructions">Vamos começar seu cadastro. Tenha em mãos o celular em que você lê seus e-mails.</p>
    <div class="invitation-actions">
-    <button class="btn primary" id="install-invite" type="button" aria-controls="install-help" aria-expanded="false" hidden>Instalar aplicativo</button>
-    <a class="btn outline" id="create-invite-account" href="index.html#primeiro-acesso">Criar minha conta</a>
-    <a class="btn outline" id="enter-invite-account" href="index.html">Já tenho conta</a>
+    <a class="btn primary" id="create-invite-account" href="index.html#primeiro-acesso">Criar minha conta</a>
    </div>
-   <section class="note" id="install-help" aria-labelledby="install-help-title" hidden>
-    <h2 id="install-help-title" tabindex="-1">Como colocar o Pontal na tela inicial</h2>
-    <p data-install-phone>Se abriu o link dentro do WhatsApp, procure no menu a opção <strong>Abrir no navegador</strong>. Também dá para copiar o link e colar no navegador do celular.</p>
-    <div data-install-ios>
-     <ol>
-      <li>Abra este link no <strong>Safari</strong>.</li>
-      <li>Toque em <strong>Compartilhar</strong>, o quadrado com uma seta para cima. Se precisar, procure no menu da página.</li>
-      <li>Toque em <strong>Adicionar à Tela de Início</strong> e depois em <strong>Adicionar</strong>. Se aparecer <strong>Abrir como App da Web</strong>, deixe ligado.</li>
-     </ol>
-    </div>
-    <div data-install-android>
-     <ol>
-      <li>Abra este link no <strong>Chrome</strong>.</li>
-      <li>Toque nos <strong>três pontinhos</strong> e escolha <strong>Instalar</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
-      <li>Confirme na tela do celular.</li>
-     </ol>
-    </div>
-    <p data-install-phone>Depois, procure o ícone <strong>Pontal da Serra</strong> na tela inicial.</p>
-    <a href="instalar.html" data-install-computer>Ver instruções de instalação</a>
-   </section>
-   <p id="install-invite-status" role="status" hidden></p>
-   <p id="install-invite-hint">Primeiro crie sua conta. Depois, instale o ícone com poucos toques.</p>
-   <p class="muted" id="invite-instructions">Para criar sua conta, use o código que a administração mandou no particular.</p>
-   <noscript><p><a href="instalar.html">Como instalar no celular</a></p></noscript>
   </section>
  </main>
  <script type="module">
-  import {watchUpdates} from './atualizacoes.js';
   import {codeFromInviteLink,inviteLink} from './convite-link.js';
-  import {installPlatform,installedAsApp,installHelpHtml} from './instalacao-facil.js';
-  const button=document.getElementById('install-invite');
-  const create=document.getElementById('create-invite-account');
-  const enter=document.getElementById('enter-invite-account');
-  const hint=document.getElementById('install-invite-hint');
-  function showInviteLinks(){
+  function showInvite(){
    const code=codeFromInviteLink(location.hash);
-   create.href=inviteLink('index.html',location.href,code,'primeiro-acesso');
-   enter.href=inviteLink('index.html',location.href,code);
-   create.className='btn '+(code?'primary':'outline');
-   button.className='btn '+(code?'outline':'primary');
-   if(code){
-    create.before(button);
-    hint.textContent='Instale o ícone com o botão acima. Depois, crie sua senha; o convite já está preenchido.';
-   }else{
-    create.before(button);
-    hint.textContent='Você pode criar sua conta e instalar o aplicativo depois.';
-   }
-   document.getElementById('invite-instructions').textContent=code?'Seu código de convite já está preenchido ao abrir o cadastro.':'Para criar sua conta, use o código que a administração mandou no particular.';
+   document.getElementById('create-invite-account').href=inviteLink('index.html',location.href,code,'primeiro-acesso');
+   document.getElementById('invite-instructions').textContent=code
+    ?'Seu convite já está aqui. Vamos criar sua conta com seu e-mail e uma senha.'
+    :'Para começar, tenha em mãos o código que a administração enviou para você.';
   }
-  window.addEventListener('hashchange',showInviteLinks);
-  showInviteLinks();
-  const help=document.getElementById('install-help');
-  const status=document.getElementById('install-invite-status');
-  const notice=text=>{status.hidden=false;status.textContent=text;};
-  const updates=watchUpdates({version:'0.3.36',notify:notice});
-  const platform=installPlatform(navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
-  const installed=()=>installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true);
-  button.hidden=installed();
-  const title='Como colocar o Pontal na tela inicial';
-  help.innerHTML='<h2 id="install-help-title" tabindex="-1">'+title+'</h2>'+installHelpHtml(platform);
-  const showHelp=()=>{
-   button.setAttribute('aria-expanded','true');
-   help.hidden=false;
-   document.getElementById('install-help-title').focus();
-  };
-  window.addEventListener('appinstalled',()=>{
-   button.hidden=true;
-   help.hidden=true;
-  });
-  button.addEventListener('click',async()=>{
-   if(!updates.hasInstallPrompt()){showHelp();return;}
-   button.disabled=true;
-   try{await updates.install();}
-   catch{showHelp();}
-   finally{button.disabled=false;}
-  });
-  await updates.start();
+  window.addEventListener('hashchange',showInvite);
+  window.addEventListener('beforeinstallprompt',event=>event.preventDefault());
+  showInvite();
  </script>
-<script type="module" src="botoes.js"></script><script type="module" src="saida-pagina.js"></script></body>
+ <script type="module" src="botoes.js"></script>
+</body>
 </html>

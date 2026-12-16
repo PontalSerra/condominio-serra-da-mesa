@@ -1,3 +1,7 @@
+## 0.3.86 · Primeiro acesso guiado · nº 150
+
+O convite individual abre o cadastro com o código no fragmento. A confirmação em outra aba do mesmo navegador pode retomar o convite durante duas horas. A cópia temporária usa AES-GCM com chave derivada do identificador e e-mail da conta criada. O resgate automático exige a mesma conta confirmada, sem vínculo prévio nem convite conflitante. A validação final continua no servidor. Não se guarda a senha.
+
 ## 0.3.85 · Tabelas e colunas no celular · nº 149
 
 A tabela conserva os controles e a ordem de leitura. A largura do painel, o tamanho da letra e a quantidade de colunas determinam quando mostrar fichas. A impressão conserva as colunas. O mesmo tratamento se aplica às janelas e aos resultados de filtros.

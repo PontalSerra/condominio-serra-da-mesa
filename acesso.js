@@ -5,7 +5,7 @@ export {normalizeInvite};
 const inviteStorage='pontal.invite.pending';
 let tabInvite='';
 
-function pendingInvite(){
+export function pendingInvite(){
  try{return tabInvite||validInviteCode(window.sessionStorage.getItem(inviteStorage));}
  catch{return tabInvite;}
 }
@@ -23,7 +23,7 @@ function captureInviteLink(){
  const url=new URL(window.location.href),hash=new URLSearchParams(url.hash.slice(1));
  if(!hash.has('convite'))return;
  const code=codeFromInviteLink(url.hash);
- if(code)setPendingInvite(code);
+ setPendingInvite(code);
  url.hash=hash.has('primeiro-acesso')?'primeiro-acesso':'';
  window.history.replaceState(window.history.state,'',url.href);
 }
@@ -98,8 +98,78 @@ function toggleSignupPassword(event){
 }
 
 if(typeof document!=='undefined')document.addEventListener('click',toggleSignupPassword);
-export function signupHtml(){const code=pendingInvite();return `<div class="invite-art"><img src="assets/identidade/pontal-canoa.webp" alt="Pescador em sua canoa nas águas da Serra da Mesa" width="180" height="180"></div><h2>Criar minha conta</h2><p class="muted">Use seu e-mail e escolha sua senha. O convite individual vincula a conta aos seus dados.</p><form id="signup-form"><div class="field"><label>E-mail</label><input name="email" type="email" autocomplete="email" required></div><div class="field"><label>Código de convite</label><input name="invite" value="${code}" autocomplete="off" autocapitalize="none" spellcheck="false" required><small>${code?'Seu código já veio preenchido pelo link do convite.':'Peça seu convite ao síndico. Ele não é sua senha.'}</small></div>${signupPasswordField('password','Senha — pelo menos 12 caracteres','senha')}${signupPasswordField('confirmation','Confirme sua senha','confirmação da senha')}<p class="note alert" data-signup-wait role="status" hidden><strong></strong><br><span></span><br>Se o e-mail de confirmação já chegou, abra o link da mensagem para continuar.</p><button type="submit" class="btn primary">Criar conta</button></form><p><button class="btn light" data-action="loginview">Já tenho conta</button></p>`;}
-export function claimHtml(email,escape){const code=pendingInvite();return `<section class="card account-claim"><h2>Vincular meu acesso</h2><p>Sua conta ${escape(email||'')} está conectada. ${code?'Seu código já está preenchido. Toque em Vincular meus dados para continuar.':'Informe o convite individual enviado pelo síndico para consultar seus lotes e faturas.'}</p><form id="redeem-invite-form"><div class="field"><label>Código de convite</label><input name="invite" value="${code}" required autocomplete="off" autocapitalize="none" spellcheck="false"></div><button type="submit" class="btn primary">Vincular meus dados</button></form><p class="mini muted">O código só pode ser utilizado uma vez. Para outra pessoa da mesma casa acessar, solicite um novo convite ao síndico.</p></section>`;}
+// O link do e-mail pode abrir em outra aba. A cópia temporária só é
+// retomada com a mesma conta confirmada, nunca apenas por abrir um link.
+const bridge='pontal.cadastro.retorno.v1';
+const encode=text=>new TextEncoder().encode(text);
+async function returnKey(user){
+ const bytes=await crypto.subtle.digest('SHA-256',encode(JSON.stringify([bridge,user.id,user.email.trim().toLowerCase()])));
+ return crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt']);
+}
+function savedReturn(){
+ try{
+  const data=JSON.parse(localStorage.getItem(bridge));
+  if(data?.until>Date.now())return data;
+  if(data)localStorage.removeItem(bridge);
+ }catch{}
+ return null;
+}
+export function clearSignup(){
+ setPendingInvite('');
+ try{localStorage.removeItem(bridge);}catch{}
+}
+export async function rememberSignup(user,code){
+ if(!user?.id||!user.email||!validInviteCode(code)||user.identities?.length===0)return;
+ try{
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await returnKey(user);
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,encode(code));
+  const data={iv:[...iv],body:[...new Uint8Array(ciphertext)],digest:await inviteHash(code),until:Date.now()+2*3600000};
+  localStorage.setItem(bridge,JSON.stringify(data));
+ }catch{/* Sem armazenamento compartilhado, o convite permanece na aba original. */}
+}
+export async function returningToSignup(){
+ const data=savedReturn(),code=pendingInvite();
+ return !!(code&&data&&await inviteHash(code)===data.digest);
+}
+export async function confirmedInvite(user){
+ const data=savedReturn();
+ if(!data||!user?.email_confirmed_at||!user.id||!user.email)return '';
+ try{
+  const key=await returnKey(user);
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(data.iv)},key,new Uint8Array(data.body));
+  const code=validInviteCode(new TextDecoder().decode(bytes));
+  return code&&(!pendingInvite()||pendingInvite()===code)?code:'';
+ }catch{return '';}
+}
+export function inviteField(code){
+ return code?`<input type="hidden" name="invite" value="${code}">`:
+  '<div class="field"><label for="invite-code">Código do convite</label><input id="invite-code" name="invite" autocomplete="off" autocapitalize="none" spellcheck="false" required><small>Abra o link individual que a administração enviou para preencher o código automaticamente.</small></div>';
+}
+export function signupHtml(){
+ return `<div class="first-access"><h2 tabindex="-1">Qual é o seu e-mail?</h2>
+ <form id="signup-form">
+ <div data-email-step>
+ <p>Digite um e-mail que você consegue abrir neste celular.</p>
+ <div class="field"><label for="signup-email">Seu e-mail</label><input id="signup-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></div>
+ ${inviteField(pendingInvite())}
+ </div>
+ <div data-password-step hidden>
+ <p>Escolha uma senha com pelo menos 12 caracteres. Guarde essa senha para entrar no Pontal.</p>
+ ${signupPasswordField('password','Crie sua senha','senha')}
+ ${signupPasswordField('confirmation','Digite a mesma senha de novo','confirmação da senha')}
+ </div>
+ <p class="note alert" data-signup-wait role="status" hidden><strong></strong><br><span></span><br>Se a mensagem já chegou, toque no link que recebeu por e-mail.</p>
+ <p class="note alert" data-step-error role="alert" hidden></p>
+ <button type="submit" class="btn primary">Continuar</button></form></div>`;
+}
+export function claimHtml(email,escape,code=pendingInvite()){
+ return `<section class="first-access account-claim"><h2>${code?'Confirme sua conta':'Retome seu convite'}</h2>
+ <p>Você entrou com <strong>${escape(email||'')}</strong>.</p>
+ <p>${code?'Se esse é o seu e-mail, toque em Continuar para usar o seu convite.':'Volte à tela em que criou a conta e toque em “Já confirmei meu e-mail”. Se fechou a tela, abra novamente o link do convite que recebeu da administração.'}</p>
+ ${code?'':'<details><summary>Recebi um código separado</summary>'}<form id="redeem-invite-form">${inviteField(code)}
+ <button type="submit" class="btn primary">Continuar</button></form>${code?'':'</details>'}</section>`;
+}
 export async function createAccount(client,form,redirect){
  const data=Object.fromEntries(new FormData(form));const email=(data.email||'').trim(),code=normalizeInvite(data.invite),errors=signupErrors(email,data.password||'',data.confirmation||'',code);if(errors.length)throw Error(errors.join(' '));
  const {data:result,error}=await client.auth.signUp({email,password:data.password,options:{emailRedirectTo:redirect}});
@@ -110,6 +180,7 @@ export async function createAccount(client,form,redirect){
   throw Error('Não foi possível criar a conta. Confira o e-mail e tente novamente. Se já tem conta, use Entrar ou Recuperar senha.');
  }
  setPendingInvite(code);
+ if(!result.session)await rememberSignup(result.user,code);
  return {session:result.session,code};
 }
-export async function redeem(client,code){const normalized=normalizeInvite(code);if(!/^[a-f0-9]{64}$/.test(normalized))throw Error('Código de convite inválido.');const {data,error}=await client.rpc('pontal_redeem_invite',{p_code:normalized});if(error)throw Error('Não foi possível vincular o acesso. Confira se o e-mail foi confirmado e tente novamente.');if(!data?.ok)throw Error(data?.message||'Convite inválido, utilizado ou expirado. Solicite outro ao síndico.');setPendingInvite('');return data;}
+export async function redeem(client,code){const normalized=normalizeInvite(code);if(!/^[a-f0-9]{64}$/.test(normalized))throw Error('Código de convite inválido.');const {data,error}=await client.rpc('pontal_redeem_invite',{p_code:normalized});if(error)throw Error('Não foi possível vincular o acesso. Confira se o e-mail foi confirmado e tente novamente.');if(!data?.ok)throw Error(data?.message||'Convite inválido, utilizado ou expirado. Solicite outro ao síndico.');clearSignup();return data;}

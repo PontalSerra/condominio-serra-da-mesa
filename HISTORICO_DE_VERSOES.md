@@ -1,3 +1,7 @@
+## 0.3.86 · Primeiro acesso guiado · nº 150
+
+O convite apresenta apenas Criar minha conta. As instruções de instalação saem do caminho do primeiro cadastro. O retorno após a confirmação do e-mail e o preenchimento dos dados pessoais passam a orientar uma etapa por vez.
+
 ## 0.3.85 · Tabelas e colunas no celular · nº 149
 
 No celular, cada participante do investimento aparece com os lotes, os valores, a situação e as ações disponíveis. A revisão alcança também as demais tabelas, os campos de leitura, os totais, as janelas e os relatórios. O rateio individual mostra a fração de cotas quando conhecida.

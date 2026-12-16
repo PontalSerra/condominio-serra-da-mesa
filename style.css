@@ -885,3 +885,25 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 @media screen {
  html:is([data-texto=grande],[data-texto=maior]) .shell .resident-shortcuts button {min-width:min(100%,9em)}
 }
+
+/* Primeiro acesso */
+.guided-entry [hidden]{display:none!important}
+.login-box:has(.guided-entry){max-width:100%;min-width:0;overflow-wrap:anywhere}
+.login-box:has(.guided-entry) .login-community-address{display:none}
+.guided-entry h2{font-size:1.48rem;line-height:1.24;margin:18px 0 12px}
+.guided-entry :is(.field,fieldset,select,input,.form-grid){min-width:0;max-width:100%}
+.guided-entry p,.guided-entry label{line-height:1.5}
+.guided-entry .field label{font-size:1rem}
+.guided-entry .btn{white-space:normal;min-height:46px}
+.guided-entry .btn.primary{width:100%;font-size:1.05rem;margin-block:14px}
+.guided-entry .note.alert{margin:12px 0}
+.guided-entry .field input:not([type=checkbox]){font-size:1rem}
+.guided-entry .profile-photo .actions,.guided-entry #identity-documents-form .actions{display:grid;gap:14px}
+.guided-entry .profile-photo .actions .btn,.guided-entry #identity-documents-form .actions .btn{margin:0}
+.guided-entry #personal-profile-form,.guided-entry #identity-documents-form{max-width:100%}
+.guided-entry .profile-address .form-grid{grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){
+ .login-form:has(.guided-entry){min-width:0;padding:48px 16px 32px;align-items:flex-start}
+ .login-box:has(.guided-entry){width:min(100%,28rem);padding:16px}
+ .guided-entry .profile-ownership .form-grid{grid-template-columns:minmax(0,1fr)}
+}

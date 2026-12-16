@@ -30,8 +30,8 @@ import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof} fr
 import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices} from './saldos.js';
 import {competenceHtml,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
-import {addressForm,addressFromForm,bindAddress} from './endereco.js';
-import {profileComplete,profileErrors,profileForm,bindPortrait,compressPortrait,PORTRAITS_BUCKET,IDENTITY_BUCKET,identityForm,bindIdentity} from './cadastro-pessoal.js';
+import {addressForm,addressFromForm,addressErrors,bindAddress} from './endereco.js';
+import {personalErrors,profileComplete,profileErrors,profileForm,bindPortrait,compressPortrait,PORTRAITS_BUCKET,IDENTITY_BUCKET,identityForm,bindIdentity} from './cadastro-pessoal.js';
 import {memberCardHtml,cardVerificationURL,formatCPF} from './carteirinha.js';
 import {managementCandidates} from './conselho-inicial.js';
 import {termDates,validateTerm,governanceView,governanceForm,demoGovernance,statuteSeat,mountGovernancePortraits} from './governanca.js';
@@ -50,15 +50,17 @@ import {watchUpdates} from './atualizacoes.js';
 import {installPlatform,installedAsApp,installChoiceHtml,installHelpHtml,INSTALL_SKIP_KEY} from './instalacao-facil.js';
 import {calculate,provisions,fee,financialLots,balance,expenseValue,solarBalance,solarVisibleTransactions,validMonth} from './finance.js';
 import {validatePayload,importPreview,importTables} from './dados-importacao.js';
-import {signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './acesso.js';
+import {validInviteCode} from './convite-link.js';
+import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './acesso.js';
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.85';
+const VERSION='0.3.86';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
 initTheme();
+const signupCallback=new URLSearchParams(location.hash.slice(1)).get('type')==='signup';
 const DEMO=!(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey);
 const LS='pontal_da_serra_demo_v031'; // Base nova de demonstração; a v0.1 permanece intacta no navegador
 const $=s=>document.querySelector(s);
@@ -173,7 +175,7 @@ async function load(){
   if(preparedRonda){collectorScreen=true;hasOwnArea=false;return true;}
  }
  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
- if(!session){registrationGate=null;approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideReturn=false;workingProfile=null;clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
+ if(!session){registrationGate=null;approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideReturn=false;workingProfile=null;clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(signupCallback||await returningToSignup())resumeLogin();else if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
  if(remoteUser?.id!==session.user.id){approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideStep=0;guideReturn=false;workingProfile=null;individualMode=false;periodId='';archivePeriodId=null;}
  remoteUser=session.user;
  if(navigator.onLine){
@@ -254,6 +256,18 @@ async function load(){
  myProfile=profileResult.data||{};
  const ownInfo=await sb.rpc('pontal_my_ownerships');ownerships=ownInfo.error?[]:ownInfo.data||[];
  const available=accessibleOwners();
+ if(role==='owner'&&!accountIsAdmin&&!available.length&&navigator.onLine){
+  const code=await confirmedInvite(remoteUser);
+  if(code){
+   try{await redeem(sb,code);}
+   catch(error){
+    guidePage(claimHtml(remoteUser.email,h,code)+'<p class="note alert" role="alert">'+h(error.message)+'</p>');
+    return false;
+   }
+   active='inicio';
+   return load();
+  }
+ }
  const revisions=await sb.rpc('pontal_my_revisions');
  if(!revisions.error)revisionPeriods=revisions.data||[];
  profileRequired=(accountIsAdmin?hasOwnArea:available.length>0)&&!profileComplete(myProfile);
@@ -500,6 +514,9 @@ function render(){
   return renderCorrectionEntry();
  }
  if(collectorScreen){openCollector({offline:preparedRonda,standalone:true}).catch(fail);return;}
+ if(!DEMO&&role==='owner'&&!currentOwnerId&&!accountIsAdmin){
+  guidePage(claimHtml(remoteUser?.email,h)+'<p><button class="btn light" data-action="logout">Sair da conta</button></p>');return;
+ }
  if(!DEMO&&profileRequired)return renderRequiredProfile();
  if(!DEMO&&identityRequired)return renderRequiredIdentity();
  if(!DEMO&&ranchRequired)return renderRequiredRanch();
@@ -2254,11 +2271,107 @@ case 'copy':await copyText(el.dataset.text);break;case 'whatsapp':{const o=store
  case 'logout':await signOutCurrent();break;
  }}catch(err){fail(err)}finally{delete el.dataset.busy;if('disabled' in el)el.disabled=oldDisabled}
 }
-function authLayout(content){$('#app').innerHTML=`<div class="login"><div class="login-art"><div class="login-brand">PONTAL DA SERRA</div><img class="login-lake" src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre o lago da Serra da Mesa" width="360" height="360"><div><h1>Seu condomínio, em dia.</h1><p>Água, energia, faturas e avisos. Cada responsável consulta seus próprios dados.</p></div><small>Serra da Mesa · Niquelândia / Goiás</small></div><div class="login-form"><div class="login-box"><div class="auth-brand"><img src="assets/icon-192.png" alt="" width="54" height="54"><div><strong>PONTAL DA SERRA</strong><span>Serra da Mesa · Goiás</span></div></div><p class="login-community-address">${h(PONTAL_ADDRESS)}</p>${content}<p><a href="instalar.html" target="_blank" rel="noopener">Como instalar e criar meu acesso</a></p></div></div></div>`;}
+function authLayout(content,guided=false){$('#app').innerHTML=`<div class="login"><div class="login-art"><div class="login-brand">PONTAL DA SERRA</div><img class="login-lake" src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre o lago da Serra da Mesa" width="360" height="360"><div><h1>Seu condomínio, em dia.</h1><p>Água, energia, faturas e avisos. Cada responsável consulta seus próprios dados.</p></div><small>Serra da Mesa · Niquelândia / Goiás</small></div><div class="login-form"><div class="login-box"><div class="auth-brand"><img src="assets/icon-192.png" alt="" width="54" height="54"><div><strong>PONTAL DA SERRA</strong><span>Serra da Mesa · Goiás</span></div></div><p class="login-community-address">${h(PONTAL_ADDRESS)}</p>${content}${guided?'':'<p><a href="instalar.html" target="_blank" rel="noopener">Como instalar e criar meu acesso</a></p>'}</div></div></div>`;}
 function renderLogin(error=''){authLayout(`<div class="eyebrow">Acesso reservado</div><h2>Entre na sua conta</h2><p class="muted">Use seu e-mail e sua senha.</p>${error?`<div class="note alert">${h(error)}</div>`:''}<form id="login-form"><div class="field"><label>E-mail</label><input type="email" name="email" required autocomplete="username"></div><div class="field"><label>Senha</label><input type="password" name="password" required autocomplete="current-password"></div><button class="btn primary" type="submit">Entrar</button></form><p><a href="recuperar-acesso.html">Esqueci minha senha</a></p>${supportsPasskeys()?'<p><button class="btn outline" data-action="passkeylogin">Entrar com chave de acesso</button><small>Digital, Face ID ou PIN do aparelho, se já ativado para sua conta.</small></p>':''}<p><button class="btn light" data-action="signupview">Primeiro acesso — criar minha conta</button></p><p><button class="btn light" data-action="rondasignup">Criar conta para fazer leituras</button></p>`);}
-function renderSignup(){authLayout(signupHtml());}
-async function login(e){e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;try{const {error}=await sb.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value});if(error)throw Error('Confira e-mail e senha. Se acabou de criar a conta, confirme seu e-mail antes de entrar.');await refresh();void appUsage.record('login');}catch(error){renderLogin(error.message);}finally{b.disabled=false;}}
-async function signup(e){e.preventDefault();const form=e.target,button=form.querySelector('[type=submit]');button.disabled=true;try{const result=await createAccount(sb,form,new URL('index.html',location.href).href);if(result.session){await redeem(sb,result.code);await openProfileAfterInvite();}else{authLayout('<h2>Confira seu e-mail</h2><p>Se o cadastro foi aceito, você receberá uma mensagem para confirmar o e-mail. Depois entre com sua senha e informe o mesmo convite para vincular seus dados.</p><p>Se já possui conta, use Entrar ou Recuperar minha senha.</p>'+mobileInstallOffer()+'<button class="btn outline" data-action="loginview">Voltar para entrar</button>');}}catch(error){message(error.message);}finally{button.disabled=false;}}
+function guidePage(html){
+ authLayout(`<div class="guided-entry">${html}</div>`,true);
+ window.scrollTo(0,0);
+}
+function nextHeading(heading,text){
+ heading.textContent=text;
+ heading.focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+function stepError(form,text){
+ const notice=form.querySelector('[data-step-error]');
+ notice.hidden=!text;notice.textContent=text;
+ if(text)notice.scrollIntoView({block:'nearest'});
+}
+function renderSignup(){
+ guidePage(signupHtml());
+ setupCredentials($('#signup-form'),'Agora crie sua senha');
+}
+function setupCredentials(form,title){
+ const email=form.querySelector('[data-email-step]'),password=form.querySelector('[data-password-step]');
+ const heading=$('.guided-entry h2'),initial=heading.textContent;
+ const setStep=second=>{
+  email.hidden=second;password.hidden=!second;
+  password.querySelectorAll('input').forEach(el=>el.disabled=!second);
+  nextHeading(heading,second?title:initial);
+  stepError(form,'');
+ };
+ form.previousStep=()=>{if(password.hidden)return false;setStep(false);return true;};
+ form.addEventListener('submit',event=>{
+  if(!password.hidden)return;
+  event.preventDefault();event.stopPropagation();
+  if(form.elements.invite&&!validInviteCode(form.elements.invite.value)){
+   stepError(form,'Abra o link do convite individual que recebeu da administração. O código será preenchido para você.');return;
+  }
+  setStep(true);
+ });
+ setStep(false);
+}
+function confirmationPage(email){
+ guidePage(`<h2>Agora abra seu e-mail</h2>
+ <p>Procure a mensagem de confirmação em <strong>${h(email)}</strong>.</p>
+ <p>Abra a mensagem e toque no link para confirmar seu e-mail. Se ela ainda não apareceu, confira a pasta de spam.</p>
+ <p>Se voltar a esta tela depois de confirmar, toque no botão abaixo.</p>
+ <button type="button" id="confirmed-email" class="btn primary">Já confirmei meu e-mail</button>`);
+ const button=$('#confirmed-email');
+ button.onclick=async()=>{
+  button.disabled=true;
+  try{
+   const {data:{session}}=await sb.auth.getSession();
+   if(session&&session.user.email?.toLowerCase()===email.toLowerCase())await refresh();
+   else resumeLogin(email);
+  }catch(error){message(error.message);}finally{button.disabled=false;}
+ };
+}
+function resumeLogin(expected=''){
+ guidePage(`<h2 tabindex="-1">Digite seu e-mail novamente</h2>
+ <form id="login-form" data-resume>
+ <div data-email-step><p>Use o mesmo e-mail que você informou ao criar a conta.</p>
+ <div class="field"><label for="return-email">Seu e-mail</label><input id="return-email" type="email" name="email" autocomplete="username" autocapitalize="none" required></div></div>
+ <div data-password-step hidden><p>Digite a senha que você criou para entrar no Pontal.</p>
+ <div class="field"><label for="return-password">Sua senha do Pontal</label><input id="return-password" name="password" type="password" autocomplete="current-password" required></div></div>
+ <p class="note alert" role="alert" data-step-error hidden></p>
+ <button type="submit" class="btn primary">Continuar</button></form>`);
+ const form=$('#login-form');
+ if(expected)form.addEventListener('submit',event=>{
+  if(form.elements.email.value.trim().toLowerCase()===expected.toLowerCase())return;
+  event.preventDefault();event.stopImmediatePropagation();
+  stepError(form,'Confira o e-mail. Use o mesmo endereço que recebeu a confirmação.');
+ });
+ setupCredentials(form,'Agora digite sua senha');
+}
+async function login(e){
+ e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;
+ try{
+  const {error}=await sb.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value});
+  if(error)throw Error(error.code==='email_not_confirmed'?'Abra seu e-mail e toque no link de confirmação antes de continuar.':'Confira o e-mail e a senha que você criou para o Pontal.');
+  await refresh();void appUsage.record('login');
+ }catch(error){
+  if(f.hasAttribute('data-resume'))stepError(f,error.message);
+  else renderLogin(error.message);
+ }finally{b.disabled=false;}
+}
+async function signup(e){
+ e.preventDefault();const form=e.target,button=form.querySelector('[type=submit]');
+ if(button.disabled)return;
+ button.disabled=true;stepError(form,'');
+ try{
+  const result=await createAccount(sb,form,new URL('index.html',location.href).href);
+  if(result.session){
+   remoteUser=result.session.user;
+   try{await redeem(sb,result.code);}
+   catch(error){
+    guidePage(claimHtml(remoteUser.email,h,result.code)+'<p class="note alert" role="alert">'+h(error.message)+'</p>');
+    return;
+   }
+   await openProfileAfterInvite();
+  }else confirmationPage(form.elements.email.value.trim());
+ }catch(error){stepError(form,error.message);}finally{button.disabled=false;}
+}
 async function redeemInvite(form){const button=form.querySelector('[type=submit]');if(form.dataset.saving)return;form.dataset.saving='1';button.disabled=true;try{await redeem(sb,form.elements.invite.value);await openProfileAfterInvite();}finally{delete form.dataset.saving;button.disabled=false;}}
 function profileOwner(){
  if(role!=='owner'&&!profileRequired)throw Error('Abra Minha área para editar seu cadastro.');
@@ -2307,7 +2420,7 @@ async function showPersonalProfile(){
 async function openProfileAfterInvite(){
  active='inicio';
  await refresh();
- try{if(!profileRequired)await showPersonalProfile();}catch(error){message(error.message);}
+
 }
 
 async function savePersonalProfile(form){
@@ -2339,11 +2452,11 @@ async function savePersonalProfile(form){
    throw Error(error.message);
  }
  if(newPhoto&&oldPhoto)await bucket.remove([oldPhoto]).catch(()=>{});
- hideModal();if(accountIsAdmin&&profileRequired)individualMode=true;active='carteirinha';await refresh();if(role==='owner'&&memberCard&&!identityRequired)await showFullMemberCard();message(identityRequired?'Dados salvos. Envie o documento para concluir.':'Cadastro atualizado.');
+ hideModal();if(accountIsAdmin&&profileRequired)individualMode=true;active=profileRequired?'inicio':'carteirinha';await refresh();if(active==='carteirinha'&&role==='owner'&&memberCard&&!identityRequired&&!ranchRequired)await showFullMemberCard();message(identityRequired?'Dados salvos. Agora envie seu documento.':ranchRequired?'Dados salvos. Agora informe o nome do rancho.':'Cadastro atualizado.');
 }
 
 function renderRequiredIdentity(){
- authLayout(`<h2>Seu documento de identificação</h2><p>Para confirmar a identidade no cadastro do condomínio, envie a frente e o verso da identidade, sem cortar as bordas.</p>
+ guidePage(`<h2>Seu documento de identificação</h2><p>Para confirmar a identidade no cadastro do condomínio, envie a frente e o verso da identidade, sem cortar as bordas.</p>
  ${identityForm()}<div class="actions">${accountIsAdmin?'<button class="btn light" data-action="myarea">Voltar à administração</button>':''}<button class="btn light" data-action="logout">Sair da conta</button></div>`);
  bindIdentity($('#identity-documents-form'));
  setTimeout(checkAlerts,300);
@@ -2369,7 +2482,7 @@ async function saveIdentityDocuments(form){
   throw error;
  }
  if(identity.front!==paths[0])await bucket.remove(paths).catch(()=>{});
- active='carteirinha';await refresh();message(ranchRequired?'Documento enviado. Informe o nome do rancho para concluir.':'Documento enviado. Cadastro concluído.');
+ active='inicio';await refresh();message(ranchRequired?'Documento enviado. Informe o nome do rancho para concluir.':'Documento enviado. Cadastro concluído.');
 }
 
 function ranchForm(){
@@ -2378,7 +2491,7 @@ function ranchForm(){
  <button class="btn primary" type="submit">Salvar</button></form>`;
 }
 function renderRequiredRanch(){
- authLayout(`<h2>Nome do seu rancho</h2><p>Informe o nome que deve aparecer no seu painel e na sua carteirinha.</p>${ranchForm()}
+ guidePage(`<h2>Nome do seu rancho</h2><p>Informe o nome que deve aparecer no seu painel e na sua carteirinha.</p>${ranchForm()}
  <div class="actions">${accountIsAdmin?'<button class="btn light" data-action="myarea">Voltar à administração</button>':''}<button class="btn light" data-action="logout">Sair da conta</button></div>`);
  setTimeout(checkAlerts,300);
 }
@@ -2388,7 +2501,7 @@ async function saveRanch(form){
  if(!none&&!name)throw Error('Informe o nome do rancho ou marque que ele não tem nome específico.');
  const {error}=await sb.rpc('pontal_save_ranch',{p_name:none?null:name,p_no_name:none});
  if(error)throw Error(error.message);
- hideModal();await refresh();message('Nome do rancho salvo.');
+ const completing=ranchRequired;if(completing)active='inicio';hideModal();await refresh();message(completing&&!ranchRequired?'Cadastro concluído. Boas-vindas ao Pontal!':'Nome do rancho salvo.');
 }
 
 function showOwnerRoles(ownerId){
@@ -2759,7 +2872,7 @@ async function signOutCurrent(){
  stopActiveCamera();
  if(!sb)return;
  if(!registrationGate)await appUsage.logout();
- peopleDirectory=null;workingProfile=null;receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});const result=await sb.auth.signOut({scope:'local'});if(result.error)throw Error(result.error.message);registrationGate=null;window.dispatchEvent(new Event('pontal-signout'));residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;hideModal();renderLogin();
+ peopleDirectory=null;workingProfile=null;receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});const result=await sb.auth.signOut({scope:'local'});if(result.error)throw Error(result.error.message);registrationGate=null;clearSignup();window.dispatchEvent(new Event('pontal-signout'));residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;hideModal();renderLogin();
  lastPage=null;pageTrail.length=0;approvedInvoices.clear();councilAudits.clear();
 }
 function stopActiveCamera(){
@@ -2772,6 +2885,7 @@ function allowLeave(){
  return !dirtyForm(scope)||confirm('Há alterações ainda não salvas. Deseja sair desta tela?');
 }
 async function goBack(){
+ if($('.guided-entry form')?.previousStep?.())return true;
  const dialog=[...document.querySelectorAll('dialog[open]:not(.pontal-exit)')].pop();
  if(dialog){dialog.close();return true;}
  if(registrationGate)return false;
@@ -3381,12 +3495,45 @@ function showProfilePhoto(form,profile) {
  const src=portraitUrls.get(profile.photo_path);
  if(holder)holder.innerHTML=src?`<img class="profile-portrait" src="${h(src)}" alt="Sua foto cadastrada" width="90" height="120">`:profile.photo_path?'<p class="mini muted">Foto cadastrada. Reabra a tela para renovar a visualização.</p>':'';
 }
+// Mantém os campos no mesmo formulário até o envio, sem gravar cadastros parciais.
+function guideProfile(form){
+ const heading=$('#profile-step-title'),button=form.querySelector('[type=submit]');
+ const steps=[
+  ['Seus dados pessoais',':scope > .field,:scope > p:not([data-step-error])'],
+  ['Onde você mora?','.profile-address'],
+  ['Quem é dono do lote?','.profile-ownership'],
+  ['Agora, sua foto','.profile-current-photo,.profile-photo']
+ ].map(([title,selector])=>({title,fields:[...form.querySelectorAll(selector)]})).filter(step=>step.fields.length);
+ let current=0;
+ const show=i=>{
+  current=i;
+  steps.forEach((step,index)=>step.fields.forEach(field=>field.hidden=index!==i));
+  $('#profile-step-count').textContent=`Seus dados · ${i+1} de ${steps.length}`;
+  nextHeading(heading,steps[i].title);stepError(form,'');
+  button.textContent=i===steps.length-1?'Salvar meus dados':'Continuar';
+ };
+ form.previousStep=()=>{if(!current)return false;show(current-1);return true;};
+ form.noValidate=true;
+ form.addEventListener('submit',event=>{
+  const stop=()=>{event.preventDefault();event.stopPropagation();};
+  const data=getForm(form);
+  for(let i=0;i<=current;i++){
+   const invalid=steps[i].fields.flatMap(group=>[...group.querySelectorAll('input,select')]).find(input=>!input.checkValidity());
+   if(invalid){stop();if(i!==current)show(i);invalid.reportValidity();return;}
+   const errors=i===0?personalErrors(data):i===1?addressErrors(addressFromForm(data),data.birth_date):[];
+   if(errors.length){stop();show(i);stepError(form,errors[0]);return;}
+  }
+  if(current<steps.length-1){stop();show(current+1);}
+ });
+ show(0);
+}
 function renderRequiredProfile() {
  const owner=profileOwner(),principal=owner.login_user_id===remoteUser?.id;
- authLayout(`<h2>Seus dados e sua selfie</h2><p>Usamos a selfie para identificar sua conta e emitir sua carteirinha. Todos os titulares, familiares e demais convidados precisam preencher seus próprios dados. Informe nome completo, CPF, telefone, data de nascimento, endereço residencial e sua selfie 3×4.</p>${profileForm(myProfile,{h,principal,demo:false,lots:permittedLots(owner.id).map(l=>l.number),defaultPhone:principal?owner.whatsapp:'',ownership:ownerships.find(o=>o.owner_id===owner.id)})}<p><button class="btn light" data-action="logout">Sair da conta</button></p>`);
+ guidePage(`<div class="eyebrow" id="profile-step-count"></div><h2 id="profile-step-title" tabindex="-1">Seus dados pessoais</h2>${profileForm(myProfile,{h,principal,demo:false,lots:permittedLots(owner.id).map(l=>l.number),defaultPhone:principal?owner.whatsapp:'',ownership:ownerships.find(o=>o.owner_id===owner.id)})}<p><button class="btn light" data-action="logout">Sair da conta</button></p>`);
  const form=$('#personal-profile-form');form.dataset.owner=owner.id;
  if(myProfile.photo_path)form.dataset.currentPhoto=myProfile.photo_path;
- bindPortrait(form);bindAddress(form);showProfilePhoto(form,myProfile);
+ form.querySelector('[type=submit]').insertAdjacentHTML('beforebegin','<p data-step-error role="alert" class="note alert" hidden></p>');
+ bindPortrait(form);bindAddress(form);showProfilePhoto(form,myProfile);guideProfile(form);
 }
 
 function showManualBilling(){

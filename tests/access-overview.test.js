@@ -2,7 +2,12 @@ import test from 'node:test';import assert from 'node:assert/strict';import {acc
 import {codeFromInviteLink,inviteLink} from '../convite-link.js';
 test('conta por convite aparece sem login principal e não é contada duas vezes',()=>{const o={id:'o',login_user_id:null},members=[{owner_id:'o',user_id:'filho'},{owner_id:'outro',user_id:'externo'}];assert.deepEqual(accountIds(o,members),['filho']);assert.match(accountBadge(o,members),/1 conta vinculada/);o.login_user_id='filho';assert.equal(accountIds(o,members).length,1);members.push({owner_id:'o',user_id:'pai'});assert.match(accountBadge(o,members),/2 contas vinculadas/);});
 test('convites distinguem aguardando vínculo, concluído, revogado e expirado',()=>{const now=Date.parse('2026-11-24T12:00:00Z'),base={expires_at:'2026-12-24T12:00:00Z'};assert.equal(inviteStatus(base,now),'Aguardando vínculo');assert.equal(inviteStatus({...base,redeemed_at:'2026-11-24'},now),'Vínculo concluído');assert.equal(inviteStatus({...base,revoked:true},now),'Revogado');assert.equal(inviteStatus({...base,expires_at:'2026-11-01'},now),'Expirado');});
-test('convite contém cadastro, instalação iPhone e Android e retorno sem reutilizar convite',()=>{const text=invitationText('Exemplo da casa','Familiar','https://example.invalid/','https://example.invalid/instalar.html','CODIGO');for(const item of ['Familiar','Safari','Compartilhar','Adicionar à Tela de Início','Android','Chrome','Vincular meu acesso','convite não é necessário a cada acesso','30 dias'])assert.ok(text.includes(item),item);assert.ok(text.includes('CODIGO'));});
+test('150 · o convite começa pelo cadastro e orienta a confirmação, sem sugerir instalação',()=>{
+ const text=invitationText('Exemplo','Familiar','https://example.invalid/','', 'ab'.repeat(32));
+ for(const item of ['Familiar','Criar minha conta','12 caracteres','link de confirmação','30 dias'])assert.ok(text.includes(item),item);
+ assert.doesNotMatch(text,/Instalar aplicativo|Já tenho conta|Safari|Android|Vincular meu acesso/i);
+ assert.equal((text.match(/https:\/\//g)||[]).length,1);
+});
 test('link individual preenche o código pelo fragmento e mantém separado o endereço compartilhável',()=>{
  const base='https://example.invalid/pontal/',code='ABCDEF12-'.repeat(8).slice(0,-1),normalized=code.toLowerCase().replaceAll('-','');
  const msg=invitationText('Exemplo','Titular',base,base+'instalar.html',code);
@@ -13,7 +18,6 @@ test('link individual preenche o código pelo fragmento e mantém separado o end
  assert.equal(inviteLink('index.html',base,normalized,'primeiro-acesso'),base+'index.html#primeiro-acesso&convite='+normalized);
  assert.equal(codeFromInviteLink('#convite=invalid'),'');
  assert.equal(inviteLink('convite.html',base,'invalid'),base+'convite.html');
- assert.match(msg,/entre pelo ícone ou pelo endereço https:\/\/example\.invalid\/pontal\//);
 });
 test('o convite do proprietário exige uma escolha e mantém os três vínculos distintos',()=>{
  const form=householdInviteFields();
