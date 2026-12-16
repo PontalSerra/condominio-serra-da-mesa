@@ -1,3 +1,7 @@
+## 0.3.87 · Ícone do Pontal depois do cadastro · nº 151
+
+No celular, o Pontal pergunta qual aparelho o morador usa após a conclusão do cadastro. O botão Instalar aplicativo também abre a escolha. O acesso à área do morador independe da instalação.
+
 ## 0.3.86 · Primeiro acesso guiado · nº 150
 
 O link individual começa em Criar minha conta. O usuário informa o e-mail, escolhe a senha, confirma pelo e-mail e completa os dados por etapas. A entrada normal para quem já tem conta continua disponível no endereço principal.

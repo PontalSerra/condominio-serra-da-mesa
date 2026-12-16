@@ -1,3 +1,7 @@
+## 0.3.87 · Ícone do Pontal depois do cadastro · nº 151
+
+Executar python tests/telas/primeiro_acesso.py para simular iPhone, Android, navegador dentro de aplicativo, instalação direta cancelada, aplicativo em modo independente e computador. Conferir o ícone, o retorno à área do morador e a ausência do código no endereço de instalação. A confirmação do sistema operacional requer aparelho físico.
+
 ## 0.3.86 · Primeiro acesso guiado · nº 150
 
 Executar python tests/telas/primeiro_acesso.py com Playwright e Chromium. O teste local simula o convite, a divergência de senhas, a volta à aba original, a confirmação em outra aba, dados pessoais, endereço, propriedade, foto, documento e rancho até a conclusão. Validar também o convite no celular com o navegador habitual e o retorno pelo aplicativo de e-mail.

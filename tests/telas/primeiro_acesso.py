@@ -36,8 +36,15 @@ def handle(route):
         return route.fulfill(content_type='application/javascript',body=MOCK if path.startswith('/vendor/') else config)
     return serve(route)
 
-def check(browser, width, new_tab):
-    ctx=browser.new_context(viewport={'width':width,'height':710},service_workers='block')
+def check(browser, width, new_tab, device='desktop'):
+    agents={'ios':'Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/604.1',
+            'android':'Mozilla/5.0 (Linux Android 14) Chrome/130.0 Mobile',
+            'embedded':'Mozilla/5.0 (Linux Android 14; wv) WhatsApp Chrome/130.0 Mobile',
+            'direct':'Mozilla/5.0 (Linux Android 14) Chrome/130.0 Mobile',
+            'standalone':'Mozilla/5.0 (iPhone) Mobile Safari/604.1'}
+    ctx=browser.new_context(user_agent=agents.get(device),viewport={'width':width,'height':710},service_workers='block')
+    if device=='standalone':
+        ctx.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
     ctx.route('**/*',handle)
     ctx.set_default_timeout(3000)
     errors=[]
@@ -45,7 +52,7 @@ def check(browser, width, new_tab):
     p=ctx.new_page()
     def shot(name):
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),name
-        if width==390 and os.getenv('PREVIEW'):
+        if os.getenv('PREVIEW') and (name.startswith('Celular') or width==390):
             p.screenshot(path=Path(os.environ['PREVIEW'])/(name+'.png'))
     def advance():
         p.locator('form:visible button[type=submit]:visible').click()
@@ -87,7 +94,7 @@ def check(browser, width, new_tab):
         assert p.evaluate('window.redeemed')
         shot('Dados')
         assert not p.locator('#profile-address-cep').is_visible()
-        p.fill('#profile-name','Pessoa Teste')
+        p.fill('#profile-name','Marina Teste')
         p.fill('#profile-cpf','52998224725')
         p.fill('#profile-phone','61999999999')
         p.fill('#profile-birth','1980-01-01')
@@ -113,10 +120,40 @@ def check(browser, width, new_tab):
         p.locator('[name=ranch_name]').wait_for()
         shot('Rancho')
         p.fill('[name=ranch_name]','Rancho Teste')
+        if device=='direct':
+            p.evaluate('''() => {
+                let offer=new Event('beforeinstallprompt',{cancelable:true})
+                offer.prompt=async()=>{window.offered=true}
+                offer.userChoice=Promise.resolve({outcome:'dismissed'})
+                window.dispatchEvent(offer)
+            }''')
+        assert not p.locator('.phone-setup').count()
         advance()
-        p.get_by_text('Cadastro concluído. Boas-vindas ao Pontal!').wait_for()
+        if device in ('desktop','standalone'):
+            p.get_by_text('Cadastro concluído. Boas-vindas ao Pontal!').wait_for()
+            assert not p.locator('.phone-setup').count()
+        else:
+            p.get_by_text('Marina, seu celular é iPhone ou Android?').wait_for()
+            shot('Celular-'+device)
+            p.click('[data-phone=ios]' if device=='ios' else '[data-phone=android]')
+            box=p.locator('#modal-root .phone-setup')
+            if device=='direct':
+                p.click('#phone-install')
+                assert p.evaluate('window.offered')
+                box.get_by_text('três pontinhos ⋮').wait_for()
+            content=box.inner_text()
+            if device=='ios':
+                assert 'Safari' in content and 'Chrome' not in content
+            else:
+                assert 'Chrome' in content and 'Safari' not in content
+            if device=='embedded':
+                assert box.locator('[data-action=copy]').get_attribute('data-text')==ORIGIN
+            assert box.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+            shot('Celular-guia-'+device)
+            box.locator('[data-action=closemodal]').click()
+            assert not p.locator('.phone-setup').count()
         assert not errors,errors
-        print('OK',width,new_tab)
+        print('OK',width,new_tab,device,flush=True)
     except Exception:
         print(errors,p.locator('body').inner_text()[:550])
         raise
@@ -126,7 +163,10 @@ def check(browser, width, new_tab):
 if __name__=='__main__':
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
-        check(browser,390,False)
-        check(browser,320,True)
-        check(browser,430,True)
+        check(browser,390,False,'ios')
+        check(browser,320,True,'android')
+        check(browser,430,True,'embedded')
+        check(browser,360,False,'direct')
+        check(browser,375,False,'standalone')
+        check(browser,1024,True)
         browser.close()

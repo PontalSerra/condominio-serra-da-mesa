@@ -1,3 +1,7 @@
+## 0.3.87 · Ícone do Pontal depois do cadastro · nº 151
+
+A orientação é exibida depois de salvar o último dado obrigatório. Reutiliza a janela do Pontal e o evento de instalação do navegador. O morador escolhe iPhone ou Android. O endereço para copiar exclui dados do convite e da conta.
+
 ## 0.3.86 · Primeiro acesso guiado · nº 150
 
 O convite individual abre o cadastro com o código no fragmento. A confirmação em outra aba do mesmo navegador pode retomar o convite durante duas horas. A cópia temporária usa AES-GCM com chave derivada do identificador e e-mail da conta criada. O resgate automático exige a mesma conta confirmada, sem vínculo prévio nem convite conflitante. A validação final continua no servidor. Não se guarda a senha.

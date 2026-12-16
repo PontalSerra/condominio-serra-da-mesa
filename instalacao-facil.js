@@ -31,3 +31,29 @@ export function installHelpHtml(kind){
   '<p class="mini">Quando o Chrome oferecer instalação direta, o botão “Instalar aplicativo” abre a confirmação do próprio Android.</p>';
  return '<p>No Chrome ou Edge, abra o menu do navegador e escolha <b>Instalar aplicativo</b>.</p>';
 }
+
+// A escolha do morador prevalece sobre a identificação do navegador.
+export function mobileSteps(kind,ua='',native=false){
+ const embedded=/WhatsApp|Instagram|FBAN|FBAV|Gmail|GSA\/|; wv\b/i.test(ua);
+ if(kind==='android'&&native)return {direct:true,steps:[
+  'Toque em <b>Instalar o Pontal</b> abaixo.',
+  'Na mensagem do celular, toque em <b>Instalar</b>.',
+  'Procure o tucunaré do <b>Pontal da Serra</b> na tela inicial ou na lista de aplicativos.'
+ ]};
+ const ios=kind==='ios',browser=ios?'Safari':'Chrome';
+ const ready=!embedded&&(ios?/iPhone|iPad|iPod/.test(ua)&&/Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua):
+  /Android/.test(ua)&&/Chrome\//.test(ua)&&!/SamsungBrowser|EdgA|OPR\//.test(ua));
+ const steps=[];
+ if(!ready)steps.push('Abra o Pontal no <b>'+browser+'</b>. Se estiver no WhatsApp ou no e-mail, abra o menu e toque em <b>Abrir no '+browser+'</b>.');
+ if(ios)steps.push(
+  'No Safari, toque em <b>Compartilhar</b> <span aria-hidden="true"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 14V2m-5 5 5-5 5 5M5 9H2v11h16V9h-3"/></svg></span> (quadrado com seta para cima). Se precisar, abra o menu <b>•••</b> primeiro.',
+  'Desça a lista e toque em <b>Adicionar à Tela de Início</b>.',
+  'Se aparecer <b>Abrir como App da Web</b>, deixe ligado. Toque em <b>Adicionar</b>.'
+ );
+ else steps.push(
+  'No Chrome, toque nos <b>três pontinhos ⋮</b> no alto da tela.',
+  'Toque em <b>Adicionar à tela inicial</b>. Em alguns celulares aparece <b>Instalar aplicativo</b> ou <b>Instalar e criar atalho</b>.',
+  'Confirme em <b>Instalar</b> ou <b>Adicionar</b>.'
+ );
+ return {steps,browser,copy:!ready};
+}

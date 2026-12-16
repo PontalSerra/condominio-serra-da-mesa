@@ -1,3 +1,7 @@
+## 0.3.87 · Ícone do Pontal depois do cadastro · nº 151
+
+Instruções de instalação com o primeiro nome do morador, adaptadas ao iPhone ou ao Android, ao navegador e à disponibilidade da instalação direta. O ícone do tucunaré ajuda a reconhecer o aplicativo.
+
 ## 0.3.86 · Primeiro acesso guiado · nº 150
 
 O convite apresenta apenas Criar minha conta. As instruções de instalação saem do caminho do primeiro cadastro. O retorno após a confirmação do e-mail e o preenchimento dos dados pessoais passam a orientar uma etapa por vez.

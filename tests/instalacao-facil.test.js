@@ -28,3 +28,17 @@ test('instalação é etapa direta sem pergunta Sim ou Agora não',()=>{
  assert.match(android,/Chrome/);
  assert.match(android,/Instalar aplicativo/);
 });
+
+import {mobileSteps} from '../instalacao-facil.js';
+test('151 · apenas as instruções do celular escolhido e endereço público quando necessário',()=>{
+ const ios=mobileSteps('ios','iPhone Version/18 Safari/604',true);
+ assert.equal(ios.copy,false);
+ assert.match(ios.steps.join(' '),/Abrir como App da Web/);
+ assert.doesNotMatch(ios.steps.join(' '),/Android|Chrome/);
+ const android=mobileSteps('android','Android Chrome/130');
+ assert.match(android.steps.join(' '),/tela inicial/);
+ assert.doesNotMatch(android.steps.join(' '),/iPhone|Safari/);
+ assert.equal(mobileSteps('android','Android Chrome/130',true).direct,true);
+ assert.equal(mobileSteps('android','Android WhatsApp Chrome/130').copy,true);
+ assert.equal(mobileSteps('ios','iPhone WhatsApp').copy,true);
+});

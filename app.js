@@ -47,7 +47,7 @@ import {inviteStatus,invitationText,householdInviteFields,householdInviteLabel,h
 import {monthlyReport,reportHtml} from './transparencia.js';
 import {REPORTS,reserveRows,adminReport,adminReportHtml,reportCSV,reportWorkbook} from './relatorios.js';
 import {watchUpdates} from './atualizacoes.js';
-import {installPlatform,installedAsApp,installChoiceHtml,installHelpHtml,INSTALL_SKIP_KEY} from './instalacao-facil.js';
+import {mobileSteps,installPlatform,installedAsApp,installChoiceHtml,installHelpHtml,INSTALL_SKIP_KEY} from './instalacao-facil.js';
 import {calculate,provisions,fee,financialLots,balance,expenseValue,solarBalance,solarVisibleTransactions,validMonth} from './finance.js';
 import {validatePayload,importPreview,importTables} from './dados-importacao.js';
 import {validInviteCode} from './convite-link.js';
@@ -55,7 +55,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.86';
+const VERSION='0.3.87';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -105,12 +105,53 @@ let accessOverview=[],accessLoadedAt='',accessLoading=false;
 let collectiveReports=[],reportLoadError='',openedReport=null;
 let reportIncludeNames=false; // opção voluntária; padrão sem nomes
 const updates=watchUpdates({version:VERSION,notify:t=>message(t)});
-window.addEventListener('appinstalled',()=>{localStorage.setItem(INSTALL_SKIP_KEY,String(Date.now()));document.querySelectorAll('.easy-install').forEach(node=>node.remove());});
+window.addEventListener('appinstalled',()=>{if($('#modal-root .phone-setup'))hideModal();localStorage.setItem(INSTALL_SKIP_KEY,String(Date.now()));document.querySelectorAll('.easy-install').forEach(node=>node.remove());});
 function mobileInstallOffer(){
  const platform=installPlatform(navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
  if(!['android','ios'].includes(platform))return '';
  const installed=installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true);
  return !installed?installChoiceHtml():'';
+}
+function installAfterSignup(){
+ if(profileRequired||identityRequired||ranchRequired||registrationGate||!currentOwnerId||!$('#modal-root'))return;
+ if(!mobileInstallOffer()){message('Cadastro concluído. Boas-vindas ao Pontal!');return;}
+ askPhone(true);
+}
+function askPhone(completed=false){
+ document.querySelector('.toast')?.remove();
+ const first=myProfile?.full_name?.trim().split(/\s+/)[0]||'';
+ const name=first.slice(0,1).toLocaleUpperCase('pt-BR')+first.slice(1).toLocaleLowerCase('pt-BR');
+ const intro=completed?'Agora você pode colocar':'Coloque';
+ showModal(completed?'Cadastro concluído':'Ícone do Pontal',`<div class="phone-setup">
+  <p>${intro} o ícone do Pontal na tela inicial.</p>
+  <p><strong>${name?h(name)+', seu':'Seu'} celular é iPhone ou Android?</strong></p>
+  <button type="button" class="btn primary" data-phone="ios">iPhone</button>
+  <button type="button" class="btn primary" data-phone="android">Android</button>
+  <p class="mini">Samsung, Motorola e Xiaomi usam Android.</p>
+ </div>`);
+ for(const button of document.querySelectorAll('#modal-root [data-phone]')){
+  button.onclick=()=>phoneInstructions(button.dataset.phone);
+ }
+}
+function phoneInstructions(kind){
+ const guide=mobileSteps(kind,navigator.userAgent,updates.hasInstallPrompt());
+ const platform=kind==='ios'?'iPhone':'Android';
+ const home=new URL('./',location.href).href;
+ showModal('Ícone no '+platform,`<div class="phone-setup">
+ <ol>${guide.steps.map(step=>'<li>'+step+'</li>').join('')}</ol>
+ ${guide.direct?'<button class="btn primary" type="button" id="phone-install">Instalar o Pontal</button>':''}
+ ${guide.copy?`<details><summary>Não achei como abrir no ${guide.browser}</summary>
+ <p>Copie o endereço abaixo. Abra o ${guide.browser}, cole na barra de endereço e abra o Pontal.</p>
+ <p>${h(home)}</p><button class="btn outline" type="button" data-action="copy" data-text="${h(home)}">Copiar endereço do Pontal</button></details>`:''}
+ <p class="phone-icon"><img alt="" src="assets/icon-192-v0314.png" width="52" height="52">Para entrar depois, toque neste ícone do Pontal da Serra.</p>
+ <button type="button" class="btn ${guide.direct?'outline':'primary'}" data-action="closemodal">Voltar ao Pontal</button></div>`);
+ const button=$('#phone-install');
+ if(button)button.onclick=async()=>{
+  button.disabled=true;
+  try{if(updates.hasInstallPrompt())await updates.install();}
+  catch{message('Use o menu do Chrome para instalar.');}
+  finally{if(button.isConnected){await goBack();phoneInstructions(kind);}}
+ };
 }
 function showInstallInstructions(){
  const platform=installPlatform(navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
@@ -2258,7 +2299,7 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='rondasignup'){renderRondaSignup();return;}
  const readActions=['nav','closemodal','invoice','printinvoice','copy','toggle','logout','ownerchoose','solarstatement','signupview','loginview','checkupdate','installapp','monthlyreport','paymentreceipt','adminreport','reportcsv','reportxlsx','passkeylogin','security','passkeyregister','passkeyremove','communitydocument'];if(!readActions.includes(action))assertAdmin();switch(action){case 'notes':showNotes();break;case 'notenew':showNoteForm();break;case 'noteedit':showNoteForm(id);break;case 'notecopyall':{const pending=pendingNotesText(ownNotes());if(pending)await copyText(pending);break;}case 'notecopy':{const n=ownNotes().find(n=>n.id===id);if(!n)throw Error('Anotação não encontrada.');await copyText(noteText(n));break;}case 'notedelete':if(confirm('Excluir esta anotação?')){if(!ownNotes().some(n=>n.id===id))throw Error('Anotação não encontrada.');await deleteRow('improvement_notes',id);await refresh();showNotes();}break;case 'viewarchive':showArchive(id);break;case 'security':await showSecurity();break;case 'passkeylogin':await passkeyLogin();break;case 'passkeyregister':await activatePasskey();break;case 'passkeyremove':if(confirm('Remover esta chave? Você continuará podendo entrar com sua senha.')){await removePasskey(sb,id);await showSecurity();}break;case 'solardocument':showCommunityForm(null,null,'solar');break;case 'monthdocument':showCommunityForm(null,el.dataset.month);break;case 'communitynew':showCommunityForm();break;case 'communityedit':showCommunityForm(id);break;case 'communitydocument':await openCommunityDocument(id);break;case 'publishexplanation':await publishExplanations();break;
  case 'removehomologation':await removeHomologation();break;
- case 'simulatemonth':showSimulation();break;case 'reopenmonth':showReopen();break;case 'checkupdate':await updates.check();break;case 'installapp':if(installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true)){message('O Pontal já está instalado neste aparelho.');break;}if(updates.hasInstallPrompt())await updates.install();else showInstallInstructions();break;case 'monthlyreport':showMonthlyReport(id);break;case 'adminreport':showAdminReport(id);break;case 'reportxlsx':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked){await loadSheets();const bytes=window.XLSX.write(reportWorkbook(openedReport,window.XLSX),{type:'array',bookType:'xlsx'});downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}break;case 'reportcsv':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked)downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.csv',reportCSV(openedReport),'text/csv;charset=utf-8');break;case 'paymentreceipt':showPaymentReceipt(id);break;case 'nav':if(!['dashboard','cobrancas','relatorios'].includes(id))archivePeriodId=null;if(id==='financeiro'&&active!=='financeiro')financeSection='summary';active=id;if(id==='carteirinha')await loadMemberCard();render();window.scrollTo(0,0);if(id==='carteirinha'&&memberCard)await showFullMemberCard();break;case 'reviewinvoice':reviewInvoice(id);break;case 'approveinvoice':await approveInvoice(id);break;case 'allocationrule':showAllocationRule(id,el.dataset.rule);break;case 'privateimport':preparePrivateImport();break;case 'privatecommit':await commitPrivateImport();break;case 'accessinvite':await showAccessInviteForm(id);break;case 'refreshaccess':if(el.dataset.owner)hideModal();await reloadAccessData(true);if(el.dataset.owner&&adminAllowed())showMembers(el.dataset.owner);break;case 'revokeinvite':if(confirm('Revogar este convite ainda não utilizado?')){const {error}=await sb.rpc('pontal_revoke_invite',{p_invite:id});if(error)throw Error(error.message);hideModal();await reloadAccessData(true);}break;case 'signupview':renderSignup();break;case 'loginview':renderLogin();break;case 'financiallink':showFinancialLink(id);break;case 'feerule':showFeeRule(id);break;case 'solarnew':showSolarParticipant();break;case 'solarpayment':showSolarTransaction(id);break;case 'solarcancel':showSolarCorrection(id);break;case 'solarstatement':showSolarStatement(id);break;case 'solarimport':if(DEMO)throw Error('A importação de dados reais exige o banco autenticado.');importSolar();break;case 'solarcommit':await commitSolarImport();break;case 'ownerchoose':if(!accessibleOwners().some(o=>o.id===id))throw Error('Cadastro não autorizado');currentOwnerId=id;if(individualMode)rememberedPersonalOwner=id;render();break;case 'newmonth':showNewMonth();break;case 'ownernew':showOwnerForm();break;case 'owneredit':showOwnerForm(id);break;case 'members':showMembers(id);break;case 'lotaccess':showLotAccess(id);break;case 'lotnew':showLotForm();break;case 'lotedit':showLotForm(id);break;case 'paymentnew':showPaymentForm();break;case 'paymentadjust':showPaymentAdjustment(id);break;case 'openingbreakdown':showOpeningBreakdown(id);break;case 'newexpense':showExpenseForm();break;case 'newpayout':showPayoutForm();break;case 'receipt':await openReceipt(el.dataset.kind,id);break;case 'noticenew':showNoticeForm();break;case 'removemember':if(!confirm('Retirar o acesso adicional?'))break;if(DEMO){store.owner_members=store.owner_members.filter(m=>!(m.owner_id===el.dataset.owner&&m.user_id===id));saveDemo()}else{const {error}=await sb.from('owner_members').delete().match({owner_id:el.dataset.owner,user_id:id});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'removelotaccess':if(!confirm('Retirar o acesso ao lote?'))break;if(DEMO){store.lot_access=store.lot_access.filter(m=>!(m.lot_id===id&&m.owner_id===el.dataset.owner));saveDemo()}else{const {error}=await sb.from('lot_access').delete().match({lot_id:id,owner_id:el.dataset.owner});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'closemodal':if(allowLeave())hideModal();break;case 'closemonth':await closeMonth();break;case 'invoice':showInvoice(id);break;case 'printinvoice':await printInvoice(id,el);break;case 'invoicepack':await downloadInvoicePack(id,el);break;case 'invoiceemail':await openInvoiceEmail(id);break;
+ case 'simulatemonth':showSimulation();break;case 'reopenmonth':showReopen();break;case 'checkupdate':await updates.check();break;case 'installapp':if(installedAsApp(window.matchMedia('(display-mode: standalone)').matches,navigator.standalone===true)){message('O Pontal já está instalado neste aparelho.');break;}if(mobileInstallOffer()&&$('#modal-root'))askPhone();else if(updates.hasInstallPrompt())await updates.install();else showInstallInstructions();break;case 'monthlyreport':showMonthlyReport(id);break;case 'adminreport':showAdminReport(id);break;case 'reportxlsx':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked){await loadSheets();const bytes=window.XLSX.write(reportWorkbook(openedReport,window.XLSX),{type:'array',bookType:'xlsx'});downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}break;case 'reportcsv':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked)downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.csv',reportCSV(openedReport),'text/csv;charset=utf-8');break;case 'paymentreceipt':showPaymentReceipt(id);break;case 'nav':if(!['dashboard','cobrancas','relatorios'].includes(id))archivePeriodId=null;if(id==='financeiro'&&active!=='financeiro')financeSection='summary';active=id;if(id==='carteirinha')await loadMemberCard();render();window.scrollTo(0,0);if(id==='carteirinha'&&memberCard)await showFullMemberCard();break;case 'reviewinvoice':reviewInvoice(id);break;case 'approveinvoice':await approveInvoice(id);break;case 'allocationrule':showAllocationRule(id,el.dataset.rule);break;case 'privateimport':preparePrivateImport();break;case 'privatecommit':await commitPrivateImport();break;case 'accessinvite':await showAccessInviteForm(id);break;case 'refreshaccess':if(el.dataset.owner)hideModal();await reloadAccessData(true);if(el.dataset.owner&&adminAllowed())showMembers(el.dataset.owner);break;case 'revokeinvite':if(confirm('Revogar este convite ainda não utilizado?')){const {error}=await sb.rpc('pontal_revoke_invite',{p_invite:id});if(error)throw Error(error.message);hideModal();await reloadAccessData(true);}break;case 'signupview':renderSignup();break;case 'loginview':renderLogin();break;case 'financiallink':showFinancialLink(id);break;case 'feerule':showFeeRule(id);break;case 'solarnew':showSolarParticipant();break;case 'solarpayment':showSolarTransaction(id);break;case 'solarcancel':showSolarCorrection(id);break;case 'solarstatement':showSolarStatement(id);break;case 'solarimport':if(DEMO)throw Error('A importação de dados reais exige o banco autenticado.');importSolar();break;case 'solarcommit':await commitSolarImport();break;case 'ownerchoose':if(!accessibleOwners().some(o=>o.id===id))throw Error('Cadastro não autorizado');currentOwnerId=id;if(individualMode)rememberedPersonalOwner=id;render();break;case 'newmonth':showNewMonth();break;case 'ownernew':showOwnerForm();break;case 'owneredit':showOwnerForm(id);break;case 'members':showMembers(id);break;case 'lotaccess':showLotAccess(id);break;case 'lotnew':showLotForm();break;case 'lotedit':showLotForm(id);break;case 'paymentnew':showPaymentForm();break;case 'paymentadjust':showPaymentAdjustment(id);break;case 'openingbreakdown':showOpeningBreakdown(id);break;case 'newexpense':showExpenseForm();break;case 'newpayout':showPayoutForm();break;case 'receipt':await openReceipt(el.dataset.kind,id);break;case 'noticenew':showNoticeForm();break;case 'removemember':if(!confirm('Retirar o acesso adicional?'))break;if(DEMO){store.owner_members=store.owner_members.filter(m=>!(m.owner_id===el.dataset.owner&&m.user_id===id));saveDemo()}else{const {error}=await sb.from('owner_members').delete().match({owner_id:el.dataset.owner,user_id:id});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'removelotaccess':if(!confirm('Retirar o acesso ao lote?'))break;if(DEMO){store.lot_access=store.lot_access.filter(m=>!(m.lot_id===id&&m.owner_id===el.dataset.owner));saveDemo()}else{const {error}=await sb.from('lot_access').delete().match({lot_id:id,owner_id:el.dataset.owner});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'closemodal':if(allowLeave())hideModal();break;case 'closemonth':await closeMonth();break;case 'invoice':showInvoice(id);break;case 'printinvoice':await printInvoice(id,el);break;case 'invoicepack':await downloadInvoicePack(id,el);break;case 'invoiceemail':await openInvoiceEmail(id);break;
  case 'invoice-mail-prepare':{const label=el.textContent;try{await prepareInvoiceEmail(invoiceMailPlan,el);}finally{if(el.isConnected)el.textContent=label;}break;}
  case 'invoice-mail-connect':await connectInvoiceMailUi();break;
  case 'invoice-mail-disconnect':invoiceMailSession=null;renderInvoiceMail(invoiceMailPlan);break;
@@ -2452,7 +2493,7 @@ async function savePersonalProfile(form){
    throw Error(error.message);
  }
  if(newPhoto&&oldPhoto)await bucket.remove([oldPhoto]).catch(()=>{});
- hideModal();if(accountIsAdmin&&profileRequired)individualMode=true;active=profileRequired?'inicio':'carteirinha';await refresh();if(active==='carteirinha'&&role==='owner'&&memberCard&&!identityRequired&&!ranchRequired)await showFullMemberCard();message(identityRequired?'Dados salvos. Agora envie seu documento.':ranchRequired?'Dados salvos. Agora informe o nome do rancho.':'Cadastro atualizado.');
+ const completing=profileRequired;hideModal();if(accountIsAdmin&&profileRequired)individualMode=true;active=profileRequired?'inicio':'carteirinha';await refresh();if(completing&&!profileRequired&&!identityRequired&&!ranchRequired)return installAfterSignup();if(active==='carteirinha'&&role==='owner'&&memberCard&&!identityRequired&&!ranchRequired)await showFullMemberCard();message(identityRequired?'Dados salvos. Agora envie seu documento.':ranchRequired?'Dados salvos. Agora informe o nome do rancho.':'Cadastro atualizado.');
 }
 
 function renderRequiredIdentity(){
@@ -2482,7 +2523,7 @@ async function saveIdentityDocuments(form){
   throw error;
  }
  if(identity.front!==paths[0])await bucket.remove(paths).catch(()=>{});
- active='inicio';await refresh();message(ranchRequired?'Documento enviado. Informe o nome do rancho para concluir.':'Documento enviado. Cadastro concluído.');
+ active='inicio';await refresh();if(ranchRequired)message('Documento enviado. Informe o nome do rancho para concluir.');else installAfterSignup();
 }
 
 function ranchForm(){
@@ -2501,7 +2542,7 @@ async function saveRanch(form){
  if(!none&&!name)throw Error('Informe o nome do rancho ou marque que ele não tem nome específico.');
  const {error}=await sb.rpc('pontal_save_ranch',{p_name:none?null:name,p_no_name:none});
  if(error)throw Error(error.message);
- const completing=ranchRequired;if(completing)active='inicio';hideModal();await refresh();message(completing&&!ranchRequired?'Cadastro concluído. Boas-vindas ao Pontal!':'Nome do rancho salvo.');
+ const completing=ranchRequired;if(completing)active='inicio';hideModal();await refresh();if(completing)installAfterSignup();else message('Nome do rancho salvo.');
 }
 
 function showOwnerRoles(ownerId){

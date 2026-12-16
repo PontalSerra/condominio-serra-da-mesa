@@ -907,3 +907,12 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
  .login-box:has(.guided-entry){width:min(100%,28rem);padding:16px}
  .guided-entry .profile-ownership .form-grid{grid-template-columns:minmax(0,1fr)}
 }
+.phone-setup{overflow-wrap:anywhere;line-height:1.5;min-width:0}
+.phone-setup button.btn{width:100%;min-height:48px;white-space:normal;margin:6px 0 12px}
+.phone-setup ol{padding-inline-start:1.45em}
+.phone-setup li{margin-bottom:.9em;padding-left:.25em}
+.phone-setup li::marker{font-weight:bold;color:var(--accent,currentColor)}
+.phone-setup li svg{vertical-align:text-bottom}
+.phone-setup summary{cursor:pointer;font-weight:600}
+.phone-icon{display:flex;align-items:center;gap:14px}
+.phone-icon img{border-radius:12px;flex-shrink:0}
