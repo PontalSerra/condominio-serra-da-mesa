@@ -32,7 +32,7 @@ export function installHelpHtml(kind){
  return '<p>No Chrome ou Edge, abra o menu do navegador e escolha <b>Instalar aplicativo</b>.</p>';
 }
 
-// A escolha do morador prevalece sobre a identificação do navegador.
+// O roteiro é escolhido conforme o aparelho e o navegador.
 export function mobileSteps(kind,ua='',native=false){
  const embedded=/WhatsApp|Instagram|FBAN|FBAV|Gmail|GSA\/|; wv\b/i.test(ua);
  if(kind==='android'&&native)return {direct:true,steps:[
@@ -56,4 +56,23 @@ export function mobileSteps(kind,ua='',native=false){
   'Confirme em <b>Instalar</b> ou <b>Adicionar</b>.'
  );
  return {steps,browser,copy:!ready};
+}
+
+export function canInvite({platform,standalone,confirmed,lastShown,now=Date.now()}){
+ return ['ios','android'].includes(platform)&&!standalone&&!confirmed&&
+  (!Number(lastShown)||now-Number(lastShown)>=86400000);
+}
+
+export function illustratedSteps(guide){
+ const marks=[
+  '<path d="M6 5H3v16h16v-3M10 14 21 3m-9 0h9v9"/>',
+  '<path d="M12 15V2m-5 5 5-5 5 5M7 10H3v12h18V10h-4"/>',
+  '<path stroke-width="4" d="M12 5v.1M12 12v.1M12 19v.1"/>',
+  '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/>',
+  '<path d="m4 12 5 5L20 6"/>'
+ ];
+ return '<ol style="padding:0;list-style:none">'+guide.steps.map((step,i)=>{
+  const mark=i===0&&guide.copy?0:i===guide.steps.length-1?4:i===guide.steps.length-2?3:guide.browser==='Safari'?1:2;
+  return '<li style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #829d992e"><strong>'+(i+1)+'</strong><svg aria-hidden="true" style="flex:none;color:#087561" width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">'+marks[mark]+'</svg><span>'+step+'</span></li>';
+ }).join('')+'</ol>';
 }

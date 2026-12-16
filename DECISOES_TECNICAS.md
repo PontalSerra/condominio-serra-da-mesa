@@ -1,3 +1,7 @@
+## 0.3.90 · Instalação no celular e painel de uso
+
+O convite automático aguarda cadastro completo e área de morador. Limite de um convite por conta no navegador a cada 24 horas com armazenamento local disponível. A escolha Já tenho o ícone e a confirmação local dispensam o convite neste navegador. A janela instalada e o navegador podem ter armazenamento separado. O painel continua usando apenas o indicador técnico de uso e última atividade. Referência de acesso em 16/12/2026, primeiro dia completo desde a publicação da versão 0.3.88, horário de Brasília. A desinstalação não é detectada.
+
 ## 0.3.88 · Uso do Pontal instalado no celular · nº 152
 
 A migração supabase/migracao_v0_3_88_uso_instalado.sql mantém as assinaturas das funções. O prefixo app: é removido antes da validação do evento e sinaliza a janela independente em iOS ou Android. A visita guarda um sinal cumulativo sem identificar o aparelho ou a origem do link. A consulta usa o vínculo de morador e reserva o indicador ao administrador técnico. A janela de coleta e a expiração são preservadas. Para reverter, restaurar a interface anterior e as duas funções da migração 0.3.24, mantendo a coluna opcional até a expiração dos dados.

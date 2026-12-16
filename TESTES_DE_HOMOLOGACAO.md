@@ -1,3 +1,7 @@
+## 0.3.90 · Instalação no celular e painel de uso
+
+Executar node --test tests/convite-icone.test.js tests/instalacao-facil.test.js. Em aparelho físico, validar entrada pelo WhatsApp, Safari, Android com e sem confirmação nativa, retomada, adiamento e acesso pelo ícone. Verificar os três totais no painel. A opção Já tenho o ícone não confirma uso.
+
 ## 0.3.89 · Central de relatórios e energia solar no celular
 
 Rodar node --test tests/solar-celular.test.js. No iPhone, conferir os atalhos, o mês dos recebimentos, a seleção para extrato, a imagem sem nomes e o salvamento. Cancelar o compartilhamento antes do envio. Conferir indisponibilidade em perfil de coleta e ausência de imagem antiga ao falhar a consulta.

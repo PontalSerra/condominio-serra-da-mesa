@@ -1,3 +1,7 @@
+## 0.3.90 · Instalação no celular e painel de uso
+
+Após cadastro, login ou retomada na área do morador, o Pontal reconhece o celular e oferece a instalação. Mais → Instalar aplicativo continua disponível. Painel técnico → Uso do aplicativo distingue uso confirmado, acesso sem confirmação e ausência de acesso desde 16/12/2026.
+
 ## 0.3.89 · Central de relatórios e energia solar no celular
 
 Início administrativo → Relatórios reúne 18 relatórios em grupos abertos, memória de cálculo, acessos ao Caixa e documentos individuais. A imagem solar consulta a posição atual a cada abertura. O envio é manual.

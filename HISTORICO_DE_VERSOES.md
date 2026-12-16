@@ -1,3 +1,7 @@
+## 0.3.90 · Instalação no celular e painel de uso
+
+Substituída a pergunta sobre o aparelho por convite personalizado, instalação nativa quando disponível e guia ilustrado. Removido o cartão repetido no Início. Sem alteração financeira ou de banco. Versão anterior 0.3.89.
+
 ## 0.3.89 · Central de relatórios e energia solar no celular
 
 Incluídos atalho no Início e PNG por lote de referência em Relatórios e Energia solar. Compartilhamento em dispositivos compatíveis e download. Sem alterações de dados ou de permissões. Versão anterior 0.3.88.
