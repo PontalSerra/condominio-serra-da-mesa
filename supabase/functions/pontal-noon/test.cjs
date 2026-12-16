@@ -1,0 +1,11 @@
+const fs=require("node:fs");const src=fs.readFileSync(__dirname+"/index.ts","utf8");const prepare=Function(src.slice(0,src.indexOf("var env ="))+";return prepare")();
+const assert = require("node:assert/strict");
+const j={kind:'reminder',today:'2026-12-18',notify_on:'2026-12-18',deadline:'2026-12-21',phone:'5561900000000',owner_id:1,source_id:'i',period_id:'2026-11',full_name:'Teste',first_notice:true,data:{owners:[],invoices:[{owner_id:1,id:'i',period_id:'2026-11',due_date:'2026-12-20',current_amount:100}],payments:[]}};
+const params=()=>prepare(j).components[0].parameters;
+assert.equal(params()[2].text,'segunda-feira, 21/12/2026');
+j.data.payments=[{id:'a',owner_id:1,paid_at:'2026-12-18',amount:40}];
+assert.match(params()[1].text,/60,00/);
+j.data.payments[0].amount=100;assert.equal(prepare(j),null);
+j.data.payments=[];j.data.invoices[0].under_review=true;assert.equal(prepare(j),null);
+j.data.invoices[0].under_review=false;j.today='2026-12-20';assert.equal(prepare(j),null);
+console.log('5 testes OK');
