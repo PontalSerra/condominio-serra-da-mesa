@@ -1,3 +1,7 @@
+## 0.3.91 · Despesas pagas do condomínio
+
+Usar a data do pagamento. Cada baixa válida de conta a pagar representa uma saída. Não somar os anexos, contas em aberto, recebimentos, estornos ou rateios. Férias e 13º pagos constam pelo valor e data, sem comprovante trabalhista original. A abertura de janeiro não desconta pagamentos históricos novamente. Antes de anexar ao Caixa, preparar cópia apropriada para moradores. O comprovante da baixa de despesa fica visível automaticamente.
+
 ## 0.3.89 · Central de relatórios e energia solar no celular
 
 A imagem usa as cotas e pagamentos líquidos do painel solar. Somam-se separadamente os saldos positivos a receber e os créditos por cota, em centavos. Um crédito já compõe o recebido e não reduz a pendência de outro lote. A consulta não grava lançamentos.

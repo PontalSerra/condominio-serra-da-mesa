@@ -318,7 +318,7 @@ export function financialView(data,section,overview,ui){
   ['Total a pagar',overview.totalPayable],['Total a receber',overview.totalReceivable]];
  const range=overview.range;
  return tabs+`<section class="card">
-  <div class="sect"><h2>Movimentações do condomínio</h2><button class="btn primary" data-action="finance-paid-expense">Registrar despesa paga</button><button class="btn outline" data-action="finance-report">Prestação de contas</button></div>
+  <div class="sect"><h2>Movimentações do condomínio</h2><button class="btn primary" data-action="finance-paid-expense">Registrar despesa paga</button><button class="btn outline" data-action="nav" data-id="despesaspagas">Despesas pagas</button><button class="btn outline" data-action="finance-report">Prestação de contas</button></div>
   <form id="finance-range-form" class="actions finance-range"><label class="field">De<input type="date" name="from" value="${h(range.from)}" max="${h(overview.today)}" required></label>
    <label class="field">Até<input type="date" name="to" value="${h(range.to)}" max="${h(overview.today)}" required></label><button class="btn outline" type="submit">Consultar</button></form>
   <p class="mini">As entradas e saídas abaixo não incluem cotas solares. As pendências mostram a posição de hoje.</p>
@@ -329,6 +329,8 @@ export function financialView(data,section,overview,ui){
 
 export function paidExpenseForm({h,today}){
  return `<form id="paid-expense-form">
+  <p class="note">Use a data real do pagamento. Despesas anteriores a 01/01/2027 ficam no histórico e não reduzem o saldo de abertura.</p>
+  <p>Os moradores verão a descrição, categoria, data, valor e comprovante. Oculte dados pessoais e bancários desnecessários antes de anexar.</p>
   <p>Se a despesa já está em Contas a pagar, abra a conta e toque em Registrar pagamento.</p>
   <label class="field">O que foi pago?<input name="description" placeholder="Ex.: Torneira para a portaria" minlength="3" maxlength="200" required></label>
   <div class="form-grid two"><label class="field">Valor pago (R$)<input type="number" name="amount" min="0.01" max="9999999999.99" step="0.01" required></label>
@@ -355,6 +357,7 @@ export function financialEntryForm(direction,suppliers,{h,today}){
 export function financialSettlementForm(entry,{h,brl,today}){
  const payable=entry.direction==='payable';
  return `<form id="finance-settlement-form" data-entry="${h(entry.id)}">
+  ${payable?'<p class="note">Os moradores verão a descrição, categoria, data, valor e comprovante. Oculte dados pessoais e bancários desnecessários antes de anexar.</p>':''}
   <p>Saldo em aberto <strong>${amount(entry.balance,brl)}</strong></p>
   <label class="field">${payable?'Data do pagamento':'Data do recebimento'}<input type="date" name="settled_on" value="${h(today)}" min="${h(entry.issued_on)}" max="${h(today)}" required></label>
   <label class="field">Valor (R$)<input type="number" name="amount" min="0.01" step="0.01" max="${entry.balance/100}" value="${entry.balance/100}" required></label>

@@ -4,8 +4,9 @@ export const reserve={conecta:'Pontal Conecta',agenda:'Agenda do Pontal',calenda
 export const services=['achado','aniversarios','ocorrencia','agenda','calendario','interrupcao','visita','carona','encomenda','obra'];
 export const restricted=id=>id==='guardados'||Object.hasOwn(reserve,id);
 export const residentTabs=['inicio','faturas','avisos','mais'];
-export const labels={...life,...reserve,vida:'Vida no Pontal',ocorrencia:'Ocorrências',guardados:'Recursos guardados',documentos:'Documentos e orientações',pagamentos:'Pagamentos e recibos'};
+export const labels={despesaspagas:'Despesas pagas',...life,...reserve,vida:'Vida no Pontal',ocorrencia:'Ocorrências',guardados:'Recursos guardados',documentos:'Documentos e orientações',pagamentos:'Pagamentos e recibos'};
 const aliases={
+ despesaspagas:'transparência prestação de contas pagamentos do condomínio nota fiscal notas fiscais comprovante depósito recibo caixa gastos',
  faturas:'pagar minha conta pagamento gerar pix copiar pix segunda via 2ª via 2a via boleto cobrança vencimento dívida débito em aberto whatsapp avisos pelo whatsapp',
  pagamentos:'já paguei ver recibo baixar recibo comprovante de pagamento pagamentos feitos histórico',
  explicacao:'por que aumentou cálculo do mês entender valor tarifa',
@@ -44,7 +45,7 @@ export function menu(items,{owner,online,person,tech,prefs}){
  <p id="search-status" role="status" hidden>Não encontrei. Tente outra palavra ou use as opções abaixo.</p>
  ${groupIds(owner?'Minhas contas':'Administração',owner?['pagamentos','consumo','explicacao','solar','faturas']:['leituras','relatorios','mensagens','solar','financeiro','cadastros','cobrancas'])}
  ${group('Meu acesso',profile+link('carteirinha')+linkButton('letras','Tamanho da letra','text-size')+(online?linkButton('seguranca','Digital ou Face ID','security'):''))}
- ${group('Condomínio',['vida','ocorrencia','documentos','gestao','estatuto','projetos','relatorios','avisos'].filter(id=>owner||id!=='relatorios').map(link).join('')+election)}
+ ${group('Condomínio',['despesaspagas','vida','ocorrencia','documentos','gestao','estatuto','projetos','relatorios','avisos'].filter(id=>owner||id!=='relatorios').map(link).join('')+election)}
  ${groupIds('Configurações do condomínio',['ajustes'])}
  ${tech?group('Administração técnica',link('guardados')+linkButton('lembretes','Alertas e lembretes','alert-panel')+linkButton('melhorias','Melhorias','notes')):''}
  ${groupIds('Vida no Pontal',Object.keys(life))}

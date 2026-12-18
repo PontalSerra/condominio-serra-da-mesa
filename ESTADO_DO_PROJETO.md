@@ -1,3 +1,7 @@
+## 0.3.91 · Despesas pagas do condomínio
+
+Morador → Início → Despesas pagas do condomínio ou Mais → Despesas pagas. Administração → Caixa → Despesas pagas para anexar documentos adicionais. A consulta inclui o histórico anterior à abertura. Não substitui a conciliação bancária.
+
 ## 0.3.90 · Instalação no celular e painel de uso
 
 Após cadastro, login ou retomada na área do morador, o Pontal reconhece o celular e oferece a instalação. Mais → Instalar aplicativo continua disponível. Painel técnico → Uso do aplicativo distingue uso confirmado, acesso sem confirmação e ausência de acesso desde 16/12/2026.

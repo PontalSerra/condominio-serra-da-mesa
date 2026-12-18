@@ -1,3 +1,7 @@
+## 0.3.91 · Despesas pagas do condomínio
+
+Histórico de pagamentos do condomínio com mês, busca, total, comprovantes e documentos complementares. Migração aditiva v0_3_91. Versão anterior 0.3.90.
+
 ## 0.3.90 · Instalação no celular e painel de uso
 
 Substituída a pergunta sobre o aparelho por convite personalizado, instalação nativa quando disponível e guia ilustrado. Removido o cartão repetido no Início. Sem alteração financeira ou de banco. Versão anterior 0.3.89.

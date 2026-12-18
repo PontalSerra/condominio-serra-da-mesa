@@ -1,3 +1,7 @@
+## 0.3.91 · Despesas pagas do condomínio
+
+Consulta restrita por vínculo ativo ou administração. A função pontal_outgoing_history projeta as saídas e documentos, sem contatos, referências ou observações. O acesso ao armazenamento exige pagamento válido. Links duram 90 segundos. Documentos complementares podem ser retirados sem apagar o lançamento. Reversão da interface pela versão 0.3.90. Para suspender a consulta no banco, revogar execução de pontal_outgoing_history, pontal_outgoing_attach e pontal_outgoing_withdraw de authenticated e retirar a política pontal_active_outgoing, preservando tabela e arquivos.
+
 ## 0.3.90 · Instalação no celular e painel de uso
 
 O convite automático aguarda cadastro completo e área de morador. Limite de um convite por conta no navegador a cada 24 horas com armazenamento local disponível. A escolha Já tenho o ícone e a confirmação local dispensam o convite neste navegador. A janela instalada e o navegador podem ter armazenamento separado. O painel continua usando apenas o indicador técnico de uso e última atividade. Referência de acesso em 16/12/2026, primeiro dia completo desde a publicação da versão 0.3.88, horário de Brasília. A desinstalação não é detectada.

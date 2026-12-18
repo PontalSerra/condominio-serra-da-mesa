@@ -1,3 +1,4 @@
+import {mountPaid} from './despesas-pagas.js';
 import {solarPicture,mountSolarPicture} from './solar-celular.js';
 import {mountLotMap} from './mapa-lotes.js';
 import {registryName,referenceName,household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
@@ -56,7 +57,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.90';
+const VERSION='0.3.91';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -419,14 +420,14 @@ function periodControl(section){
   `<div class="actions"><button class="btn outline" data-action="adminreport" data-id="${reserve?'provisions':'expenses'}">${reserve?'Ver histórico de reservas':'Ver rateios previstos'}</button></div>`;
 }
 function receiptLabel(x){return x.receipt_name?`<button class="btn sm light" data-action="receipt" data-kind="${x.participant_id?'solar':x.type?'payout':'expense'}" data-id="${h(x.id)}">📎 ${h(x.receipt_name)}</button>`:'<span class="mini muted">Não anexado</span>'}
-async function prepareReceipt(file){assertAdmin();if(!file||!file.size)return {receipt_path:null,receipt_name:null};
+async function prepareReceipt(file,shared=false){assertAdmin();if(!file||!file.size)return {receipt_path:null,receipt_name:null};
  if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))throw Error('Anexe foto JPG, PNG, WEBP ou PDF.');
  if(file.size>5*1024*1024)throw Error('Comprovante maior que 5 MB. Reduza a imagem antes de enviar.');
- const name=file.name.replace(/[^a-z0-9_.-]/gi,'_').slice(-70);
+ const name=shared?'comprovante.'+({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'})[file.type]:file.name.replace(/[^a-z0-9_.-]/gi,'_').slice(-70);
  if(DEMO){if(file.size>350*1024)throw Error('Na demonstração, anexe imagens de até 350 KB. No banco online, limite de 5 MB.');
   const content=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});return {receipt_path:content,receipt_name:file.name};}
  const path=`comprovantes/${uuid()}_${name}`;
- const {error}=await sb.storage.from('expense-receipts').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});
+ const {error}=await sb.storage.from('expense-receipts').upload(path,file,{contentType:file.type,upsert:false,cacheControl:shared?'0':'3600'});
  if(error)throw Error('Não foi possível anexar comprovante: '+error.message);
  return {receipt_path:path,receipt_name:file.name};
 }
@@ -480,7 +481,7 @@ function navItems(){const items=role==='admin'?[
  ['leituras','◷'],['cobrancas','▤'],['financeiro','▧'],['relatorios','▦'],['mensagens','✉'],
  ['projetos','▦'],['solar','☀'],['vida','⌂'],['ajustes','⚙']
 ]: [['inicio','◈'],['estatuto','▤'],['gestao','♙'],['consumo','◷'],['faturas','▤'],['relatorios','▦'],['explicacao','▦'],['pagamentos','◉'],['solar','☀'],['projetos','▦'],['carteirinha','▣'],['vida','⌂'],['avisos','✉']];
- for(const id of ['ocorrencia','documentos',...Object.keys(life)])items.push([id,'']);
+ for(const id of ['despesaspagas','ocorrencia','documentos',...Object.keys(life)])items.push([id,'']);
  if(!DEMO&&technicalArea())for(const id of ['guardados',...Object.keys(reserve)])items.push([id,'']);
  return items.map(([id,icon])=>[id,icon,titleOf(id)]);}
 function refreshHomeFeatures(){
@@ -631,6 +632,11 @@ function render(){
   if(host)mountResidentPhotos(host,sb,divisorAgua).catch(error=>{host.textContent=error.message;});
  }
  if(active==='carteirinha'&&role==='owner')drawMemberCardQR();
+  if(active==='despesaspagas'&&!DEMO){
+   const actor=remoteUser?.id,admin=adminAllowed();
+   void mountPaid($('#paid-history'),sb,{admin,h,fmtDate,brl,labelMonth,showModal,message,openCommunity:openCommunityDocument,
+    valid:()=>active==='despesaspagas'&&remoteUser?.id===actor&&adminAllowed()===admin&&!registrationGate&&!collectorScreen});
+  }
   if(active==='relatorios'&&role==='owner'&&!DEMO)mountMemberClosing($('#app'),async()=>sb,{supabaseUrl:CONFIG.supabaseUrl,supabaseAnonKey:CONFIG.supabaseAnonKey},{h});
  if(active==='leituras'&&$('#readings-form'))showReadingTotals($('#readings-form'));
  if(active==='diretorio'&&technicalArea()){const directory=$('pontal-resident-directory details');if(directory)directory.open=true;}
@@ -1153,6 +1159,7 @@ function servicePage(){
  if(restricted(active)&&(DEMO||!technicalArea()))return '<p>Acesso restrito.</p>';
  if(services.includes(active))return '<section id="community-services" class="card"></section>';
  switch(active){
+  case 'despesaspagas':return DEMO?'<p class="card">Consulta disponível na conta online.</p>':'<div id="paid-history"></div>';
   case 'vida':return serviceGrid(life);
   case 'barco':return '<div id="navigation-plans"></div>';
   case 'profissionais':return '<div id="professional-directory"></div>';
@@ -1186,6 +1193,7 @@ function portalHome(){
  ${single?.due_date&&!review?`<p>${single.due_date<todayISO()?'Venceu em':'Vence em'} ${h(fmtDate(single.due_date))}</p>`:''}
  <button class="btn primary" data-action="${single?.id&&!single.opening&&!review?'invoice':'nav'}" data-id="${single?.id&&!single.opening&&!review?h(single.id):showReceipts?'pagamentos':'faturas'}">${showReceipts?'Ver pagamentos e recibos':single&&!review?'Ver fatura e Pix':debts.length&&!review?'Ver faturas e pagar':'Consultar faturas'}</button></section>
  <div class="card resident-shortcuts"><button data-action="nav" data-id="consumo">${residentNavIcons.consumo}Consumo</button><button data-action="nav" data-id="solar">${residentNavIcons.solar}Energia solar</button></div>
+ <button type="button" class="btn outline" data-action="nav" data-id="despesaspagas">Despesas pagas do condomínio</button>
  <section><div class="sect"><h2>Aviso do condomínio</h2><button class="btn light" data-action="nav" data-id="avisos">Ver todos</button></div>
  ${notice?`<button class="card resident-notice" data-action="nav" data-id="avisos"><b>${h(notice.title)}</b><span>${h(notice.body.length>100?notice.body.slice(0,100).trimEnd()+'…':notice.body)}</span></button>`:'<p class="card">Nenhum aviso no momento.</p>'}</section>
  <div id="home-features"></div>
@@ -1416,7 +1424,7 @@ function showPayoutForm(){showModal('Registrar pagamento ao caseiro — férias 
  ${field('period_id','Competência do controle',periodId,'month')}
  <div class="field full"><label>Comprovante do pagamento (foto ou PDF, opcional)</label><input type="file" name="receipt" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
  <div class="field full"><label>Observações</label><textarea name="notes"></textarea></div></div>
- <div class="note">Esta baixa consome a reserva já provisionada. Não será lançada outra cobrança dos condôminos por este mesmo pagamento.</div>
+ <p class="mini">Valor e data aparecem em Despesas pagas. O comprovante trabalhista fica restrito. Para compartilhar uma cópia sem dados pessoais, anexe-a em Despesas pagas.</p><div class="note">Esta baixa consome a reserva já provisionada. Não será lançada outra cobrança dos condôminos por este mesmo pagamento.</div>
  <button class="btn primary" type="submit" style="margin-top:14px">Registrar pagamento e baixar reserva</button></form>`,true)}
 
 function showNoticeForm(){showModal('Novo comunicado',`<form id="notice-form"><div class="form-grid two">${field('title','Assunto','')}
@@ -1833,7 +1841,7 @@ async function savePaidExpense(form){
  const id=form.dataset.entryId||=uuid();
  const file=form.elements.receipt.files[0];
  if(!form.financeReceipt||form.financeReceipt.file!==file)
-  form.financeReceipt={file,document:await prepareReceipt(file)};
+  form.financeReceipt={file,document:await prepareReceipt(file,true)};
  const receipt=form.financeReceipt.document;
  if(DEMO){
   const entry={id,direction:'payable',description,category,amount,issued_on:date,due_on:date};
@@ -1851,7 +1859,7 @@ async function savePaidExpense(form){
  }
  hideModal();
  await refresh();
- message('Despesa paga registrada no Caixa.');
+ message('Pagamento registrado. Para incluir outros documentos, abra Despesas pagas.');
 }
 async function saveFinancialEntry(form){
  const fields=getForm(form),direction=form.dataset.direction,today=todayISO();
@@ -1874,7 +1882,7 @@ async function settleFinancialEntry(form){
   throw Error('Confira a data e o valor da baixa.');
  const id=form.dataset.entryId||=uuid(),file=form.elements.receipt.files[0];
  if(form.financeReceipt?.file!==file||!form.financeReceipt)
-  form.financeReceipt={file,document:await prepareReceipt(file)};
+  form.financeReceipt={file,document:await prepareReceipt(file,entry.direction==='payable')};
  const {receipt_path,receipt_name}=form.financeReceipt.document;
  if(DEMO)await saveRow('finance_settlements',{id,entry_id:entry.id,settled_on:fields.settled_on,amount,reference:fields.reference.trim(),receipt_path,receipt_name});
  else{

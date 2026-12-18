@@ -1,3 +1,7 @@
+## 0.3.91 · Despesas pagas do condomínio
+
+Rodar node --test tests/despesas-pagas.test.js. Conferir conta administrativa, morador vinculado, conta sem vínculo e anônimo. Validar histórico anterior à abertura, estornos, parcelas, documentos de pessoal, restrição dos recebimentos e retirada de anexo. Em celular, validar prévia, download e envio de imagem ou PDF. Não usar pagamentos reais nos testes de escrita.
+
 ## 0.3.90 · Instalação no celular e painel de uso
 
 Executar node --test tests/convite-icone.test.js tests/instalacao-facil.test.js. Em aparelho físico, validar entrada pelo WhatsApp, Safari, Android com e sem confirmação nativa, retomada, adiamento e acesso pelo ícone. Verificar os três totais no painel. A opção Já tenho o ícone não confirma uso.
