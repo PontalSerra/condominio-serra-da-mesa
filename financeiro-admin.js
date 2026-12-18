@@ -10,7 +10,7 @@ const tabsCaixa=[
 ];
 const controls=[
  ['queries','Consultas financeiras','Pendências, inadimplência e contas por período'],
- ['bank','Conta bancária','Abertura em 01/01/2027 e conferência do saldo'],
+ ['bank','Conta bancária','Saldo, movimentos e conferência com o extrato'],
  ['suppliers','Fornecedores','Cadastro e contatos para as contas a pagar'],
  ['solar','Energia solar','Recebimentos e saldos das cotas'],
  ['reserve','Férias e 13º','Reservas e pagamentos do caseiro'],
@@ -233,23 +233,85 @@ const bankRows=bank=>[['Saldo inicial',bank.initial],['Entradas com solar',bank.
 function bankSummary(bank,brl){
  return bankRows(bank).map(([label,value])=>`<div class="balance-row"><span>${label}</span><b>${amount(value,brl)}</b></div>`).join('');
 }
-export function openingForm(previous,{h}){
+export function openingForm(previous,{h,brl},preview=null){
  return `<form id="bank-opening-form">
  <input type="hidden" name="previous_id" value="${h(previous?.id||'')}">
+ ${!previous&&preview?`<p class="note">Fechamento estimado de 31/12/2026 em ${amount(preview.closing,brl)}. Confira as diferenças com o banco antes de registrar.</p>`:''}
  <p>Use o saldo final do extrato de 31/12, sem limite de crédito. A divisão é opcional. Informe apenas o que está guardado dentro desse saldo. Campos vazios contam como zero.</p>
  ${buckets.map(([key,label])=>`<label class="field">${label} (R$)<input name="${key}" type="number" step="0.01" ${key==='balance'?'required':'min="0"'} value="${h(previous?.[key]??'')}"></label>`).join('')}
  ${previous?'<label class="field">Motivo da correção<textarea name="reason" required minlength="10" maxlength="500"></textarea></label>':''}
  <label><input type="checkbox" required> Conferi o extrato e a divisão com o síndico.</label>
  <div class="actions"><button class="btn primary">${previous?'Salvar correção':'Registrar saldo inicial'}</button></div></form>`;
 }
+// A prévia usa a mesma regra do Caixa. Não cria receita, baixa ou abertura.
+const lastDay='2026-12-31';
+export function bankPreview(data,today,until=today<startDate?today:lastDay){
+ const base=data.finance_bank_reference?.[0];
+ if(!base||latestOpening(data)||base.statement_on>=until||until>lastDay||
+    !validFinancialRange(base.statement_on,until,today))return null;
+ const next=new Date(base.statement_on+'T00:00:00Z');
+ next.setUTCDate(next.getUTCDate()+1);
+ const from=next.toISOString().slice(0,10);
+ // O extrato pode ter sido emitido durante o dia. Sem a hora das baixas,
+ // a mesma data exige conferência manual para evitar uma segunda contagem.
+ const ledger=periodOverview({...data,owners:[]},{from:base.statement_on,to:until},today);
+ const days=new Map();
+ let ambiguous=false;
+ for(const row of [...ledger.movements,...ledger.solar]){
+  if(row.date<from){ambiguous=true;continue;}
+  const d=days.get(row.date)||{date:row.date,incoming:0,outgoing:0};
+  d.incoming+=row.incoming;d.outgoing+=row.outgoing;days.set(row.date,d);
+ }
+ const items=[...days.values()].sort((a,b)=>a.date.localeCompare(b.date));
+ const initial=cents(base.balance),incoming=sum(items,'incoming'),outgoing=sum(items,'outgoing');
+ let rolling=initial;
+ for(const row of items){rolling+=row.incoming-row.outgoing;row.closing=rolling;}
+ return {from,until,base,initial,incoming,outgoing,closing:rolling,items,ambiguous};
+}
+export function comparePreview(data,today,fields,brl){
+ const raw=String(fields.statement??'').trim().replace(',','.');
+ const p=bankPreview(data,today,fields.until);
+ if(!p||!fields.until||!/^-?\d{1,12}(\.\d{1,2})?$/.test(raw))throw Error('Confira a data e o saldo do extrato.');
+ const delta=cents(raw)-p.closing;
+ return 'Em '+dayText(p.until)+', o cálculo do Caixa é '+amount(p.closing,brl)+'. '+
+  (delta?'Diferença (banco menos Caixa) de '+amount(delta,brl)+'. Confira as entradas e saídas.':'Os saldos coincidem. Confira também os movimentos.')+
+  (p.ambiguous?' Há registros na data do extrato inicial. Confira o horário.':'');
+}
+function previewCard(data,today,{brl,h},expanded=false){
+ const p=bankPreview(data,today);
+ if(!p)return '';
+ const {base,from,until,initial,incoming,outgoing,closing,items}=p;
+ const at=dayText(base.statement_on)+' às '+String(base.statement_time).slice(0,5);
+ const line=(label,v)=>`<div class="balance-row" style="gap:4px 12px;flex-wrap:wrap"><span>${h(label)}</span><b style="white-space:nowrap;margin-left:auto">${amount(v,brl)}</b></div>`;
+ const title=today<startDate?'Saldo estimado em '+dayText(until):'Fechamento estimado de 31/12/2026';
+ return `<section class="card no-print">
+  <div class="sect"><h2 style="font-size:1.08rem">${title}</h2><strong style="font-size:1.35em">${amount(closing,brl)}</strong></div>
+  <p>Inclui energia solar. O saldo do banco ainda precisa de conferência.</p>
+  ${line('Extrato de '+at,initial)}
+  ${line('Entradas desde '+dayText(from),incoming)}
+  ${line('Saídas desde '+dayText(from),outgoing)}
+  ${p.ambiguous?'<p class="note" role="alert">Há lançamentos na data do extrato inicial. Confira o horário e o saldo de referência.</p>':''}
+  ${!expanded?'<button class="btn outline" data-action="finance-section" data-id="bank">Conferir com o extrato</button>':`
+   <p class="mini">O cálculo começa no dia seguinte ao extrato. Confira se houve outros movimentos depois do horário de emissão. O saldo inclui reservas e não desconta contas ainda em aberto.</p>
+   <details><summary>Movimentos por dia</summary>
+   ${items.map(d=>`<div style="margin:12px 0">${line(dayText(d.date),d.closing)}<div class="mini">Entradas ${amount(d.incoming,brl)} · Saídas ${amount(d.outgoing,brl)}</div></div>`).join('')||'<p>Sem movimento registrado.</p>'}</details>
+   <form id="bank-preview-form" class="actions finance-range">
+    <label class="field">Data do extrato<input type="date" name="until" required min="${from}" max="${until}" value="${until}"></label>
+    <label class="field">Saldo sem limite de crédito (R$)<input type="number" name="statement" step="0.01" required></label>
+    <button class="btn primary" type="submit">Comparar</button>
+   </form><output id="preview-difference" aria-live="polite"></output>
+   <p class="mini">A comparação não altera lançamentos nem registra a abertura.</p>`}
+ </section>`;
+}
+
 function bankView(data,overview,{brl,h,fmtDate}){
  const opening=latestOpening(data);
  const intro='<h2>Conta bancária</h2><p>O saldo final de 31/12/2026 abre o Caixa de 01/01/2027. O histórico anterior continua disponível.</p>';
- if(!opening)return `<section class="card">${intro}
+ if(!opening)return previewCard(data,overview.today,{brl,h},true)+`<section class="card">${intro}
  <h3>Antes de começar</h3><ol><li>Confira o extrato e os pagamentos com o controle do síndico.</li>
  <li>Separe o dinheiro da energia solar, do 13º, das férias e de outras reservas dentro do mesmo saldo.</li>
  <li>Confira contas em aberto e créditos dos moradores. Cadastre apenas o que faltar.</li></ol>
- ${overview.today<startDate?'<p class="note">Registro disponível a partir de 01/01/2027.</p>':'<button class="btn primary" data-action="finance-opening">Registrar saldo inicial</button>'}</section>`;
+ ${overview.today<startDate?'<p class="note">Confira a prévia agora. A abertura oficial estará disponível em 01/01/2027.</p>':'<button class="btn primary" data-action="finance-opening">Registrar saldo inicial</button>'}</section>`;
  const all=financialOverview(data,{from:startDate,to:overview.today},overview.today);
  return `<section class="card"><h2>Conta bancária até ${h(fmtDate(overview.today))}</h2>
  <p>Desde 01/01/2027, incluindo energia solar. Confira os movimentos com o extrato.</p>
@@ -317,7 +379,7 @@ export function financialView(data,section,overview,ui){
  const metrics=[['Entradas no período',overview.incoming],['Saídas no período',overview.outgoing],['Resultado do período',overview.result],
   ['Total a pagar',overview.totalPayable],['Total a receber',overview.totalReceivable]];
  const range=overview.range;
- return tabs+`<section class="card">
+ return tabs+previewCard(data,overview.today,ui)+`<section class="card">
   <div class="sect"><h2>Movimentações do condomínio</h2><button class="btn primary" data-action="finance-paid-expense">Registrar despesa paga</button><button class="btn outline" data-action="nav" data-id="despesaspagas">Despesas pagas</button><button class="btn outline" data-action="finance-report">Prestação de contas</button></div>
   <form id="finance-range-form" class="actions finance-range"><label class="field">De<input type="date" name="from" value="${h(range.from)}" max="${h(overview.today)}" required></label>
    <label class="field">Até<input type="date" name="to" value="${h(range.to)}" max="${h(overview.today)}" required></label><button class="btn outline" type="submit">Consultar</button></form>

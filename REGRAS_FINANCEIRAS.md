@@ -1,3 +1,7 @@
+## 0.3.93 · Conferência do Caixa antes da abertura
+
+A referência bancária parcial não constitui receita. A prévia considera apenas pagamentos e recebimentos efetivos pela data, inclusive solar e devoluções. Movimentos da mesma data do extrato inicial exigem conferência manual. Abertura exclusivamente pelo saldo final do extrato de 31/12 conferido pela administração.
+
 ## 0.3.92 · Documentos históricos de despesas
 
 Documentos históricos e extratos sobrepostos não constituem novas saídas. Vincular cada baixa a uma única operação identificada e excluir transferências entre contas próprias. Anexos de agendamento exigem conferência do débito efetivo.

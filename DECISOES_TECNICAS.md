@@ -1,3 +1,7 @@
+## 0.3.93 · Conferência do Caixa antes da abertura
+
+Referência bancária isolada em finance_bank_reference com leitura exclusiva da administração e sem edição pela aplicação. A prévia soma movimentos posteriores à data de referência até 31/12, usando as regras de recebimentos e solar do Caixa. Na reversão, restaurar os arquivos da versão 0.3.92 e manter a tabela isolada com RLS.
+
 ## 0.3.92 · Documentos históricos de despesas
 
 Acervo privado com trechos selecionados, resumo SHA-256 e origem. A função pontal_paid_excerpt exige vínculo ou administração, pagamento válido e documento vigente. Para suspender a leitura, revogar execução de pontal_paid_excerpt de authenticated. Reversão de interface pela versão anterior, preservando o acervo.

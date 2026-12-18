@@ -1,3 +1,7 @@
+## 0.3.93 · Conferência do Caixa antes da abertura
+
+Caixa exibe a estimativa antes de janeiro, permite comparar por data e mostra o fechamento de dezembro como referência na abertura. As comparações são apenas para consulta.
+
 ## 0.3.92 · Documentos históricos de despesas
 
 Adicionada a consulta de trechos de documentos históricos, com indicação de agendamento ou autenticação quando necessário. Migração aditiva v0_3_92. Versão anterior 0.3.91.

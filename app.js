@@ -23,7 +23,7 @@ import {mountMemberClosing} from './fechamento-individual.js';
 import {navigationForm,navigationView} from './navegacao.js';
 import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
 import {caretakerPhotoUrl,caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
-import {openingValues,openingForm,latestOpening,startDate,annualCashReport,financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
+import {bankPreview,comparePreview,openingValues,openingForm,latestOpening,startDate,annualCashReport,financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
  paidExpenseForm,financialEntryForm,financialEntryDetails,financialSettlementForm,financialSupplierForm} from './financeiro-admin.js';
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
@@ -57,7 +57,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.92';
+const VERSION='0.3.93';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -177,7 +177,7 @@ function showInstallInstructions(){
  help.innerHTML=body;help.scrollIntoView({block:'nearest'});
 }
 let missingFeatures=[], approvedInvoices=new Map(), pendingImport=null;
-const financeTables=['finance_openings','finance_suppliers','finance_entries','finance_settlements'];
+const financeTables=['finance_bank_reference','finance_openings','finance_suppliers','finance_entries','finance_settlements'];
 const TABLES=['owners','lots','periods','meter_readings','invoices','invoice_deferrals','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','whatsapp_log','expenses','employee_payouts','financial_links','fee_rules','solar_participants','solar_transactions','allocation_rules','import_batches','community_items','month_reopen_events','improvement_notes','month_explanations',...financeTables];
 const adminAllowed=()=>role==='admin';
 function assertAdmin(){if(!adminAllowed())throw Error('Esta ação exige a área administrativa.');if(missingFeatures.length)throw Error('Atualização do banco pendente. Os dados existentes estão disponíveis para consulta.');}
@@ -1773,7 +1773,7 @@ async function openFinancialAction(action,id,kind){
    assertAdmin();
    if(ui.today<startDate)throw Error('Aguarde a virada em 01/01/2027.');
    const previous=latestOpening(store);
-   showModal(previous?'Corrigir saldo inicial':'Abertura em 01/01/2027',openingForm(previous,ui));
+   showModal(previous?'Corrigir saldo inicial':'Abertura em 01/01/2027',openingForm(previous,ui,bankPreview(store,ui.today)));
    return;
   }
   case 'finance-section':
@@ -2062,6 +2062,14 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
     if(error)throw Error(error.code==='23505'?'Já existe outra versão da abertura. Atualize o Caixa antes de continuar.':error.message);
    }
    hideModal();await refresh();message('Abertura registrada.');break;
+  }
+  case 'bank-preview-form':{
+   const output=$('#preview-difference');
+   output.textContent='';
+   output.textContent=comparePreview(store,todayISO(),getForm(form),brl);
+   form.oninput=()=>{output.textContent='';};
+   delete form.dataset.pontalEdited;
+   break;
   }
   case 'bank-compare-form':{
    const today=todayISO(),{bank}=financialOverview(store,{from:startDate,to:today},today);

@@ -1,3 +1,7 @@
+## 0.3.93 · Conferência do Caixa antes da abertura
+
+24 testes locais passaram, incluindo as quatro verificações novas da prévia, estornos, devoluções, saldo negativo, corte por dia e abertura de janeiro. Controle de acesso testado em transação com administrador, morador e conta sem vínculo. Validação visual em aparelho físico e conciliação com extrato atualizado pendentes.
+
 ## 0.3.92 · Documentos históricos de despesas
 
 Validar abertura de comprovante e fatura de arquivo, acessos negados sem vínculo, estorno e retirada de documento. Testar a consulta com morador e administração, sem divulgar registros privados no repositório.

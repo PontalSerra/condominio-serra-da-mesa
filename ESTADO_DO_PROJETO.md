@@ -1,3 +1,7 @@
+## 0.3.93 · Conferência do Caixa antes da abertura
+
+Caixa → Resumo → Conferir com o extrato. Antes da abertura, a administração vê uma estimativa, os movimentos por dia e a diferença para o saldo informado. Pendente conferir o extrato atualizado e validar no celular físico.
+
 ## 0.3.92 · Documentos históricos de despesas
 
 Despesas pagas abre trechos de documentos históricos somente ao tocar no botão. A consulta exige vínculo ativo ou administração. Os originais não são distribuídos pela interface.
