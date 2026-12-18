@@ -1,3 +1,7 @@
+## 0.3.92 · Documentos históricos de despesas
+
+Documentos históricos e extratos sobrepostos não constituem novas saídas. Vincular cada baixa a uma única operação identificada e excluir transferências entre contas próprias. Anexos de agendamento exigem conferência do débito efetivo.
+
 ## 0.3.91 · Despesas pagas do condomínio
 
 Usar a data do pagamento. Cada baixa válida de conta a pagar representa uma saída. Não somar os anexos, contas em aberto, recebimentos, estornos ou rateios. Férias e 13º pagos constam pelo valor e data, sem comprovante trabalhista original. A abertura de janeiro não desconta pagamentos históricos novamente. Antes de anexar ao Caixa, preparar cópia apropriada para moradores. O comprovante da baixa de despesa fica visível automaticamente.

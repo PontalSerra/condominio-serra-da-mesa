@@ -1,3 +1,7 @@
+## 0.3.92 · Documentos históricos de despesas
+
+Validar abertura de comprovante e fatura de arquivo, acessos negados sem vínculo, estorno e retirada de documento. Testar a consulta com morador e administração, sem divulgar registros privados no repositório.
+
 ## 0.3.91 · Despesas pagas do condomínio
 
 Rodar node --test tests/despesas-pagas.test.js. Conferir conta administrativa, morador vinculado, conta sem vínculo e anônimo. Validar histórico anterior à abertura, estornos, parcelas, documentos de pessoal, restrição dos recebimentos e retirada de anexo. Em celular, validar prévia, download e envio de imagem ou PDF. Não usar pagamentos reais nos testes de escrita.

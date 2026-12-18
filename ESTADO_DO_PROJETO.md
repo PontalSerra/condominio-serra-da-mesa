@@ -1,3 +1,7 @@
+## 0.3.92 · Documentos históricos de despesas
+
+Despesas pagas abre trechos de documentos históricos somente ao tocar no botão. A consulta exige vínculo ativo ou administração. Os originais não são distribuídos pela interface.
+
 ## 0.3.91 · Despesas pagas do condomínio
 
 Morador → Início → Despesas pagas do condomínio ou Mais → Despesas pagas. Administração → Caixa → Despesas pagas para anexar documentos adicionais. A consulta inclui o histórico anterior à abertura. Não substitui a conciliação bancária.

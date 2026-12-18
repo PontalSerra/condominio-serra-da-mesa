@@ -1,3 +1,7 @@
+## 0.3.92 · Documentos históricos de despesas
+
+Adicionada a consulta de trechos de documentos históricos, com indicação de agendamento ou autenticação quando necessário. Migração aditiva v0_3_92. Versão anterior 0.3.91.
+
 ## 0.3.91 · Despesas pagas do condomínio
 
 Histórico de pagamentos do condomínio com mês, busca, total, comprovantes e documentos complementares. Migração aditiva v0_3_91. Versão anterior 0.3.90.

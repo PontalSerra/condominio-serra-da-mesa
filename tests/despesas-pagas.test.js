@@ -39,3 +39,15 @@ test('Não exibe dados se houve mudança de perfil durante a consulta',async()=>
  const host={isConnected:true};await mountPaid(host,{rpc:async()=>({data:[row]})},{valid:()=>false});
  assert.doesNotMatch(host.innerHTML,/Serviço/);
 });
+
+import {archivedMarkup,archiveLabel} from '../despesas-pagas.js';
+test('Arquivo histórico validado e solicitado somente ao abrir',()=>{
+ const f={id:'test',path:'acervo/test.webp',kind:'Outro documento'};
+ assert.equal(archiveLabel(f),'fatura · trecho');
+ assert.equal(archiveLabel({...f,kind:'Comprovante'}),'comprovante · trecho');
+ assert.match(paidCard({...row,files:[f]},0,ui),/Abrir fatura · trecho/);
+ assert.throws(()=>archivedMarkup(row,null,ui));
+ assert.throws(()=>archivedMarkup(row,{clip:'<x>'},ui));
+ const text=archivedMarkup(row,{clip:'YWJj',note:'Exemplo <teste>'},ui);
+ assert.match(text,/data:image\/webp;base64,YWJj/);assert.doesNotMatch(text,/<teste>/);
+});

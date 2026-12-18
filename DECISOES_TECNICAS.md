@@ -1,3 +1,7 @@
+## 0.3.92 · Documentos históricos de despesas
+
+Acervo privado com trechos selecionados, resumo SHA-256 e origem. A função pontal_paid_excerpt exige vínculo ou administração, pagamento válido e documento vigente. Para suspender a leitura, revogar execução de pontal_paid_excerpt de authenticated. Reversão de interface pela versão anterior, preservando o acervo.
+
 ## 0.3.91 · Despesas pagas do condomínio
 
 Consulta restrita por vínculo ativo ou administração. A função pontal_outgoing_history projeta as saídas e documentos, sem contatos, referências ou observações. O acesso ao armazenamento exige pagamento válido. Links duram 90 segundos. Documentos complementares podem ser retirados sem apagar o lançamento. Reversão da interface pela versão 0.3.90. Para suspender a consulta no banco, revogar execução de pontal_outgoing_history, pontal_outgoing_attach e pontal_outgoing_withdraw de authenticated e retirar a política pontal_active_outgoing, preservando tabela e arquivos.

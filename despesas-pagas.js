@@ -11,6 +11,15 @@ export function filterPaid(rows,month='',search=''){
  });
  return {items,total:items.reduce((sum,r)=>sum+Math.round(Number(r.amount)*100),0)};
 }
+export const archiveLabel=d=>d.path?.startsWith('acervo/')?
+ (d.kind==='Comprovante'?'comprovante · trecho':'fatura · trecho'):d.kind.toLowerCase();
+export function archivedMarkup(row,data,ui){
+ if(!data?.clip||!/^[A-Za-z0-9+/]+=*$/.test(data.clip))throw Error('Atualize a lista e tente abrir novamente.');
+ const src='data:image/webp;base64,'+data.clip;
+ return `<p>${ui.h(row.description)} · ${ui.brl(Number(row.amount))}</p>
+ <img style="display:block;width:100%;height:auto;margin:16px auto" alt="Trecho do documento original" src="${src}">
+ <p>${ui.h(data.note)}</p><a class="btn outline" href="${src}" download="Pontal-${ui.h(row.paid_on)}.webp">Salvar trecho</a>`;
+}
 export function paidCard(r,index,{h,brl,fmtDate,admin}){
  const docs=[...(r.proof?[{kind:'Comprovante',path:r.proof}]:[]),...r.files];
  return `<article class="card" style="overflow-wrap:anywhere;margin:12px 0">
@@ -18,7 +27,7 @@ export function paidCard(r,index,{h,brl,fmtDate,admin}){
  <h3 style="margin:10px 0 4px">${h(r.description)}</h3>
  <p class="mini">${h(r.category)}</p>
  ${docs.map((d,n)=>`<div class="actions" style="margin-top:8px">
- <button class="btn outline" type="button" data-doc="${index}" data-file="${n}">Abrir ${h(d.kind.toLowerCase())}${docs.filter(v=>v.kind===d.kind).length>1?' '+(docs.slice(0,n+1).filter(v=>v.kind===d.kind).length):''}</button>
+ <button class="btn outline" type="button" data-doc="${index}" data-file="${n}">Abrir ${h(archiveLabel(d))}${docs.filter(v=>v.kind===d.kind).length>1?' '+(docs.slice(0,n+1).filter(v=>v.kind===d.kind).length):''}</button>
  ${admin&&d.id?'<button class="btn light sm" type="button" data-withdraw="'+h(d.id)+'">Retirar da lista</button>':''}</div>`).join('')||'<p class="muted">Sem documento disponível.</p>'}
  ${admin?`<details style="margin-top:14px"><summary>Adicionar nota ou comprovante</summary>
  <form data-extra="${index}"><label class="field">Tipo de documento<select name="kind">${kinds.map(k=>'<option>'+k+'</option>').join('')}</select></label>
@@ -77,6 +86,12 @@ export async function mountPaid(host,sb,ui){
   const d=[...(r.proof?[{kind:'Comprovante',path:r.proof}]:[]),...r.files][Number(b.dataset.file)];
   return run(b,async()=>{
    if(d.community)return ui.openCommunity(d.community);
+   if(d.path?.startsWith('acervo/')){
+    const {data,error}=await sb.rpc('pontal_paid_excerpt',{p_file:d.id});
+    if(!live()||!b.isConnected)return;
+    if(error)throw Error('Não foi possível consultar o arquivo.');
+    return showModal(d.kind==='Comprovante'?'Comprovante de pagamento':'Fatura de energia',archivedMarkup(r,data,ui));
+   }
    const {data,error}=await sb.storage.from('expense-receipts').createSignedUrl(d.path,90);
    if(!live()||!b.isConnected)return;
    if(error||!data?.signedUrl)throw Error('Atualize a lista e tente abrir novamente.');
