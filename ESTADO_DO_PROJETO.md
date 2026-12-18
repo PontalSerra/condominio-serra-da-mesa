@@ -1,3 +1,7 @@
+## 0.3.94 · Histórico de 2025 por lote
+
+A administração encontra o histórico de 2025 por lote em Relatórios. Condôminos consultam os lotes vinculados em Faturas. As despesas pagas permitem recuperar os documentos originais. Extratos completos ficam restritos à administração.
+
 ## 0.3.93 · Conferência do Caixa antes da abertura
 
 Caixa → Resumo → Conferir com o extrato. Antes da abertura, a administração vê uma estimativa, os movimentos por dia e a diferença para o saldo informado. Pendente conferir o extrato atualizado e validar no celular físico.

@@ -1,3 +1,4 @@
+import {archivePanel,mountArchive} from './arquivo-lotes.js';
 import {mountPaid} from './despesas-pagas.js';
 import {solarPicture,mountSolarPicture} from './solar-celular.js';
 import {mountLotMap} from './mapa-lotes.js';
@@ -57,7 +58,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.93';
+const VERSION='0.3.94';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -632,6 +633,11 @@ function render(){
   if(host)mountResidentPhotos(host,sb,divisorAgua).catch(error=>{host.textContent=error.message;});
  }
  if(active==='carteirinha'&&role==='owner')drawMemberCardQR();
+  if(!DEMO&&$('#lot-archive')){
+   const actor=remoteUser?.id,account=currentOwnerId,admin=adminAllowed(),page=active;
+   mountArchive($('#lot-archive'),sb,{admin,h,brl,fmtDate,labelMonth,showModal,message,lots:admin?store.lots:ownLots(account),
+    valid:()=>!!actor&&remoteUser?.id===actor&&adminAllowed()===admin&&currentOwnerId===account&&active===page&&!registrationGate&&!collectorScreen});
+  }
   if(active==='despesaspagas'&&!DEMO){
    const actor=remoteUser?.id,admin=adminAllowed();
    void mountPaid($('#paid-history'),sb,{admin,h,fmtDate,brl,labelMonth,showModal,message,openCommunity:openCommunityDocument,
@@ -1075,7 +1081,7 @@ function reportsView(){
  ['Consumo, despesas e rateios',['reconciliation','energycheck','watercheck','caretakercheck','readings','provisions','expenses']]
  ];
  return `<section class="card"><div class="sect"><h2>Central de relatórios</h2><button class="btn outline" data-action="finance-section" data-id="receipts">Recebimentos</button></div>
- <div class="report-menu">${groups.map(([title,keys])=>`<section style="min-width:0"><h3>${title}</h3>
+ ${DEMO?'':archivePanel()}<div class="report-menu">${groups.map(([title,keys])=>`<section style="min-width:0"><h3>${title}</h3>
  ${keys.includes('solar')?'<p>Posição atual de todas as cotas em uma tela, sem nomes.</p>':''}
  ${keys.includes('worksheetMobile')?`<p>Escolha a competência no topo da página.</p><label class="field" style="max-width:430px">Identificação no resumo mensal por lote<select id="report-identification"><option value="lot" ${reportIncludeNames?'':'selected'}>Somente número do lote (padrão)</option><option value="name" ${reportIncludeNames?'selected':''}>Número do lote e nome do condômino</option></select></label>`:''}
  ${keys.includes('receipts')?`<p>Para recebimentos por data de pagamento, escolha o mês abaixo.</p>${receiptMonthControl()}`:''}
@@ -1218,7 +1224,7 @@ function portalInvoices(){
   :ledger.outstanding>0?'<h2>Faturas em retificação</h2>'
   :`<h2 class="invoice-clear"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="11" fill="#19734e"/><path d="m6.5 12 3.5 3.5 7.5-7.5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nenhuma fatura em aberto</span></h2>`;
  return `${DEMO?'':'<details hidden id="wa-preference-card" class="card no-print"><summary style="cursor:pointer;font-weight:700">Avisos pelo WhatsApp</summary><div id="wa-preference"></div></details>'}<section class="card">${payment}<div class="actions receipt-jump"><button class="btn outline" data-action="nav" data-id="pagamentos">Pagamentos e recibos</button></div>${ledger.credit?`<p>Crédito disponível: <b>${brl(ledger.credit)}</b></p>`:''}</section>
- <section class="card"><h2>Histórico de faturas</h2><div class="independent-invoices">${allOwnerInvoices(id).map(i=>{const row=ledger.rows.find(r=>r.id===i.id);return `<article class="history-invoice ${row?.remaining>0?'invoice-open':'invoice-paid'}"><div><strong>${brl(invoiceCardAmount(i,row).amount)}</strong>${competenceHtml(i.period_id,i.due_date,{h})}${invoiceBadge(row,i)}${i.historical?'<small>Histórico importado</small>':''}</div><button class="btn outline" data-action="invoice" data-id="${h(i.id)}">Abrir fatura</button></article>`;}).join('')||'<p>Ainda não há faturas.</p>'}</div></section><details class="card"><summary>Saldos por mês</summary>${ledgerHtml(ledger,{h,brl,residentData:store})}</details>`;
+ ${DEMO?'':archivePanel()}<section class="card"><h2>Histórico de faturas</h2><div class="independent-invoices">${allOwnerInvoices(id).map(i=>{const row=ledger.rows.find(r=>r.id===i.id);return `<article class="history-invoice ${row?.remaining>0?'invoice-open':'invoice-paid'}"><div><strong>${brl(invoiceCardAmount(i,row).amount)}</strong>${competenceHtml(i.period_id,i.due_date,{h})}${invoiceBadge(row,i)}${i.historical?'<small>Histórico importado</small>':''}</div><button class="btn outline" data-action="invoice" data-id="${h(i.id)}">Abrir fatura</button></article>`;}).join('')||'<p>Ainda não há faturas.</p>'}</div></section><details class="card"><summary>Saldos por mês</summary>${ledgerHtml(ledger,{h,brl,residentData:store})}</details>`;
 }
 function divisorAgua(month){
  const local=store.periods?.find(p=>p.id===month);

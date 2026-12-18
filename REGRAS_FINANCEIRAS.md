@@ -1,3 +1,7 @@
+## 0.3.94 · Histórico de 2025 por lote
+
+Os dados de 2025 por lote são documentais. Cada linha conjunta aparece uma vez por competência. Valores anteriores incluídos no total e pagamentos conjuntos não geram lançamentos. Não somar ao caixa, à abertura, ao Pix, à inadimplência ou às mensagens. A situação se refere à planilha da época.
+
 ## 0.3.93 · Conferência do Caixa antes da abertura
 
 A referência bancária parcial não constitui receita. A prévia considera apenas pagamentos e recebimentos efetivos pela data, inclusive solar e devoluções. Movimentos da mesma data do extrato inicial exigem conferência manual. Abertura exclusivamente pelo saldo final do extrato de 31/12 conferido pela administração.

@@ -1,3 +1,7 @@
+## 0.3.94 · Histórico de 2025 por lote
+
+Verificados isolamento do razão, seleção de lote, retorno fora de ordem, ausência de ações financeiras e integridade de arquivo. Conferidos acessos no banco com perfis administrativos e de condômino, bloqueio de extratos e vínculos por conteúdo. Conferir também abertura e download no aparelho após atualizar.
+
 ## 0.3.93 · Conferência do Caixa antes da abertura
 
 24 testes locais passaram, incluindo as quatro verificações novas da prévia, estornos, devoluções, saldo negativo, corte por dia e abertura de janeiro. Controle de acesso testado em transação com administrador, morador e conta sem vínculo. Validação visual em aparelho físico e conciliação com extrato atualizado pendentes.

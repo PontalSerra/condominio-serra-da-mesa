@@ -1,3 +1,7 @@
+## 0.3.94 · Histórico de 2025 por lote
+
+O arquivo usa números da época e identificadores dos lotes. O vínculo atual controla a leitura, sem identificar o pagador no índice. A consulta sob demanda não alimenta o estado financeiro. A função restrita usa SHA-256 para resolver cópias idênticas e verifica permissões no servidor. Não incluir anexos privados no cache. Para reversão, restaurar a interface anterior e revogar as novas permissões de consulta, preservando o acervo.
+
 ## 0.3.93 · Conferência do Caixa antes da abertura
 
 Referência bancária isolada em finance_bank_reference com leitura exclusiva da administração e sem edição pela aplicação. A prévia soma movimentos posteriores à data de referência até 31/12, usando as regras de recebimentos e solar do Caixa. Na reversão, restaurar os arquivos da versão 0.3.92 e manter a tabela isolada com RLS.

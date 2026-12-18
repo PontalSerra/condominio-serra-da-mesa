@@ -1,4 +1,5 @@
 // Consulta sob demanda. Nenhum arquivo ou relatório é salvo no cache da interface.
+import {openOriginal} from './arquivo-lotes.js';
 const kinds=['Nota fiscal','Comprovante','Recibo','Contrato','Outro documento'];
 const types={'image/jpeg':'jpg','image/webp':'webp','image/png':'png','application/pdf':'pdf'};
 const normalize=s=>String(s).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
@@ -12,11 +13,11 @@ export function filterPaid(rows,month='',search=''){
  return {items,total:items.reduce((sum,r)=>sum+Math.round(Number(r.amount)*100),0)};
 }
 export const archiveLabel=d=>d.path?.startsWith('acervo/')?
- (d.kind==='Comprovante'?'comprovante · trecho':'fatura · trecho'):d.kind.toLowerCase();
+ (d.kind==='Comprovante'?'comprovante':'fatura original'):d.kind.toLowerCase();
 export function archivedMarkup(row,data,ui){
  if(!data?.clip||!/^[A-Za-z0-9+/]+=*$/.test(data.clip))throw Error('Atualize a lista e tente abrir novamente.');
  const src='data:image/webp;base64,'+data.clip;
- return `<p>${ui.h(row.description)} · ${ui.brl(Number(row.amount))}</p>
+ return `<p class="mini">Trecho do extrato. A íntegra fica disponível à administração.</p><p>${ui.h(row.description)} · ${ui.brl(Number(row.amount))}</p>
  <img style="display:block;width:100%;height:auto;margin:16px auto" alt="Trecho do documento original" src="${src}">
  <p>${ui.h(data.note)}</p><a class="btn outline" href="${src}" download="Pontal-${ui.h(row.paid_on)}.webp">Salvar trecho</a>`;
 }
@@ -87,6 +88,8 @@ export async function mountPaid(host,sb,ui){
   return run(b,async()=>{
    if(d.community)return ui.openCommunity(d.community);
    if(d.path?.startsWith('acervo/')){
+    if(await openOriginal(sb,{p_file:d.id},ui,()=>live()&&b.isConnected))return;
+    if(!live()||!b.isConnected)return;
     const {data,error}=await sb.rpc('pontal_paid_excerpt',{p_file:d.id});
     if(!live()||!b.isConnected)return;
     if(error)throw Error('Não foi possível consultar o arquivo.');

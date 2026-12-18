@@ -1,3 +1,7 @@
+## 0.3.94 · Histórico de 2025 por lote
+
+Consulta por lote em 2025 com valores de época, datas, fonte e distinção entre baixa e falta de confirmação. A leitura dos originais confere o conteúdo antes de abrir o arquivo.
+
 ## 0.3.93 · Conferência do Caixa antes da abertura
 
 Caixa exibe a estimativa antes de janeiro, permite comparar por data e mostra o fechamento de dezembro como referência na abertura. As comparações são apenas para consulta.

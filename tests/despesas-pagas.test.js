@@ -43,9 +43,9 @@ test('Não exibe dados se houve mudança de perfil durante a consulta',async()=>
 import {archivedMarkup,archiveLabel} from '../despesas-pagas.js';
 test('Arquivo histórico validado e solicitado somente ao abrir',()=>{
  const f={id:'test',path:'acervo/test.webp',kind:'Outro documento'};
- assert.equal(archiveLabel(f),'fatura · trecho');
- assert.equal(archiveLabel({...f,kind:'Comprovante'}),'comprovante · trecho');
- assert.match(paidCard({...row,files:[f]},0,ui),/Abrir fatura · trecho/);
+ assert.equal(archiveLabel(f),'fatura original');
+ assert.equal(archiveLabel({...f,kind:'Comprovante'}),'comprovante');
+ assert.match(paidCard({...row,files:[f]},0,ui),/Abrir fatura original/);
  assert.throws(()=>archivedMarkup(row,null,ui));
  assert.throws(()=>archivedMarkup(row,{clip:'<x>'},ui));
  const text=archivedMarkup(row,{clip:'YWJj',note:'Exemplo <teste>'},ui);
