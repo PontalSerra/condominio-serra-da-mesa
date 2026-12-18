@@ -1,3 +1,7 @@
+## 0.3.96 · Faturas históricas por competência
+
+Conferir a consulta cinza do morador, as duas seleções administrativas, o agrupamento de lotes, a frase integral e o PDF em uma página. Testar todos os estados de origem, inclusive quitação confirmada. Conferir abril original e maio sem a coluna anterior. Verificar o acesso aos originais separado da fatura e a restrição dos extratos. Confirmar que os relatórios comuns conservam suas cores.
+
 ## 0.3.95 · Consulta unificada de faturas
 
 Conferir no celular e no computador o filtro conjunto, a troca de grupos e o retorno de Abrir fatura. Conferir um registro mensal por grupo, os valores e a linha da planilha. Testar o resumo PDF, as restrições de extrato e a ausência de Pix e seleção de pagamento em 2025. Verificar a listagem, o ZIP e o envio das faturas operacionais.

@@ -1,3 +1,7 @@
+## 0.3.96 · Faturas históricas por competência
+
+Em todo o ano de 2025, apresentar a composição e o valor exclusivo da competência. Omitir situação, valores e datas de pagamento, saldos, créditos e débitos anteriores. Preservar abril como publicado, sem transferir para ele a diferença incluída na planilha de maio. Deduzir essa coluna apenas da exibição de maio. Sem lançamentos, baixas ou efeitos no caixa, no razão e nas cobranças. O arquivo documental original é preservado.
+
 ## 0.3.95 · Consulta unificada de faturas
 
 Uma linha histórica representa uma fatura por grupo e competência. A situação de 2025 retrata a época. A exibição não movimenta caixa, débitos, créditos, baixas, juros, Pix ou cobranças. Os saldos anteriores podem se repetir entre meses e não devem ser somados.

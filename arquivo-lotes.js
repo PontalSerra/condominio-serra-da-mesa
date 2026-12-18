@@ -28,8 +28,9 @@ const sortLots=(a,b)=>a.localeCompare(b,'pt-BR',{numeric:true});
 
 export function groupKey(lots){return [...new Set(lots.map(String))].sort(sortLots).join('/');}
 const groupLabel=lots=>(lots.length>1?'Lotes ':'Lote ')+groupKey(lots);
-const warning='Histórico — sem efeito financeiro';
-const note='A situação é a registrada na época. Os saldos anteriores podem se repetir na planilha. Esta consulta não gera cobrança.';
+const warning='FATURA HISTÓRICA — 2025';
+const note='Este documento destina-se exclusivamente à consulta e conferência dos valores apurados na época. Não constitui comprovante de pagamento, reconhecimento de dívida ou instrumento de cobrança.';
+const notice=()=>`<p class="archive-notice"><strong>${warning}</strong>${note}</p>`;
 export function archiveOptions({h,labelMonth}){
  return `<optgroup label="Histórico de 2025"><option value="2025">Todos os meses de 2025</option>${Array.from({length:12},(_,i)=>ym(12-i)).map(m=>`<option value="${m}">${h(labelMonth(m))}</option>`).join('')}</optgroup>`;
 }
@@ -41,23 +42,26 @@ export function archivePanel(shared=true){
  <div class="independent-invoices" style="grid-template-columns:minmax(0,1fr)" data-records aria-live="polite"></div>
  ${shared?`<details style="padding-top:16px"><summary style="cursor:pointer">Comprovantes individuais de 2025</summary>
  <p class="mini">Documentos integrais disponíveis aos condôminos. Um pagamento pode incluir mais de um mês.</p>
- <div class="actions" data-shared></div></details>`:''}</div>`;
+ <div class="actions" data-shared></div></details>
+ <details hidden style="padding-top:16px"><summary style="cursor:pointer">Extratos de 2025 · Administração</summary>
+ <div class="actions" data-statements></div></details>`:''}</div>`;
 }
-function badge(r,{h,fmtDate}){
- const color=r.status==='Sem confirmação'?'yellow':isOpen(r)?'red':'green';
- return `<div class="invoice-status"><span class="pill ${color}">${h(r.status)}</span>${r.paid_on?`<small>${r.status==='Paga'?'Quitada em':'Pagamento em'} ${h(fmtDate(r.paid_on))}</small>`:''}</div>`;
+function amountFor(r){
+ // Maio tem na própria soma uma coluna de outro mês. A coleta preserva o total de origem.
+ if(r.month!==5)return r.amount;
+ if(!Number.isInteger(r.period_amount))throw Error('Competência não conferida.');
+ return r.period_amount;
 }
-const isOpen=r=>['Pagamento parcial','Em aberto na planilha'].includes(r.status);
 export function archiveList(rows,ui){
  const {h,brl,competenceHtml,table}=ui;
  if(!rows.length)return '<p>Sem faturas de 2025 para esta consulta.</p>';
  const content=rows.map((r,i)=>{
-  const group=h(groupLabel(r.lots)),amount=h(brl(r.amount/100)),month=competenceHtml(ym(r.month),null,{h});
+  const group=h(groupLabel(r.lots)),amount=h(brl(amountFor(r)/100)),month=competenceHtml(ym(r.month),null,{h});
   const button=`<button type="button" class="btn ${table?'sm light':'outline'}" data-archive-bill="${i}">Abrir fatura</button>`;
-  if(table)return `<tr><td>${group}</td><td>${amount}</td><td>${badge(r,ui)}${button}</td></tr>`;
-  return `<article class="history-invoice ${isOpen(r)?'invoice-open':r.status==='Sem confirmação'?'':'invoice-paid'}"><div><strong>${amount}</strong>${month}${badge(r,ui)}<small>${group} · ${warning}</small></div>${button}</article>`;
+  if(table)return `<tr><td>${group}</td><td>${amount}</td><td>${button}</td></tr>`;
+  return `<article class="history-invoice"><div><strong>${amount}</strong>${month}<small>${group} · Histórico</small></div>${button}</article>`;
  }).join('');
- return table?`<p class="mini">${warning}. ${note}</p><div class="table-wrap"><table><thead><tr><th>Lote(s)</th><th>Valor do mês</th><th>Fatura</th></tr></thead><tbody>${content}</tbody></table></div>`:content;
+ return notice()+(table?`<div class="table-wrap"><table><thead><tr><th>Lote(s)</th><th>Valor do mês</th><th>Fatura</th></tr></thead><tbody>${content}</tbody></table></div>`:content);
 }
 // Limites das colunas nos doze modelos originais. Exibir cada célula sem OCR ou recálculo.
 const edges=[
@@ -68,37 +72,49 @@ const edges=[
  [54,125,190,255,324,397,484],[57,133,202,291,364,411,503],
  [57,140,209,298,387,434,526],[57,133,202,291,364,411,503]
 ];
-function items(r,h){
- const m=r.month,x=edges[m-1];
- const labels=m<=7?['Energia (kWh)','Energia (R$)','Água (litros)','Água (R$)','Iluminação pública','Água do caseiro','Energia do caseiro',m===5?'Diferença de abril':'Férias e 13º','Outros']:
+function itemLabels(m){
+ return m<=7?['Energia (kWh)','Energia (R$)','Água (litros)','Água (R$)','Iluminação pública','Água do caseiro','Energia do caseiro',m===5?null:'Férias e 13º','Outros']:
  ['Energia','Água',m>=10?'Iluminação pública, luz e água do caseiro':'Iluminação pública',m===8?'13º salário':'13º salário e férias','Outros','Taxa de condomínio'];
- return labels.map((label,i)=>`<tr><td><b>${label}</b></td><td class="amount"><span style="display:inline-block;overflow:hidden;width:${(x[i+1]-x[i]-1)*1.25}px;vertical-align:middle;padding-bottom:${r.month===1?7:6}px"><img alt="${label} na planilha" src="data:image/webp;base64,${h(r.strip)}" style="display:block;width:auto;max-width:none;height:auto;transform-origin:top left;transform:scale(1.25);margin-left:-${(x[i]+1)*1.25}px"></span></td></tr>`).join('');
 }
-export function archiveSummary(r,{brl,fmtDate,labelMonth}){
- const money=value=>brl(value/100),prior=r.total-r.amount;
- return {title:`Resumo da fatura individual · ${groupLabel(r.lots)}`,period:labelMonth(ym(r.month)),portrait:true,privacy:warning,
- notes:[note,`Planilha de ${fmtDate(r.source_day)} · anexo ${r.source_no}`,r.detail].filter(Boolean),
- headers:['Descrição','Valor ou situação'],rows:[
- ['Valor do mês',money(r.amount)],
- ...(prior?[[prior<0?'Crédito anterior':'Débito anterior',money(Math.abs(prior))]]:[]),
- ['Total na planilha',money(r.total)],['Situação na época',r.status],
- [r.receipt_no&&r.detail?.includes('conjunto')?'Pix conjunto':'Pagamento',r.paid==null?'Sem valor registrado':money(r.paid)],
- ...(r.paid_on||r.paid!=null?[['Data do pagamento',r.paid_on?fmtDate(r.paid_on):'Não informada']]:[])
- ]};
+async function historicalCells(month,strip){
+ // Nunca inserir a linha completa no documento, nem mesmo atrás de uma máscara.
+ const x=edges[month-1],img=new Image();
+ img.src='data:image/webp;base64,'+strip;
+ await img.decode();
+ if(!x||img.naturalWidth<x.at(-1)||img.naturalHeight<1||img.naturalHeight>80)throw Error('Linha inválida');
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+ canvas.height=Math.max(1,img.naturalHeight-2);
+ return itemLabels(month).flatMap((label,i)=>{
+  if(!label)return [];
+  const w=x[i+1]-x[i]-1,h=canvas.height;
+  canvas.width=w;
+  ctx.drawImage(img,x[i]+1,img.naturalHeight>2?1:0,w,h,0,0,w,h);
+  const pixels=ctx.getImageData(0,0,w,h),rgba=pixels.data;
+  let grayHex='';
+  for(let j=0;j<rgba.length;j+=4){
+   const gray=Math.round((299*rgba[j]+587*rgba[j+1]+114*rgba[j+2])/1000);
+   rgba[j]=rgba[j+1]=rgba[j+2]=gray;
+   grayHex+=gray.toString(16).padStart(2,'0');
+  }
+  ctx.putImageData(pixels,0,0);
+  return {label,w,h,grayHex,src:canvas.toDataURL('image/png')};
+ });
 }
-export function archiveRow(r,ui){
- const {h,admin,competenceHtml,brl}=ui,summary=archiveSummary(r,ui);
- const original=(id,label)=>`<button type="button" class="btn outline" data-original="${Number(id)}">${label}</button>`;
- return `<div data-archive-detail><div class="bill"><div class="bill-head"><div><small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><h2>PONTAL DA SERRA</h2><p class="bill-community-address">${h(ui.address)}</p><div>Fatura individual</div>${badge(r,ui)}</div><div>${competenceHtml(ym(r.month),null,{h})}</div></div>
- <div class="bill-body"><div class="bill-grid"><div><small>Identificação</small><h3>${h(groupLabel(r.lots))}</h3></div><div><small>Origem</small><p>${h(summary.notes[1])}</p></div></div>
- <p class="note"><b>${warning}</b><br>${note}</p>
- <div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor na planilha</th></tr></thead><tbody>${items(r,h)}</tbody></table></div>
- ${summary.rows.filter((_,i)=>i!==0).map(([k,v])=>`<div class="balance-row"><span>${h(k)}</span><strong>${h(v)}</strong></div>`).join('')}
- ${r.detail?`<p class="mini">${h(r.detail)}</p>`:''}
- <div class="bill-total"><div><small>Valor original do mês</small>${competenceHtml(ym(r.month),null,{h})}</div><strong class="big">${h(brl(r.amount/100))}</strong></div>
- </div></div><div class="actions"><span data-summary-pdf></span>${r.receipt_no?original(r.receipt_no,'Abrir comprovante integral'):''}${admin&&r.statement_no?original(r.statement_no,'Abrir extrato integral'):''}</div>
- <details><summary>Linha da planilha original</summary><div tabindex="0" style="overflow:auto;max-width:100%" aria-label="Linha da planilha">
- ${['heading','strip'].map((key,i)=>`<img alt="${i?'Valores do lote':'Colunas da planilha'}" style="width:100%;min-width:1060px;height:auto;display:block" src="data:image/webp;base64,${h(r[key])}">`).join('')}</div></details></div>`;
+export function archiveSummary(r,{brl,fmtDate,labelMonth},cells=[]){
+ return {title:`${warning} · ${groupLabel(r.lots)}`,period:labelMonth(ym(r.month)),portrait:true,grayscale:true,
+ notes:[note,`Planilha de ${fmtDate(r.source_day)} · anexo ${r.source_no}`],
+ headers:['Descrição','Valor na planilha'],rows:cells.map(c=>[c.label,'']),
+ grayCells:cells.map(({w,h,grayHex})=>({w,h,grayHex})),
+ totalRow:['Valor do mês',brl(amountFor(r)/100)]};
+}
+export function archiveRow(r,ui,cells=[]){
+ const {h,competenceHtml,brl}=ui,summary=archiveSummary(r,ui,cells);
+ const items=cells.map(c=>`<tr><td><b>${h(c.label)}</b></td><td class="amount"><img alt="${h(c.label)} na planilha" style="width:${c.w*1.25}px;height:auto;vertical-align:middle" src="${h(c.src)}"></td></tr>`).join('');
+ return `<div data-archive-detail><div class="bill"><div class="bill-head"><div><small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><h2>PONTAL DA SERRA</h2><p class="bill-community-address">${h(ui.address)}</p></div><div>${competenceHtml(ym(r.month),null,{h})}</div></div>
+ <div class="bill-body">${notice()}<div class="bill-grid"><div><small>Identificação</small><h3>${h(groupLabel(r.lots))}</h3></div><div><small>Origem</small><p>${h(summary.notes[1])}</p></div></div>
+ ${items?`<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor na planilha</th></tr></thead><tbody>${items}</tbody></table></div>`:''}
+ <div class="bill-total"><div><small>Valor do mês</small>${competenceHtml(ym(r.month),null,{h})}</div><strong class="big">${h(brl(amountFor(r)/100))}</strong></div>
+ </div></div><div class="actions"><span data-summary-pdf></span></div></div>`;
 }
 export function recordsFor(data,lots,month){
  const allowed=new Set(lots.map(String)),unique=new Map();
@@ -133,13 +149,29 @@ export async function mountArchive(host,sb,ui){
    shared.innerHTML=data.map(r=>`<button class="btn outline" type="button" data-original="${Number(r.receipt_no)}">${h(groupLabel(r.lots))} · ${h(r.months.map(m=>ui.labelMonth(ym(m))).join(' e '))}</button>`).join('')||'Sem comprovantes individuais.';
   }catch{if(live())shared.textContent='Feche e abra esta seção para tentar novamente.';}
  };
+ const statements=host.querySelector('[data-statements]');
+ if(ui.admin&&statements){
+  const section=statements.closest('details');
+  section.hidden=false;
+  section.ontoggle=async()=>{
+   if(!live()||!section.open||statements.children.length)return;
+   statements.textContent='Consultando extratos…';
+   try{
+    const {data,error}=await sb.from('lot_archive_2025').select('statement_no').not('statement_no','is',null);
+    if(!live())return;
+    if(error||!Array.isArray(data))throw Error();
+    const ids=[...new Set(data.map(v=>v.statement_no).filter(Number.isInteger))].sort((a,b)=>a-b);
+    statements.innerHTML=ids.map(id=>`<button class="btn outline" type="button" data-original="${id}">Extrato integral · anexo ${id}</button>`).join('')||'Sem extratos disponíveis.';
+   }catch{if(live())statements.textContent='Feche e abra esta seção para tentar novamente.';}
+  };
+ }
  let rows=[],seq=0;
  async function load(){
   if(!live())return;
   if(!lots.length){box.textContent='Nenhum lote disponível.';return;}
   box.textContent='Consultando faturas de 2025…';
   try{
-   let q=sb.from('lot_archive_2025').select('month,lots,amount,total,paid,paid_on,status,detail,source_no,source_day,receipt_no,statement_no');
+   let q=sb.from('lot_archive_2025').select('month,lots,amount,period_amount,source_no,source_day');
    if(month)q=q.eq('month',Number(month.slice(-2)));
    if(!ui.all)q=q.overlaps('lots',lots);
    const {data,error}=await q.order('month',{ascending:false});
@@ -159,13 +191,15 @@ export async function mountArchive(host,sb,ui){
   const request=++seq;
   b.disabled=true;
   try{
-   const {data,error}=await sb.from('lot_archive_2025').select('heading,strip,lots').eq('month',r.month).contains('lots',r.lots).single();
+   const {data,error}=await sb.from('lot_archive_2025').select('strip,lots').eq('month',r.month).contains('lots',r.lots).single();
    if(!live()||seq!==request)return;
-   if(error||!data?.strip||!data.heading||groupKey(data.lots)!==groupKey(r.lots))throw Error();
-   ui.showModal('Fatura individual',archiveRow({...r,...data},ui),true);
+   if(error||!data?.strip||groupKey(data.lots)!==groupKey(r.lots))throw Error();
+   const cells=await historicalCells(r.month,data.strip);
+   if(!live()||seq!==request)return;
+   ui.showModal('Fatura histórica',archiveRow(r,ui,cells),true);
    const details=document.querySelector('[data-archive-detail]');
-   details.onclick=e=>originalClick(e.target.closest('[data-original]'),sb,ui);
-   details.querySelector('[data-summary-pdf]').replaceWith(ui.pdf(archiveSummary(r,ui),`Pontal Resumo ${ym(r.month)} ${r.lots.join('-')}`));
+   details.closest('.modal')?.classList.add('archive-dialog');
+   details.querySelector('[data-summary-pdf]').replaceWith(ui.pdf(archiveSummary(r,ui,cells),`Pontal Fatura Historica ${ym(r.month)} ${r.lots.join('-')}`));
   }catch{if(live()&&seq===request)ui.message('Não foi possível abrir a fatura. Tente novamente.');}
   finally{b.disabled=false;}
  };

@@ -1,3 +1,4 @@
+import {makeReportPdf} from '../report-pdf.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {archiveRow,archivePanel,openOriginal,mountArchive,recordsFor,archiveOptions,lotOptions,archiveList,archiveSummary} from '../arquivo-lotes.js';
@@ -5,13 +6,26 @@ import {ownerLedger} from '../saldos.js';
 import {competenceHtml} from "../cobrancas-individuais.js";
 const ui={competenceHtml,h:String,labelMonth:String,fmtDate:String,brl:n=>'R$ '+n};
 const row={lots:['90','91'],month:4,amount:2000,total:2500,paid:null,status:'Sem confirmação',detail:'',statement_no:1,strip:'abc',heading:'abc',source_no:1,source_day:'2025-04-30'};
-test('Consulta do lote preserva a linha conjunta e não gera pagamento, fatura ativa ou Pix',()=>{
- const html=archivePanel()+archiveRow(row,ui);
- assert.match(html,/sem efeito financeiro/);assert.match(html,/Lotes 90\/91/);
- assert.match(html,/Sem confirmação/);assert.match(html,/R\$ 20/);assert.match(html,/R\$ 25/);
- assert.doesNotMatch(html,/data-original|data-action|<form|checkbox|Gerar Pix/);
- assert.match(archiveRow(row,{...ui,admin:true}),/Abrir extrato integral/);
- assert.match(archiveRow({...row,receipt_no:9,statement_no:null},ui),/Abrir comprovante integral/);
+const note='Este documento destina-se exclusivamente à consulta e conferência dos valores apurados na época. Não constitui comprovante de pagamento, reconhecimento de dívida ou instrumento de cobrança.';
+test('Todos os meses e estados produzem a mesma consulta neutra, sem linha ou nota da origem',()=>{
+ for(let month=1;month<=12;month++){
+  const base={...row,month,period_amount:2000};
+  for(const status of ['Paga','Em aberto na planilha','Pagamento parcial','Sem confirmação','Com crédito','Em dia na planilha','Compensada por crédito']){
+   const sample={...base,status,paid_on:'2025-06-03',receipt_no:2,paid:7654,detail:'Comprovante individual',total:8765432};
+   const views=r=>[archiveList([r],ui),archiveList([r],{...ui,table:true}),archiveRow(r,ui),archiveRow(r,{...ui,admin:true}),JSON.stringify(archiveSummary(r,ui))];
+   assert.deepEqual(views(base),views(sample));
+   for(const html of views(sample)){
+    assert.ok(html.includes(note));
+    assert.match(html,/Lotes 90\/91/);
+    assert.match(html,/R\$ 20/);
+    assert.doesNotMatch(html,/invoice-open|invoice-paid|invoice-status|data-original|data-action|<form|checkbox|Pix|crédito anterior|débito anterior|2025-06-03|Comprovante individual|data:image\/webp/i);
+   }
+  }
+ }
+});
+test('Originais continuam em seções separadas',()=>{
+ assert.match(archivePanel(),/data-shared/);assert.match(archivePanel(),/hidden[^>]*><summary[^>]*>Extratos de 2025/);
+ assert.doesNotMatch(archivePanel(false),/data-statements|data-shared/);
 });
 test('O arquivo externo ao razão não altera débitos, créditos ou baixas',()=>{
  const data={owners:[{id:'a',opening_balance:15}],invoices:[],payments:[]};
@@ -40,13 +54,22 @@ test('Uma opção e uma fatura por competência para o grupo, com ordenação nu
  assert.doesNotMatch(cards,/data-action|checkbox|92|atraso|Vence em/);
  assert.match(archiveList([row],{...ui,table:true}),/<table>/);
 });
-test('Data, pagamento conjunto e crédito não se tornam instruções de pagamento',()=>{
- const sample={...row,total:1700,paid:2000,paid_on:'2025-06-03',receipt_no:2,detail:'Pagamento conjunto'};
- const summary=archiveSummary(sample,ui);
- assert.deepEqual(summary.rows.slice(1,3),[['Crédito anterior','R$ 3'],['Total na planilha','R$ 17']]);
- assert.match(archiveRow(sample,ui),/Pix conjunto/);
- assert.match(archiveRow(sample,ui),/2025-06-03/);
- assert.doesNotMatch(archiveRow(sample,ui),/Abrir extrato|paydebt|Copia e Cola/);
+test('Maio usa só o valor de sua competência. Abril preserva o total da época',()=>{
+ const may={...row,month:5,period_amount:1580};
+ assert.equal(archiveSummary(may,ui).totalRow[1],'R$ 15.8');
+ assert.match(archiveList([may],ui),/R\$ 15.8/);
+ assert.doesNotMatch(archiveRow(may,ui),/R\$ 20|abril|R\$ 25/i);
+ assert.throws(()=>archiveSummary({...may,period_amount:null},ui),/conferida/);
+ assert.equal(archiveSummary({...row,period_amount:999},ui).totalRow[1],'R$ 20');
+});
+test('O PDF de 2025 usa tons de cinza inclusive nas células, sem alterar o relatório comum',()=>{
+ const report=archiveSummary(row,ui,[{label:'Água',w:2,h:1,grayHex:'aabb'}]);
+ const s=Buffer.from(makeReportPdf(report)).toString();
+ assert.match(s,/\/CS \/G /);assert.doesNotMatch(s,/ (rg|RG) /);
+ assert.match(s,/\/Count 1 /);
+ assert.match(Buffer.from(makeReportPdf({title:'Normal'})).toString(),/ rg /);
+ report.grayCells[0].grayHex='BAD!';
+ assert.throws(()=>makeReportPdf(report),/inválida/);
 });
 test('A listagem carrega só metadados, filtra o grupo e descarta respostas de uma tela anterior',async()=>{
  let finish,seen,cols;
@@ -55,7 +78,7 @@ test('A listagem carrega só metadados, filtra o grupo e descarta respostas de u
  const box={},host={isConnected:true,querySelector:k=>k==='[data-records]'?box:null};
  const opts={...ui,lots:['90','91'],valid:()=>true};
  const pending=mountArchive(host,sb,opts);
- assert.deepEqual(seen,opts.lots);assert.doesNotMatch(cols,/strip|heading/);
+ assert.deepEqual(seen,opts.lots);assert.doesNotMatch(cols,/strip|heading|paid|detail|status|total|receipt_no|statement_no/);
  host.isConnected=false;finish({data:[row]});await pending;
  assert.equal(box.innerHTML,undefined);
  host.isConnected=true;

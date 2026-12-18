@@ -921,3 +921,24 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 .usage-accounts .usage-install{margin-top:9px;font-size:13px;white-space:normal}
 .usage-accounts .usage-install:not(.green){background:#eceff1;color:#3b4751}
 .usage-accounts [data-action="usage-history"]{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* A escala de cinza pertence à consulta de 2025. Os originais abrem em outro diálogo. */
+[data-archive] [data-records],.modal.archive-dialog,[data-archive-detail]{filter:grayscale(1)}
+.archive-notice{font-size:14px;line-height:1.5;border-inline-start:4px solid #777;background:#eee;color:#292929;padding:12px 14px;margin:0 0 14px;border-radius:4px}
+.archive-notice strong{display:block;font-size:13px;letter-spacing:.045em;margin-bottom:4px}
+[data-archive] .history-invoice{border-inline-start:4px solid #888}
+[data-archive-detail] .bill-head{background:#393939;color:#fff}
+[data-archive-detail] .bill-head :is(small,h2,p,.billing-period){color:#fff}
+[data-archive-detail] .bill-body{background:#fafafa;color:#242424}
+[data-archive-detail] .bill-body :is(h3,b,td,strong,.billing-period){color:#242424}
+[data-archive-detail] .bill-body :is(th,td,.bill-total){background:#f0f0f0;color:#202020;border-color:#ccc}
+[data-archive-detail] .bill-body td{background:#fff}
+[data-archive-detail] .bill-body small{color:#505050}
+[data-archive-detail] .bill-total,[data-archive-detail] .bill-head,[data-archive] .history-invoice{flex-wrap:wrap}
+[data-archive-detail] .bill-total .big{white-space:nowrap}
+@media(max-width:480px){
+ [data-archive-detail] .bill-grid{grid-template-columns:1fr}
+ [data-archive-detail] .bill-head{padding:18px;gap:10px}
+ [data-archive-detail] .bill-body{padding:16px 12px}
+ [data-archive-detail] .bill-body :is(td,th){white-space:normal;overflow-wrap:anywhere}
+}

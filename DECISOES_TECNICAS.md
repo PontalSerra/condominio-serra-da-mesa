@@ -1,3 +1,7 @@
+## 0.3.96 · Faturas históricas por competência
+
+Consulta documental monocromática e PDF com células de composição recortadas em escala de cinza. A consulta carrega apenas competência, lotes, valor e origem. Não expõe a linha original no documento. A coluna opcional period_amount é privativa do arquivo documental e herda as políticas existentes. A carga de maio exige conferência dos valores por grupo antes da publicação. Para reverter, restaurar o código anterior com nova versão de cache. A coluna adicional é compatível com a versão anterior.
+
 ## 0.3.95 · Consulta unificada de faturas
 
 A consulta usa o grupo de lotes do cadastro financeiro e preserva a composição de cada linha da época. A lista consulta só metadados. A abertura da fatura busca a linha e o cabeçalho pela competência e pelo conjunto de lotes. A tabela de itens exibe as células originais, sem OCR. Os documentos integrais continuam sujeitos às permissões do servidor.

@@ -1,3 +1,7 @@
+## 0.3.96 · Faturas históricas por competência
+
+Faturas, Relatórios e Faturas e Pix exibem o mesmo aviso histórico em 2025, em cinza. A consulta mostra apenas itens e valor da competência. Os comprovantes permanecem integrais em seção separada e os extratos continuam restritos à administração.
+
 ## 0.3.95 · Consulta unificada de faturas
 
 Em Faturas, o histórico de 2025 segue a lista de 2026. Em Relatórios, Faturas e comprovantes individuais oferece competência e lote(s), com uma opção por grupo. Faturas e Pix mostra 2025 apenas para consulta.

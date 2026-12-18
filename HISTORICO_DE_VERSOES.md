@@ -1,3 +1,7 @@
+## 0.3.96 · Faturas históricas por competência
+
+Padronizadas as faturas históricas de 2025 em tons de cinza, sem situação financeira ou saldo anterior. O resumo PDF passou a incluir os itens do mês. A consulta de maio exclui a diferença referente a abril, preservando a origem.
+
 ## 0.3.95 · Consulta unificada de faturas
 
 Unificada a consulta por competência e por grupo de lotes. Faturas de 2025 incluem valores da planilha, situação da época, data de pagamento quando disponível, resumo em PDF e acesso aos documentos permitidos.

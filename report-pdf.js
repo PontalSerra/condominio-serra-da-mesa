@@ -67,7 +67,10 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
  const left=32,right=32,top=height-34,bottom=40,usable=width-left-right;
  const pages=[];
  let ops=[],y=top;
- const put=(x,pos,text,size,bold=false)=>ops.push('0.12 0.20 0.24 rg BT /'+(bold?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x.toFixed(2)+' '+pos.toFixed(2)+' Tm <'+hex(text)+'> Tj ET');
+ const ink=report.grayscale?'0.16 g':'0.12 0.20 0.24 rg';
+ const lineColor=report.grayscale?'0.76 G':'0.76 0.82 0.83 RG';
+ const footer=report.grayscale?'0.38 g':'0.40 0.46 0.48 rg';
+ const put=(x,pos,text,size,bold=false)=>ops.push(ink+' BT /'+(bold?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x.toFixed(2)+' '+pos.toFixed(2)+' Tm <'+hex(text)+'> Tj ET');
  const startPage=()=>{
   if(ops.length)pages.push(ops);
   ops=[];y=top;
@@ -84,7 +87,7 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
   }
   y-=5;
  };
- const rule=()=>ops.push('0.76 0.82 0.83 RG 0.45 w '+left+' '+(y+5).toFixed(2)+' m '+(width-right)+' '+(y+5).toFixed(2)+' l S');
+ const rule=()=>ops.push(lineColor+' 0.45 w '+left+' '+(y+5).toFixed(2)+' m '+(width-right)+' '+(y+5).toFixed(2)+' l S');
  function table(section){
   const headers=section.headers||[];
   if(!headers.length)return;
@@ -113,6 +116,18 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
   for(const [index,row] of rows.entries()){
    const bold=Boolean(section.totalRow)&&index===rows.length-1;
    const data=cells(row,bold);
+   // Células históricas recortadas, sem a linha original ou seus campos de pagamento.
+   const image=report.grayscale&&section.grayCells?.[index];
+   if(image){
+    const {w,h,grayHex}=image;
+    if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||w>256||h<1||h>80||
+      typeof grayHex!=='string'||grayHex.length!==2*w*h||/[^a-f0-9]/i.test(grayHex))throw Error('Imagem de valor inválida.');
+    const scale=Math.min(20/h,(columns.at(-1)-8)/w);
+    const dx=w*scale,dy=h*scale;
+    if(y<bottom+dy+step){startPage();headingOnPage();}
+    y-=9;
+    ops.push('q '+dx.toFixed(2)+' 0 0 '+dy.toFixed(2)+' '+(left+columns[0]+3).toFixed(2)+' '+(y-6).toFixed(2)+' cm BI /W '+w+' /H '+h+' /CS /G /BPC 8 /F /AHx ID\n'+grayHex+'>\nEI Q');
+   }
    const lines=heightOf(data);
    const room=Math.floor((top-bottom-125)/step);
    if(lines<=room&&y<bottom+lines*step){startPage();headingOnPage();}
@@ -120,6 +135,7 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
     if(y<bottom+step){startPage();headingOnPage();}
     write(data,i,bold);
    }
+   if(image)y-=7;
    rule();y-=3;
   }
   y-=9;
@@ -137,7 +153,7 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
   }else table(section);
  }
  pages.push(ops);
- pages.forEach((ops,i)=>ops.push('0.40 0.46 0.48 rg BT /F1 8 Tf 1 0 0 1 '+(width-right-75).toFixed(2)+' 18 Tm <'+hex('Página '+(i+1)+' de '+pages.length)+'> Tj ET'));
+ pages.forEach((ops,i)=>ops.push(footer+' BT /F1 8 Tf 1 0 0 1 '+(width-right-75).toFixed(2)+' 18 Tm <'+hex('Página '+(i+1)+' de '+pages.length)+'> Tj ET'));
  return pdfDocument(pages,width,height);
 }
 
