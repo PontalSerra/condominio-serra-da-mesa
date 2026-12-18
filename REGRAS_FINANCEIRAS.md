@@ -1,3 +1,7 @@
+## 0.3.95 · Consulta unificada de faturas
+
+Uma linha histórica representa uma fatura por grupo e competência. A situação de 2025 retrata a época. A exibição não movimenta caixa, débitos, créditos, baixas, juros, Pix ou cobranças. Os saldos anteriores podem se repetir entre meses e não devem ser somados.
+
 ## 0.3.94 · Histórico de 2025 por lote
 
 Os dados de 2025 por lote são documentais. Cada linha conjunta aparece uma vez por competência. Valores anteriores incluídos no total e pagamentos conjuntos não geram lançamentos. Não somar ao caixa, à abertura, ao Pix, à inadimplência ou às mensagens. A situação se refere à planilha da época.

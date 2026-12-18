@@ -1,3 +1,7 @@
+## 0.3.95 · Consulta unificada de faturas
+
+Unificada a consulta por competência e por grupo de lotes. Faturas de 2025 incluem valores da planilha, situação da época, data de pagamento quando disponível, resumo em PDF e acesso aos documentos permitidos.
+
 ## 0.3.94 · Histórico de 2025 por lote
 
 Consulta por lote em 2025 com valores de época, datas, fonte e distinção entre baixa e falta de confirmação. A leitura dos originais confere o conteúdo antes de abrir o arquivo.

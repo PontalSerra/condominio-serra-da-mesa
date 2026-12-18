@@ -1,4 +1,4 @@
-import {archivePanel,mountArchive} from './arquivo-lotes.js';
+import {archivePanel,mountArchive,lotOptions,archiveOptions,groupKey} from './arquivo-lotes.js';
 import {mountPaid} from './despesas-pagas.js';
 import {solarPicture,mountSolarPicture} from './solar-celular.js';
 import {mountLotMap} from './mapa-lotes.js';
@@ -58,7 +58,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.94';
+const VERSION='0.3.95';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -633,11 +633,7 @@ function render(){
   if(host)mountResidentPhotos(host,sb,divisorAgua).catch(error=>{host.textContent=error.message;});
  }
  if(active==='carteirinha'&&role==='owner')drawMemberCardQR();
-  if(!DEMO&&$('#lot-archive')){
-   const actor=remoteUser?.id,account=currentOwnerId,admin=adminAllowed(),page=active;
-   mountArchive($('#lot-archive'),sb,{admin,h,brl,fmtDate,labelMonth,showModal,message,lots:admin?store.lots:ownLots(account),
-    valid:()=>!!actor&&remoteUser?.id===actor&&adminAllowed()===admin&&currentOwnerId===account&&active===page&&!registrationGate&&!collectorScreen});
-  }
+  if(!DEMO&&role==='owner'&&active==='faturas')mountDocumentaryInvoices($('#app [data-archive]'),ownLots(currentOwnerId));
   if(active==='despesaspagas'&&!DEMO){
    const actor=remoteUser?.id,admin=adminAllowed();
    void mountPaid($('#paid-history'),sb,{admin,h,fmtDate,brl,labelMonth,showModal,message,openCommunity:openCommunityDocument,
@@ -782,6 +778,25 @@ async function showTechnicalDiagnostics(){
 function adminInvoiceShortcut(){
  return adminAllowed()&&!collectorScreen?'<section class="card"><div class="actions"><button class="btn primary" data-action="admin-bills">Faturas e Pix</button><button class="btn outline" data-action="nav" data-id="relatorios">Relatórios</button></div></section>':'';
 }
+function mountDocumentaryInvoices(host,lots,options={}){
+ if(DEMO||!host)return;
+ const actor=remoteUser?.id,account=currentOwnerId,admin=adminAllowed(),page=active;
+ return mountArchive(host,sb,{admin,h,brl,fmtDate,labelMonth,competenceHtml,showModal,message,address:PONTAL_ADDRESS,
+  lots:lots.map(l=>String(l.number)),...options,
+  pdf:(report,name)=>pdfActions(()=>documentBytes(report),pdfFilename(name)),
+  valid:()=>!!actor&&remoteUser?.id===actor&&adminAllowed()===admin&&currentOwnerId===account&&active===page&&!registrationGate&&!collectorScreen});
+}
+function refreshInvoiceLookup(){
+ const month=$('#invoice-export-month').value,group=$('#invoice-export-group')?.value||'';
+ const results=$('#invoice-export-results'),archive=!DEMO&&/^2025(?:-(0[1-9]|1[012]))?$/.test(month);
+ $('#invoice-receipts').hidden=archive||!!group;
+ $('#invoice-receipts').style.display=archive||group?'none':'';
+ $('#invoice-export-help').hidden=archive||!!group;
+ if(!archive){results.innerHTML=invoiceExportRows(month,group);return;}
+ const lots=group?store.lots.filter(l=>group.split('/').includes(String(l.number))):store.lots;
+ results.innerHTML=archivePanel();
+ mountDocumentaryInvoices(results.querySelector('[data-archive]'),lots,{all:!group,month:month==='2025'?'':month,table:month!=='2025'});
+}
 function openAdminBills(){
  assertAdmin();
  showModal('Faturas e Pix',`<div class="field"><label for="assist-owner">Escolha o responsável pelo nome ou lote</label><select id="assist-owner"><option value="">Selecione o responsável</option>${orderedOwners().map(o=>`<option value="${h(o.id)}">${h(o.name)} · ${h(ownLots(o.id).map(l=>l.number).join(' / ')||'Sem lote')}</option>`).join('')}</select></div><div id="assist-bills"></div>`,true);
@@ -794,6 +809,10 @@ function renderAssistedBills(){
   const row=ledger.rows.find(r=>r.id===i.id);
   return `<label class="open-invoice"><input type="checkbox" name="assist-id" value="${h(i.id)}" ${invoices.length===1?'checked':''}><span>${competenceHtml(i.period_id,i.due_date,{h})}${invoiceBadge(row,i)}Saldo: <b>${brl(row?.remaining??i.current_amount)}</b></span></label>`;
  }).join('')}</fieldset><label class="field">O que o morador pediu?<select id="assist-format"><option value="both">Fatura e Pix</option><option value="invoice">Só a fatura</option><option value="pix">Só o código Pix</option></select></label><button class="btn primary" data-action="assist-prepare">Preparar para envio</button>`;
+ if(ownerId&&!DEMO){
+  host.insertAdjacentHTML('beforeend','<h3>Faturas de 2025 · somente consulta</h3>'+archivePanel(false));
+  mountDocumentaryInvoices(host.querySelector('[data-archive]'),ownLots(ownerId));
+ }
 }
 async function prepareAssistedBills(button){
  assertAdmin();
@@ -1081,7 +1100,7 @@ function reportsView(){
  ['Consumo, despesas e rateios',['reconciliation','energycheck','watercheck','caretakercheck','readings','provisions','expenses']]
  ];
  return `<section class="card"><div class="sect"><h2>Central de relatórios</h2><button class="btn outline" data-action="finance-section" data-id="receipts">Recebimentos</button></div>
- ${DEMO?'':archivePanel()}<div class="report-menu">${groups.map(([title,keys])=>`<section style="min-width:0"><h3>${title}</h3>
+ <div class="report-menu">${groups.map(([title,keys])=>`<section style="min-width:0"><h3>${title}</h3>
  ${keys.includes('solar')?'<p>Posição atual de todas as cotas em uma tela, sem nomes.</p>':''}
  ${keys.includes('worksheetMobile')?`<p>Escolha a competência no topo da página.</p><label class="field" style="max-width:430px">Identificação no resumo mensal por lote<select id="report-identification"><option value="lot" ${reportIncludeNames?'':'selected'}>Somente número do lote (padrão)</option><option value="name" ${reportIncludeNames?'selected':''}>Número do lote e nome do condômino</option></select></label>`:''}
  ${keys.includes('receipts')?`<p>Para recebimentos por data de pagamento, escolha o mês abaixo.</p>${receiptMonthControl()}`:''}
@@ -1091,7 +1110,7 @@ function reportsView(){
  ${keys.includes('watercheck')?`<button class="btn outline" data-action="monthlyreport" data-id="${periodId}">Memória de cálculo e rateios</button>`:''}
  </div></section>`).join('')}
  <section><h3>Caixa</h3><div class="actions"><button class="btn outline" data-action="finance-section" data-id="queries">Consultas financeiras</button><button class="btn outline" data-action="finance-report">Prestação de contas</button></div></section></div>
- </section><section class="card"><h2>Faturas e comprovantes individuais</h2><p>Escolha a competência da fatura, não o mês do pagamento. Cada PDF tem uma página. O ZIP contém arquivos separados para encaminhar um de cada vez.</p><label>Competência das faturas <select id="invoice-export-month">${invoiceExportMonths().map(month=>`<option value="${h(month)}" ${month===invoiceDefaultMonth()?'selected':''}>${h(labelMonth(month))}</option>`).join('')}</select></label><div id="invoice-export-results">${invoiceExportRows(invoiceDefaultMonth())}</div><div class="actions">${store.payments.filter(x=>x.paid_at.slice(0,7)===receiptMonth).map(x=>`<button class="btn sm light" data-action="paymentreceipt" data-id="${x.id}">Recibo ${h(store.owners.find(o=>o.id===x.owner_id)?.name||'')} • ${brl(x.amount)}</button>`).join('')}</div></section>${readinessView()}`;}
+ </section><section class="card"><h2>Faturas e comprovantes individuais</h2><p id="invoice-export-help">Escolha a competência da fatura, não o mês do pagamento. Cada PDF tem uma página. O ZIP contém arquivos separados para encaminhar um de cada vez.</p><label>Competência das faturas <select id="invoice-export-month">${invoiceExportMonths().map(month=>`<option value="${h(month)}" ${month===invoiceDefaultMonth()?'selected':''}>${h(labelMonth(month))}</option>`).join('')}${DEMO?'':archiveOptions({h,labelMonth})}</select></label>${DEMO?'':`<label>Lote(s) <select id="invoice-export-group"><option value="">Todos os lotes</option>${lotOptions(orderedOwners().map(o=>ownLots(o.id).map(l=>l.number)),h)}</select></label>`}<div id="invoice-export-results">${invoiceExportRows(invoiceDefaultMonth())}</div><div id="invoice-receipts" class="actions">${store.payments.filter(x=>x.paid_at.slice(0,7)===receiptMonth).map(x=>`<button class="btn sm light" data-action="paymentreceipt" data-id="${x.id}">Recibo ${h(store.owners.find(o=>o.id===x.owner_id)?.name||'')} • ${brl(x.amount)}</button>`).join('')}</div></section>${readinessView()}`;}
 function settingsView(){const c=store.payment_config?.[0]||{};return `${privateImportView()}<section class="card"><h2>Recebimento por Pix</h2><p class="muted">O Pix Copia e Cola é gerado com o saldo total atualizado, incluindo débitos anteriores e abatendo pagamentos registrados. Verifique a titularidade da chave antes de liberar o pagamento.</p>
  <form id="pix-form"><div class="form-grid">${field('pix_key','Chave Pix do condomínio',c.pix_key||'')}${field('pix_name','Nome do recebedor (até 25 letras)',c.pix_name||'')}${field('pix_city','Cidade do recebedor',c.pix_city||'')}
  <div class="field full"><label><input type="checkbox" name="pix_enabled" ${c.pix_enabled?'checked':''}> Confirmo que a chave pertence ao recebedor correto e autorizo gerar os códigos Pix.</label></div></div><button class="btn primary" type="submit" style="margin-top:17px">Salvar configurações</button></form></section>
@@ -1224,7 +1243,7 @@ function portalInvoices(){
   :ledger.outstanding>0?'<h2>Faturas em retificação</h2>'
   :`<h2 class="invoice-clear"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="11" fill="#19734e"/><path d="m6.5 12 3.5 3.5 7.5-7.5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nenhuma fatura em aberto</span></h2>`;
  return `${DEMO?'':'<details hidden id="wa-preference-card" class="card no-print"><summary style="cursor:pointer;font-weight:700">Avisos pelo WhatsApp</summary><div id="wa-preference"></div></details>'}<section class="card">${payment}<div class="actions receipt-jump"><button class="btn outline" data-action="nav" data-id="pagamentos">Pagamentos e recibos</button></div>${ledger.credit?`<p>Crédito disponível: <b>${brl(ledger.credit)}</b></p>`:''}</section>
- ${DEMO?'':archivePanel()}<section class="card"><h2>Histórico de faturas</h2><div class="independent-invoices">${allOwnerInvoices(id).map(i=>{const row=ledger.rows.find(r=>r.id===i.id);return `<article class="history-invoice ${row?.remaining>0?'invoice-open':'invoice-paid'}"><div><strong>${brl(invoiceCardAmount(i,row).amount)}</strong>${competenceHtml(i.period_id,i.due_date,{h})}${invoiceBadge(row,i)}${i.historical?'<small>Histórico importado</small>':''}</div><button class="btn outline" data-action="invoice" data-id="${h(i.id)}">Abrir fatura</button></article>`;}).join('')||'<p>Ainda não há faturas.</p>'}</div></section><details class="card"><summary>Saldos por mês</summary>${ledgerHtml(ledger,{h,brl,residentData:store})}</details>`;
+ <section class="card"><h2>Histórico de faturas</h2><div class="independent-invoices">${allOwnerInvoices(id).map(i=>{const row=ledger.rows.find(r=>r.id===i.id),lots=i.snapshot?.lot_numbers||ownLots(id).map(l=>l.number);return `<article class="history-invoice ${row?.remaining>0?'invoice-open':'invoice-paid'}"><div><strong>${brl(invoiceCardAmount(i,row).amount)}</strong>${competenceHtml(i.period_id,i.due_date,{h})}${invoiceBadge(row,i)}${lots.length?`<small>${lots.length>1?'Lotes':'Lote'} ${h(groupKey(lots))}${i.historical?' · Histórico importado':''}</small>`:i.historical?'<small>Histórico importado</small>':''}</div><button class="btn outline" data-action="invoice" data-id="${h(i.id)}">Abrir fatura</button></article>`;}).join('')|| (DEMO?'<p>Ainda não há faturas.</p>':'')}</div>${DEMO?'':archivePanel()}</section><details class="card"><summary>Saldos por mês</summary>${ledgerHtml(ledger,{h,brl,residentData:store})}</details>`;
 }
 function divisorAgua(month){
  const local=store.periods?.find(p=>p.id===month);
@@ -1519,11 +1538,11 @@ function invoiceExportCandidates(month){
  const historical=visibleHistoricalInvoices(store).filter(i=>i.period_id===month).map(i=>({...i,id:'history:'+i.id,historical:true}));
  return [...monthlyInvoices(month).map(i=>({...i,historical:false})),...historical].sort(compareOwnerRows);
 }
-function invoiceExportRows(month){
- const candidates=month?invoiceExportCandidates(month):[],open=new Map();
+function invoiceExportRows(month,group=''){
+ const candidates=(month?invoiceExportCandidates(month):[]).filter(i=>!group||groupKey(i.snapshot?.lot_numbers||ownLots(i.owner_id).map(l=>l.number))===group),open=new Map();
  for(const {owner_id} of candidates)if(!open.has(owner_id))open.set(owner_id,new Set(openDebts(owner_id).map(d=>d.id)));
  const count=candidates.filter(i=>open.get(i.owner_id)?.has(i.id)).length;
- return `<div class="actions"><button class="btn primary" data-action="invoicepack" data-id="${h(month)}" ${count?'':'disabled'}>Baixar faturas em aberto (ZIP)${count?' · '+count:''}</button> <button class="btn outline" data-action="invoiceemail" data-id="${h(month)}" ${count?'':'disabled'}>Faturas por e-mail</button></div><div class="table-wrap"><table><thead><tr><th>Responsável</th><th>Lote(s)</th><th>Fatura</th></tr></thead><tbody>${candidates.map(i=>{
+ return `${group?'':`<div class="actions"><button class="btn primary" data-action="invoicepack" data-id="${h(month)}" ${count?'':'disabled'}>Baixar faturas em aberto (ZIP)${count?' · '+count:''}</button> <button class="btn outline" data-action="invoiceemail" data-id="${h(month)}" ${count?'':'disabled'}>Faturas por e-mail</button></div>`}<div class="table-wrap"><table><thead><tr><th>Responsável</th><th>Lote(s)</th><th>Fatura</th></tr></thead><tbody>${candidates.map(i=>{
   const owner=store.owners.find(o=>o.id===i.owner_id),row=ownerLedger(store,i.owner_id,todayISO()).rows.find(r=>r.id===i.id);
   return `<tr><td>${h(i.snapshot?.owner_name||owner?.name||'Cadastro histórico')}</td><td>${h((i.snapshot?.lot_numbers||ownLots(i.owner_id).map(l=>l.number)).join(' / ')||'—')}</td><td>${invoiceBadge(row,i)}<button class="btn sm light" data-action="invoice" data-id="${h(i.id)}">Abrir fatura</button> ${open.get(i.owner_id)?.has(i.id)?`<button class="btn sm outline" data-action="paydebt" data-id="${h(i.id)}" data-owner="${h(i.owner_id)}">Pix Copia e Cola</button>`:''}</td></tr>`;
  }).join('')||'<tr><td colspan="3">Sem faturas emitidas nesta competência.</td></tr>'}</tbody></table></div>`;
@@ -3064,7 +3083,7 @@ async function boot(){try{
   }
   if(e.target.matches('[data-invoice-mail-id]')){const p=invoiceMailPlan;if(!p)return;if(e.target.checked)p.selected.add(e.target.dataset.invoiceMailId);else p.selected.delete(e.target.dataset.invoiceMailId);p.prepared=null;renderInvoiceMail(p);return;}
  if(e.target.id==='invoice-gmail-id'&&isGmailClientId(e.target.value.trim()))preloadInvoiceGmail().catch(()=>{});
- if(e.target.id==='invoice-export-month'){$('#invoice-export-results').innerHTML=invoiceExportRows(e.target.value);return;}
+ if(['invoice-export-month','invoice-export-group'].includes(e.target.id)){refreshInvoiceLookup();return;}
  if(e.target.id==='report-identification'){reportIncludeNames=e.target.value==='name';return;}if(e.target.id==='receipt-month'){if(!validMonth(e.target.value)){message('Escolha um mês válido.');return;}if(document.querySelector('form[data-dirty="true"]')){e.target.value=receiptMonth;message('Salve o formulário antes de mudar o mês dos recebimentos.');return;}receiptMonth=e.target.value;const report=openedReport?.kind;render();if(modalOpen&&report==='receipts')showAdminReport('receipts');return;}if(e.target.name==='has_coowners'){const box=e.target.form.querySelector('.coowner-entry');if(box)box.hidden=e.target.value!=='yes';return;}if(e.target.id==='payment-owner'){const f=e.target.form;f.elements.payment_request_id.innerHTML=paymentRequestOptions(e.target.value);f.elements.debt_targets.innerHTML=paymentTargetOptions(e.target.value);f.elements.debt_targets.disabled=false;f.querySelector('#payment-period').innerHTML=paymentPeriodOptions(e.target.value);f.querySelector('#payment-period').disabled=false;updatePaymentReference(f);return;}if(e.target.id==='payment-request'){const f=e.target.form,r=(store.payment_requests||[]).find(r=>r.id===e.target.value);f.elements.debt_targets.disabled=!!r;for(const option of f.elements.debt_targets.options)option.selected=!!r?.debt_targets.includes(option.value);
  const period=f.querySelector('#payment-period');period.value='';period.disabled=!!r;updatePaymentReference(f);return;}
  if(e.target.id==='payment-period'){

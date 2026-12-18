@@ -1,3 +1,7 @@
+## 0.3.95 · Consulta unificada de faturas
+
+Conferir no celular e no computador o filtro conjunto, a troca de grupos e o retorno de Abrir fatura. Conferir um registro mensal por grupo, os valores e a linha da planilha. Testar o resumo PDF, as restrições de extrato e a ausência de Pix e seleção de pagamento em 2025. Verificar a listagem, o ZIP e o envio das faturas operacionais.
+
 ## 0.3.94 · Histórico de 2025 por lote
 
 Verificados isolamento do razão, seleção de lote, retorno fora de ordem, ausência de ações financeiras e integridade de arquivo. Conferidos acessos no banco com perfis administrativos e de condômino, bloqueio de extratos e vínculos por conteúdo. Conferir também abertura e download no aparelho após atualizar.

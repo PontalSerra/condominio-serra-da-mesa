@@ -1,3 +1,7 @@
+## 0.3.95 · Consulta unificada de faturas
+
+Em Faturas, o histórico de 2025 segue a lista de 2026. Em Relatórios, Faturas e comprovantes individuais oferece competência e lote(s), com uma opção por grupo. Faturas e Pix mostra 2025 apenas para consulta.
+
 ## 0.3.94 · Histórico de 2025 por lote
 
 A administração encontra o histórico de 2025 por lote em Relatórios. Condôminos consultam os lotes vinculados em Faturas. As despesas pagas permitem recuperar os documentos originais. Extratos completos ficam restritos à administração.

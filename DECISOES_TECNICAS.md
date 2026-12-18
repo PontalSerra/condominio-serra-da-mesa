@@ -1,3 +1,7 @@
+## 0.3.95 · Consulta unificada de faturas
+
+A consulta usa o grupo de lotes do cadastro financeiro e preserva a composição de cada linha da época. A lista consulta só metadados. A abertura da fatura busca a linha e o cabeçalho pela competência e pelo conjunto de lotes. A tabela de itens exibe as células originais, sem OCR. Os documentos integrais continuam sujeitos às permissões do servidor.
+
 ## 0.3.94 · Histórico de 2025 por lote
 
 O arquivo usa números da época e identificadores dos lotes. O vínculo atual controla a leitura, sem identificar o pagador no índice. A consulta sob demanda não alimenta o estado financeiro. A função restrita usa SHA-256 para resolver cópias idênticas e verifica permissões no servidor. Não incluir anexos privados no cache. Para reversão, restaurar a interface anterior e revogar as novas permissões de consulta, preservando o acervo.
