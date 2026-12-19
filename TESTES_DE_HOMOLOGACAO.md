@@ -1,3 +1,7 @@
+## 0.3.107 · Tucunaré na entrada e na saída
+
+Melhoria 168. Conferir a entrada com senha, chave de acesso e sessão lembrada. Recarregar a página e acessar a ronda por link direto sem repetir a cena. Conferir Pular, Silenciar e Ativar som, inclusive com áudio automático bloqueado. Testar em retrato e paisagem, sem rede e com redução de movimento. Validar que a sessão já terminou durante a fuga e que uma falha no vídeo libera a navegação.
+
 ## 0.3.106 · Divisão do saldo bancário
 
 Melhoria 167. Conferir a soma das três partes, a liberação ao saldo comum, o resultado financeiro, a virada anual, reenvio, proteção de acesso e estorno. Verificar no celular a consulta por toque, a persistência e o retorno à conta bancária.

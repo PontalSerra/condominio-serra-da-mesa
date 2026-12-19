@@ -1,3 +1,7 @@
+## 0.3.107 · Tucunaré na entrada e na saída
+
+Melhoria 168. A fisgada aparece ao entrar ou abrir o aplicativo com sessão lembrada. A fuga aparece ao sair da conta, depois da desconexão. Cada cena dura cerca de cinco segundos. Os controles de som e Pular ficam na própria cena.
+
 ## 0.3.106 · Divisão do saldo bancário
 
 Melhoria 167. Em Caixa → Controles → Conta bancária, toque em Férias e 13º ou Energia solar para ajustar o valor ou consultar o histórico mensal. O saldo comum é calculado por diferença. Nenhuma movimentação bancária é executada pelo aplicativo.

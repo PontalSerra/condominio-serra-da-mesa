@@ -13,6 +13,7 @@ import {mountQuery} from './consultas-caixa.js';
 import {createUsageTracker,usageReportHtml,usageHistoryHtml} from './uso-temporario.js';
 import {openAlerts,watchAlerts} from './alertas.js';
 import {homeFeatures,manageFeatures} from './destaques.js';
+import {showTucunare} from './tucunare.js';
 import {backArrow,installNavigation,watchEdits,dirtyForm} from './saida.js';
 import {mountCommunity} from './comunidade.js';
 import {closingGuide,reviewQueue,reviewBoard} from './roteiro.js';
@@ -63,7 +64,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.106';
+const VERSION='0.3.107';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -2536,12 +2537,24 @@ function resumeLogin(expected=''){
  });
  setupCredentials(form,'Agora digite sua senha');
 }
+async function playEntry(){
+ if(DEMO||!remoteUser||registrationGate||collectorScreen||signupCallback||location.hash==='#ronda')return;
+ await showTucunare('entrada');
+}
+async function afterSignIn(){
+ const ok=await load();
+ if(ok===false)return;
+ void appUsage.record('login');
+ await playEntry();
+ render();
+ invitePhone();
+}
 async function login(e){
  e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');b.disabled=true;
  try{
   const {error}=await sb.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value});
   if(error)throw Error(error.code==='email_not_confirmed'?'Abra seu e-mail e toque no link de confirmação antes de continuar.':'Confira o e-mail e a senha que você criou para o Pontal.');
-  await refresh();void appUsage.record('login');invitePhone();
+  await afterSignIn();
  }catch(error){
   if(f.hasAttribute('data-resume'))stepError(f,error.message);
   else renderLogin(error.message);
@@ -3052,7 +3065,7 @@ async function showSecurity(){
  let keys=[],problem='';try{keys=await listPasskeys(sb);}catch(e){problem=e.message;}
  showModal('Segurança da minha conta',`<h3>${h(remoteUser.email)}</h3><p>Uma chave de acesso permite entrar com digital, Face ID ou PIN, conforme o aparelho. O aplicativo não recebe sua biometria. A senha e a recuperação por e-mail continuam disponíveis.</p>${problem?`<div class="note alert">${h(problem)}</div>`:''}${keys.map(k=>`<div class="security-key"><div><b>${h(k.friendly_name||'Chave de acesso')}</b><div class="mini muted">Criada em ${h(fmtDate(k.created_at))}</div></div><button class="btn sm outline" data-action="passkeyremove" data-id="${h(k.id)}">Remover chave</button></div>`).join('')||(!problem?'<p>Nenhuma chave cadastrada.</p>':'')}<div class="actions">${supportsPasskeys()&&!problem?'<button class="btn primary" data-action="passkeyregister">Ativar acesso com este aparelho</button>':''}</div>${!supportsPasskeys()?'<p class="note">Este navegador não oferece suporte à chave de acesso. Continue usando e-mail e senha.</p>':''}<p class="mini muted">A chave pertence à sua conta; não concede permissões adicionais nem vincula outro lote. A sincronização entre aparelhos depende do gerenciador de chaves que você escolher.</p>`);
 }
-async function passkeyLogin(){if(DEMO||!supportsPasskeys())throw Error('Use o navegador compatível e a conta online para entrar com uma chave.');try{await signInPasskey(sb);await refresh();void appUsage.record('login');invitePhone();}catch(e){renderLogin(e.message);}}
+async function passkeyLogin(){if(DEMO||!supportsPasskeys())throw Error('Use o navegador compatível e a conta online para entrar com uma chave.');try{await signInPasskey(sb);await afterSignIn();}catch(e){renderLogin(e.message);}}
 async function activatePasskey(){if(DEMO||!remoteUser||!supportsPasskeys())throw Error('Entre na sua conta em um aparelho compatível.');await registerPasskey(sb);await showSecurity();message('Chave de acesso cadastrada. Na próxima entrada você pode escolher Entrar com chave de acesso.');}
 
 function showCommunityForm(id,month=null,context='condominio'){assertAdmin();const c=store.community_items.find(c=>c.id===id)||{period_id:month,document_kind:month?'conta_energia':'geral',context};showModal(id?'Editar informação':'Publicar no Vida no Pontal',`<form id="community-form" data-entry-id="${h(c.id||uuid())}"><div class="field"><label>Área da publicação</label><select name="context"><option value="condominio" ${c.context!=='solar'?'selected':''}>Condomínio / documentos do mês</option><option value="solar" ${c.context==='solar'?'selected':''}>Investimento solar — notas e comprovantes</option></select></div><div class="form-grid">${field('title','Título',c.title||'','text',false,'required maxlength="160"')}<div class="field"><label>Categoria</label><select name="category">${Object.entries(COMMUNITY_CATEGORIES).map(([value,label])=>`<option value="${value}" ${c.category===value?'selected':''}>${h(label)}</option>`).join('')}</select></div><div class="field"><label>Competência do documento</label><select name="period_id"><option value="">Documento geral, sem mês</option>${store.periods.slice().sort((a,b)=>b.id.localeCompare(a.id)).map(p=>`<option value="${p.id}" ${c.period_id===p.id?'selected':''}>${h(labelMonth(p.id))}</option>`).join('')}</select></div><div class="field"><label>Tipo de documento</label><select name="document_kind">${Object.entries(DOCUMENT_KINDS).map(([v,l])=>`<option value="${v}" ${c.document_kind===v?'selected':''}>${h(l)}</option>`).join('')}</select></div>${field('event_date','Data do evento, se houver',c.event_date||'','date')}${field('url','Endereço externo, se houver',c.url||'','url')}</div><div class="field"><label>Texto / orientações</label><textarea name="body" maxlength="12000" rows="6">${h(c.body||'')}</textarea></div><div class="field"><label>Documento PDF ou imagem — até 5 MB</label><input type="file" name="document" accept="application/pdf,image/jpeg,image/png,image/webp"></div>${c.document_name?`<p>Anexo atual: ${h(c.document_name)}. Um novo arquivo substituirá o anexo exibido.</p><label><input type="checkbox" name="remove_document"> Retirar o anexo desta publicação</label>`:''}<p><label><input type="checkbox" name="published" ${c.lot_map_layout?'disabled':''} ${c.published!==false?'checked':''}> Disponibilizar a todos os condôminos cadastrados</label></p><button class="btn primary" type="submit">Salvar informação</button></form>`,true);}
@@ -3066,6 +3079,7 @@ async function signOutCurrent(){
  invitedHere=false;if(!registrationGate)await appUsage.logout();
  peopleDirectory=null;workingProfile=null;receiptOwnerFilter='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});const result=await sb.auth.signOut({scope:'local'});if(result.error)throw Error(result.error.message);registrationGate=null;clearSignup();window.dispatchEvent(new Event('pontal-signout'));residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;hideModal();renderLogin();
  lastPage=null;pageTrail.length=0;approvedInvoices.clear();councilAudits.clear();
+ void showTucunare('saida');
 }
 function stopActiveCamera(){
  const cancel=document.querySelector('.ronda-camera-host')?.parentElement?.querySelector('[data-ronda=cancel]');
@@ -3125,7 +3139,10 @@ watchEdits();
 installNavigation({back:goBack,signOut:signOutCurrent,signedIn:()=>!!remoteUser,confirmLeave:allowLeave});
 async function boot(){try{
  if(!DEMO){const mod=await import('./vendor/supabase.js');sb=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}})}
- const ok=await load();if(ok!==false){render();if(!registrationGate&&location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();else invitePhone();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});
+ const ok=await load();if(ok!==false){
+  // Uma sessão lembrada também abre pelo ícone. Não repetir na atualização da página.
+  if(!location.hash&&performance.getEntriesByType?.('navigation')?.[0]?.type==='navigate')await playEntry();
+  render();if(!registrationGate&&location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();else invitePhone();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});
  document.addEventListener('change',e=>{
  if(e.target.form?.id==='readings-form'&&e.target.name==='due_date'){
   const date=draftDueDate(activePeriod(),e.target.value);
@@ -3211,7 +3228,7 @@ async function openCollector({offline,standalone=false}={}){
  try{
   await mountCollector(host,{sb,user:offline?.user||remoteUser?.id||'demo-pontal',access:rondaPermissions,offline,demo:DEMO,
    onBack:workingProfile==='caretaker'?exitWorkingProfile:!standalone?()=>hideModal():hasOwnArea&&!offline?async()=>{residentAfterRonda=true;await refresh();}:null,
-   onLogout:standalone&&!DEMO?async()=>{await forgetRonda(offline?.user||remoteUser.id).catch(()=>{});await sb.auth.signOut({scope:'local'});collectorScreen=false;remoteUser=null;residentAfterRonda=false;renderLogin();}:null});
+   onLogout:standalone&&!DEMO?async()=>{await forgetRonda(offline?.user||remoteUser.id).catch(()=>{});const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error;collectorScreen=false;remoteUser=null;residentAfterRonda=false;renderLogin();void showTucunare('saida');}:null});
  }catch(error){if(workingProfile==='caretaker')throw error;host.textContent=error.message;}
 }
 function renderRondaSignup(){

@@ -1,3 +1,7 @@
+## 0.3.107 · Tucunaré na entrada e na saída
+
+Melhoria 168. A mudança é visual e sonora. As cenas de entrada e saída preservam os lançamentos, saldos, reservas e regras de cálculo.
+
 ## 0.3.106 · Divisão do saldo bancário
 
 Melhoria 167. Conta única. Saldo comum corresponde ao total menos férias e 13º, energia solar e outras reservas informadas na abertura, se houver. Separar ou liberar valores preserva o total. Rendimentos líquidos e perdas do extrato afetam a conta e a reserva escolhida uma vez. A abertura validada substitui a divisão preliminar. Provisões, pagamentos e cotas permanecem independentes.

@@ -1,3 +1,7 @@
+## 0.3.107 · Tucunaré na entrada e na saída
+
+Melhoria 168. O tucunaré aparece ao pôr do sol no lago, com a fisgada ao entrar e o salto de volta à água ao sair da conta. A cena pode ser pulada. O convite de instalação continua disponível após a entrada.
+
 ## 0.3.106 · Divisão do saldo bancário
 
 Melhoria 167. A conta bancária exibe as reservas trabalhista e solar e o saldo comum na mesma tela. Ajustes e estornos ficam dentro de cada linha.

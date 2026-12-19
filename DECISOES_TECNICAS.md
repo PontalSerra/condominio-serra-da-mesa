@@ -1,3 +1,7 @@
+## 0.3.107 · Tucunaré na entrada e na saída
+
+Melhoria 168. Dois vídeos verticais H.264/AAC com áudio original e marca do fornecedor. O aplicativo solicita cada cena sob demanda, fora do cache de instalação, para permitir requisições parciais do navegador. A reprodução respeita a redução de movimento e a economia de dados sinalizada pelo navegador. Se o áudio automático for bloqueado, o vídeo tenta iniciar sem som. A preferência manual fica no aparelho. Falha ou demora no carregamento libera a tela.
+
 ## 0.3.106 · Divisão do saldo bancário
 
 Melhoria 167. A divisão fica na conta bancária existente. A tabela finance_fund_movements aceita lançamentos e estornos pela função pontal_fund_record, com acesso administrativo e controle de alterações concorrentes. Aplicar a migração de reservas antes de atualizar a interface. Em caso de falha, preservar o histórico e conciliar os rendimentos antes de voltar a um cliente antigo.
