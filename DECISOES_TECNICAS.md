@@ -1,3 +1,7 @@
+## 0.3.101 · Tela de acesso e preferência de tema
+
+Melhorias 162 e 163. As telas de acesso usam campos com ao menos 16 px para evitar ampliação involuntária. O zoom manual continua livre. A preferência de tema é local. A aparência do sistema só serve de referência se não houver escolha salva. O aplicativo avisa se a seleção não puder ser gravada.
+
 ## 0.3.100 · Tucunaré sobre o lago
 
 Melhoria 160. lago.html usa imagem e manifesto próprios. Ao abrir como app, segue para a entrada normal do Pontal. O manifesto da instalação padrão continua igual. A escolha do ícone é local e dispensa alteração de cadastro.

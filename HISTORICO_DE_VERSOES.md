@@ -1,3 +1,7 @@
+## 0.3.101 · Tela de acesso e preferência de tema
+
+Melhorias 162 e 163. Ajuste de largura, contraste e foco no formulário de acesso. Registro da preferência de tema ao selecionar e restauração ao reabrir a mesma instalação.
+
 ## 0.3.100 · Tucunaré sobre o lago
 
 Melhoria 160. O tucunaré sobre o lago entra no histórico, no manual e no pacote de marcas como arte de abertura e opção de atalho pessoal. A 1ª revisão em fundo marfim permanece como padrão.

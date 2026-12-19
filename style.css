@@ -1016,3 +1016,36 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 .icon-archive figure{flex:0 1 88px;min-width:0}
 .icon-archive img{max-width:100%;height:auto;aspect-ratio:1}
 .icon-archive .btn{white-space:normal;text-align:center}
+
+/* Entrada nos dois atalhos. Evita ampliação automática no foco sem limitar o zoom manual. */
+@media screen {
+ .login,.login-form{background:var(--surface);color:var(--ink);min-inline-size:0}
+ .login .login-box,.login-box :is(form,.field,.auth-brand){min-width:0;overflow-wrap:anywhere}
+ .login .login-box :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
+  font-size:max(16px,1rem,1em);max-width:100%;min-width:0;scroll-margin-block:3rem
+ }
+ .login .login-box .field label,.login .login-community-address{color:var(--ink)}
+ .login .login-community-address{font-size:max(12px,.75rem);line-height:1.45;text-align:center;opacity:.86}
+ .login .login-box .btn{max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ .login #login-form+p{margin-top:14px}
+ .login .login-box button+small{display:block;margin-top:9px;line-height:1.4}
+ .login-box .auth-brand img.pontal-document-mark{width:min(224px,100%);flex-shrink:1}
+}
+@media screen and (max-width:900px){
+ .login{min-height:100svh}
+ .login .login-form{
+  width:100%;max-width:100%;min-height:100svh;
+  padding:calc(20px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));
+  align-items:flex-start
+ }
+ .login .login-box:not(:has(.guided-entry)){width:100%;max-width:390px;padding:0}
+ .login-box .auth-brand{margin-bottom:17px}
+ .login-box .login-community-address{margin:0 auto 17px}
+ .login-box:has(#login-form) h2{font-size:clamp(1.4rem,6.5vw,1.8rem);margin:6px 0 10px}
+ .login-box:has(#login-form) p{margin-bottom:13px}
+ .login-box:has(#login-form) .eyebrow{margin:0}
+ .login-box #login-form .field{margin-bottom:12px}
+}
+@media screen and (max-width:360px){
+ .login-box .auth-brand img.pontal-document-mark{width:min(185px,76%)}
+}

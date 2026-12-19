@@ -1,3 +1,7 @@
+## 0.3.101 · Tela de acesso e preferência de tema
+
+Melhorias 162 e 163. Mudança na apresentação do acesso e no armazenamento local da preferência de tema. Cadastros, autenticação, caixa e cobranças permanecem inalterados.
+
 ## 0.3.100 · Tucunaré sobre o lago
 
 Melhoria 160. O atalho abre a mesma aplicação, com os mesmos perfis e registros. A escolha do ícone não altera cadastro, caixa, faturas ou permissões.

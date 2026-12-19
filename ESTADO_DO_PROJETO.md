@@ -1,3 +1,7 @@
+## 0.3.101 · Tela de acesso e preferência de tema
+
+Melhorias 162 e 163. Mantidos os ícones e endereços anteriores. As configurações de tema ficam na própria instalação, em Mais → Tela e som. A prévia alternativa do Safari continua pendente de validação em iPhone.
+
 ## 0.3.100 · Tucunaré sobre o lago
 
 Melhoria 160. Em Mais → Configurações → Identidade visual → Histórico do ícone, a administração encontra as duas versões e a arte de abertura. No iPhone, abrir lago.html no Safari para adicionar um atalho pessoal. Manter o antigo até conferir o acesso.

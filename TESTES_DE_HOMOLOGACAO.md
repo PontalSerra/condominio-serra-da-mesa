@@ -1,3 +1,7 @@
+## 0.3.101 · Tela de acesso e preferência de tema
+
+Melhorias 162 e 163. Focar e-mail e senha em sete dimensões de tela e nos temas claro e escuro. Reabrir a instalação com preferência do sistema escura e verificar que o tema claro escolhido permanece. A reprodução em navegador não inclui o teclado nativo do iPhone.
+
 ## 0.3.100 · Tucunaré sobre o lago
 
 Melhoria 160. Verificar lago.html em 320, 390 e 430 px, o acesso pelo histórico, a simulação do modo instalado e a preservação da instalação padrão. Em iPhone físico, conferir a prévia do ícone no Safari e a abertura pela Tela de Início.
