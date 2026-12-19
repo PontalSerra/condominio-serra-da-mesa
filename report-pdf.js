@@ -83,16 +83,17 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
    const jpg=Array.from(atob(paperJpeg),c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
    ops.push('q '+width+' 0 0 '+height+' 0 0 cm BI /W '+paperWidth+' /H '+paperHeight+' /CS /RGB /BPC 8 /F [/AHx /DCT] ID\n'+jpg+'>\nEI Q');
    ops.push('0.18 g '+left+' '+(y-88)+' '+usable+' 96 re f');
-   ops.push(drawLogo(left+12,y-71,62));
-   put(left+86,y-13,'ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA',10,true,'1 g');
-   put(left+86,y-43,'PONTAL DA SERRA',25,true,'1 g');
-   put(left+86,y-69,report.period,15,true,'1 g');
+   ops.push('1 g '+left+' '+(y-88)+' 225 96 re f');
+   ops.push(drawLogo(left+8,y-65,209));
+   put(left+237,y-30,'ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA',9,true,'1 g');
+   put(left+237,y-56,report.period,16,true,'1 g');
    y-=120;
    for(const line of wrap(report.title,usable,15,measure,true)){put(left,y,line,15,true);y-=21;}
    return;
   }
-  ops.push(drawLogo(left,y-23,38));
-  put(left+49,y-8,'PONTAL DA SERRA · RELATÓRIO',12,true);y-=43;
+  // PONTAL DA SERRA · RELATÓRIO
+  ops.push(drawLogo(left,y-23,154));
+  y-=43;
   for(const line of wrap(report.title||'Relatório',usable,13,measure,true)){put(left,y,line,13,true);y-=17;}
   const metadata=[report.period&&((report.periodLabel||'Competência')+': '+report.period),report.privacy].filter(Boolean).join(' · ');
   for(const line of wrap(metadata,usable,9,measure)){put(left,y,line,9);y-=13;}

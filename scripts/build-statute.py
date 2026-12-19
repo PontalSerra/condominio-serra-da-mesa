@@ -34,7 +34,7 @@ for element in container:
   table.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'TOP'),('GRID',(0,0),(-1,-1),0.4,colors.HexColor('#d5dfe1')),('LEFTPADDING',(0,0),(-1,-1),8),('RIGHTPADDING',(0,0),(-1,-1),8),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]))
   story.extend([table,Spacer(1,10)])
 def footer(canvas,doc):
- canvas.drawImage(str(root/'assets/icon-192.png'),A4[0]-76,A4[1]-36,width=26,height=26)
+ canvas.drawImage(str(root/'assets/identidade/assinatura.png'),A4[0]-194,A4[1]-41,width=144,height=35.62,mask='auto')
  canvas.setFont('DejaVu',7);canvas.setFillColor(colors.HexColor('#536b70'));canvas.drawString(50,26,'Pontal da Serra | Revisão de 29/11/2026 | Proposta sujeita à aprovação')
  canvas.drawRightString(A4[0]-50,26,str(doc.page))
 pdf=root/'assets/Estatuto_Pontal_da_Serra.pdf'

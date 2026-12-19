@@ -41,7 +41,7 @@ test('service worker não ativa pacote novo com script antigo no cache HTTP',asy
  const cacheVersion='v'+version.replaceAll('.','');
  assert.ok(commits.has(scope+'pdf-acoes.js'));
  assert.ok(commits.has(scope+'invoice-print.js'));
- assert.match(commits.get(scope+'report-pdf.js'),/PONTAL DA SERRA · RELATÓRIO/);
+ assert.match(commits.get(scope+'report-pdf.js'),/drawLogo\(left,/);
  assert.ok(requests.every(([release,policy])=>release?.endsWith(cacheVersion)&&policy==='reload'));
  assert.ok([...commits.keys()].every(k=>!k.includes('?')));
 });
@@ -49,10 +49,10 @@ test('service worker não ativa pacote novo com script antigo no cache HTTP',asy
 test('atalhos antigos e atuais usam cópias idênticas dos sete ícones',async()=>{
  const script=await fs.readFile(new URL('../sw.js',import.meta.url),'utf8');
  const paths=JSON.parse(script.match(/const STATIC=(\[[^\]]+\])/)[1].replaceAll("'",'"'));
- const aliases=paths.filter(path=>path.includes('-v0314.'));
+ const aliases=paths.filter(path=>path.includes('-v0399.'));
  assert.equal(aliases.length,7);
  for(const path of aliases){
-  const name=path.replace('-v0314.','.');
+  const name=path.replace('-v0399.','.');
   assert.ok(paths.includes(name));
   assert.deepEqual(await fs.readFile(new URL('../'+path,import.meta.url)),await fs.readFile(new URL('../'+name,import.meta.url)));
  }

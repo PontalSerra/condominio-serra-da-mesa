@@ -1,3 +1,7 @@
+## 0.3.99 · Identidade visual e 1ª revisão do ícone
+
+Melhoria 159. O identificador e o endereço inicial do aplicativo foram preservados. O manifesto e os atalhos passam a apontar para os arquivos v0399. Os arquivos v0314 preservam a versão inicial. Manter o histórico de revisões no manual, no pacote de marcas e nas configurações.
+
 ## 0.3.98 · Tucunaré nos documentos do Pontal
 
 Melhoria 158. A marca oficial de assets/icon-192.png acompanha a visualização e a impressão dos documentos. Os PDFs incorporam o tucunaré uma vez por arquivo e o desenham em cada página. No histórico de 2025, a reprodução em cinza preserva o papel envelhecido. As planilhas usam uma imagem por aba, sem deslocar as células. Manter a marca em novos modelos e nas reemissões.

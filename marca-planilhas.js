@@ -7,10 +7,10 @@ const header='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const link=(kind,target)=>header+'<Relationships xmlns="'+main+'package/2006/relationships"><Relationship Id="rIdLogo" Type="'+rel+'/'+kind+'" Target="'+target+'"/></Relationships>';
 const drawing=header+`<xdr:wsDr xmlns:xdr="${main}drawingml/2006/spreadsheetDrawing" xmlns:a="${main}drawingml/2006/main" xmlns:r="${rel}">
 <xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>38100</xdr:rowOff></xdr:from>
-<xdr:ext cx="457200" cy="457200"/><xdr:pic>
+<xdr:ext cx="1615440" cy="388620"/><xdr:pic>
 <xdr:nvPicPr><xdr:cNvPr id="1" name="Tucunaré" descr="Pontal da Serra"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>
 <xdr:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>
-<xdr:spPr><a:xfrm><a:off x="38100" y="38100"/><a:ext cx="457200" cy="457200"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>
+<xdr:spPr><a:xfrm><a:off x="38100" y="38100"/><a:ext cx="1615440" cy="388620"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>
 </xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`;
 export function writePontalWorkbook(book,XLSX){
  const {CFB}=XLSX;

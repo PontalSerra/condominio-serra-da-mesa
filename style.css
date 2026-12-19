@@ -984,24 +984,30 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
  .paper-expense .actions,.paper-expense details,.archive-dialog .pdf-actions{display:none!important}
 }
 
-/* Marca oficial dentro do documento, independente das cores de fundo da impressão. */
-.pontal-document-mark{display:block;width:48px;height:48px;object-fit:contain;flex:none;border-radius:9px;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.pontal-document-brand{display:flex;align-items:center;gap:12px;margin:4px 0 16px;font-size:1.15rem;letter-spacing:.035em;text-transform:uppercase;line-height:1.25;break-after:avoid}
-.bill-head>div:first-child{min-width:0}
-.bill-head .pontal-document-mark,.report-heading>.pontal-document-mark,article.admin-report>.pontal-document-mark,.statute-text>.pontal-document-mark,.election-page article>.pontal-document-mark{float:left;margin:0 14px 8px 0}
-.bill-head .pontal-document-mark{width:64px;height:64px;box-shadow:0 0 0 1px #ffffff38}
-.paper-2025 .pontal-document-mark{filter:grayscale(1)}
-.bill-head .bill-community-address{overflow-wrap:anywhere}
-.closing-phone-meta>.pontal-document-mark{display:inline-block;vertical-align:middle;width:26px;height:26px;border-radius:5px;margin-right:6px}
-.ronda-label .pontal-document-brand{justify-content:center}
-@media(max-width:540px){
- .bill-head .pontal-document-mark{width:46px;height:46px;margin-right:10px}
- .bill-head>div:first-child{overflow-wrap:anywhere}
- .bill-head{flex-wrap:wrap}
- .pontal-document-brand{font-size:1rem}
+/* Identidade visual. Cada aplicação conserva a proporção do arquivo original. */
+.pontal-side-brand{width:100%;max-width:188px;height:auto;display:block}
+.model2-card .member-card-emblem,.model2-card .member-card-mark{border-radius:50%}
+.model2-card .member-card-emblem{padding:1px;background:white}
+.pontal-document-mark,.auth-brand img.pontal-document-mark{
+ display:block;float:none;max-width:100%;width:190px;height:auto;object-fit:contain;flex:none;
+ border-radius:5px;padding:5px 7px;background:#fff;margin:0 0 12px;break-inside:avoid;
+ print-color-adjust:exact;-webkit-print-color-adjust:exact
 }
-@media print{
- .bill-head .pontal-document-mark{width:47px;height:47px;border-radius:5px}
-}
-.card>h3>.pontal-document-mark{display:inline-block;width:32px;height:32px;vertical-align:middle;margin-right:8px;border-radius:6px}
+.pontal-document-brand{display:flex;align-items:center;break-after:avoid}
+.auth-brand img.pontal-document-mark{width:240px;margin:0 auto}
+.bill-head>div:first-child{min-width:0;overflow-wrap:anywhere}
+.bill-head .pontal-document-mark{width:224px;margin:0 0 10px}
 .bill .bill-head>div:first-child>small{color:inherit;opacity:.94}
+.bill-head .bill-community-address{overflow-wrap:anywhere}
+.paper-2025 .pontal-document-mark{filter:grayscale(1)}
+.statute-text .pontal-document-mark{width:246px;margin:0 auto 18px}
+.closing-phone-meta>.pontal-document-mark,.card>h3>.pontal-document-mark{width:155px;margin:0 0 6px}
+.ronda-label .pontal-document-brand{justify-content:center}
+@media(max-width:540px){.bill-head{flex-wrap:wrap}.bill-head .pontal-document-mark{width:197px}}
+@media print{.bill-head .pontal-document-mark{width:175px;padding:4px 5px}}
+
+.icon-archive{margin-top:18px}
+.icon-archive>div{display:flex;flex-wrap:wrap;gap:20px}
+.icon-archive figure{margin:14px 0 0;text-align:center}
+.icon-archive img{border-radius:16px;box-shadow:0 1px 4px #003d4629}
+.icon-archive figcaption{font-weight:650;font-size:14px;margin-top:7px}

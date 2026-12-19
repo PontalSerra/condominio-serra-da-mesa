@@ -1,3 +1,7 @@
+## 0.3.99 · Identidade visual e 1ª revisão do ícone
+
+Melhoria 159. A revisão visual preserva a competência e os valores de cada documento, a consulta neutra de 2025, o Pix e os dados do caixa. Os comprovantes originais permanecem intactos.
+
 ## 0.3.98 · Tucunaré nos documentos do Pontal
 
 Melhoria 158. A marca é aplicada na apresentação dos documentos do Pontal. Permanecem inalterados os anexos de terceiros, os extratos originais, as permissões, as baixas, os valores e o caixa. A consulta de 2025 continua neutra quanto a pagamento ou dívida. CSV e outros formatos de dados em texto mantêm sua estrutura.

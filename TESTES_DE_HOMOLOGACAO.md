@@ -1,3 +1,7 @@
+## 0.3.99 · Identidade visual e 1ª revisão do ícone
+
+Melhoria 159. Conferir o ícone claro em 60 px, os ícones do manifesto e o histórico da versão inicial. Abrir Mais → Configurações → Identidade visual. Validar o PDF, o ZIP, a carteira, os documentos gerados em três larguras de tela, a leitura do QR de teste e o conteúdo do Estatuto. Conferir o atalho em aparelhos reais quando disponíveis.
+
 ## 0.3.98 · Tucunaré nos documentos do Pontal
 
 Melhoria 158. Conferir a presença do tucunaré nas vias de faturas, recibos e relatórios, inclusive nas várias páginas de um pacote e nas abas do Excel. Validar a leitura do QR em PDF, o histórico em cinza e a largura da tela em 320, 390 e 1280 px com dados fictícios. Comparar o texto do Estatuto e do Guia com a versão anterior e conferir os links do Guia.

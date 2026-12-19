@@ -43,3 +43,27 @@ test('Excel mantém células e filtros e associa a logomarca a cada aba',()=>{
   assert.equal(copy.Sheets[name]['!autofilter'].ref,'A4:B5');
  });
 });
+
+test('A instalação usa o ícone claro e o histórico mantém a versão inicial',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const local=path=>readFile(new URL('../'+path,import.meta.url));
+ const manifest=JSON.parse(await local('manifest.webmanifest'));
+ assert.ok(manifest.icons.every(item=>item.src.includes('-v0399.')));
+ assert.match(String(await local('index.html')),/apple-touch-icon-v0399.png/);
+ const app=String(await local('app.js'));
+ assert.match(app,/Histórico do ícone/);
+ for(const suffix of ['v0314','v0399'])assert.ok(app.includes('icon-192-'+suffix+'.png'));
+ assert.notDeepEqual(await local('assets/icon-192-v0314.png'),await local('assets/icon-192-v0399.png'));
+ for(const name of ['Manual_Pontal_da_Serra.pdf','Marcas_Pontal_da_Serra.zip']){
+  const file='assets/identidade/'+name;
+  assert.ok(app.includes(file));
+  assert.ok((await local(file)).length>1000);
+ }
+});
+test('O documento usa a marca horizontal e a carteirinha usa o selo',async()=>{
+ const {memberCardHtml}=await import('../carteirinha.js');
+ assert.match(memberCardHtml({lots:[]},{h:String}),/identidade\/selo.svg/);
+ const html=archiveRow({lots:['90'],month:4,period_amount:100},{h:String,brl:String,labelMonth:String,fmtDate:String,competenceHtml});
+ assert.match(html,/identidade\/principal.svg/);
+ assert.match(Buffer.from(makeInvoicePdf({})).toString(),/\/Width 848 \/Height 204/);
+});

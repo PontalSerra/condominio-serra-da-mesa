@@ -23,7 +23,7 @@ for size, name in ((16, 'favicon-16.png'), (32, 'favicon-32.png'),
 icon.resize((256, 256), Image.Resampling.LANCZOS).save(
     assets / 'Pontal_da_Serra.ico', sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
 # Espaço interno para a máscara circular dos launchers, com o fundo da marca até a borda.
-maskable = Image.new('RGB', (512, 512), '#052638')
+maskable = Image.new('RGB', (512, 512), '#FFFBF1')
 maskable.paste(icon.resize((384, 384), Image.Resampling.LANCZOS), (64, 64))
 maskable.save(assets / 'icon-maskable-512.png', optimize=True)
 # Mantém compatibilidade com os links antigos ao SVG usando o mesmo desenho oficial.
@@ -42,4 +42,4 @@ masters['canoa'].resize((720, 720), Image.Resampling.LANCZOS).save(identity / 'p
 # Nomes novos permitem renovar o cache dos ícones já publicados.
 for name in ('favicon-16.png','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','Pontal_da_Serra.ico'):
     source = assets / name
-    (assets / (source.stem + '-v0314' + source.suffix)).write_bytes(source.read_bytes())
+    (assets / (source.stem + '-v0399' + source.suffix)).write_bytes(source.read_bytes())

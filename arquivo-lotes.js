@@ -111,7 +111,7 @@ export function archiveSummary(r,{brl,fmtDate,labelMonth},cells=[]){
 export function archiveRow(r,ui,cells=[]){
  const {h,competenceHtml,brl}=ui,summary=archiveSummary(r,ui,cells);
  const items=cells.map(c=>`<tr><td><b>${h(c.label)}</b></td><td class="amount"><img alt="${h(c.label)} na planilha" style="width:${c.w*1.25}px;height:auto;vertical-align:middle" src="${h(c.src)}"></td></tr>`).join('');
- return `<div data-archive-detail><div class="bill paper-2025"><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><h2>PONTAL DA SERRA</h2><p class="bill-community-address">${h(ui.address)}</p></div><div>${competenceHtml(ym(r.month),null,{h})}</div></div>
+ return `<div data-archive-detail><div class="bill paper-2025"><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><p class="bill-community-address">${h(ui.address)}</p></div><div>${competenceHtml(ym(r.month),null,{h})}</div></div>
  <div class="bill-body">${notice()}<div class="bill-grid"><div><small>Identificação</small><h3>${h(groupLabel(r.lots))}</h3></div><div><small>Origem</small><p>${h(summary.notes[1])}</p></div></div>
  ${items?`<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor na planilha</th></tr></thead><tbody>${items}</tbody></table></div>`:''}
  <div class="bill-total"><div><small>Valor do mês</small>${competenceHtml(ym(r.month),null,{h})}</div><strong class="big">${h(brl(amountFor(r)/100))}</strong></div>

@@ -1,3 +1,7 @@
+## 0.3.99 · Identidade visual e 1ª revisão do ícone
+
+Melhoria 159. A administração encontra o manual, os arquivos editáveis e o histórico do ícone em Mais → Configurações → Identidade visual. O fundo escuro identifica a versão inicial e o marfim identifica a 1ª revisão. A imagem do atalho já instalado pode ser mantida pelo aparelho.
+
 ## 0.3.98 · Tucunaré nos documentos do Pontal
 
 Melhoria 158. Faturas e recibos de registros existentes recebem a marca ao abrir, imprimir ou exportar novamente. A atualização abrange relatórios, resumos de despesas, imagens de energia solar, planilhas Excel, etiquetas da ronda, Estatuto e Guia do Morador. Para obter a marca em cópias baixadas anteriormente, gerar uma nova via.

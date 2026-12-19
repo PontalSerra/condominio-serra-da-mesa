@@ -1,3 +1,7 @@
+## 0.3.99 · Identidade visual e 1ª revisão do ícone
+
+Melhoria 159. Três aplicações do tucunaré com cores harmonizadas. A marca principal identifica faturas, recibos e relatórios. O Estatuto recebe a assinatura institucional e a carteirinha recebe o selo. Manual com sete páginas, pacote de marcas em SVG e PNG e histórico das duas versões do ícone.
+
 ## 0.3.98 · Tucunaré nos documentos do Pontal
 
 Melhoria 158. Aplicação do tucunaré oficial às emissões e reemissões do Pontal, inclusive às faturas históricas e aos recibos já registrados. O conteúdo textual do Estatuto e do Guia do Morador foi preservado.

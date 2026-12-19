@@ -2,7 +2,7 @@ import {build} from 'esbuild';import fs from 'node:fs/promises';
 const built=await build({entryPoints:['app.js'],bundle:true,minify:true,format:'iife',platform:'browser',target:'es2020',write:false,legalComments:'eof'});
 let js=built.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 // A prévia única continua funcionando sem arquivos de imagem ao lado dela.
-for(const [path,mime] of [['assets/icon-192.png','image/png'],['assets/identidade/pontal-lago.webp','image/webp'],['assets/identidade/pontal-canoa.webp','image/webp']]){
+for(const [path,mime] of [...['selo','principal','principal-negativa','assinatura'].map(s=>['assets/identidade/'+s+'.svg','image/svg+xml']),['assets/icon-192-v0314.png','image/png'],['assets/icon-192-v0399.png','image/png'],['assets/icon-192.png','image/png'],['assets/identidade/pontal-lago.webp','image/webp'],['assets/identidade/pontal-canoa.webp','image/webp']]){
  const data='data:'+mime+';base64,'+(await fs.readFile(path)).toString('base64');js=js.replaceAll(path,data);
 }
 const qr=(await fs.readFile('vendor/qrcode.min.js','utf8')).replace(/<\/script/gi,'<\\/script'),xlsx=(await fs.readFile('vendor/xlsx.full.min.js','utf8')).replace(/<\/script/gi,'<\\/script'),css=await fs.readFile('style.css','utf8');

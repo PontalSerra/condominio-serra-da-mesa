@@ -66,13 +66,13 @@ function invoicePage(data,{measure=fallbackMeasure,matrix}={}){
  function rect(x,top,w,h,color){ops.push({kind:'rect',x,y:top,w,h,color});}
  function label(s){block(s,{font:'F2',z:9});}
  const headerTop=y;
- y+=6;
- block('ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA',{x:72,w:INNER-84,z:9,font:'F2',color:'1 1 1'});
- block('PONTAL DA SERRA',{x:72,w:INNER-84,z:19,font:'F2',color:'1 1 1'});
- block(data.address,{x:72,w:INNER-84,z:8,color:'1 1 1'});
- block([data.title||'Fatura individual',data.period,data.due].filter(Boolean).join(' · '),{x:72,w:INNER-84,z:10,font:'F2',color:'1 1 1'});
+ y+=12;
+ block('ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA',{x:203,w:INNER-215,z:9,font:'F2',color:'1 1 1'});
+ block(data.address,{x:203,w:INNER-215,z:8,color:'1 1 1'});
+ block([data.title||'Fatura individual',data.period,data.due].filter(Boolean).join(' · '),{x:203,w:INNER-215,z:10,font:'F2',color:'1 1 1'});
  y=Math.max(y+8,65);
- ops.push({kind:'logo',x:10,y:(y-50)/2,w:50});
+ rect(0,0,190,y,'1 1 1');
+ ops.push({kind:'logo',x:5,y:(y-180*204/848)/2,w:180});
  ops.unshift({kind:'rect',x:0,y:headerTop,w:INNER,h:y,color:'0.07 0.24 0.29'});
  y+=10;
  block(data.status,{font:'F2',z:10});
@@ -111,7 +111,7 @@ function invoicePage(data,{measure=fallbackMeasure,matrix}={}){
  const origin=MARGIN+(INNER-INNER*scale)/2;
  const X=x=>n(origin+x*scale),Y=t=>n(HEIGHT-MARGIN-t*scale);
  return ops.map(o=>{
-  if(o.kind==='logo')return drawLogo(X(o.x),Y(o.y+o.w),n(o.w*scale));
+  if(o.kind==='logo')return drawLogo(X(o.x),Y(o.y+o.w*204/848),n(o.w*scale));
   if(o.kind==='text')return `${o.color} rg BT /${o.font} ${n(o.z*scale)} Tf 1 0 0 1 ${X(o.x)} ${Y(o.y)} Tm <${hex(o.s)}> Tj ET`;
   if(o.kind==='rect')return `${o.color} rg ${X(o.x)} ${Y(o.y+o.h)} ${n(o.w*scale)} ${n(o.h*scale)} re f`;
   const {matrix:m}=o,unit=o.w/(m.size+8),parts=[`1 1 1 rg ${X(o.x)} ${Y(o.y+o.h)} ${n(o.w*scale)} ${n(o.h*scale)} re f`,'0 0 0 rg'];
