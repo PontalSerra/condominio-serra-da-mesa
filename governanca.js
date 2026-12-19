@@ -245,7 +245,7 @@ export function governanceForm(action, subject, { h, accounts = [], syndicLots =
       ${council ? [1, 2, 3].map(n => field(`${n}º conselheiro`, `<select name="account_${n}" required>${options}</select>`)).join('') :
         field('Síndico e lote', `<select name="syndic_link" required><option value="">Selecione uma pessoa e o lote</option>${syndicOptions}</select>`)}
       ${field('Ano da posse em 1º de janeiro', `<input name="start_year" type="number" min="2000" max="9997" value="${next??''}" required>`)}
-      ${council ? field('Mínimo de aprovações pelo Conselho, conforme deliberação', '<input name="approval_required" type="number" min="1" max="3" required>') : ''}
+      ${council ? '<input name="approval_required" type="hidden" value="2"><p>O fechamento exige aprovação de dois dos três conselheiros.</p>' : ''}
       ${field('Ata de eleição', '<input name="minutes_ref" required maxlength="500">')}${submit('Registrar mandato')}</form>`;
   }
   if (action === 'govcash') {

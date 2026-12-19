@@ -1,3 +1,7 @@
+## 0.3.103 · Conferência do Conselho Fiscal e liberação do fechamento
+
+O código individual usa número persistido por decisão. O estilo acompanha o assento no mandato. A liberação exige maioria de dois na mesma versão vigente, mesmo se o terceiro registrar devolução. Alterações na origem exigem nova versão. O gatilho do banco verifica o quórum no fechamento normal e no manual e grava o vínculo no resumo financeiro.
+
 ## 0.3.102 · Carimbo de quitação na fatura individual
 
 A via em PDF usa o último recebimento que encerrou a fatura no razão e consulta o autor da inserção na auditoria. O identificador é o mesmo do recibo. A emissão usa o horário do servidor, exibido em Brasília. A migração é aditiva e a consulta segue as permissões da fatura. Para reverter a interface, restaure o código e o cache anteriores. Os registros e a configuração privada podem ser preservados.

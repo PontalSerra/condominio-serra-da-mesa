@@ -1,3 +1,7 @@
+## 0.3.103 · Conferência do Conselho Fiscal e liberação do fechamento
+
+Melhoria 165. Em Fechamento → Conselho Fiscal, envie a planilha e consulte as aprovações na mesma etapa. O fechamento vincula a versão aprovada ao histórico. A administração precisa vincular as três contas ao mandato vigente em Gestão antes do primeiro fechamento sujeito à regra.
+
 ## 0.3.102 · Carimbo de quitação na fatura individual
 
 Melhoria 164. A nova apresentação aparece ao gerar novamente o PDF individual. Os nomes e as cores são configurados em área privada do banco. Históricos sem vínculo com recebimento identificado preservam a ausência do identificador ou da assinatura.

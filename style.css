@@ -1049,3 +1049,84 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 @media screen and (max-width:360px){
  .login-box .auth-brand img.pontal-document-mark{width:min(185px,76%)}
 }
+
+@font-face {
+  font-family: "Pontal Caveat";
+  src: url("assets/caveat-carimbos.woff") format("woff");
+  font-display: swap;
+}
+.council-review-document { width: 100%; min-width: 0; }
+.council-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  align-items: center;
+  gap: 28px 22px;
+  margin: 16px 0;
+  padding: 16px 9px;
+  background: repeating-linear-gradient(transparent 0 30px, #7b9a9f38 30px 31px);
+}
+.council-stamp {
+  --stamp-ink: #123674;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 210px);
+  box-sizing: border-box;
+  padding: 10px 11px;
+  text-align: center;
+  border: 3px double var(--stamp-ink);
+  border-radius: 5px;
+  color: var(--stamp-ink);
+  font-size: .8rem;
+  line-height: 1.22;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.council-stamp-1 { width: min(100%, 175px); transform: rotate(-3deg); }
+.council-stamp-1 .council-stamp-title { max-width: 118px; }
+.council-stamp-2 {
+  --stamp-ink: #456b8c;
+  width: min(100%, 239px);
+  border: 2px dashed #658aa7;
+  transform: rotate(2deg);
+  font-family: Georgia, serif;
+}
+.council-stamp-3 {
+  --stamp-ink: #202124;
+  border: 3px solid var(--stamp-ink);
+  border-radius: 9px 4px 9px 4px;
+  transform: rotate(3deg);
+}
+.council-stamp-3 .council-stamp-title { font-weight: 900; text-shadow: .35px .35px var(--stamp-ink); }
+.council-stamp::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: -4px;
+  width: 18px;
+  height: 13px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 22% 35%, var(--stamp-ink) 0 6%, transparent 18%),
+    radial-gradient(ellipse at 45% 53%, var(--stamp-ink) 0 5%, transparent 22%),
+    radial-gradient(ellipse at 52% 18%, var(--stamp-ink) 0 2%, transparent 10%),
+    radial-gradient(ellipse at 12% 68%, var(--stamp-ink) 0 3%, transparent 17%);
+  opacity: .38;
+}
+.council-stamp-3::after { width: 24px; height: 17px; opacity: .8; }
+.council-stamp-title {
+  font-size: .89rem;
+  mask-image: linear-gradient(#000 0 0), radial-gradient(ellipse at 18% 42%, #000 0 1%, transparent 2%),
+    radial-gradient(ellipse at 71% 58%, #000 0 .8%, transparent 1.6%);
+  mask-composite: exclude;
+}
+.council-stamp-2 .council-stamp-title {
+  mask-image: linear-gradient(#000 0 0), radial-gradient(ellipse at 18% 42%, #000 0 1.5%, transparent 2.6%),
+    radial-gradient(ellipse at 57% 37%, #000 0 1%, transparent 2%),
+    radial-gradient(ellipse at 71% 62%, #000 0 1%, transparent 2%);
+}
+.council-stamp-hand { font: 1.12rem/1 "Pontal Caveat", cursive; color: #204d91; }
+.council-stamp-signature { border-bottom: 1px solid var(--stamp-ink); padding: 0 5px; font-size: 1.5rem; }
+[data-theme="dark"] .council-stamps { background-color: #f1f5f6; border-radius: 6px; }

@@ -16,6 +16,7 @@ import {homeFeatures,manageFeatures} from './destaques.js';
 import {backArrow,installNavigation,watchEdits,dirtyForm} from './saida.js';
 import {mountCommunity} from './comunidade.js';
 import {closingGuide,reviewQueue,reviewBoard} from './roteiro.js';
+import {councilApprovalCount,councilApprovalDocument,councilCanClose,councilStampsHtml,currentCouncilReview} from './carimbos-conselho.js';
 import {preferenciasDeToque,preferenciaDeLetras} from './botoes.js';
 import {debtOverview,delinquencyChartHtml,dueSoonContent} from './visao-debitos.js';
 import {consumoAgua, leituraAgua, volumeAgua, detalheLeitura} from './agua.js';
@@ -61,7 +62,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.102';
+const VERSION='0.3.103';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -721,7 +722,7 @@ function managementSummary(p){
  const tasks=(calculation?.missing||[]).flatMap(({owner,lots,row})=>Object.entries(labels).filter(([key])=>!isNum(row[key])).map(([key,label])=>({key,id:owner.id,label:label+' · '+(lots.length?'lote '+lots.map(l=>l.number).join(' e '):owner.name)})));
  const overview=debtOverview(store,todayISO()),debt=overview.delinquency.general;
  const reviews=councilReviews.filter(r=>r.period_id===p?.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
- const latest=reviews[0];
+ const latest=p?currentCouncilReview(p,reviews):null;
  const eligible=calculation?.result.filter(r=>calculation.manual||r.lots.length||r.total>0)||[];
  const approved=eligible.filter(r=>approvedInvoices.get(r.owner.id)===approvalKey(r));
  const missingReceipts=p?activeExpenses(p.id).filter(e=>!e.receipt_name):[];
@@ -732,7 +733,7 @@ function managementSummary(p){
  ${calculation?`<p>Faturas conferidas nesta sessão · ${approved.length} de ${eligible.length}</p>`:''}
  ${missingReceipts.length?`<details><summary>Despesas sem comprovante (${missingReceipts.length})</summary><ul>${missingReceipts.map(e=>`<li>${h(e.title)}</li>`).join('')}</ul></details>`:''}
  <div class="actions">${p?`<button class="btn outline" data-action="nav" data-id="cobrancas">${p.status==='closed'?'Consultar fechamento':'Continuar fechamento'}</button>`:''}${!p||p.status==='closed'?'<button class="btn outline" data-action="newmonth">Abrir novo mês</button>':''}</div>
- ${p?`<p>Conselho Fiscal · ${latest?`Versão ${reviews.length} · ${latest.decisions.filter(d=>d.decision==='approve').length} de ${h(latest.required)} aprovações${latest.decisions.some(d=>d.decision!=='approve')?' · devolvida para ajuste':''}`:'Sem planilha enviada para esta competência'}</p>${latest?`<button class="btn light" data-action="govreview" data-id="${h(latest.id)}">Consultar planilha</button>`:''}`:''}</section>
+ ${p?`<p>Conselho Fiscal · ${latest?`Versão ${reviews.length} · ${councilApprovalCount(latest)} de 3 conselheiros aprovaram${councilCanClose(latest)?' · fechamento liberado':''}`:'Sem planilha enviada para esta competência'}</p>${latest?`<button class="btn light" data-action="govreview" data-id="${h(latest.id)}">Consultar planilha</button>`:''}`:''}</section>
  <section class="card management-cash"><h2>Recebimentos</h2><div class="balance-row"><span>Faturas em atraso</span><strong>${brl(debt.overdue/100)}</strong></div><div class="balance-row"><span>Faturas a vencer ou vencendo hoje</span><strong>${brl(debt.upcoming/100)}</strong></div>
  <div class="actions"><button class="btn primary" data-action="finance-section" data-id="receipts">Registrar recebimento</button><button class="btn outline" data-action="finance-section" data-id="owner-debts">Ver saldos por condômino</button><button class="btn outline" data-action="nav" data-id="mensagens">Envios</button></div></section>
  <details class="card"><summary>Inadimplência e vencimentos nos próximos 7 dias</summary>${delinquencyChartHtml(overview.delinquency,{h,brl})}${dueSoonContent(overview,{h,brl})}</details>`;
@@ -892,7 +893,7 @@ function closingTotals(calc,invoices){
 }
 function closingView(p){if(!p)return `<div class="card"><h2>Comece criando um mês</h2><button class="btn primary" data-action="newmonth">＋ Novo mês</button></div>`;
  const calc=calcMonth(p),closed=p.status==='closed',invoices=closed?monthlyInvoices():[],consolidated=p.manual_billing?.consolidated_columns;
- return closingGuide(p,calc,{h,brl,fmtDate,expenses:activeExpenses(p.id),reviews:councilReviews,approved:r=>approvedInvoices.get(r.owner.id)===approvalKey(r),step:guideMonth===p.id?guideStep:0})+`<div class="sect"><div><h2>${h(labelMonth(p.id))}</h2><small class="invoice-due">Vence em ${h(fmtDate(p.due_date))}</small></div><div class="actions"><span class="pill ${closed?'green':'yellow'}">${closed?'Mês fechado':'Rascunho'}</span><button class="btn light" data-action="newmonth">＋ Novo mês</button></div></div>
+ return closingGuide(p,calc,{h,brl,fmtDate,expenses:activeExpenses(p.id),reviews:councilReviews,approved:r=>approvedInvoices.get(r.owner.id)===approvalKey(r),demo:DEMO,step:guideMonth===p.id?guideStep:0})+`<div class="sect"><div><h2>${h(labelMonth(p.id))}</h2><small class="invoice-due">Vence em ${h(fmtDate(p.due_date))}</small></div><div class="actions"><span class="pill ${closed?'green':'yellow'}">${closed?'Mês fechado':'Rascunho'}</span><button class="btn light" data-action="newmonth">＋ Novo mês</button></div></div>
  ${!closed?`<div class="actions"><button class="btn ${p.revision_open?'primary':'outline'}" data-action="manual-billing">${p.manual_billing?'Editar valores manuais':'Lançar valores manualmente'}</button></div>`:''}
  ${p.revision_open?'<p class="note">Mês em retificação. Os pagamentos já registrados serão abatidos da fatura revisada.</p>':''}
  <div class="actions"><button class="btn outline" data-action="nav" data-id="leituras">Conferir leituras</button><button class="btn outline" data-action="registry-section" data-id="caretaker">Cadastro do caseiro</button></div>
@@ -1340,7 +1341,7 @@ function mountMonthlyPdfs(root){
  }
 }
 function showTableReport(title,report,prefix=''){
- showModal(title,prefix+adminReportHtml(report,{h,brl}),true);
+ showModal(title,prefix+adminReportHtml(report,{h,brl})+councilStampsHtml(report.council,h),true);
  const modal=$('#modal-root .modal');
  if(!modal||report.blocked)return;
  const button=modal.querySelector('[data-action="reportpdf"]');
@@ -2019,6 +2020,10 @@ async function closeMonth(){assertAdmin();const p=activePeriod();if(!p||p.status
  if(targets.some(r=>approvedInvoices.get(r.owner.id)!==approvalKey(r)))throw Error('Confira e aprove cada fatura antes de fechar.');
  if(store.invoices.some(i=>i.period_id>periodId||(i.period_id===periodId&&!p.revision_open)))throw Error('Existem faturas neste mês ou em mês posterior. Recarregue e confira o histórico.');
  if(!release0316)throw Error('Atualize o banco para a versão 0.3.16 antes de emitir faturas.');
+ if(!DEMO){
+  await reloadCouncilReviews();
+  if(!councilCanClose(currentCouncilReview(p,councilReviews)))throw Error('Envie a versão atual ao Conselho Fiscal e aguarde duas aprovações.');
+ }
  if(!confirm('Emitir '+targets.length+' fatura(s) de '+labelMonth(periodId)+' no total de '+brl(sum(targets,r=>r.total))+' com vencimento em '+fmtDate(p.due_date)+'?'))return;
  const issued=new Date().toISOString(), rows=targets.map(r=>({id:(p.revision_open?monthlyInvoices().find(i=>i.owner_id===r.owner.id)?.id:null)||uuid(),period_id:periodId,owner_id:r.owner.id,due_date:p.due_date,items:r.items,current_amount:r.total,previous_balance_at_issue:0,issued_at:issued,snapshot:{previous_debts_at_issue:ownerLedger(store,r.owner.id,todayISO(),prevYm(periodId)),readings:store.meter_readings.find(x=>x.owner_id===r.owner.id&&x.period_id===periodId)||null,owner_name:r.owner.name,lot_numbers:r.lots.map(l=>l.number),provisions:c.provisions,allocation_rules:Object.fromEntries(Object.entries(c.allocationGroups).map(([key,group])=>[key,{weight:group.weights[r.owner.id]||0,quotas:group.quotas,count:group.count,decision:group.decisions[r.owner.id]}])),approved_by:remoteUser?.id||'DEMO',...(c.manual?{manual_billing:{author_label:p.manual_billing.author_label}}:{})}}));
  const snapshot={transparency:monthlyReport({...p,status:'closed',closed_at:issued},c),allocations:c.allocationSnapshot,provisions:c.provisions,lightingCost:c.lightingCost,energyDifference:c.energyDifference,rate:c.rate,water_divisor:p.water_divisor,version:VERSION};
@@ -3215,8 +3220,8 @@ async function showGovernanceForm(action,id){
  if(action==='govreview'){
    const review=councilReviews.find(r=>r.id===id);
    if(!review)throw Error('Planilha indisponível para esta conta.');
-   openedReport={...review.worksheet,kind:'worksheet'};
-   showTableReport('Planilha enviada ao Conselho',openedReport);
+   openedReport={...review.worksheet,kind:'worksheet',council:councilApprovalDocument(review)};
+   showTableReport(review.closed?'Fechamento aprovado pelo Conselho Fiscal':'Planilha enviada ao Conselho',openedReport);
    return;
  }
  if(action==='govaudit'||action==='govauditdemo'){

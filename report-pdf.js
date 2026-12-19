@@ -1,5 +1,6 @@
 import {pdfLogo,drawLogo} from './marca-documentos.js';
 import {paperJpeg,paperWidth,paperHeight} from './papel-2025.js';
+import {handwritingWidths,handwritingBox,handwritingAscent,handwritingDescent,handwritingLength,handwritingFont} from './invoice-handwriting.js';
 // Geração de PDF local, sem impressão do navegador e sem envio de dados para serviços externos.
 // As células são tratadas exclusivamente como texto.
 const encoder=new TextEncoder();
@@ -40,18 +41,24 @@ function wrap(value,width,size,measure,bold=false){
  if(line)lines.push(line);
  return lines;
 }
-function pdfDocument(pageStreams,width,height,paper,gray){
- const n=pageStreams.length,objects=[];
+function pdfDocument(pageStreams,width,height,paper,gray,stamps){
+ const n=pageStreams.length,objects=[],logo=5+2*n,hand=logo+1;
  objects.push('<< /Type /Catalog /Pages 2 0 R >>');
  objects.push('<< /Type /Pages /Kids ['+pageStreams.map((_,i)=>(5+2*i)+' 0 R').join(' ')+'] /Count '+n+' >>');
  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
  for(let i=0;i<n;i++){
   const pageNo=5+2*i,streamNo=pageNo+1,stream=pageStreams[i].join('\n');
-  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+'] /Resources << /XObject << /Tucunare '+(5+2*n)+' 0 R >> '+(paper?'/ExtGState << /PaperInk << /Type /ExtGState /BM /Multiply >> >> ':'')+'/Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamNo+' 0 R >>');
+  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+'] /Resources << /XObject << /Tucunare '+(5+2*n)+' 0 R >> '+(paper?'/ExtGState << /PaperInk << /Type /ExtGState /BM /Multiply >> >> ':'')+'/Font << /F1 3 0 R /F2 4 0 R '+(stamps?'/F3 '+hand+' 0 R /F4 '+(hand+3)+' 0 R ':'')+'>> >> /Contents '+streamNo+' 0 R >>');
   objects.push('<< /Length '+encoder.encode(stream).length+' >>\nstream\n'+stream+'\nendstream');
  }
  objects.push(pdfLogo(gray));
+ if(stamps)objects.push(
+  `<< /Type /Font /Subtype /TrueType /BaseFont /Caveat-Regular /FirstChar 32 /LastChar 255 /Widths [${handwritingWidths.join(' ')}] /Encoding /WinAnsiEncoding /FontDescriptor ${hand+1} 0 R >>`,
+  `<< /Type /FontDescriptor /FontName /Caveat-Regular /Flags 32 /FontBBox [${handwritingBox}] /ItalicAngle 0 /Ascent ${handwritingAscent} /Descent ${handwritingDescent} /CapHeight 660 /StemV 70 /FontFile2 ${hand+2} 0 R >>`,
+  `<< /Length ${handwritingFont.length+1} /Length1 ${handwritingLength} /Filter [/ASCIIHexDecode /FlateDecode] >>\nstream\n${handwritingFont}>\nendstream`,
+  '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>'
+ );
  let pdf='%PDF-1.4\n',offsets=[];
  objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
  const xref=pdf.length;
@@ -59,6 +66,64 @@ function pdfDocument(pageStreams,width,height,paper,gray){
  pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
  return encoder.encode(pdf);
 }
+const councilDesigns=[
+ {width:130,ink:'0.07 0.19 0.45',tilt:4,thickness:1.6,titleSize:10},
+ {width:202,ink:'0.29 0.43 0.57',tilt:-2,thickness:1.1,titleSize:12},
+ {width:169,ink:'0.12 0.12 0.13',tilt:-4,thickness:2.3,titleSize:13}
+];
+const fixed=value=>Number(value.toFixed(3));
+function councilStamp(stamp,x,y,measure){
+ const design=councilDesigns[stamp.seat-1],{ink,titleSize}=design;
+ const w=design.width/2;
+ const slope=design.tilt*Math.PI/180,c=fixed(Math.cos(slope)),s=fixed(Math.sin(slope));
+ const pen='0.08 0.26 0.54';
+ const estimate=(value,size,font)=>font==='F3'
+  ?Array.from(latin(value),ch=>handwritingWidths[ch.charCodeAt(0)-32]||0).reduce((a,b)=>a+b,0)*size/1000
+  :measure(value,size,font!=='F1');
+ function text(value,baseline,size,font,color,center=0,stroke=false){
+  const fontSize=Math.min(size,size*(design.width-14)/Math.max(1,estimate(value,size,font)));
+  const left=center-estimate(value,fontSize,font)/2;
+  return `${color} rg BT /${font} ${fixed(fontSize)} Tf ${stroke?'2 Tr ':''}1 0 0 1 ${fixed(left)} ${baseline} Tm <${hex(value)}> Tj ET`;
+ }
+ const cut=stamp.seat===3?7:3,top=50,bottom=-48;
+ const outline=[
+  `${-w} ${bottom+cut} m ${-w} ${top-cut} l ${-w+cut} ${top} l ${w*.18} ${top} l S`,
+  `${w*.18+4} ${top} m ${w-cut} ${top} l ${w} ${top-cut} l ${w} 13 l S`,
+  `${w} 9 m ${w} ${bottom+cut} l ${w-cut} ${bottom} l ${-w+cut+7} ${bottom} l S`,
+  `${-w+cut+3} ${bottom} m ${-w+cut} ${bottom} l S`
+ ];
+ if(stamp.seat===1)outline.push(`${-w+4} ${bottom+4} ${2*w-8} ${top-bottom-8} re S`);
+ if(stamp.seat===2)outline.push(`${-w+5} ${bottom+5} m ${-w+5} ${bottom+27} l S ${w-5} 23 m ${w-5} ${top-5} l S`);
+ const smudges=Array.from({length:stamp.seat===3?42:17},(_,i)=>{
+  const right=stamp.seat===3&&i>30;
+  const dx=right?w-3+(i*7%10)/2:-w-1+(i*13%18)/2;
+  const dy=right?top-12+(i*3%14)/2:bottom-1+(i*7%12)/2;
+  return `${fixed(dx)} ${fixed(dy)} ${i%4===0?1.8:0.5} ${i%3===0?0.9:0.45} re`;
+ }).join(' ');
+ const rows=stamp.seat===1?[['CONFERIDO E',35],['APROVADO',23]]:[[stamp.title,30]];
+ const font=stamp.seat===2?'F4':'F2';
+ const pitted=rows.map(([title,baseline])=>{
+  const width=Math.min(design.width-14,estimate(title,titleSize,font));
+  const count=stamp.seat===2?12:stamp.seat===3?9:6;
+  const chips=Array.from({length:count},(_,i)=>{
+   const offset=-width/2+width*(i+0.47)/count;
+   return `${fixed(offset)} ${fixed(baseline+1+(i*7%9)*titleSize/13)} ${i%3===0?1.15:0.65} ${i%2?0.65:1.05} re`;
+  }).join(' ');
+  return `q ${-w} ${baseline-2} ${2*w} ${titleSize+5} re ${chips} W* n ${ink} RG 0.24 w ${text(title,baseline,titleSize,font,ink,0,stamp.seat===3)} Q`;
+ });
+ const phrase='Conferido em',first=estimate(phrase,8,'F1'),second=estimate(stamp.date,14,'F3');
+ return [
+  `q ${c} ${s} ${-s} ${c} ${fixed(x)} ${fixed(y)} cm`,
+  `${ink} RG ${design.thickness} w 1 J 1 j`,...outline,
+  `${ink} rg ${smudges} f`,...pitted,
+  `${ink} RG 0.5 w ${-w+14} 6 m ${w-14} 6 l S`,
+  text(stamp.signature,8,19,'F3',pen),
+  text(stamp.name,-6,9,'F1',ink),text('Conselheiro Fiscal',-17,8,'F1',ink),
+  text(phrase,-29,8,'F1',ink,-(second+5)/2),text(stamp.date,-29,14,'F3',pen,(first+5)/2),
+  text('ID da conferência: '+stamp.code,-40,7.8,'F2',ink),'Q'
+ ].join('\n');
+}
+
 export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
  if(!report||report.blocked)throw Error('Confira as pendências antes de gerar este relatório.');
  const sections=[report,...(report.sections||[]).map(s=>({period:report.period,periodLabel:report.periodLabel,privacy:report.privacy,...s}))];
@@ -70,6 +135,7 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
  const left=32,right=32,top=height-34,bottom=40,usable=width-left-right;
  const paper=report.paper2025===true&&report.grayscale&&portrait;
  const pages=[];
+ const stamps=report.council?.stamps||[];
  let ops=[],y=top;
  const ink=report.grayscale?'0.16 g':'0.12 0.20 0.24 rg';
  const lineColor=paper?'0.45 G':report.grayscale?'0.76 G':'0.76 0.82 0.83 RG';
@@ -172,9 +238,35 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
    }
   }else table(section);
  }
+ if(report.council){
+  if(y<bottom+(stamps.length?167:55))startPage();
+  paragraph('Conferências do Conselho Fiscal',11,true);
+  paragraph(report.council.status,9);
+  let next=0;
+  while(next<stamps.length){
+   const row=[];
+   let span=0;
+   while(next<stamps.length){
+    const stamp=stamps[next],design=councilDesigns[stamp.seat-1];
+    if(row.length&&span+design.width+24>usable)break;
+    row.push(stamp);span+=design.width+(row.length>1?24:0);next++;
+   }
+   if(y<bottom+122)startPage();
+   let x=left+(usable-span)/2;
+   for(const offset of [18,45,72,99]){
+    ops.push(lineColor+' 0.34 w '+left+' '+fixed(y-offset)+' m '+(width-right)+' '+fixed(y-offset)+' l S');
+   }
+   for(const stamp of row){
+    const w=councilDesigns[stamp.seat-1].width;
+    ops.push(councilStamp(stamp,x+w/2,y-59,measure));
+    x+=w+24;
+   }
+   y-=122;
+  }
+ }
  pages.push(ops);
  pages.forEach((ops,i)=>ops.push(footer+' BT /F1 8 Tf 1 0 0 1 '+(width-right-75).toFixed(2)+' 18 Tm <'+hex('Página '+(i+1)+' de '+pages.length)+'> Tj ET'));
- return pdfDocument(pages,width,height,paper,report.grayscale);
+ return pdfDocument(pages,width,height,paper,report.grayscale,stamps.length>0);
 }
 
 // Converte só o conteúdo do documento exibido. Controles e conteúdo oculto ficam fora.

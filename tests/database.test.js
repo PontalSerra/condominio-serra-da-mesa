@@ -1904,3 +1904,85 @@ test('dados da fatura mostram somente rancho, recibo e assinatura da baixa autor
  try{await assert.rejects(()=>db.query('select * from public.pontal_invoice_document_details($1,$2)',[billOwner,red]),/permission denied/);}
  finally{await db.exec('RESET ROLE');}
 });
+
+test('conselho libera somente a versão atual com duas contas distintas e guarda a conferência vinculada',async()=>{
+ const migration=await fs.readFile(new URL('../supabase/migrations/20261219143000_carimbos_conselho_fiscal.sql',import.meta.url),'utf8');
+ await db.exec(migration);
+ await db.exec(migration);
+ const month='2199-11',actors=[1,2,3].map(n=>'ea000000-0000-4000-8000-00000000000'+n);
+ for(const id of actors)await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id,id+'@example.invalid']);
+ const term=(await db.query("select id from public.pontal_management_terms where kind='council' and starts_on<=current_date and ends_on>current_date")).rows[0];
+ assert.ok(term);
+ await db.query("update public.pontal_management_terms set council_accounts=$1,council=array['Ana Maria Silva','Marcos José Pereira','Paulo Alves Lima'] where id=$2",[actors,term.id]);
+ await db.query("insert into public.periods(id,due_date) values($1,'2199-12-20')",[month]);
+ const status=()=>db.query('select status,financial_snapshot from public.periods where id=$1',[month]).then(r=>r.rows[0]);
+ const close=()=>db.query("update public.periods set status='closed' where id=$1",[month]);
+ const snapshot=()=>db.query('select public.pontal_financial_source() as source').then(r=>r.rows[0].source);
+ const send=async()=>{const source=await snapshot();return asUser(admin,()=>db.query('select public.pontal_submit_council_review($1,$2,$3) id',[month,source,{title:'Fechamento de teste'}])).then(r=>r.rows[0].id);};
+ const vote=(actor,id,decision='approve')=>asUser(actor,()=>db.query('select public.pontal_council_review_decision($1,$2,$3)',[id,decision,decision==='return'?'Conferir rubrica':'']));
+ const reviews=actor=>asUser(actor,()=>db.query('select public.pontal_council_review_list() r')).then(r=>r.rows[0].r.filter(v=>v.period_id===month));
+
+ await assert.rejects(close,/dois dos três/);
+ const first=await send();
+ await assert.rejects(()=>vote(userB,first),/fora do Conselho/);
+ await vote(actors[0],first);
+ await assert.rejects(()=>vote(actors[0],first),/duplicate key/);
+ await assert.rejects(close,/dois dos três/);
+ await vote(actors[1],first);
+ const old=(await reviews(actors[0]))[0];
+ assert.deepEqual(old.decisions.map(d=>[d.seat,d.name]),[[1,'Ana Maria Silva'],[2,'Marcos José Pereira']]);
+ assert.equal(new Set(old.decisions.map(d=>d.code)).size,2);
+ assert.ok(old.decisions.every(d=>/^CF-2199-11-\d{4,}$/.test(d.code)&&Date.parse(d.date)>0));
+ assert.deepEqual(await reviews(userB),[]);
+ await db.query('update public.periods set general_invoice=99 where id=$1',[month]);
+ await assert.rejects(close,/versão atual/);
+ assert.equal((await reviews(actors[2]))[0].current,false);
+
+ const second=await send();
+ assert.notEqual(first,second);
+ await assert.rejects(()=>vote(actors[2],first),/desatualizada/);
+ await vote(actors[0],second);
+ await vote(actors[1],second,'return');
+ await assert.rejects(close,/dois dos três/);
+ await vote(actors[2],second);
+ assert.equal(await send(),second);
+ await close();
+ assert.equal((await status()).status,'closed');
+ assert.equal((await status()).financial_snapshot.council_review_id,second);
+ const end=(await reviews(actors[2]))[0];
+ assert.equal(end.closed,true);
+ assert.ok(end.decisions.every(d=>!Object.hasOwn(d,'user_id')));
+ const next='2199-12';
+ await db.query("insert into public.periods(id,due_date,pump_inside_general,water_unit_confirmed) values($1,'2200-01-20',true,true)",[next]);
+ await db.query("update public.owners set opening_balance_reviewed=true where active and not opening_balance_reviewed");
+ const targets=(await db.query(`select o.id,
+  coalesce((select sum((item->>'amount')::numeric) from jsonb_array_elements(prev.items) item where item->>'code'
+    in ('rounding','rounding_carry','rounding_deferred')),0) as prior,
+  coalesce(d.amount,0) as moved
+  from public.owners o left join lateral (
+   select i.id,i.items from public.invoices i where i.owner_id=o.id and i.period_id<$1 order by i.period_id desc limit 1
+  ) prev on true left join public.invoice_deferrals d on d.id=prev.id
+  where o.active and (exists(select from public.lots l where l.owner_id=o.id)
+    or exists(select from public.financial_links f where f.owner_id=o.id)) order by o.id`,[next])).rows;
+ const bills=targets.map((owner,i)=>{
+  const fee=7500,prior=Math.round(Number(owner.prior)*100),moved=Math.round(Number(owner.moved)*100);
+  const net=Math.max(fee-prior+moved,0),amount=Math.floor(net/100);
+  const items=[['fee',fee],['rounding_discount',-Math.max(prior,0)],['rounding_carry',Math.max(prior-fee-moved,0)],
+    ['rounding_previous',Math.max(-prior,0)+moved],['rounding_deferred',amount*100-net]]
+   .filter(([,cents])=>cents).map(([code,cents])=>({code,amount:cents/100}));
+  return {id:'ea000001-0000-4000-8000-'+String(i+1).padStart(12,'0'),period_id:next,owner_id:owner.id,
+   items,current_amount:amount,previous_balance_at_issue:0,snapshot:{}};
+ });
+ const nextSource=await snapshot();
+ const issue=()=>asUser(admin,()=>db.query('select public.pontal_close_reviewed_month($1,$2,$3,$4) r',[next,bills,{energyDifference:0},nextSource]));
+ const nextReview=(await asUser(admin,()=>db.query('select public.pontal_submit_council_review($1,$2,$3) id',[next,nextSource,{title:'Segunda planilha de teste'}]))).rows[0].id;
+ await vote(actors[0],nextReview);
+ await assert.rejects(issue,/dois dos três/);
+ assert.equal((await db.query('select id from public.invoices where period_id=$1',[next])).rows.length,0);
+ await vote(actors[1],nextReview);
+ assert.equal((await issue()).rows[0].r.invoices,targets.length);
+ assert.equal((await db.query('select financial_snapshot from public.periods where id=$1',[next])).rows[0].financial_snapshot.council_review_id,nextReview);
+ await db.exec('SET ROLE anon');
+ try{await assert.rejects(()=>db.query('select public.pontal_council_review_list()'),/permission denied/);}
+ finally{await db.exec('RESET ROLE');}
+});

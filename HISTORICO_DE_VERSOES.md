@@ -1,3 +1,7 @@
+## 0.3.103 · Conferência do Conselho Fiscal e liberação do fechamento
+
+Melhoria 165. Cada aprovação da versão conferida aparece na planilha em tela e no PDF com o carimbo do conselheiro, nome, data em estilo manuscrito e código individual. A emissão de novas faturas exige duas aprovações de três contas distintas do mandato vigente.
+
 ## 0.3.102 · Carimbo de quitação na fatura individual
 
 Melhoria 164. O PDF separa competência e vencimento, informa o rancho e alinha os valores à direita. Nas quitações com data registrada, o carimbo sobreposto exibe a data e usa a cor e o nome vinculados à conta que registrou o recebimento. O documento inclui o identificador do recibo quando associado e o horário de emissão de Brasília.

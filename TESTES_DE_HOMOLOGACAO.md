@@ -1,3 +1,7 @@
+## 0.3.103 · Conferência do Conselho Fiscal e liberação do fechamento
+
+Melhoria 165. Conferir carimbos por assento, código único, data de Brasília, PDFs e leitura no celular. A primeira aprovação, votos duplicados e versões antigas não liberam a emissão. Duas aprovações distintas da versão atual permitem o fechamento e mantêm o vínculo com a conferência no histórico.
+
 ## 0.3.102 · Carimbo de quitação na fatura individual
 
 Melhoria 164. Conferidos geração A4, alinhamento, carimbos azul e vermelho, conversão do horário para Brasília, identificação do recebimento e acesso restrito a dados autorizados. Os testes também conferem fatura em aberto, quitação conjunta, histórico com recebimento vinculado, estorno e atualização do cache.

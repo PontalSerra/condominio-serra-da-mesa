@@ -1,3 +1,4 @@
+import {councilApprovalCount,councilApprovalDocument,councilCanClose,councilStampsHtml,currentCouncilReview} from './carimbos-conselho.js';
 const labels={energy_prev:'Energia anterior',energy_curr:'Energia atual',water_prev:'Água anterior',water_curr:'Água atual'};
 const valid=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
 export function readingCorrections(calc){
@@ -11,9 +12,9 @@ export function reviewQueue(reviews,audits){
  return [...months].map(([month,versions])=>{
   const r=versions[0],audit=audits.get(r.id);
   const returned=r.decisions.some(d=>d.decision==='return');
-  const approved=r.decisions.filter(d=>d.decision==='approve').length>=r.required;
+  const approved=councilCanClose(r)||r.closed===true;
   const differs=(audit?.issues||0)>0||(audit?.exceptions||0)>0;
-  return {month,versions,audit,priority:differs?0:returned?1:approved?3:2,status:returned?'Devolvida para ajuste':approved?'Aprovada':'Aguardando decisão'};
+  return {month,versions,audit,priority:differs?0:approved?3:returned?1:2,status:approved?'Aprovada':returned?'Devolvida para ajuste':r.current?'Aguardando decisão':'Versão anterior ou desatualizada'};
  }).sort((a,b)=>a.priority-b.priority||b.month.localeCompare(a.month));
 }
 export function reviewBoard(rows,opts){
@@ -25,9 +26,9 @@ export function reviewBoard(rows,opts){
  ${opts.admin&&opts.available?cmd('govreviewsubmit','Enviar mês selecionado ao Conselho'):''}
  ${opts.demo&&opts.admin?cmd('govauditdemo','Testar conferência com dados fictícios'):''}
  ${rows.map(({month,versions,status,audit})=>{
-  const r=versions[0],count=r.decisions.filter(d=>d.decision==='approve').length;
+  const r=versions[0],count=councilApprovalCount(r);
   return `<article class="community-item"><h3>${h(month.split('-').reverse().join('/'))} · ${status}</h3>
-   <p>Versão ${versions.length} · ${count} de ${h(r.required)} aprovações</p>
+   <p>Versão ${versions.length} · ${count} de 3 conselheiros aprovaram</p>
    ${audit?`<p>${audit.issues} divergência(s) ou dado(s) a conferir · ${audit.exceptions} diferença(s) em relação à regra geral</p>`:''}
    ${r.decisions.map(d=>`<p>${h(d.name)} · ${d.decision==='approve'?'Aprovou':'Devolveu para ajuste'}${d.note?' · '+h(d.note):''}</p>`).join('')}
    <div class="actions">${actions(r)}${r.can_review?cmd('govreviewdecision','Registrar decisão',r.id):''}</div>
@@ -35,12 +36,13 @@ export function reviewBoard(rows,opts){
  }).join('')||'<p>Nenhuma planilha disponível para esta conta.</p>'}</section>`;
 }
 
-export function closingGuide(p,calc,{h,brl,fmtDate,expenses,reviews,approved,step}){
+export function closingGuide(p,calc,{h,brl,expenses,reviews,approved,demo,step,fmtDate}){
  const closed=p.status==='closed',eligible=calc.result.filter(r=>calc.manual||r.lots.length||r.total>0);
  const pending=eligible.filter(r=>!approved(r)),missing=readingCorrections(calc);
  const action=(a,label,id='',field='')=>`<button type="button" class="btn outline" data-action="${a}" data-id="${h(id)}" data-col="${h(field)}">${h(label)}</button>`;
  const pay=expenses.filter(e=>!e.receipt_name),total=eligible.reduce((s,r)=>s+r.total,0);
- const latest=[...reviews].filter(r=>r.period_id===p.id).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];
+ const latest=currentCouncilReview(p,reviews);
+ const canIssue=demo||councilCanClose(latest);
  const corrections=calc.errors.filter(error=>!(missing.length&&error.startsWith('Complete todas as leituras dos responsáveis'))).map(error=>{
   const flag=p.review_flags?.find(f=>!f.resolved&&f.detail===error);
   if(flag)return action('guide-field',error,'','review_'+flag.id);
@@ -60,10 +62,12 @@ export function closingGuide(p,calc,{h,brl,fmtDate,expenses,reviews,approved,ste
   ['Corrigir pendências',closed?'Competência fechada':(missing.length+corrections.length)+' item(ns)',closed?'':missing.map(x=>action('guide-field',x.label,x.owner,x.field)).join('')+corrections.join('')||'Nenhuma pendência de cálculo.'],
   ['Conferir despesas e rateios',expenses.length+' despesa(s) vigente(s)',(closed?'':action('newexpense','Lançar despesa')+action('guide-settings','Conferir regras de rateio'))+expenses.map(e=>`<div>${h(e.title)} · ${brl(e.amount)} ${e.receipt_name?action('receipt-guide','Ver comprovante',e.id):closed?'Sem comprovante':action('guide-receipt','Anexar comprovante',e.id)}</div>`).join('')],
   ['Revisar faturas',closed?'Emitidas':(eligible.length-pending.length)+' de '+eligible.length+' conferidas',closed?action('nav','Consultar faturas emitidas','mensagens'):pending.map(r=>action('reviewinvoice',r.owner.name,r.owner.id)).join('')||'Faturas conferidas nesta sessão.'],
-  ['Conselho Fiscal',latest?latest.decisions.filter(d=>d.decision==='approve').length+' de '+latest.required+' aprovações':'Sem planilha enviada', (latest?action('govreview','Consultar última planilha',latest.id):'')+(closed?'':action('govreviewsubmit','Enviar versão ao Conselho'))+action('guide-council','Abrir painel do Conselho')],
-  ['Emitir faturas',closed?'Emitidas':eligible.length+' faturas · '+brl(total),`<p>Vencimento ${h(fmtDate(p.due_date))}</p>`+(closed?'':action('closemonth','Revisar e emitir faturas'))],
+  ['Conselho Fiscal',latest?councilApprovalCount(latest)+' de 3 conselheiros aprovaram':'Sem planilha enviada',
+    councilStampsHtml(councilApprovalDocument(latest),h)+(latest?action('govreview','Consultar planilha e baixar PDF',latest.id):'')+
+    (closed?'':action('govreviewsubmit','Enviar versão ao Conselho'))+action('guide-council','Abrir painel do Conselho')],
+  ['Emitir faturas',closed?'Emitidas':eligible.length+' faturas · '+brl(total),`<p>Vencimento ${h(fmtDate(p.due_date))}</p>`+(closed?'':canIssue?action('closemonth','Revisar e emitir faturas'):'<p>Aguardando duas aprovações da planilha atual.</p>')],
   ['Enviar faturas',closed?'Disponíveis para envio':'Após a emissão',closed?action('nav','Revisar PDFs e envios','mensagens'):'As opções de envio ficam disponíveis depois da emissão.']
  ];
- const initial=step|| (closed?7:missing.length||corrections.length?2:pay.length?3:pending.length?4:latest?6:5);
+ const initial=step|| (closed?7:missing.length||corrections.length?2:pay.length?3:pending.length?4:canIssue?6:5);
  return `<section class="card closing-guide"><h2>Fechamento em sete etapas</h2>${stages.map(([name,state,body],i)=>`<details data-guide-step="${i+1}" ${initial===i+1?'open':''}><summary>${i+1}. ${name}<small>${h(state)}</small></summary><div class="actions">${body}</div></details>`).join('')}</section>`;
 }
