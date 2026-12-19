@@ -72,7 +72,11 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
     const paid=cents(allocation.amount)-(reversed.get(allocation)||0);
     if(paid>0)allocations.push({payment_id:payment.id,debt_id:entry.id,period:entry.period,amount:paid/100});
     entry.linkedCents=(entry.linkedCents||0)+cents(allocation.amount);
-    entry.linkedPaidDate=(!entry.linkedPaidDate||payment.paid_at>entry.linkedPaidDate)?payment.paid_at:entry.linkedPaidDate;
+    if(paid>0&&(!entry.linkedPaidDate||payment.paid_at>entry.linkedPaidDate
+       ||payment.paid_at===entry.linkedPaidDate&&payment.id>entry.linkedPaymentId)){
+     entry.linkedPaidDate=payment.paid_at;
+     entry.linkedPaymentId=payment.id;
+    }
    }
   }
  }
@@ -88,13 +92,25 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
    const take=Math.min(left,Math.max(0,entry.originalCents-entry.paidCents));
    if(take<=0)continue;
    entry.paidCents+=take;
-   if(entry.paidCents===entry.originalCents)entry.paid_date=source.date||null;
+   if(entry.paidCents===entry.originalCents){
+    entry.paid_date=source.date||null;
+    if(source.date)entry.settlement_payment_id=source.id;
+   }
    left-=take;allocations.push({payment_id:source.id,debt_id:entry.id,period:entry.period,amount:take/100});
    if(left<=0)break;
   }
   creditCents+=left;
  }
- const rows=entries.map(e=>({id:e.id,period:e.period,label:e.label,due_date:e.due_date||null,opening:e.opening,historical:!!e.historical,paid_date:e.paidCents===e.originalCents?(e.paid_date||(e.linkedCents===e.originalCents?e.linkedPaidDate:null)||null):null,pending:!!e.pending,...(e.deferred?{deferred:e.deferred/100}:{}),original:e.originalCents/100,paid:e.paidCents/100,remaining:(e.originalCents-e.paidCents)/100}));
+ const rows=entries.map(e=>{
+  const settled=e.originalCents>0&&e.paidCents===e.originalCents;
+  const fullyLinked=e.linkedCents===e.originalCents;
+  const paidDate=settled&&(e.paid_date||(fullyLinked?e.linkedPaidDate:null))||null;
+  const paymentId=settled&&(e.settlement_payment_id||(fullyLinked&&paidDate===e.linkedPaidDate?e.linkedPaymentId:null));
+  return {id:e.id,period:e.period,label:e.label,due_date:e.due_date||null,opening:e.opening,
+   historical:!!e.historical,paid_date:paidDate,pending:!!e.pending,
+   ...(paymentId?{settlement_payment_id:paymentId}:{}),...(e.deferred?{deferred:e.deferred}:{}),
+   original:e.originalCents/100,paid:e.paidCents/100,remaining:(e.originalCents-e.paidCents)/100};
+ });
  const total=key=>rows.reduce((n,r)=>n+cents(r[key]),0)/100;
  return {owner_id:ownerId,as_of:until,rows,allocations,original:total('original'),paid:total('paid'),outstanding:total('remaining'),credit:creditCents/100,balance:(rows.reduce((n,r)=>n+cents(r.remaining),0)-creditCents)/100,pending:rows.some(r=>r.pending)};
 }

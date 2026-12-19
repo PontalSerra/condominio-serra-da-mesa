@@ -29,3 +29,25 @@ test('faturas do mesmo atendimento têm páginas individuais e um único Pix con
  assert.equal(pdf.split(Buffer.from('PixExemplo').toString('hex')).length-1,1);
  assert.throws(()=>makeInvoiceBundle([]),/Escolha/);
 });
+
+test('quitada apresenta a cor do responsável, identificador do recibo e emissão em Brasília',()=>{
+ const issuedAt=new Date('2026-12-19T00:15:06Z');
+ const receiptId='00000000-0000-4000-8000-000000000001';
+ const data={month:'Novembro',year:'2026',due:'20 de dezembro de 2026',issuedAt,ranch:'Rancho de teste',
+  items:[{label:'13º salário e férias',amount:'R$ 10,80'}],
+  totals:[{label:'Valor original desta fatura',amount:'R$ 203,42'},{label:'Saldo desta fatura',amount:'R$ 0,00'}]};
+ const read=settlement=>Buffer.from(makeInvoicePdf({...data,settlement})).toString('ascii');
+ const emit='Documento emitido em 18/12/2026 às 21:15:06 (horário de Brasília)';
+ const encoded=s=>Buffer.from(s,'latin1').toString('hex');
+ for(const [ink,signer,color] of [['blue','Oliveira','0.04 0.25 0.62'],['red','Fábio Aguiar','0.72 0.055 0.09']]){
+  const pdf=read({date:'30/11/2026',ink,signer,receiptId});
+  assert.ok(pdf.includes(color+' RG'));
+  for(const text of ['Recebido em:',signer,'Identificador do recebimento: '+receiptId,emit,'Rancho de teste']){
+   assert.ok(pdf.includes('<'+encoded(text)+'>'),text);
+  }
+ }
+ const open=read(null);
+ assert.ok(open.includes('<'+encoded(emit)+'>'));
+ assert.ok(!open.includes('<5041474f>'));
+ assert.ok(!open.includes('/FontFile2'));
+});

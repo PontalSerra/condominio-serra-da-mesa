@@ -18,8 +18,10 @@ test('um recebimento conjunto informa a mesma data em cada fatura quitada e esto
  d.historical_invoices=[{id:'old',owner_id:'a',period_id:'2026-08',original_amount:15,remaining_amount:15}];
  d.payments=[{id:'p',owner_id:'a',paid_at:'2026-11-25',amount:235,debt_targets:['history:old','set','out']}];
  assert.deepEqual(ownerLedger(d,'a').rows.map(r=>r.paid_date),['2026-11-25','2026-11-25','2026-11-25',null]);
+ assert.deepEqual(ownerLedger(d,'a').rows.map(r=>r.settlement_payment_id),['p','p','p',undefined]);
  d.payment_adjustments=[{id:'r',payment_id:'p',owner_id:'a',amount:20,effective_on:'2026-11-26'}];
  assert.deepEqual(ownerLedger(d,'a').rows.map(r=>r.paid_date),['2026-11-25','2026-11-25',null,null]);
+ assert.deepEqual(ownerLedger(d,'a').rows.map(r=>r.settlement_payment_id),['p','p',undefined,undefined]);
 });
 
 test('histórico com recebimento integral vinculado recupera a data e preserva ausências',()=>{
@@ -31,6 +33,7 @@ test('histórico com recebimento integral vinculado recupera a data e preserva a
  d.payments=[{id:'linked',owner_id:'a',paid_at:'2026-08-01',amount:25}];
  d.historical_payment_links=[{payment_id:'linked',allocations:[{debt_id:'history:known',amount:15},{debt_id:'history:unknown',amount:10}]}];
  assert.deepEqual(ownerLedger(d,'a').rows.slice(0,2).map(r=>r.paid_date),['2026-08-01',null]);
+ assert.deepEqual(ownerLedger(d,'a').rows.slice(0,2).map(r=>r.settlement_payment_id),['linked',undefined]);
 });
 
 test('histórico usa competência persistida e vencimento do mês seguinte sem inferência pelo nome do arquivo',()=>{const d=data();d.invoices=[];d.historical_invoices=[{id:'old',owner_id:'a',period_id:'2026-09',due_date:'2026-10-20',source_name:'09-PLANILHA SETEMBRO- 2026.xlsx',original_amount:299.39,remaining_amount:0,paid_date:'2026-11-30'}];const row=ownerLedger(d,'a').rows[0];assert.equal(row.period,'2026-09');assert.equal(row.due_date,'2026-10-20');assert.equal(row.original,299.39);assert.equal(row.paid_date,'2026-11-30');d.historical_invoices[0].source_name='10-PLANILHA OUTUBRO- 2026.xlsx';assert.equal(ownerLedger(d,'a').rows[0].period,'2026-09');});

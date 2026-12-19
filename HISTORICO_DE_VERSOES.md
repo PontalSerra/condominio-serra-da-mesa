@@ -1,3 +1,7 @@
+## 0.3.102 · Carimbo de quitação na fatura individual
+
+Melhoria 164. O PDF separa competência e vencimento, informa o rancho e alinha os valores à direita. Nas quitações com data registrada, o carimbo sobreposto exibe a data e usa a cor e o nome vinculados à conta que registrou o recebimento. O documento inclui o identificador do recibo quando associado e o horário de emissão de Brasília.
+
 ## 0.3.101 · Tela de acesso e preferência de tema
 
 Melhorias 162 e 163. Ajuste de largura, contraste e foco no formulário de acesso. Registro da preferência de tema ao selecionar e restauração ao reabrir a mesma instalação.

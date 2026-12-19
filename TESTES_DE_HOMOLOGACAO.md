@@ -1,3 +1,7 @@
+## 0.3.102 · Carimbo de quitação na fatura individual
+
+Melhoria 164. Conferidos geração A4, alinhamento, carimbos azul e vermelho, conversão do horário para Brasília, identificação do recebimento e acesso restrito a dados autorizados. Os testes também conferem fatura em aberto, quitação conjunta, histórico com recebimento vinculado, estorno e atualização do cache.
+
 ## 0.3.101 · Tela de acesso e preferência de tema
 
 Melhorias 162 e 163. Focar e-mail e senha em sete dimensões de tela e nos temas claro e escuro. Reabrir a instalação com preferência do sistema escura e verificar que o tema claro escolhido permanece. A reprodução em navegador não inclui o teclado nativo do iPhone.

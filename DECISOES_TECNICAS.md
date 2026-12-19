@@ -1,3 +1,7 @@
+## 0.3.102 · Carimbo de quitação na fatura individual
+
+A via em PDF usa o último recebimento que encerrou a fatura no razão e consulta o autor da inserção na auditoria. O identificador é o mesmo do recibo. A emissão usa o horário do servidor, exibido em Brasília. A migração é aditiva e a consulta segue as permissões da fatura. Para reverter a interface, restaure o código e o cache anteriores. Os registros e a configuração privada podem ser preservados.
+
 ## 0.3.101 · Tela de acesso e preferência de tema
 
 Melhorias 162 e 163. As telas de acesso usam campos com ao menos 16 px para evitar ampliação involuntária. O zoom manual continua livre. A preferência de tema é local. A aparência do sistema só serve de referência se não houver escolha salva. O aplicativo avisa se a seleção não puder ser gravada.

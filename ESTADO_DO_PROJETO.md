@@ -1,3 +1,7 @@
+## 0.3.102 · Carimbo de quitação na fatura individual
+
+Melhoria 164. A nova apresentação aparece ao gerar novamente o PDF individual. Os nomes e as cores são configurados em área privada do banco. Históricos sem vínculo com recebimento identificado preservam a ausência do identificador ou da assinatura.
+
 ## 0.3.101 · Tela de acesso e preferência de tema
 
 Melhorias 162 e 163. Mantidos os ícones e endereços anteriores. As configurações de tema ficam na própria instalação, em Mais → Tela e som. A prévia alternativa do Safari continua pendente de validação em iPhone.

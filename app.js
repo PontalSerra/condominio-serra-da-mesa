@@ -34,7 +34,7 @@ import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetR
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
 import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof} from './recebimentos.js';
 import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices} from './saldos.js';
-import {competenceHtml,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
+import {competenceHtml,competenceText,dueParts,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
 import {addressForm,addressFromForm,addressErrors,bindAddress} from './endereco.js';
 import {personalErrors,profileComplete,profileErrors,profileForm,bindPortrait,compressPortrait,PORTRAITS_BUCKET,IDENTITY_BUCKET,identityForm,bindIdentity} from './cadastro-pessoal.js';
@@ -61,7 +61,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.101';
+const VERSION='0.3.102';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -849,17 +849,18 @@ async function prepareAssistedBills(button){
   }
   if(!button.isConnected)return;
   const pages=[];
-  if(mode!=='pix')invoices.forEach((invoice,i)=>{
+  if(mode!=='pix')for(const [i,invoice] of invoices.entries()){
    const embed=withPix&&ids.length===1;
-   pages.push({data:pdfInvoiceData(billForExport(invoice,ids[i].startsWith('history:')),invoice,embed?pix:null),matrix:embed?matrix:null});
-  });
+   pages.push({data:await pdfInvoiceData(billForExport(invoice,ids[i].startsWith('history:')),invoice,embed?pix:null),matrix:embed?matrix:null});
+  }
+  if(!button.isConnected)return;
   if(withPix&&(mode==='pix'||ids.length>1))pages.push({data:{
    title:'Pix das faturas selecionadas',owner:owner.name,address:PONTAL_ADDRESS,
    items:selection.lines.map(line=>({label:labelMonth(line.period),amount:brl(line.amount)})),pix
   },matrix});
   const lots=invoices[0].snapshot?.lot_numbers||ownLots(ownerId).map(l=>l.number);
   const filename=ids.length===1?invoicePdfFilename(invoices[0].period_id,lots).replace(/^Fatura/,mode==='pix'?'Pix':'Fatura'):pdfFilename((mode==='pix'?'Pix':'Faturas')+' '+owner.name+' '+invoices.map(i=>i.period_id).sort().filter((m,i,a)=>i===0||i===a.length-1).join(' a '));
-  const bytes=makeInvoiceBundle(pages,pdfRenderMeasure());
+  const bytes=makeInvoiceBundle(pages);
   showModal(mode==='pix'?'Pix pronto':'Fatura pronta para envio',`${documentBrand}<p><b>${h(owner.name)}</b> · ${invoices.map(i=>h(labelMonth(i.period_id))).join(' / ')}</p>${pix?`<p>Pix das faturas selecionadas: <b>${brl(selection.amount)}</b></p><p class="pixtext">${h(pix.code)}</p><button class="btn outline" data-action="copy" data-text="${h(pix.code)}">Copiar código Pix</button> <a class="btn outline" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(pix.code)}">Enviar só o código pelo WhatsApp</a>`:''}<div id="assist-output"></div><p class="mini muted">Confira o nome do morador ao escolher a conversa no WhatsApp.</p>`,true);
   $('#assist-output').replaceWith(pdfActions(()=>bytes,filename,{shareLabel:'Enviar PDF pelo WhatsApp',shareText:mode==='both'?pix.code:undefined}));
  }catch(error){if(host.isConnected)renderAssistedBills();throw error;}
@@ -1491,7 +1492,7 @@ function invoiceRecord(id){return id.startsWith('history:')?visibleHistoricalInv
 function invoiceHtml(i,historical=false){
  const o=store.owners.find(x=>x.id===i.owner_id);if(!o)return '<p>Condômino não encontrado.</p>';
  const id=historical?'history:'+i.id:i.id,ledger=ownerLedger(store,o.id,todayISO()),row=ledger.rows.find(r=>r.id===id),remaining=Math.max(0,row?.remaining??Number(historical?i.remaining_amount:i.current_amount)),original=historical?i.original_amount:i.current_amount;
- return `<div class="bill" id="fatura-impressao"><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><p class="bill-community-address">${h(PONTAL_ADDRESS)}</p><div>Fatura individual</div>${invoiceBadge(row,{...i,historical})}</div><div>${competenceHtml(i.period_id,i.due_date,{h})}</div></div><div class="bill-body">${!historical&&revising(i.period_id)?'<p class="note alert">Fatura em retificação. Aguarde o novo fechamento para pagar esta competência.</p>':''}
+ return `<div class="bill" id="fatura-impressao"${historical?' data-invoice-historical':''}><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><p class="bill-community-address">${h(PONTAL_ADDRESS)}</p><div>Fatura individual</div>${invoiceBadge(row,{...i,historical})}</div><div>${competenceHtml(i.period_id,i.due_date,{h})}</div></div><div class="bill-body">${!historical&&revising(i.period_id)?'<p class="note alert">Fatura em retificação. Aguarde o novo fechamento para pagar esta competência.</p>':''}
  ${i.snapshot?.manual_billing&&!i.snapshot.manual_billing.consolidated_columns?`<p class="note">Valores lançados manualmente por <strong>${h(i.snapshot.manual_billing.author_label||'Administração')}</strong>.${i.snapshot.revised_at?' Fatura retificada em '+h(fmtDate(i.snapshot.revised_at))+'.':''}</p>`:''}<div class="bill-grid"><div><small>Responsável pela cobrança</small><h3>${h(i.snapshot?.owner_name||o.name)}</h3><p>Lote(s): ${h((i.snapshot?.lot_numbers||ownLots(o.id).map(l=>l.number)).join(', '))}</p></div><div><small>Identificação</small><p>${h(id)}</p></div></div>${historical?'<p class="note">Histórico transcrito da planilha consolidada. Os valores não foram recalculados.</p>':''}<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor</th></tr></thead><tbody>${(i.items||[]).filter(x=>num(x.amount)!==0).map(it=>`<tr><td><b>${h(it.label)}</b><small>${h(detalheLeitura(it))}</small>${!DEMO&&['energy','water'].includes(it.code)?`<button class="btn sm outline no-print" data-action="invoice-photo" data-id="${h(id)}" data-kind="${it.code}">Foto do medidor</button>`:''}</td><td class="amount">${brl(it.amount)}</td></tr>`).join('')}</tbody></table></div><div class="balance-row"><span>Valor original desta fatura</span><strong>${brl(original)}</strong></div>${row?.deferred?'<div class="balance-row"><span>Centavos transferidos para a próxima fatura</span><strong>'+brl(-row.deferred)+'</strong></div>':''}<div class="balance-row"><span>Abatimentos desta fatura</span><strong>${brl(row?.paid||0)}</strong></div><div class="bill-total"><div><small>Saldo desta fatura</small>${competenceHtml(i.period_id,i.due_date,{h})}</div><strong class="big">${brl(remaining)}</strong></div>${remaining>0&&(historical||!revising(i.period_id))?`<button class="btn primary no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Gerar Pix somente desta fatura</button> <button class="btn outline no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Copiar / enviar Pix</button><p>Para juntar faturas em um único pagamento, selecione-as em Faturas. Outros débitos permanecem em suas próprias faturas.</p>`:''}${!historical&&num(i.previous_balance_at_issue)!==0?`<details><summary>Informação histórica da emissão anterior</summary><p>Na emissão original foi apresentado saldo anterior de ${brl(i.previous_balance_at_issue)}. Esse valor permanece apenas como registro histórico e é consultado nas faturas próprias, sem nova cobrança nesta fatura.</p></details>`:''}<p class="foot">Gerar Pix não confirma recebimento. A administração registra o pagamento após conferir o extrato bancário.</p><div data-invoice-pix hidden></div></div></div><div class="actions no-print"><button class="btn primary" data-action="printinvoice" data-id="${h(id)}">Baixar PDF da fatura</button></div>`;
 }
 async function openBillPhoto(id,kind,button){
@@ -1566,25 +1567,38 @@ function invoiceExportRows(month,group=''){
  }).join('')||'<tr><td colspan="3">Sem faturas emitidas nesta competência.</td></tr>'}</tbody></table></div>`;
 }
 const cleanInvoiceText=e=>e?.textContent?.replace(/\s+/g,' ').trim()||'';
-function pdfInvoiceData(bill,invoice,pix){
+async function pdfInvoiceData(bill,invoice,pix){
+ const historical=bill.hasAttribute('data-invoice-historical');
+ const id=historical?'history:'+invoice.id:invoice.id;
+ const row=ownerLedger(store,invoice.owner_id,todayISO()).rows.find(r=>r.id===id);
+ const paid=row?.remaining===0&&row.original>0&&!row.deferred&&row.paid_date&&(historical||!revising(invoice.period_id));
+ const {data,error}=DEMO?{data:[]}:await sb.rpc('pontal_invoice_document_details',{
+  p_owner:invoice.owner_id,p_payment:paid?row.settlement_payment_id||null:null
+ });
+ if(error)throw Error('Não foi possível conferir a identificação da fatura. Tente novamente.');
+ const details=data?.[0]||{};
+ const ranch=details.ranch?.trim();
+ const [month,year]=competenceText(invoice.period_id).split(' de ');
+ const due=dueParts(invoice.due_date);
  const query=q=>cleanInvoiceText(bill.querySelector(q));
  const all=q=>[...bill.querySelectorAll(q)];
- return {address:query('.bill-community-address'),period:query('.bill-head .billing-period'),due:query('.bill-head .invoice-due')||query('.bill-head .invoice-due-unknown'),
+ return {address:query('.bill-community-address'),month,year,
+  due:due?`${due.day} de ${due.month.toLocaleLowerCase('pt-BR')} de ${due.year}`:'',
+  ranch:ranch&&(/^rancho(?:\s|$)/i.test(ranch)?ranch:'Rancho '+ranch),
+  settlement:paid?{date:fmtDate(row.paid_date),signer:details.signer,ink:details.ink,receiptId:details.receipt_id}:null,
+  issuedAt:details.issued_at?new Date(details.issued_at):new Date(),
   status:all('.bill-head .invoice-status > *').map(cleanInvoiceText).join(' · '),owner:query('.bill-grid h3'),
   lots:query('.bill-grid > div:first-child p'),identifier:'Identificação: '+query('.bill-grid > div:last-child p'),
   notes:all('.bill-body > .note').map(cleanInvoiceText),
   items:all('.bill tbody tr').map(tr=>({label:cleanInvoiceText(tr.querySelector('b')),detail:cleanInvoiceText(tr.querySelector('small')),amount:cleanInvoiceText(tr.lastElementChild)})),
-  totals:[...all('.bill-body > .balance-row').map(r=>[...r.children].map(cleanInvoiceText).join(': ')),'Saldo desta fatura: '+query('.bill-total .big')],
+  totals:[...all('.bill-body > .balance-row').map(r=>({label:cleanInvoiceText(r.firstElementChild),amount:cleanInvoiceText(r.lastElementChild)})),
+    {label:'Saldo desta fatura',amount:query('.bill-total .big')}],
   history:all('.bill-body > details p').map(cleanInvoiceText),foot:query('.bill .foot'),pix};
 }
-function pdfRenderMeasure(){
- const ctx=document.createElement('canvas').getContext('2d');
- return ctx?(t,z,f)=>{ctx.font=(f==='F2'?'bold ':'')+z+'px '+(f==='F3'?'Courier New, monospace':'Arial, sans-serif');return ctx.measureText(t).width;}:undefined;
-}
-function prepareInvoicePDF(bill,invoice,pix){
+async function prepareInvoicePDF(bill,invoice,pix){
  const lots=invoice.snapshot?.lot_numbers||ownLots(invoice.owner_id).map(l=>l.number);
  const matrix=pix?window.QRCode.create(pix.code,{errorCorrectionLevel:'M'}).modules:undefined;
- return {filename:invoicePdfFilename(invoice.period_id,lots),data:makeInvoicePdf(pdfInvoiceData(bill,invoice,pix),{matrix,measure:pdfRenderMeasure()})};
+ return {filename:invoicePdfFilename(invoice.period_id,lots),data:makeInvoicePdf(await pdfInvoiceData(bill,invoice,pix),{matrix})};
 }
 function browserDownload(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -1619,7 +1633,8 @@ async function printInvoice(id,button){
   const bill=billForExport(invoice,historical);
   const pix=await invoicePaymentDetails(invoice,id,openDebts(invoice.owner_id).find(d=>d.id===id));
   if(!modal.isConnected)return;
-  const {filename,data}=prepareInvoicePDF(bill,invoice,pix);
+  const {filename,data}=await prepareInvoicePDF(bill,invoice,pix);
+  if(!modal.isConnected)return;
   modal.querySelector('.bill').replaceWith(bill);
   const actions=pdfActions(()=>data,filename);
   actions.dataset.invoicePdfActions='';
@@ -1651,7 +1666,7 @@ async function downloadInvoicePack(month,button){
    if(!button.isConnected)return;
    const {id,invoice,debt,historical}=entry;
    const bill=billForExport(invoice,historical);
-   try{files.push(prepareInvoicePDF(bill,invoice,await invoicePaymentDetails(invoice,id,debt)));}
+   try{files.push(await prepareInvoicePDF(bill,invoice,await invoicePaymentDetails(invoice,id,debt)));}
    catch(error){throw Error('Não foi possível emitir todas as faturas. Confira '+(invoice.snapshot?.owner_name||store.owners.find(o=>o.id===invoice.owner_id)?.name||'o cadastro')+': '+error.message);}
   }
   browserDownload(zipInvoiceFiles(files),'Faturas_Em_Aberto_'+suffix+'.zip');
@@ -1721,7 +1736,7 @@ async function prepareInvoiceEmail(plan,button){
  for(const [i,prior] of selected.entries()){
   if(!button.isConnected||plan!==invoiceMailPlan)return;
   button.textContent=`Gerando anexo ${i+1} de ${selected.length}…`;
-  const r=confirmed.get(prior.id),pdf=prepareInvoicePDF(billForExport(r.invoice,r.historical),r.invoice,await invoicePaymentDetails(r.invoice,r.id,r.debt));
+  const r=confirmed.get(prior.id),pdf=await prepareInvoicePDF(billForExport(r.invoice,r.historical),r.invoice,await invoicePaymentDetails(r.invoice,r.id,r.debt));
   out.push({...r,...invoiceEmailLetter(plan.month,r),pdf:pdf.data});
  }
  if(!button.isConnected||plan!==invoiceMailPlan)return;

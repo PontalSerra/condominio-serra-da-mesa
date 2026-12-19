@@ -1875,3 +1875,32 @@ test('144 · despesa paga entra uma vez e a falha de comprovante desfaz a conta'
  assert.equal(Number(result.rows[0].balance),0);
  assert.equal(result.rows[0].receipt_name,'nota.pdf');
 });
+
+test('dados da fatura mostram somente rancho, recibo e assinatura da baixa autorizada',async()=>{
+ const migration=await fs.readFile(new URL('../supabase/migrations/20261219130000_dados_do_pdf_da_fatura.sql',import.meta.url),'utf8');
+ await db.exec(migration);
+ await db.exec(migration);
+ const payer='ec000000-0000-4000-8000-000000000001',otherAdmin='ec000000-0000-4000-8000-000000000002';
+ const billOwner='ec010000-0000-4000-8000-000000000001';
+ const red='ec020000-0000-4000-8000-000000000001',blue='ec020000-0000-4000-8000-000000000002';
+ for(const id of [payer,otherAdmin])await db.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@example.invalid']);
+ await db.query('insert into public.app_admins(user_id) values($1)',[otherAdmin]);
+ await db.query("insert into public.owners(id,login_user_id,name) values($1,$2,'Titular fictício')",[billOwner,payer]);
+ await db.query("insert into pontal_private.ranch_names(user_id,ranch_name,no_name) values($1,'Rancho de Teste',false)",[payer]);
+ await db.query("insert into pontal_private.invoice_signatures values($1,'Responsável A','red'),($2,'Responsável B','blue')",[admin,otherAdmin]);
+ for(const [actor,id] of [[admin,red],[otherAdmin,blue]]){
+  await asUser(actor,()=>db.query("select public.pontal_record_payment($1,$2,'2026-11-30',50,'Pix','Teste')",[id,billOwner]));
+ }
+ const read=(actor,owner,payment)=>asUser(actor,()=>db.query('select * from public.pontal_invoice_document_details($1,$2)',[owner,payment]));
+ for(const [payment,signer,ink] of [[red,'Responsável A','red'],[blue,'Responsável B','blue']]){
+  const [{issued_at,...data}]=(await read(payer,billOwner,payment)).rows;
+  assert.ok(issued_at instanceof Date);
+  assert.deepEqual(data,{ranch:'Rancho de Teste',signer,ink,receipt_id:payment});
+ }
+ assert.deepEqual((await read(userA,billOwner,red)).rows,[]);
+ const [{receipt_id,signer,ink}]=(await read(admin,ownerA,red)).rows;
+ assert.deepEqual([receipt_id,signer,ink],[null,null,null]);
+ await db.exec('SET ROLE anon');
+ try{await assert.rejects(()=>db.query('select * from public.pontal_invoice_document_details($1,$2)',[billOwner,red]),/permission denied/);}
+ finally{await db.exec('RESET ROLE');}
+});
