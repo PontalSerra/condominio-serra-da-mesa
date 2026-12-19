@@ -51,3 +51,23 @@ test('Arquivo histórico validado e solicitado somente ao abrir',()=>{
  const text=archivedMarkup(row,{clip:'YWJj',note:'Exemplo <teste>'},ui);
  assert.match(text,/data:image\/webp;base64,YWJj/);assert.doesNotMatch(text,/<teste>/);
 });
+
+import {financialEntryDetails} from '../financeiro-admin.js';
+test('157 · A textura segue cada pagamento de 2025, inclusive em consultas com anos misturados',()=>{
+ for(const admin of [false,true]){
+  for(let m=1;m<=12;m++){
+   const card=paidCard({...row,paid_on:'2025-'+String(m).padStart(2,'0')+'-10'},0,{...ui,admin});
+   assert.match(card,/paper-2025/);
+   assert.match(card,/Abrir comprovante/);
+   assert.equal(card.includes('data-extra='),admin);
+   assert.doesNotMatch(card,/abc.jpg|abc.pdf|<x>/);
+  }
+  for(const paid_on of ['2024-12-31','2026-01-01','2027-01-01']){
+   assert.doesNotMatch(paidCard({...row,paid_on},0,{...ui,admin}),/paper-2025/);
+  }
+ }
+ const entry={...row,payments:[],direction:'payable',due_on:'2025-06-30',balance:0};
+ assert.match(financialEntryDetails(entry,ui),/paper-2025/);
+ assert.doesNotMatch(financialEntryDetails({...entry,direction:'receivable'},ui),/paper-2025/);
+ assert.doesNotMatch(financialEntryDetails({...entry,due_on:'2026-01-01'},ui),/paper-2025/);
+});

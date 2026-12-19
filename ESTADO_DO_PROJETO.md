@@ -1,3 +1,7 @@
+## 0.3.97 · Papel de jornal no histórico de 2025
+
+Melhoria 157. Faturas e despesas de 2025 recebem o fundo de papel envelhecido. O acervo usa as mesmas consultas e permissões da versão anterior. Alteração de apresentação sem migração. Para desfazer, restaurar os arquivos da versão 0.3.96 com a versão de cache correspondente.
+
 ## 0.3.96 · Faturas históricas por competência
 
 Faturas, Relatórios e Faturas e Pix exibem o mesmo aviso histórico em 2025, em cinza. A consulta mostra apenas itens e valor da competência. Os comprovantes permanecem integrais em seção separada e os extratos continuam restritos à administração.

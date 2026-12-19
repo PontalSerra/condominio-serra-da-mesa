@@ -88,3 +88,21 @@ test('A listagem carrega só metadados, filtra o grupo e descarta respostas de u
  assert.doesNotMatch(box.innerHTML,/Lote 92/);
  assert.equal(box.innerHTML.split('Abrir fatura').length,2);
 });
+
+test('157 · Faturas e Pix, histórico, tabela e PDF local com a textura exclusiva de 2025',()=>{
+ for(let month=1;month<=12;month++){
+  const sample={...row,month,period_amount:1870};
+  for(const table of [true,false]){
+   assert.match(archiveList([sample],{...ui,table}),/paper-2025/);
+   assert.match(archiveRow(sample,{...ui,table}),/bill paper-2025/);
+  }
+  const count=month<=7?(month===5?8:9):6;
+  const report=archiveSummary(sample,ui,Array.from({length:count},()=>({label:'Iluminação pública, luz e água do caseiro',w:2,h:1,grayHex:'ffff'})));
+  const pdf=Buffer.from(makeReportPdf(report)).toString();
+  assert.match(pdf,/\/Count 1 /);
+  assert.match(pdf,/\/F \[\/AHx \/DCT\] ID\nffd8/);
+  assert.equal((pdf.match(/\/CS \/G /g)||[]).length,count);
+ }
+ const regular=Buffer.from(makeReportPdf({title:'Relatório',portrait:true,grayscale:true})).toString();
+ assert.doesNotMatch(regular,/\/DCT|PaperInk/);
+});

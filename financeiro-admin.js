@@ -1,3 +1,4 @@
+import {archiveDate} from './papel-2025.js';
 import {queryView} from './consultas-caixa.js';
 import {ownerLedger} from './saldos.js';
 import {receiptSummary} from './recebimentos.js';
@@ -328,13 +329,13 @@ function bankView(data,overview,{brl,h,fmtDate}){
 
 function cashTable(rows,{h,brl,fmtDate}){
  return `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Entradas</th><th>Saídas</th></tr></thead>
- <tbody>${rows.map(row=>`<tr><td>${h(fmtDate(row.date))}</td><td>${h(row.description)}${row.supplier?`<small class="invoice-competence">${h(row.supplier)}</small>`:''}</td>
+ <tbody>${rows.map(row=>`<tr${row.outgoing&&archiveDate(row.date)?' class="paper-2025"':''}><td>${h(fmtDate(row.date))}</td><td>${h(row.description)}${row.supplier?`<small class="invoice-competence">${h(row.supplier)}</small>`:''}</td>
  <td>${h(row.category)}</td><td class="amount">${row.incoming?amount(row.incoming,brl):'—'}</td><td class="amount">${row.outgoing?amount(row.outgoing,brl):'—'}</td></tr>`).join('')||'<tr><td colspan="5">Sem movimentações no período.</td></tr>'}</tbody></table></div>`;
 }
 
 function entriesTable(entries,overview,{h,brl,fmtDate}){
  return `<div class="table-wrap"><table><thead><tr><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Saldo</th><th>Situação</th><th></th></tr></thead>
- <tbody>${entries.map(row=>`<tr><td><strong>${h(row.description)}</strong><small class="invoice-competence">${h(row.supplier||row.category)}</small></td>
+ <tbody>${entries.map(row=>`<tr${row.direction==='payable'&&archiveDate(row.due_on)?' class="paper-2025"':''}><td><strong>${h(row.description)}</strong><small class="invoice-competence">${h(row.supplier||row.category)}</small></td>
  <td>${h(fmtDate(row.due_on))}</td><td class="amount">${brl(row.amount)}</td><td class="amount">${amount(row.balance,brl)}</td>
  <td>${h(status(row,overview.today))}</td><td><button class="btn sm outline" data-action="finance-entry" data-id="${h(row.id)}">Abrir</button> ${dueDateButton(row,h)}</td></tr>`).join('')||
  '<tr><td colspan="6">Nenhuma conta lançada.</td></tr>'}</tbody></table></div>`;
@@ -434,7 +435,7 @@ function dueDateButton(entry,h){
 
 export function financialEntryDetails(entry,{h,brl,fmtDate,today}){
  const payable=entry.direction==='payable',recording=payable?'Registrar pagamento':'Registrar recebimento';
- return `<p>${h(entry.category)}${entry.supplier?' · '+h(entry.supplier):''} · Vencimento ${h(fmtDate(entry.due_on))} · ${h(status(entry,today))}</p>
+ const html=`<p>${h(entry.category)}${entry.supplier?' · '+h(entry.supplier):''} · Vencimento ${h(fmtDate(entry.due_on))} · ${h(status(entry,today))}</p>
   <p>Valor total <strong>${brl(entry.amount)}</strong> · Saldo <strong>${amount(entry.balance,brl)}</strong></p>
   ${entry.cancellation_reason?`<p class="note">${h(entry.cancellation_reason)}</p>`:''}
   ${entry.balance>0?`<button class="btn primary" data-action="finance-settle" data-id="${h(entry.id)}">${recording}</button>`:''}
@@ -447,6 +448,7 @@ export function financialEntryDetails(entry,{h,brl,fmtDate,today}){
    ${row.reversed_at?'':`<button class="btn sm outline" data-action="finance-correct" data-kind="settlement" data-id="${h(row.id)}">Estornar baixa</button>`}</div></div>`).join('')||'<p>Nenhuma baixa registrada.</p>'}
   ${entry.payments.some(row=>row.reversed_at)?`<details class="no-print"><summary>Consultar auditoria das baixas</summary>${entry.payments.filter(row=>row.reversed_at).map(row=>`<p>${brl(row.amount)} · ${h(fmtDate(row.settled_on))} · ${h(row.reversal_reason)}</p>`).join('')}</details>`:''}
   ${entry.cancelled_at||entry.settled>0?'':`<button class="btn outline" data-action="finance-correct" data-kind="entry" data-id="${h(entry.id)}">Cancelar conta</button>`}`;
+ return payable&&archiveDate(entry.due_on)?`<section class="paper-2025 paper-document">${html}</section>`:html;
 }
 
 export function financialSupplierForm(supplier,h){

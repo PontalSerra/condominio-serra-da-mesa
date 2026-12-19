@@ -1,5 +1,5 @@
 // Consulta documental. Nunca integrar estas linhas ao store financeiro.
-export async function openOriginal(sb,args,ui,live){
+export async function openOriginal(sb,args,ui,live,aged=false){
  const {data,error}=await sb.rpc('pontal_archive_original',args);
  if(!live())return true;
  if(error||!data)throw Error('Não foi possível abrir o documento original.');
@@ -12,7 +12,7 @@ export async function openOriginal(sb,args,ui,live){
  const pdf=data.mime==='application/pdf';
  const url=URL.createObjectURL(new Blob([bytes],{type:data.mime}));
  ui.showModal(data.statement?'Extrato bancário · Administração':'Documento original',
-  `<div data-archive-document><div class="actions"><a class="btn primary" target="_blank" rel="noopener noreferrer" href="${url}">Abrir em tela cheia</a>
+  `<div data-archive-document${aged?' class="paper-2025 paper-document"':''}><div class="actions"><a class="btn primary" target="_blank" rel="noopener noreferrer" href="${url}">Abrir em tela cheia</a>
   <a class="btn outline" href="${url}" download="Pontal-${hash.slice(0,10)}.${pdf?'pdf':'jpg'}">Baixar original</a></div>
   <p class="mini">Arquivo integral. Contém dados privados. Evite compartilhar fora do condomínio.</p>
   ${pdf?`<iframe title="Documento em PDF" style="border:0;width:100%;height:60vh" src="${url}"></iframe>`:`<img src="${url}" style="width:100%;height:auto" alt="Documento integral">`}</div>`,true);
@@ -59,9 +59,9 @@ export function archiveList(rows,ui){
   const group=h(groupLabel(r.lots)),amount=h(brl(amountFor(r)/100)),month=competenceHtml(ym(r.month),null,{h});
   const button=`<button type="button" class="btn ${table?'sm light':'outline'}" data-archive-bill="${i}">Abrir fatura</button>`;
   if(table)return `<tr><td>${group}</td><td>${amount}</td><td>${button}</td></tr>`;
-  return `<article class="history-invoice"><div><strong>${amount}</strong>${month}<small>${group} · Histórico</small></div>${button}</article>`;
+  return `<article class="history-invoice paper-2025"><div><strong>${amount}</strong>${month}<small>${group} · Histórico</small></div>${button}</article>`;
  }).join('');
- return notice()+(table?`<div class="table-wrap"><table><thead><tr><th>Lote(s)</th><th>Valor do mês</th><th>Fatura</th></tr></thead><tbody>${content}</tbody></table></div>`:content);
+ return notice()+(table?`<div class="table-wrap paper-2025"><table><thead><tr><th>Lote(s)</th><th>Valor do mês</th><th>Fatura</th></tr></thead><tbody>${content}</tbody></table></div>`:content);
 }
 // Limites das colunas nos doze modelos originais. Exibir cada célula sem OCR ou recálculo.
 const edges=[
@@ -101,7 +101,7 @@ async function historicalCells(month,strip){
  });
 }
 export function archiveSummary(r,{brl,fmtDate,labelMonth},cells=[]){
- return {title:`${warning} · ${groupLabel(r.lots)}`,period:labelMonth(ym(r.month)),portrait:true,grayscale:true,
+ return {title:`${warning} · ${groupLabel(r.lots)}`,period:labelMonth(ym(r.month)),portrait:true,grayscale:true,paper2025:true,
  notes:[note,`Planilha de ${fmtDate(r.source_day)} · anexo ${r.source_no}`],
  headers:['Descrição','Valor na planilha'],rows:cells.map(c=>[c.label,'']),
  grayCells:cells.map(({w,h,grayHex})=>({w,h,grayHex})),
@@ -110,7 +110,7 @@ export function archiveSummary(r,{brl,fmtDate,labelMonth},cells=[]){
 export function archiveRow(r,ui,cells=[]){
  const {h,competenceHtml,brl}=ui,summary=archiveSummary(r,ui,cells);
  const items=cells.map(c=>`<tr><td><b>${h(c.label)}</b></td><td class="amount"><img alt="${h(c.label)} na planilha" style="width:${c.w*1.25}px;height:auto;vertical-align:middle" src="${h(c.src)}"></td></tr>`).join('');
- return `<div data-archive-detail><div class="bill"><div class="bill-head"><div><small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><h2>PONTAL DA SERRA</h2><p class="bill-community-address">${h(ui.address)}</p></div><div>${competenceHtml(ym(r.month),null,{h})}</div></div>
+ return `<div data-archive-detail><div class="bill paper-2025"><div class="bill-head"><div><small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><h2>PONTAL DA SERRA</h2><p class="bill-community-address">${h(ui.address)}</p></div><div>${competenceHtml(ym(r.month),null,{h})}</div></div>
  <div class="bill-body">${notice()}<div class="bill-grid"><div><small>Identificação</small><h3>${h(groupLabel(r.lots))}</h3></div><div><small>Origem</small><p>${h(summary.notes[1])}</p></div></div>
  ${items?`<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor na planilha</th></tr></thead><tbody>${items}</tbody></table></div>`:''}
  <div class="bill-total"><div><small>Valor do mês</small>${competenceHtml(ym(r.month),null,{h})}</div><strong class="big">${h(brl(amountFor(r)/100))}</strong></div>

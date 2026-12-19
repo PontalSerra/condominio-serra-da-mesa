@@ -1,3 +1,7 @@
+## 0.3.97 · Papel de jornal no histórico de 2025
+
+Melhoria 157. As faturas de 2025 e os resumos em PDF usam papel de jornal envelhecido. O mesmo fundo distingue as despesas de 2025 nas consultas do condomínio e da administração. Os documentos anexados continuam com a aparência original.
+
 ## 0.3.96 · Faturas históricas por competência
 
 Padronizadas as faturas históricas de 2025 em tons de cinza, sem situação financeira ou saldo anterior. O resumo PDF passou a incluir os itens do mês. A consulta de maio exclui a diferença referente a abril, preservando a origem.

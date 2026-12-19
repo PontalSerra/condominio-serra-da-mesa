@@ -1,4 +1,5 @@
 // Consulta sob demanda. Nenhum arquivo ou relatório é salvo no cache da interface.
+import {archiveDate} from './papel-2025.js';
 import {openOriginal} from './arquivo-lotes.js';
 const kinds=['Nota fiscal','Comprovante','Recibo','Contrato','Outro documento'];
 const types={'image/jpeg':'jpg','image/webp':'webp','image/png':'png','application/pdf':'pdf'};
@@ -23,7 +24,7 @@ export function archivedMarkup(row,data,ui){
 }
 export function paidCard(r,index,{h,brl,fmtDate,admin}){
  const docs=[...(r.proof?[{kind:'Comprovante',path:r.proof}]:[]),...r.files];
- return `<article class="card" style="overflow-wrap:anywhere;margin:12px 0">
+ return `<article class="card${archiveDate(r.paid_on)?' paper-2025 paper-expense':''}" style="overflow-wrap:anywhere;margin:12px 0">
  <div class="sect"><span class="pill green">Pago em ${h(fmtDate(r.paid_on))}</span><strong style="font-size:1.18em">${brl(Number(r.amount))}</strong></div>
  <h3 style="margin:10px 0 4px">${h(r.description)}</h3>
  <p class="mini">${h(r.category)}</p>
@@ -87,21 +88,22 @@ export async function mountPaid(host,sb,ui){
   const d=[...(r.proof?[{kind:'Comprovante',path:r.proof}]:[]),...r.files][Number(b.dataset.file)];
   return run(b,async()=>{
    if(d.community)return ui.openCommunity(d.community);
+   const documentView=html=>archiveDate(r.paid_on)?`<div class="paper-2025 paper-document">${html}</div>`:html;
    if(d.path?.startsWith('acervo/')){
-    if(await openOriginal(sb,{p_file:d.id},ui,()=>live()&&b.isConnected))return;
+    if(await openOriginal(sb,{p_file:d.id},ui,()=>live()&&b.isConnected,archiveDate(r.paid_on)))return;
     if(!live()||!b.isConnected)return;
     const {data,error}=await sb.rpc('pontal_paid_excerpt',{p_file:d.id});
     if(!live()||!b.isConnected)return;
     if(error)throw Error('Não foi possível consultar o arquivo.');
-    return showModal(d.kind==='Comprovante'?'Comprovante de pagamento':'Fatura de energia',archivedMarkup(r,data,ui));
+    return showModal(d.kind==='Comprovante'?'Comprovante de pagamento':'Fatura de energia',documentView(archivedMarkup(r,data,ui)));
    }
    const {data,error}=await sb.storage.from('expense-receipts').createSignedUrl(d.path,90);
    if(!live()||!b.isConnected)return;
    if(error||!data?.signedUrl)throw Error('Atualize a lista e tente abrir novamente.');
    const url=h(data.signedUrl);
-   showModal(d.kind,`<p>${h(r.description)} · ${brl(Number(r.amount))}</p>
+   showModal(d.kind,documentView(`<p>${h(r.description)} · ${brl(Number(r.amount))}</p>
     <a class="btn primary" href="${url}" target="_blank" rel="noopener noreferrer">Abrir ou baixar</a>
-    ${/\.(jpe?g|png|webp)$/i.test(d.path)?'<img alt="'+h(d.kind)+'" src="'+url+'" style="width:100%;height:auto;margin-top:12px">':''}`,true);
+    ${/\.(jpe?g|png|webp)$/i.test(d.path)?'<img alt="'+h(d.kind)+'" src="'+url+'" style="width:100%;height:auto;margin-top:12px">':''}`),true);
   });
  };
  host.onsubmit=e=>{

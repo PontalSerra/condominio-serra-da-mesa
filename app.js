@@ -1,3 +1,4 @@
+import {paperJpeg} from './papel-2025.js';
 import {archivePanel,mountArchive,lotOptions,archiveOptions,groupKey} from './arquivo-lotes.js';
 import {mountPaid} from './despesas-pagas.js';
 import {solarPicture,mountSolarPicture} from './solar-celular.js';
@@ -58,10 +59,11 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.96';
+const VERSION='0.3.97';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
+document.documentElement.style.setProperty('--paper-2025','url("data:image/jpeg;base64,'+paperJpeg+'")');
 initTheme();
 const signupCallback=new URLSearchParams(location.hash.slice(1)).get('type')==='signup';
 const DEMO=!(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey);

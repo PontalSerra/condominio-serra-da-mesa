@@ -1,3 +1,4 @@
+import {archiveDate} from './papel-2025.js';
 import {ownerLedger,overdueDays} from './saldos.js';
 
 const cents=n=>Math.round(Number(n)*100);
@@ -141,7 +142,7 @@ export function queryReport(data,overview,f={}){
   periodLabel:byMonth?'Competência':'Vencimento',period:f.from||f.to?(f.from?date(f.from):'Início')+' a '+(f.to?date(f.to):'sem limite'):'Todos os meses',
   notes,headers,moneyColumns:[3,4,5],rows:selected.map(r=>[r.name,owners?date(r.period):r.category,date(r.due),r.original/100,r.paid/100,r.balance/100,statusOf(r,today)]),
   totalRow:['TOTAL','','',money(selected,'original'),money(selected,'paid'),money(selected,'balance'),''],sections};
- return {report,metrics};
+ return {report,metrics,dates:selected.map(r=>r.due)};
 }
 
 export function mountQuery(data,overview,{h,brl,open}){
@@ -157,7 +158,7 @@ export function mountQuery(data,overview,{h,brl,open}){
   delete form.dataset.pontalEdited;
   const filters=Object.fromEntries(new FormData(form));
   if(filters.from&&filters.to&&filters.to<filters.from){host.textContent='Ajuste o período. O mês final é anterior ao inicial.';return;}
-  const {report,metrics}=queryReport(data,overview,filters);
+  const {report,metrics,dates}=queryReport(data,overview,filters);
   const analysis=report.sections.map(section=>`<details><summary>${h(section.title)}</summary><div class="table-wrap"><table><thead><tr>${section.headers.map(v=>'<th>'+h(v)+'</th>').join('')}</tr></thead>
   <tbody>${section.rows.map(row=>'<tr>'+row.map((v,i)=>'<td>'+h(section.moneyColumns.includes(i)?brl(v):v)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
   ${(section.notes||[]).map(n=>'<p class="mini">'+h(n)+'</p>').join('')}</details>`).join('');
@@ -165,7 +166,7 @@ export function mountQuery(data,overview,{h,brl,open}){
   ${source==='owners'?'<p class="mini">Média do saldo ainda vencido sobre o cobrado em cada mês de vencimento completo, antes de filtrar situação e atraso. Créditos avulsos aparecem à parte no relatório.</p>':''}
   <div class="cash-analysis">${analysis}</div>
   <div class="sect"><strong>${report.rows.length} registro(s)</strong><button type="button" class="btn outline">Detalhes e exportação</button></div>
-  ${report.rows.map(r=>`<div class="balance-row"><span><b>${h(r[0])}</b><small>${h(r[1])} · Venc. ${h(r[2])} · ${h(r[6])}</small><small>Cobrado ${brl(r[3])} · Abatido ${brl(r[4])}</small></span><strong>${brl(r[5])}</strong></div>`).join('')||'<p>Nenhum lançamento com esses filtros.</p>'}`;
+  ${report.rows.map((r,i)=>`<div class="balance-row${source==='payable'&&archiveDate(dates[i])?' paper-2025 paper-expense':''}"><span><b>${h(r[0])}</b><small>${h(r[1])} · Venc. ${h(r[2])} · ${h(r[6])}</small><small>Cobrado ${brl(r[3])} · Abatido ${brl(r[4])}</small></span><strong>${brl(r[5])}</strong></div>`).join('')||'<p>Nenhum lançamento com esses filtros.</p>'}`;
   host.querySelector('button').onclick=()=>open(report);
  }
  form.onchange=e=>{

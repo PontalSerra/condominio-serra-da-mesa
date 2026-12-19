@@ -1,3 +1,7 @@
+## 0.3.97 · Papel de jornal no histórico de 2025
+
+A interface e o gerador de PDF compartilham a mesma textura estática sem informações de moradores. A imagem faz parte do pacote verificado da aplicação. O PDF histórico usa o fundo por página e mantém os recortes da composição em escala de cinza. As datas das despesas são avaliadas por registro nas listas mistas. O fundo do visualizador fica separado da imagem ou PDF original.
+
 ## 0.3.96 · Faturas históricas por competência
 
 Consulta documental monocromática e PDF com células de composição recortadas em escala de cinza. A consulta carrega apenas competência, lotes, valor e origem. Não expõe a linha original no documento. A coluna opcional period_amount é privativa do arquivo documental e herda as políticas existentes. A carga de maio exige conferência dos valores por grupo antes da publicação. Para reverter, restaurar o código anterior com nova versão de cache. A coluna adicional é compatível com a versão anterior.

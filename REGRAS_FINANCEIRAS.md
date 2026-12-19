@@ -1,3 +1,7 @@
+## 0.3.97 · Papel de jornal no histórico de 2025
+
+A aparência de papel envelhecido é exclusiva das consultas de 2025. A fatura usa a competência. A despesa paga usa a data de pagamento e a conta a pagar usa o vencimento. O efeito de fundo não interfere nos saldos, nos vínculos ou na situação financeira. Os arquivos de origem ficam intactos.
+
 ## 0.3.96 · Faturas históricas por competência
 
 Em todo o ano de 2025, apresentar a composição e o valor exclusivo da competência. Omitir situação, valores e datas de pagamento, saldos, créditos e débitos anteriores. Preservar abril como publicado, sem transferir para ele a diferença incluída na planilha de maio. Deduzir essa coluna apenas da exibição de maio. Sem lançamentos, baixas ou efeitos no caixa, no razão e nas cobranças. O arquivo documental original é preservado.
