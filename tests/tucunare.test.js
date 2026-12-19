@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {showTucunare} from '../tucunare.js';
+import {showTucunare,filmPreferences,bindFilmPreferences} from '../tucunare.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url));
 const app=read('app.js').toString();
 
@@ -10,12 +10,12 @@ test('168 · sequência de entrada, sessão ausente e cadastro pendente',async()
  async function flow(changes={}){
   const log=[];
   const env={DEMO:false,remoteUser:{},registrationGate:null,collectorScreen:false,signupCallback:false,location:{hash:''},
-   load:async()=>true,showTucunare:async s=>log.push(s),appUsage:{record:s=>log.push(s)},
+   load:async onEntry=>{onEntry();return true;},showTucunare:async s=>log.push(s),appUsage:{record:s=>log.push(s)},
    render:()=>log.push('tela'),invitePhone:()=>log.push('convite'),...changes};
   await new Function(...Object.keys(env),code+';return afterSignIn()')(...Object.values(env));
   return log;
  }
- assert.deepEqual(await flow(),['login','entrada','tela','convite']);
+ assert.deepEqual(await flow(),['entrada','login','tela','convite']);
  assert.deepEqual(await flow({load:async()=>false}),[]);
  for(const arg of [{DEMO:true},{remoteUser:null},{registrationGate:{}},{collectorScreen:true},{signupCallback:true},{location:{hash:'#ronda'}}]){
   assert.ok(!(await flow(arg)).includes('entrada'));
@@ -76,11 +76,34 @@ test('168 · som bloqueado, pular, falha, interrupção e economia de dados',asy
  env.window.matchMedia=()=>({matches:true});
  await showTucunare('entrada');
  assert.equal(count,3);
+ // Movimento reduzido mantém a abertura estática até uma escolha explícita.
+ const enabled={checked:false},watch={},note={};
+ bindFilmPreferences({querySelector:s=>s==='[data-auto-film]'?enabled:s==='[data-watch-film]'?watch:note});
+ assert.match(note.textContent,/Reduzir Movimento/);
+ assert.ok(!filmPreferences().includes('checked'));
+ env.navigator.userAgent='iPhone';
+ const manual=watch.onclick();
+ skip.onclick();
+ await manual;
+ assert.equal(count,4);
+ assert.ok(!filmPreferences().includes('checked'));
+ enabled.checked=true;
+ enabled.onchange();
+ assert.match(filmPreferences(),/checked/);
+ const auto=showTucunare('entrada');
+ assert.ok(video.muted&&video.defaultMuted&&video.autoplay&&video.playsInline);
+ skip.onclick();
+ await auto;
+ assert.equal(count,5);
+ enabled.checked=false;
+ enabled.onchange();
+ await showTucunare('saida');
+ assert.equal(count,5);
 });
 
 test('169 · sessão lembrada após atualização e retorno pelo ícone sem disparos repetidos',async t=>{
  const boot=app.slice(app.indexOf('async function boot()'),app.indexOf('async function switchMyArea()'));
- assert.ok(boot.includes('if(!location.hash)await playEntry()'));
+ assert.ok(boot.includes('location.hash?load():loadWithEntry()'));
  assert.ok(!boot.includes("getEntriesByType"));
  assert.ok(boot.includes('!phoneStandalone()||!remoteUser||location.hash||modalOpen||dirtyForm()'));
  const win=new EventTarget(),doc=Object.assign(new EventTarget(),{hidden:false});

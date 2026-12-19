@@ -1,3 +1,7 @@
+## 0.3.109 · Reprodução do tucunaré no celular
+
+Melhoria 170. Em Mais → Tela e som, use Assistir ou marque Vídeo na entrada e na saída. O controle informa quando a redução de movimento, a economia de dados ou uma demora no carregamento impediu a reprodução. O aviso inicial continua disponível após o vídeo. No iPhone, use Ativar som durante a cena.
+
 ## 0.3.108 · Vídeo ao reabrir o Pontal
 
 Melhoria 169. Na conta conectada, a atualização e a retomada pelo ícone também podem mostrar a entrada. Para evitar repetições, o retorno do segundo plano respeita um intervalo de 30 segundos desde o início do vídeo anterior. Se o aparelho bloquear a reprodução automática, toque em Reproduzir vídeo.

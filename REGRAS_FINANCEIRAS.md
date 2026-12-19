@@ -1,3 +1,7 @@
+## 0.3.109 · Reprodução do tucunaré no celular
+
+Melhoria 170. As preferências do vídeo são locais. O ajuste preserva as faturas, os avisos e os registros financeiros.
+
 ## 0.3.108 · Vídeo ao reabrir o Pontal
 
 Melhoria 169. A correção da entrada no aplicativo preserva as regras financeiras e não escreve dados de cobrança, pagamento ou caixa.

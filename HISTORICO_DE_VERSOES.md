@@ -1,3 +1,7 @@
+## 0.3.109 · Reprodução do tucunaré no celular
+
+Melhoria 170. O vídeo começa a carregar junto com os dados do painel, com som por toque no iPhone. A escolha de exibição e a reprodução manual ficam em Mais → Tela e som. Os arquivos das cenas continuam os mesmos.
+
 ## 0.3.108 · Vídeo ao reabrir o Pontal
 
 Melhoria 169. Corrigida a abertura sem vídeo ao atualizar com uma sessão ativa ou ao voltar pelo ícone. Adicionada reprodução por toque quando o navegador recusa o início automático. Os dois arquivos de vídeo foram mantidos.

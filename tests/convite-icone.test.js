@@ -20,7 +20,7 @@ test('Cadastro, senha, chave e sessão retomada usam o mesmo convite',()=>{
  const key=app.slice(app.indexOf('async function passkeyLogin()'),app.indexOf('async function activatePasskey()'));
  assert.match(login,/signInWithPassword[\s\S]*await afterSignIn\(\)/);
  assert.match(key,/signInPasskey[\s\S]*await afterSignIn\(\)/);
- assert.match(app,/appUsage.record\('login'\);\s*await playEntry\(\);\s*render\(\);\s*invitePhone\(\)/);
+ assert.match(app,/await loadWithEntry\(\);\s*if\(ok===false\)return;\s*void appUsage.record\('login'\);\s*render\(\);\s*invitePhone\(\)/);
  assert.match(app,/showRonda\(\);else invitePhone\(\)/);
  const d=device('iPhone Safari/604');d.run().installAfterSignup();
  assert.match(d.modals[0],/Teste!/);assert.match(d.modals[0],/Instalar agora/);

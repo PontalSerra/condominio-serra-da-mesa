@@ -13,7 +13,7 @@ import {mountQuery} from './consultas-caixa.js';
 import {createUsageTracker,usageReportHtml,usageHistoryHtml} from './uso-temporario.js';
 import {openAlerts,watchAlerts} from './alertas.js';
 import {homeFeatures,manageFeatures} from './destaques.js';
-import {showTucunare,watchTucunareReturn} from './tucunare.js';
+import {showTucunare,watchTucunareReturn,filmPreferences,bindFilmPreferences} from './tucunare.js';
 import {backArrow,installNavigation,watchEdits,dirtyForm} from './saida.js';
 import {mountCommunity} from './comunidade.js';
 import {closingGuide,reviewQueue,reviewBoard} from './roteiro.js';
@@ -64,7 +64,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.108';
+const VERSION='0.3.109';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -229,7 +229,7 @@ async function checkRegistrationStatus(){
   if(!gate&&host&&!modalOpen&&adminAllowed())await mountRegistrationReview(host);
  }catch{}
 }
-async function load(){
+async function load(onEntry){
  if(DEMO){try{store=JSON.parse(localStorage.getItem(LS))||freshDemo()}catch{store=freshDemo()}for(const t of TABLES)store[t]??=[];currentOwnerId??=store.owners[0]?.id||null;governance=store.governance||={available:true};release0316=store.roundMonthlyInvoices=true;if(role==='admin'){syncSelectedCompetence();await syncNoteResults();}return true}
  revisionPeriods=[];referralsEnabled=false;conectaPilot=false;
  if(!navigator.onLine){
@@ -274,6 +274,8 @@ async function load(){
   hasOwnArea=hasResident===true;collectorScreen=true;return true;
  }
  role=accountIsAdmin&&!individualMode?'admin':'owner';
+ // A identidade e o acesso já foram verificados. Carregar as telas durante a cena.
+ onEntry?.();
  try{const pilot=await sb.rpc('pontal_conecta_pilot_enabled');conectaPilot=!pilot.error&&pilot.data===true;}catch{conectaPilot=false;}
  const names=role==='admin'?TABLES:['owners','lots','meter_readings','invoices','invoice_deferrals','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','financial_links','solar_participants','solar_transactions','community_items','month_explanations'];
  missingFeatures=[];
@@ -634,7 +636,10 @@ function render(){
  for(const panel of document.querySelectorAll('[data-guide-step]')){
   panel.addEventListener('toggle',()=>{if(!panel.open||!panel.isConnected)return;guideMonth=periodId;guideStep=Number(panel.dataset.guideStep);});
  }
- if(active==='mais')setupSearch($('#app'),backSearch);
+ if(active==='mais'){
+  setupSearch($('#app'),backSearch);
+  if(!DEMO)bindFilmPreferences($('#app'));
+ }
  backSearch=null;
  if(!DEMO&&active==='consumo'&&rondaPermissions!==null){
   const host=$('#ronda-resident');
@@ -1196,7 +1201,7 @@ function sizeControl(){
  return '<button type="button" class="btn outline size-control" data-action="text-size" aria-label="Ajustar tamanho da letra">A+</button>';
 }
 function residentMenu(items){
- return menu(items,{owner:role==='owner',online:!DEMO,person:role==='owner'&&!!currentOwnerId,tech:!DEMO&&technicalArea(),prefs:themeMenu()+preferenciasDeToque()});
+ return menu(items,{owner:role==='owner',online:!DEMO,person:role==='owner'&&!!currentOwnerId,tech:!DEMO&&technicalArea(),prefs:themeMenu()+preferenciasDeToque()+(DEMO?'':filmPreferences())});
 }
 function servicePage(){
  if(restricted(active)&&(DEMO||!technicalArea()))return '<p>Acesso restrito.</p>';
@@ -2541,11 +2546,16 @@ async function playEntry(){
  if(DEMO||!remoteUser||registrationGate||collectorScreen||signupCallback||location.hash==='#ronda')return;
  await showTucunare('entrada');
 }
+async function loadWithEntry(){
+ let film;
+ const ok=await load(()=>{film=playEntry();});
+ if(film)await film;
+ return ok;
+}
 async function afterSignIn(){
- const ok=await load();
+ const ok=await loadWithEntry();
  if(ok===false)return;
  void appUsage.record('login');
- await playEntry();
  render();
  invitePhone();
 }
@@ -3139,9 +3149,7 @@ watchEdits();
 installNavigation({back:goBack,signOut:signOutCurrent,signedIn:()=>!!remoteUser,confirmLeave:allowLeave});
 async function boot(){try{
  if(!DEMO){const mod=await import('./vendor/supabase.js');sb=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}})}
- const ok=await load();if(ok!==false){
-  // A atualização do aplicativo recarrega a página. O ícone também pode restaurar uma sessão.
-  if(!location.hash)await playEntry();
+ const ok=await (location.hash?load():loadWithEntry());if(ok!==false){
   render();if(!registrationGate&&location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();else invitePhone();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});
  document.addEventListener('change',e=>{
  if(e.target.form?.id==='readings-form'&&e.target.name==='due_date'){

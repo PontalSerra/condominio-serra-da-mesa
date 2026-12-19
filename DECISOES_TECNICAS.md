@@ -1,3 +1,7 @@
+## 0.3.109 · Reprodução do tucunaré no celular
+
+Melhoria 170. O vídeo começa após a confirmação do acesso, em paralelo à leitura do painel. A abertura automática no iPhone usa playsinline e começa sem som. Há reprodução por toque e prazo limitado para carregar. A escolha de habilitar ou desabilitar os vídeos fica no aparelho. Reduzir Movimento é respeitado por padrão. O morador pode habilitar os vídeos no Pontal sem alterar o sistema operacional. A economia de dados mantém a opção manual.
+
 ## 0.3.108 · Vídeo ao reabrir o Pontal
 
 Melhoria 169. A entrada com sessão lembrada deixou de exigir o tipo de navegação navigate. O Pontal instalado trata visibilitychange, pagehide e pageshow para restaurar a cena. A retomada não interrompe a edição de formulários, a câmera ou um diálogo. Se até a reprodução sem som for recusada por falta de gesto, a cena oferece reprodução por toque. Permanecem o limite de tempo, Pular e as preferências de redução de movimento e economia de dados.

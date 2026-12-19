@@ -1,3 +1,7 @@
+## 0.3.109 · Reprodução do tucunaré no celular
+
+Melhoria 170. Verificada a sequência de abertura do painel técnico e aviso mensal com dados fictícios em WebKit e Chrome. Em WebKit, testar também a sessão lembrada com cache, entrada por senha, reprodução automática bloqueada, áudio por toque, carregamento lento e saída. Com redução de movimento, confirmar que Assistir funciona e que a ativação local persiste ao recarregar. Falta validar no aparelho físico.
+
 ## 0.3.108 · Vídeo ao reabrir o Pontal
 
 Melhoria 169. Em WebKit e Chromium com sessão simulada, conferir a entrada inicial, a recarga e o retorno pelo ícone. Verificar que a cena não se repete em retorno imediato nem sobre formulário alterado. Simular o bloqueio de áudio, depois o bloqueio total de reprodução automática, testar Reproduzir vídeo, Pular, falta de rede e redução de movimento. Conferir no iPhone físico após a atualização.
