@@ -1,3 +1,7 @@
+## 0.3.105 · Baixa de reservas vinculada a despesas pagas
+
+Melhoria 166. O painel e os relatórios administrativos identificam a baixa parcial de férias e 13º vinculada a despesas já pagas, preservando as movimentações do Caixa e as faturas.
+
 ## 0.3.104 · Letras manuscritas distintas no Conselho Fiscal
 
 Melhoria 165. Cada assento do Conselho Fiscal usa uma letra cursiva diferente para o nome e a data manuscritos, em tela e no PDF.

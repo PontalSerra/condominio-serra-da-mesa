@@ -35,6 +35,17 @@ export function closedPeriodProvisions(period, invoices) {
     vacation:Number(recorded?.vacation ?? (vacation + combined - combinedThirteenth) / 100),
   };
 }
+// Uma despesa paga pelo Caixa pode liquidar a reserva sem outro pagamento.
+export function reserveApplications(data,ym,today){
+  const entries=new Set((data.finance_entries||[]).filter(e=>e.direction==='payable'&&!e.cancelled_at).map(e=>e.id));
+  const payments=new Map((data.finance_settlements||[]).filter(s=>entries.has(s.entry_id)&&!s.reversed_at&&s.settled_on<=today).map(s=>[s.id,s]));
+  const closed=new Set((data.periods||[]).filter(p=>p.status==='closed'&&p.id<=ym).map(p=>p.id));
+  return (data.reserve_applications||[]).flatMap(a=>{
+    const s=payments.get(a.settlement_id);
+    if(!s||!closed.has(a.period_id)||!(cents(a.amount)>0&&cents(a.amount)<=cents(s.amount)))return [];
+    return [{...a,paid_at:s.settled_on}];
+  });
+}
 // Maior resto; desempate por ID estável. A soma das parcelas é o valor exato.
 export function allocate(amount, weights) {
   const value = cents(amount), entries = Object.entries(weights).filter(([, w]) => Number(w) > 0).sort(([a], [b]) => a.localeCompare(b));

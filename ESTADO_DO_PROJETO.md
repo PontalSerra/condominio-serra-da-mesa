@@ -1,3 +1,7 @@
+## 0.3.105 · Baixa de reservas vinculada a despesas pagas
+
+Melhoria 166. O painel e o relatório de reservas mostram o valor utilizado, a despesa já paga e o motivo informado pela administração. O próximo fechamento acumula a nova competência sobre o saldo remanescente.
+
 ## 0.3.103 · Conferência do Conselho Fiscal e liberação do fechamento
 
 Melhoria 165. Em Fechamento → Conselho Fiscal, envie a planilha e consulte as aprovações na mesma etapa. O fechamento vincula a versão aprovada ao histórico. A administração precisa vincular as três contas ao mandato vigente em Gestão antes do primeiro fechamento sujeito à regra.

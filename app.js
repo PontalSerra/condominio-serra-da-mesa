@@ -52,7 +52,7 @@ import {COMMUNITY_CATEGORIES,DOCUMENT_KINDS,communityErrors,communityView,region
 /* Pontal da Serra Web — aplicação e navegação. */
 import {inviteStatus,invitationText,householdInviteFields,householdInviteLabel,householdInviteRelationship} from './gestao-acessos.js';
 import {monthlyReport,reportHtml} from './transparencia.js';
-import {REPORTS,reserveRows,adminReport,adminReportHtml,reportCSV,reportWorkbook} from './relatorios.js';
+import {REPORTS,reserveRows,reserveNotes,adminReport,adminReportHtml,reportCSV,reportWorkbook} from './relatorios.js';
 import {watchUpdates} from './atualizacoes.js';
 import {mobileSteps,installPlatform,installedAsApp,canInvite,illustratedSteps,installHelpHtml,INSTALL_SKIP_KEY} from './instalacao-facil.js';
 import {calculate,provisions,fee,financialLots,balance,expenseValue,solarBalance,solarVisibleTransactions,validMonth} from './finance.js';
@@ -62,7 +62,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.104';
+const VERSION='0.3.105';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -183,7 +183,7 @@ function showInstallInstructions(){
  help.innerHTML=body;help.scrollIntoView({block:'nearest'});
 }
 let missingFeatures=[], approvedInvoices=new Map(), pendingImport=null;
-const financeTables=['finance_bank_reference','finance_openings','finance_suppliers','finance_entries','finance_settlements'];
+const financeTables=['finance_bank_reference','finance_openings','finance_suppliers','finance_entries','finance_settlements','reserve_applications'];
 const TABLES=['owners','lots','periods','meter_readings','invoices','invoice_deferrals','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','whatsapp_log','expenses','employee_payouts','financial_links','fee_rules','solar_participants','solar_transactions','allocation_rules','import_batches','community_items','month_reopen_events','improvement_notes','month_explanations',...financeTables];
 const adminAllowed=()=>role==='admin';
 function assertAdmin(){if(!adminAllowed())throw Error('Esta ação exige a área administrativa.');if(missingFeatures.length)throw Error('Atualização do banco pendente. Os dados existentes estão disponíveis para consulta.');}
@@ -411,11 +411,12 @@ function reserveCard(p,calc){
  const [,,,,,balance13,balanceVacation]=rows.at(-1)||[0,0,0,0,0,0,0];
  const recorded=rows.find(row=>row[0]===p.id);
  const monthly=p.status==='closed'?{thirteenth:recorded[1],vacation:recorded[2]}:calc.provisions;
- return `<section class="card"><div class="sect"><div><h2>Reserva de férias e 13º</h2><p>${h(labelMonth(p.id))} · O pagamento baixa a reserva e já entra nas saídas do Caixa.</p></div><button class="btn sm primary" data-action="newpayout">＋ Registrar pagamento</button></div>
+ return `<section class="card"><div class="sect"><div><h2>Reserva de férias e 13º</h2><p>${h(labelMonth(p.id))} · Registre aqui apenas pagamentos que ainda não constam no Caixa.</p></div><button class="btn sm primary" data-action="newpayout">＋ Registrar pagamento</button></div>
  <div class="balance-row"><span>Provisão deste mês: 13º</span><b>${brl(monthly.thirteenth)}</b></div>
  <div class="balance-row"><span>Provisão deste mês: férias e adicional de 1/3</span><b>${brl(monthly.vacation)}</b></div>
  <div class="balance-row"><span>Saldo acumulado 13º</span><b>${brl(balance13)}</b></div><div class="balance-row"><span>Saldo acumulado férias</span><b>${brl(balanceVacation)}</b></div>
  ${(store.employee_payouts||[]).filter(x=>x.period_id<=p.id&&x.paid_at<=today).sort((a,b)=>b.paid_at.localeCompare(a.paid_at)).slice(0,4).map(e=>`<div class="balance-row"><div><b>${h(e.type==='13'?'13º':'Férias')}</b><div class="mini muted">Pago em ${fmtDate(e.paid_at)}</div>${receiptLabel(e)}</div><b>${brl(e.amount)}</b></div>`).join('')}
+ ${reserveNotes(store,p.id,today).map(note=>`<div class="note">${h(note)}</div>`).join('')}
  <div class="note">Provisão contábil básica: 13º = salário ÷ 12; férias + 1/3 = salário ÷ 9. Pagamentos registrados diminuem a reserva, não geram outra cobrança. Encargos trabalhistas não estão incluídos.</div></section>`;
 }
 function periodControl(section){

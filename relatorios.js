@@ -4,7 +4,7 @@ import {competenceText} from './cobrancas-individuais.js';
 import {receiptSummary} from './recebimentos.js';
 import {paymentMovements,ownerLedger,visibleHistoricalInvoices} from './saldos.js';
 /* Relatórios administrativos com finalidade e período explícitos. */
-import {balance,money,expenseValue,solarBalance,calculate,closedPeriodProvisions} from './finance.js';
+import {balance,money,expenseValue,solarBalance,calculate,reserveApplications,closedPeriodProvisions} from './finance.js';
 import {CHECK_REPORTS,checkReport} from './conferencia-totais.js';
 import {monthlyClosingReport,monthlyPhoneHtml} from './fechamento-celular.js';
 const previousMonth=ym=>{const [y,m]=ym.split('-').map(Number);return (m===1?y-1:y)+'-'+String(m===1?12:m-1).padStart(2,'0');};
@@ -33,14 +33,27 @@ function historicalWorksheet(data,base,kind,invoices,today){
   notes,
   totalRow:['TOTAL','',...moneyColumns.map(index=>sum(rows.map(row=>row[index]))),'']};
 }
+export function reserveNotes(data,ym,today){
+  const groups=new Map();
+  for(const a of reserveApplications(data,ym,today)){
+    const key=JSON.stringify([a.period_id,a.paid_at,a.reason]);
+    if(!groups.has(key))groups.set(key,{...a,items:[]});
+    const value=Number(a.amount).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    groups.get(key).items.push(value+' de '+(a.type==='13'?'13º':'férias'));
+  }
+  return [...groups.values()].map(a=>'Reserva até '+a.period_id.split('-').reverse().join('/')+
+    ' · Baixa de '+a.items.join(' e ')+'. Despesa já paga em '+a.paid_at.split('-').reverse().join('/')+
+    ', sem nova saída de caixa. '+a.reason);
+}
 export function reserveRows(data,ym,today){
+  const deductions=[...(data.employee_payouts||[]),...reserveApplications(data,ym,today)];
   let reserve13=0,reserveVacation=0;
   const invoices=data.invoices||[];
   const months=[...new Set([...(data.periods||[]).filter(p=>p.status==='closed'&&p.id<=ym).map(p=>p.id),...(data.employee_payouts||[]).filter(p=>p.period_id<=ym&&p.paid_at<=today).map(p=>p.period_id)])].sort();
   return months.map(month=>{
    const period=(data.periods||[]).find(p=>p.id===month);
    const {thirteenth,vacation}=closedPeriodProvisions(period,invoices.filter(i=>i.period_id===month));
-   const paid=type=>sum((data.employee_payouts||[]).filter(x=>x.type===type&&x.period_id===month&&x.paid_at<=today).map(x=>x.amount));
+   const paid=type=>sum(deductions.filter(x=>x.type===type&&x.period_id===month&&x.paid_at<=today).map(x=>x.amount));
    const paid13=paid('13'),paidVacation=paid('vacation');
    reserve13=money(reserve13+thirteenth-paid13);
    reserveVacation=money(reserveVacation+vacation-paidVacation);
@@ -160,7 +173,7 @@ export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}
  }else if(kind==='provisions'){
   base.headers=['Competência','Provisão de 13º','Provisão de férias + 1/3','Baixas de 13º registradas','Baixas de férias registradas','Reserva acumulada 13º','Reserva acumulada férias'];
   base.rows=reserveRows(data,ym,today);
-  base.notes=['Provisões somente de competências encerradas, até '+ym+'. Baixas são os pagamentos de reservas registrados até '+today+'. Reservas gerenciais não são saldo bancário.'];
+  base.notes=['Provisões somente de competências encerradas, até '+ym+'. Baixas vinculadas à competência da reserva, com pagamentos até '+today+'. Reservas gerenciais não são saldo bancário.',...reserveNotes(data,ym,today)];
  }else if(kind==='solar'){
   base.headers=['Responsável','Cota ajustada','Pagamentos líquidos informados','Saldo ou crédito','Origem / conferência'];base.rows=(data.solar_participants||[]).map(p=>{const ts=(data.solar_transactions||[]).filter(t=>t.paid_at<=today),s=solarBalance(p,ts);return[name(p.owner_id),s.due,s.paid,s.balance,ts.some(t=>t.participant_id===p.id&&t.source_reported)?'Há valores da planilha de origem; conferir banco':'Lançamentos administrativos'];});base.notes=['Razão separada das taxas ordinárias. Posição até '+today+'. Marcações PAGO da planilha não geram pagamentos fictícios.'];
  }else if(kind==='statement'){

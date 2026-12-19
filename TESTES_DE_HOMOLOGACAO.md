@@ -1,3 +1,7 @@
+## 0.3.105 · Baixa de reservas vinculada a despesas pagas
+
+Melhoria 166. Simular duas saídas maiores que a reserva. Conferir o histórico anterior à liquidação, a baixa na data do pagamento, a justificativa, a igualdade do Caixa e o novo ciclo em dezembro. Validar a restrição de leitura, a rejeição de duplicatas e o efeito de um estorno.
+
 ## 0.3.104 · Letras manuscritas distintas no Conselho Fiscal
 
 Melhoria 165. Conferir as três letras manuscritas na tela e no PDF, inclusive datas, acentos e nomes compridos. Os testes de aprovação e emissão permanecem na mesma suíte.

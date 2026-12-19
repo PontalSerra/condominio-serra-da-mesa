@@ -1,3 +1,7 @@
+## 0.3.105 · Baixa de reservas vinculada a despesas pagas
+
+Melhoria 166. A baixa reduz apenas a reserva disponível na competência indicada. O pagamento original permanece no Caixa uma única vez. O encerramento do ciclo até novembro preserva o histórico e deixa a provisão de dezembro para o ciclo seguinte. O ajuste exige vínculo explícito e não se repete automaticamente.
+
 ## 0.3.101 · Tela de acesso e preferência de tema
 
 Melhorias 162 e 163. Mudança na apresentação do acesso e no armazenamento local da preferência de tema. Cadastros, autenticação, caixa e cobranças permanecem inalterados.

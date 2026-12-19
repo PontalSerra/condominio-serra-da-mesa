@@ -1,3 +1,7 @@
+## 0.3.105 · Baixa de reservas vinculada a despesas pagas
+
+Melhoria 166. A tabela administrativa reserve_applications vincula uma única baixa por liquidação já existente. A consulta considera somente saídas ativas até a data de referência. Um estorno invalida o vínculo no cálculo. Aplicar a migração de baixas de reservas antes de publicar o cliente.
+
 ## 0.3.103 · Conferência do Conselho Fiscal e liberação do fechamento
 
 O código individual usa número persistido por decisão. O estilo acompanha o assento no mandato. A liberação exige maioria de dois na mesma versão vigente, mesmo se o terceiro registrar devolução. Alterações na origem exigem nova versão. O gatilho do banco verifica o quórum no fechamento normal e no manual e grava o vínculo no resumo financeiro.
