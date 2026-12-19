@@ -1,3 +1,7 @@
+## 0.3.111 · Som nos vídeos de entrada e saída
+
+Melhoria 172. A mudança limita-se ao áudio dos vídeos. As regras financeiras e os registros de caixa, faturas, reservas e pagamentos permanecem inalterados.
+
 ## 0.3.110 · Vídeo de entrada e saída para todos
 
 Melhoria 171. A configuração comum dos vídeos de acesso altera somente a interface. Permissões, lançamentos, cobrança, saldos e reservas permanecem inalterados.

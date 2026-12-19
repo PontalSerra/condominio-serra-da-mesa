@@ -19,6 +19,7 @@ function savingData(){return navigator.connection?.saveData===true;}
 export function filmPreferences(){
  return `<div class="touch-preferences film-preferences">
   <label><input type="checkbox" data-auto-film checked disabled> Vídeo na entrada e na saída</label>
+  <label><input type="checkbox" data-film-audio checked disabled> Som do vídeo</label>
   <button type="button" class="btn outline" data-watch-film>Assistir</button>
   <small role="status" data-film-status></small></div>`;
 }
@@ -43,8 +44,8 @@ export async function showTucunare(scene,{manual=false}={}){
   box.setAttribute('aria-label',scene==='entrada'?'Tucunaré ao pôr do sol':'Tucunaré voltando ao lago');
   box.innerHTML=`<video playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>
    <span class="film-loading" role="status">Carregando vídeo…</span>
-   <button type="button" class="film-start" hidden>Reproduzir vídeo</button>
-   <div class="film-actions"><button type="button" class="film-sound">Ativar som</button>
+   <button type="button" class="film-start" hidden>Reproduzir com som</button>
+   <div class="film-actions"><button type="button" class="film-sound">Silenciar</button>
    <button type="button" class="film-skip" autofocus>Pular</button></div>`;
   video=box.querySelector('video');
   video.playsInline=true;
@@ -52,13 +53,9 @@ export async function showTucunare(scene,{manual=false}={}){
   const sound=box.querySelector('.film-sound');
   const done=new Promise(resolve=>{finish=resolve});
   const updateSound=()=>{sound.textContent=video.muted?'Ativar som':'Silenciar';};
-  // No iPhone o vídeo precisa estar sem som desde a primeira tentativa automática.
-  const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.standalone===true||
-   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  let silent=false;
-  try{silent=localStorage.getItem('pontal-filme-silencioso')==='1';}catch{}
-  video.defaultMuted=video.muted=silent||(!manual&&appleMobile);
-  video.autoplay=!manual&&video.muted;
+  // Cada cena começa com áudio. Silenciar vale apenas para esta reprodução.
+  video.defaultMuted=video.muted=false;
+  video.onvolumechange=updateSound;
   updateSound();
   function offerPlay(error){
    if(!box.open)return;
@@ -69,7 +66,6 @@ export async function showTucunare(scene,{manual=false}={}){
    box.classList.add('film-wait');
    start.hidden=false;
   }
-  // Em alguns aparelhos até o início sem som exige um toque.
   function fail(){
    if(!box.open)return;
    lastReason='Não foi possível reproduzir o vídeo. Tente assistir de novo.';
@@ -79,15 +75,14 @@ export async function showTucunare(scene,{manual=false}={}){
    clearTimeout(offerTimer);
    start.hidden=true;
    box.classList.remove('film-wait');
-   video.muted=silent;
+   video.defaultMuted=video.muted=false;
    updateSound();
-   video.play().catch(fail);
+   play();
   };
   sound.onclick=()=>{
-   silent=video.muted=!video.muted;
+   video.defaultMuted=video.muted=!video.muted;
    updateSound();
-   try{localStorage.setItem('pontal-filme-silencioso',video.muted?'1':'0');}catch{}
-   video.play().catch(finish);
+   play();
   };
   box.querySelector('.film-skip').onclick=finish;
   box.oncancel=box.onclose=finish;
@@ -114,12 +109,17 @@ export async function showTucunare(scene,{manual=false}={}){
   deadline=setTimeout(finish,manual?11000:7300);
   offerTimer=setTimeout(()=>{if(!started&&box.open&&video.readyState>=2&&video.paused)offerPlay({name:'NotAllowedError'});},1200);
   video.src='assets/lago/'+scene+'-168.mp4';
-  video.play().catch(error=>{
-   if(error.name!=='NotAllowedError'||video.muted||!box.open){offerPlay(error);return;}
-   video.defaultMuted=video.muted=true;
-   updateSound();
-   video.play().catch(offerPlay);
-  });
+  function play(){
+   video.play().catch(error=>{
+    if(!box.open)return;
+    if(error.name!=='NotAllowedError'||video.muted){offerPlay(error);return;}
+    // Se o navegador exigir um gesto para o áudio, manter as imagens e oferecer Ativar som.
+    video.defaultMuted=video.muted=true;
+    updateSound();
+    video.play().catch(offerPlay);
+   });
+  }
+  play();
   await done;
  }catch{/* Qualquer falha de mídia libera o acesso. */}
  finally{
@@ -132,7 +132,7 @@ export async function showTucunare(scene,{manual=false}={}){
   if(box?.open)box.close();
   box?.remove();
   if(video){
-   video.onerror=video.onended=video.onplaying=null;
+   video.onvolumechange=video.onerror=video.onended=video.onplaying=null;
    video.pause();video.removeAttribute('src');video.load();
   }
  }

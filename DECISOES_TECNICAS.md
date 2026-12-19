@@ -1,3 +1,7 @@
+## 0.3.111 · Som nos vídeos de entrada e saída
+
+Melhoria 172. O reprodutor solicita áudio na primeira tentativa para todos os perfis e aparelhos. A escolha de silenciar dura uma cena. A antiga preferência de silêncio deixa de ser consultada e gravada. Se o navegador recusar o áudio automático, o vídeo tenta iniciar sem som e oferece Ativar som. Se também recusar a reprodução silenciosa, oferece Reproduzir com som. Permanecem os limites de espera e a opção de pular.
+
 ## 0.3.110 · Vídeo de entrada e saída para todos
 
 Melhoria 171. A entrada e a desconexão usam uma regra comum, sem consultar a opção individual de reprodução automática das versões anteriores. O vídeo é solicitado assim que o aplicativo identifica a sessão, antes de escolher a tela de cada perfil. Entradas com sessão criada no cadastro seguem o mesmo fluxo. A preferência de som permanece local. Sem rede ou com economia de dados, o acesso continua sem baixar a cena automaticamente.

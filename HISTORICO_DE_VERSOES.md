@@ -1,3 +1,7 @@
+## 0.3.111 · Som nos vídeos de entrada e saída
+
+Melhoria 172. Som ativado por padrão nas cenas do tucunaré em todas as contas atuais e futuras. O Pontal mantém os controles de silêncio e de reprodução por toque. O som de toque dos botões preserva a configuração individual.
+
 ## 0.3.110 · Vídeo de entrada e saída para todos
 
 Melhoria 171. Vídeo ativado para contas atuais e futuras, incluindo caseiro e responsáveis pelas leituras. A seleção antiga no aparelho deixa de controlar a reprodução. Mantidos os controles de som, Pular e Assistir.

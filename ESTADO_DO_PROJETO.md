@@ -1,3 +1,7 @@
+## 0.3.111 · Som nos vídeos de entrada e saída
+
+Melhoria 172. Em Mais → Tela e som, Som do vídeo aparece marcado para todos. A entrada, a saída e a opção Assistir começam com áudio quando permitido. Se o aparelho exigir um toque, use Ativar som ou Reproduzir com som. Silenciar vale para a cena atual.
+
 ## 0.3.110 · Vídeo de entrada e saída para todos
 
 Melhoria 171. Vídeo na entrada e na saída aparece marcado para todos em Mais → Tela e som, sem ajuste individual. Assistir continua disponível. Pular encerra apenas a cena em exibição. A saída é reproduzida ao desconectar a conta. Os aparelhos precisam carregar esta versão para usar a regra comum.

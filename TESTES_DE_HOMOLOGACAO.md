@@ -1,3 +1,7 @@
+## 0.3.111 · Som nos vídeos de entrada e saída
+
+Melhoria 172. Verificar Som do vídeo marcado e fixo com a antiga preferência de silêncio ausente, ativada e desativada. Testar entrada, Assistir, Silenciar e nova cena com áudio. No WebKit com sessão simulada, testar bloqueio de áudio e bloqueio de toda reprodução automática, ativação por toque, Pular e desconexão anterior ao vídeo de saída. A reprodução em aparelho físico depende da permissão do navegador e do volume.
+
 ## 0.3.110 · Vídeo de entrada e saída para todos
 
 Melhoria 171. Verificar entrada e desconexão com a preferência antiga desativada, ativada e ausente. Em WebKit com contas simuladas, conferir a administração, o morador, o caseiro, a coleta e a criação de conta para leituras. Confirmar marcação fixa em Mais → Tela e som, reprodução manual, Pular e desconexão anterior à cena de saída. Sem rede, permitir o acesso às funções offline.

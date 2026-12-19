@@ -90,16 +90,28 @@ test('168 · som bloqueado, pular, falha, interrupção e economia de dados',asy
  skip.onclick();
  await manual;
  assert.equal(count,4);
+ // Quando o navegador admite áudio, a primeira tentativa no iPhone também usa som.
  env.navigator.userAgent='iPhone';
+ env.navigator.standalone=true;
+ video.play=async()=>{video.onplaying();};
  for(const old of [null,'0','1']){
   storage.clear();
-  if(old!==null)storage.set('pontal-filme-automatico',old);
+  if(old!==null){
+   storage.set('pontal-filme-automatico',old);
+   storage.set('pontal-filme-silencioso',old);
+  }
+  assert.match(filmPreferences(),/data-film-audio checked disabled/);
   assert.match(filmPreferences(),/data-auto-film checked disabled/);
   for(const scene of ['entrada','saida']){
    const before=count;
    const auto=showTucunare(scene);
    assert.equal(count,before+1);
-   assert.ok(video.muted&&video.defaultMuted&&video.autoplay&&video.playsInline);
+   assert.ok(!video.muted&&!video.defaultMuted&&video.playsInline);
+   assert.equal(btn.textContent,'Silenciar');
+   btn.onclick();
+   assert.equal(video.muted,true);
+   assert.equal(btn.textContent,'Ativar som');
+   assert.equal(storage.get('pontal-filme-silencioso')??null,old);
    assert.ok(video.src.includes('/'+scene+'-'));
    skip.onclick();
    await auto;
