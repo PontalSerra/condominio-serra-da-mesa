@@ -1,3 +1,7 @@
+## 0.3.100 · Tucunaré sobre o lago
+
+Melhoria 160. Em Mais → Configurações → Identidade visual → Histórico do ícone, a administração encontra as duas versões e a arte de abertura. No iPhone, abrir lago.html no Safari para adicionar um atalho pessoal. Manter o antigo até conferir o acesso.
+
 ## 0.3.99 · Identidade visual e 1ª revisão do ícone
 
 Melhoria 159. A administração encontra o manual, os arquivos editáveis e o histórico do ícone em Mais → Configurações → Identidade visual. O fundo escuro identifica a versão inicial e o marfim identifica a 1ª revisão. A imagem do atalho já instalado pode ser mantida pelo aparelho.

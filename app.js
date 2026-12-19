@@ -61,7 +61,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.99';
+const VERSION='0.3.100';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1124,7 +1124,9 @@ function settingsView(){const c=store.payment_config?.[0]||{};return `${privateI
  <details class="icon-archive"><summary>Histórico do ícone</summary><div>
  <figure><img width="72" height="72" src="assets/icon-192-v0314.png" alt="Tucunaré em fundo escuro"><figcaption>Versão inicial</figcaption></figure>
  <figure><img width="72" height="72" src="assets/icon-192-v0399.png" alt="Tucunaré em fundo marfim"><figcaption>1ª revisão</figcaption></figure>
- </div><p>A primeira revisão acompanha o Pontal desde a versão 0.3.99, de 19/12/2026.</p></details></section>
+ <figure><img width="72" height="72" src="assets/identidade/pontal-lago.webp" alt="Tucunaré sobre as águas da Serra da Mesa"><figcaption>Abertura</figcaption></figure>
+ </div><p>O ícone claro é o padrão desde a versão 0.3.99. O tucunaré sobre o lago é a arte de abertura e pode ser usado como ícone pessoal no iPhone.</p>
+ <a class="btn outline" href="lago.html" target="_blank" rel="noopener">Usar o ícone do lago no iPhone</a></details></section>
  <section class="card"><h2>Instalação e atualização</h2><p>Os moradores recebem o endereço do aplicativo e seu convite individual. Podem instalar na tela inicial pelo navegador.</p><div class="actions"><a class="btn light" href="instalar.html" target="_blank" rel="noopener">Abrir guia do morador</a><button class="btn light" data-action="checkupdate">Verificar atualização</button><button class="btn light" data-action="installapp">Instalar aplicativo</button></div></section><section class="card"><h2>Segurança e usuários</h2><p>A visão do condômino funciona com contas individuais do Supabase, vinculadas ao UID do usuário no cadastro. As regras de segurança também são aplicadas no banco de dados, não apenas na interface.</p>
  <p class="note">Não coloque chaves privadas nem tokens de WhatsApp no GitHub. A chave pública do Supabase pode ficar no arquivo config.js; as chaves de serviço devem ser guardadas apenas no Supabase.</p></section>`}
 async function loadMemberCard(){

@@ -1,3 +1,7 @@
+## 0.3.100 · Tucunaré sobre o lago
+
+Melhoria 160. O atalho abre a mesma aplicação, com os mesmos perfis e registros. A escolha do ícone não altera cadastro, caixa, faturas ou permissões.
+
 ## 0.3.99 · Identidade visual e 1ª revisão do ícone
 
 Melhoria 159. A revisão visual preserva a competência e os valores de cada documento, a consulta neutra de 2025, o Pix e os dados do caixa. Os comprovantes originais permanecem intactos.

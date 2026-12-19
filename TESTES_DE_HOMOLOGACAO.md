@@ -1,3 +1,7 @@
+## 0.3.100 · Tucunaré sobre o lago
+
+Melhoria 160. Verificar lago.html em 320, 390 e 430 px, o acesso pelo histórico, a simulação do modo instalado e a preservação da instalação padrão. Em iPhone físico, conferir a prévia do ícone no Safari e a abertura pela Tela de Início.
+
 ## 0.3.99 · Identidade visual e 1ª revisão do ícone
 
 Melhoria 159. Conferir o ícone claro em 60 px, os ícones do manifesto e o histórico da versão inicial. Abrir Mais → Configurações → Identidade visual. Validar o PDF, o ZIP, a carteira, os documentos gerados em três larguras de tela, a leitura do QR de teste e o conteúdo do Estatuto. Conferir o atalho em aparelhos reais quando disponíveis.

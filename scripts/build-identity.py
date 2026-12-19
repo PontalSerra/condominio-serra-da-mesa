@@ -43,3 +43,8 @@ masters['canoa'].resize((720, 720), Image.Resampling.LANCZOS).save(identity / 'p
 for name in ('favicon-16.png','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','Pontal_da_Serra.ico'):
     source = assets / name
     (assets / (source.stem + '-v0399' + source.suffix)).write_bytes(source.read_bytes())
+
+# Ícone opcional de instalação pessoal, com a mesma arte da abertura.
+for size in (180, 192, 512):
+    masters['lago'].resize((size, size), Image.Resampling.LANCZOS).save(
+        identity / f'lago-{size}.png', optimize=True)

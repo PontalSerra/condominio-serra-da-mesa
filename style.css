@@ -1011,3 +1011,8 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 .icon-archive figure{margin:14px 0 0;text-align:center}
 .icon-archive img{border-radius:16px;box-shadow:0 1px 4px #003d4629}
 .icon-archive figcaption{font-weight:650;font-size:14px;margin-top:7px}
+
+.icon-archive>div{gap:12px;justify-content:flex-start}
+.icon-archive figure{flex:0 1 88px;min-width:0}
+.icon-archive img{max-width:100%;height:auto;aspect-ratio:1}
+.icon-archive .btn{white-space:normal;text-align:center}

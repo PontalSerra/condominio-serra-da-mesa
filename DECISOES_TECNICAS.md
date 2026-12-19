@@ -1,3 +1,7 @@
+## 0.3.100 · Tucunaré sobre o lago
+
+Melhoria 160. lago.html usa imagem e manifesto próprios. Ao abrir como app, segue para a entrada normal do Pontal. O manifesto da instalação padrão continua igual. A escolha do ícone é local e dispensa alteração de cadastro.
+
 ## 0.3.99 · Identidade visual e 1ª revisão do ícone
 
 Melhoria 159. O identificador e o endereço inicial do aplicativo foram preservados. O manifesto e os atalhos passam a apontar para os arquivos v0399. Os arquivos v0314 preservam a versão inicial. Manter o histórico de revisões no manual, no pacote de marcas e nas configurações.

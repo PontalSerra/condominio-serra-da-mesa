@@ -1,3 +1,7 @@
+## 0.3.100 · Tucunaré sobre o lago
+
+Melhoria 160. O tucunaré sobre o lago entra no histórico, no manual e no pacote de marcas como arte de abertura e opção de atalho pessoal. A 1ª revisão em fundo marfim permanece como padrão.
+
 ## 0.3.99 · Identidade visual e 1ª revisão do ícone
 
 Melhoria 159. Três aplicações do tucunaré com cores harmonizadas. A marca principal identifica faturas, recibos e relatórios. O Estatuto recebe a assinatura institucional e a carteirinha recebe o selo. Manual com sete páginas, pacote de marcas em SVG e PNG e histórico das duas versões do ícone.

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>Pontal Lago</title>
+ <meta name="theme-color" content="#052638">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-title" content="Pontal Lago">
+ <meta name="apple-mobile-web-app-status-bar-style" content="default">
+ <link rel="manifest" href="lago.webmanifest">
+ <link rel="apple-touch-icon" sizes="180x180" href="assets/identidade/lago-180.png">
+ <link rel="icon" type="image/png" sizes="192x192" href="assets/identidade/lago-192.png">
+ <script>
+  // Na tela inicial, abrir o mesmo Pontal sem repassar parâmetros de instalação.
+  if (navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+   document.documentElement.hidden=true;
+   location.replace('./');
+  }
+ </script>
+ <style>
+  *{box-sizing:border-box}body{background:#052638;color:#fff;font:1rem/1.5 system-ui,sans-serif;margin:0;padding:calc(24px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+  main{max-width:31rem;margin:auto}header{text-align:center}img{display:block;margin:0 auto 14px;border-radius:22%;box-shadow:0 8px 20px #0003}h1{font-size:1.55rem;line-height:1.16;margin:8px 0}
+  p{margin:10px 0;color:#d8ebe9}ol{background:#fffbf1;color:#123844;padding:20px 18px 20px 39px;border-radius:15px}li+li{margin-top:12px}li::marker{font-weight:700;color:#00715a}a{color:#ffdf95;text-underline-offset:4px}
+  footer{text-align:center;margin-top:24px}footer a{display:block;padding:11px 0}
+ </style>
+</head>
+<body>
+ <main>
+  <header><img src="assets/identidade/lago-512.png" width="116" height="116" alt="Tucunaré sobre o lago ao pôr do sol">
+   <h1>Pontal Lago</h1>
+   <p>Use a arte de abertura como ícone do Pontal da Serra no seu iPhone.</p>
+  </header>
+  <ol>
+   <li>Abra esta página no <strong>Safari</strong>. Toque em <strong>Compartilhar</strong> ou em <strong>Mais (…) → Compartilhar</strong>.</li>
+   <li>Escolha <strong>Adicionar à Tela de Início</strong>. Se precisar, role a lista e toque em <strong>Editar Ações</strong>.</li>
+   <li>Confira a imagem do lago e o nome <strong>Pontal Lago</strong>. Deixe <strong>Abrir como App da Web</strong> ativado e toque em <strong>Adicionar</strong>.</li>
+  </ol>
+  <p>Abra o novo ícone e confira seu acesso antes de retirar o antigo. Pode ser necessário entrar novamente. Você usará o mesmo cadastro do Pontal.</p>
+  <footer><a href="./">Abrir o Pontal agora</a><a href="assets/identidade/pontal-lago.png" download="Tucunare_sobre_o_lago.png">Baixar a arte original</a></footer>
+ </main>
+</body>
+</html>
