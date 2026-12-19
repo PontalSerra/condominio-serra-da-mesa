@@ -77,3 +77,30 @@ test('168 · som bloqueado, pular, falha, interrupção e economia de dados',asy
  await showTucunare('entrada');
  assert.equal(count,3);
 });
+
+test('169 · sessão lembrada após atualização e retorno pelo ícone sem disparos repetidos',async t=>{
+ const boot=app.slice(app.indexOf('async function boot()'),app.indexOf('async function switchMyArea()'));
+ assert.ok(boot.includes('if(!location.hash)await playEntry()'));
+ assert.ok(!boot.includes("getEntriesByType"));
+ assert.ok(boot.includes('!phoneStandalone()||!remoteUser||location.hash||modalOpen||dirtyForm()'));
+ const win=new EventTarget(),doc=Object.assign(new EventTarget(),{hidden:false});
+ for(const [key,value] of Object.entries({window:win,document:doc})){
+  const old=Object.getOwnPropertyDescriptor(globalThis,key);
+  Object.defineProperty(globalThis,key,{configurable:true,value});
+  t.after(()=>old?Object.defineProperty(globalThis,key,old):delete globalThis[key]);
+ }
+ const {watchTucunareReturn}=await import('../tucunare.js?retorno');
+ let n=0;
+ watchTucunareReturn(()=>n++);
+ const visible=hidden=>{doc.hidden=hidden;doc.dispatchEvent(new Event('visibilitychange'));};
+ visible(false);
+ assert.equal(n,0);
+ visible(true);
+ visible(false);
+ visible(false);
+ assert.equal(n,1);
+ win.dispatchEvent(new Event('pagehide'));
+ win.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}));
+ visible(false);
+ assert.equal(n,2);
+});

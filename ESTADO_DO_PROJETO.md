@@ -1,3 +1,7 @@
+## 0.3.108 · Vídeo ao reabrir o Pontal
+
+Melhoria 169. Na conta conectada, a atualização e a retomada pelo ícone também podem mostrar a entrada. Para evitar repetições, o retorno do segundo plano respeita um intervalo de 30 segundos desde o início do vídeo anterior. Se o aparelho bloquear a reprodução automática, toque em Reproduzir vídeo.
+
 ## 0.3.107 · Tucunaré na entrada e na saída
 
 Melhoria 168. A fisgada aparece ao entrar ou abrir o aplicativo com sessão lembrada. A fuga aparece ao sair da conta, depois da desconexão. Cada cena dura cerca de cinco segundos. Os controles de som e Pular ficam na própria cena.

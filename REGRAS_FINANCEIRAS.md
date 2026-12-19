@@ -1,3 +1,7 @@
+## 0.3.108 · Vídeo ao reabrir o Pontal
+
+Melhoria 169. A correção da entrada no aplicativo preserva as regras financeiras e não escreve dados de cobrança, pagamento ou caixa.
+
 ## 0.3.107 · Tucunaré na entrada e na saída
 
 Melhoria 168. A mudança é visual e sonora. As cenas de entrada e saída preservam os lançamentos, saldos, reservas e regras de cálculo.

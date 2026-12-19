@@ -1164,8 +1164,9 @@ body:has(#fund-form) .toast{pointer-events:none}
 /* Filme do lago. O quadro inteiro permanece visível em retrato e paisagem. */
 dialog.tucunare-film[open]{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;overflow:hidden;background:#092530;color:#fff;display:block;box-shadow:none}
 .tucunare-film::backdrop{background:#092530}
-.tucunare-film video{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;opacity:0;transition:opacity .14s}
-.tucunare-film.film-ready video{opacity:1}
+.tucunare-film video{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+body dialog.tucunare-film .film-start:not([hidden]){display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#052638ee;border:1px solid #fff;border-radius:24px;padding:13px 20px;color:white;font:600 16px/1.3 "DM Sans",Arial,sans-serif;white-space:nowrap;cursor:pointer}
+body dialog.tucunare-film .film-start[hidden]{display:none}
 .tucunare-film .film-actions{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px}
 body dialog.tucunare-film .film-actions button{cursor:pointer;min-height:44px;padding:8px 15px;color:white;background:rgba(4,25,35,.76);border:1px solid #ffffff70;border-radius:24px;box-shadow:none;font:600 14px/1.3 "DM Sans",Arial,sans-serif}
 .tucunare-film .film-actions button:focus-visible{outline:3px solid #f2cc77;outline-offset:2px}

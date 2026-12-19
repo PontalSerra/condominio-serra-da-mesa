@@ -1,3 +1,7 @@
+## 0.3.108 · Vídeo ao reabrir o Pontal
+
+Melhoria 169. Corrigida a abertura sem vídeo ao atualizar com uma sessão ativa ou ao voltar pelo ícone. Adicionada reprodução por toque quando o navegador recusa o início automático. Os dois arquivos de vídeo foram mantidos.
+
 ## 0.3.107 · Tucunaré na entrada e na saída
 
 Melhoria 168. O tucunaré aparece ao pôr do sol no lago, com a fisgada ao entrar e o salto de volta à água ao sair da conta. A cena pode ser pulada. O convite de instalação continua disponível após a entrada.

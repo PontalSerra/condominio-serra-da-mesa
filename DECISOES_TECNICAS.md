@@ -1,3 +1,7 @@
+## 0.3.108 · Vídeo ao reabrir o Pontal
+
+Melhoria 169. A entrada com sessão lembrada deixou de exigir o tipo de navegação navigate. O Pontal instalado trata visibilitychange, pagehide e pageshow para restaurar a cena. A retomada não interrompe a edição de formulários, a câmera ou um diálogo. Se até a reprodução sem som for recusada por falta de gesto, a cena oferece reprodução por toque. Permanecem o limite de tempo, Pular e as preferências de redução de movimento e economia de dados.
+
 ## 0.3.107 · Tucunaré na entrada e na saída
 
 Melhoria 168. Dois vídeos verticais H.264/AAC com áudio original e marca do fornecedor. O aplicativo solicita cada cena sob demanda, fora do cache de instalação, para permitir requisições parciais do navegador. A reprodução respeita a redução de movimento e a economia de dados sinalizada pelo navegador. Se o áudio automático for bloqueado, o vídeo tenta iniciar sem som. A preferência manual fica no aparelho. Falha ou demora no carregamento libera a tela.

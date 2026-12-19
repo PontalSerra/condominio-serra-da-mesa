@@ -1,3 +1,7 @@
+## 0.3.108 · Vídeo ao reabrir o Pontal
+
+Melhoria 169. Em WebKit e Chromium com sessão simulada, conferir a entrada inicial, a recarga e o retorno pelo ícone. Verificar que a cena não se repete em retorno imediato nem sobre formulário alterado. Simular o bloqueio de áudio, depois o bloqueio total de reprodução automática, testar Reproduzir vídeo, Pular, falta de rede e redução de movimento. Conferir no iPhone físico após a atualização.
+
 ## 0.3.107 · Tucunaré na entrada e na saída
 
 Melhoria 168. Conferir a entrada com senha, chave de acesso e sessão lembrada. Recarregar a página e acessar a ronda por link direto sem repetir a cena. Conferir Pular, Silenciar e Ativar som, inclusive com áudio automático bloqueado. Testar em retrato e paisagem, sem rede e com redução de movimento. Validar que a sessão já terminou durante a fuga e que uma falha no vídeo libera a navegação.
