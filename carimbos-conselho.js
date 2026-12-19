@@ -1,6 +1,9 @@
 const shortName=name=>{
  const parts=name.trim().split(/\s+/);
- return parts.length>1?parts[0]+' '+parts.at(-1):parts[0];
+ const handwritten=part=>part===part.toLocaleUpperCase('pt-BR')||part===part.toLocaleLowerCase('pt-BR')
+  ?part.toLocaleLowerCase('pt-BR').replace(/(^|[-'’])(\p{L})/gu,(_,separator,letter)=>separator+letter.toLocaleUpperCase('pt-BR'))
+  :part;
+ return (parts.length>1?[parts[0],parts.at(-1)]:parts).map(handwritten).join(' ');
 };
 const calendar=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric'});
 const stampTitles=['CONFERIDO E APROVADO','Conferido e Aprovado','CONFERIDO E APROVADO'];

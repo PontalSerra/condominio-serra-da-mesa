@@ -1,3 +1,7 @@
+## 0.3.104 · Letras manuscritas distintas no Conselho Fiscal
+
+Melhoria 165. Cada assento do Conselho Fiscal usa uma letra cursiva diferente para o nome e a data manuscritos, em tela e no PDF.
+
 ## 0.3.103 · Conferência do Conselho Fiscal e liberação do fechamento
 
 Melhoria 165. Cada aprovação da versão conferida aparece na planilha em tela e no PDF com o carimbo do conselheiro, nome, data em estilo manuscrito e código individual. A emissão de novas faturas exige duas aprovações de três contas distintas do mandato vigente.

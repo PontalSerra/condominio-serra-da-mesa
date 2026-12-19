@@ -1,6 +1,14 @@
 import {pdfLogo,drawLogo} from './marca-documentos.js';
 import {paperJpeg,paperWidth,paperHeight} from './papel-2025.js';
 import {handwritingWidths,handwritingBox,handwritingAscent,handwritingDescent,handwritingLength,handwritingFont} from './invoice-handwriting.js';
+import {councilHandwriting} from './council-handwriting.js';
+
+const seatFonts=[
+ {key:'F3',name:'Caveat-Regular',widths:handwritingWidths,box:handwritingBox,ascent:handwritingAscent,
+  descent:handwritingDescent,length:handwritingLength,font:handwritingFont},
+ {key:'F5',...councilHandwriting[0]},
+ {key:'F6',...councilHandwriting[1]}
+];
 // Geração de PDF local, sem impressão do navegador e sem envio de dados para serviços externos.
 // As células são tratadas exclusivamente como texto.
 const encoder=new TextEncoder();
@@ -42,23 +50,29 @@ function wrap(value,width,size,measure,bold=false){
  return lines;
 }
 function pdfDocument(pageStreams,width,height,paper,gray,stamps){
- const n=pageStreams.length,objects=[],logo=5+2*n,hand=logo+1;
+ const n=pageStreams.length,objects=[],logo=5+2*n;
+ const fonts=seatFonts.filter((_,i)=>stamps.some(stamp=>stamp.seat===i+1));
+ const resources=fonts.map(({key},i)=>'/'+key+' '+(logo+1+3*i)+' 0 R').join(' ');
  objects.push('<< /Type /Catalog /Pages 2 0 R >>');
  objects.push('<< /Type /Pages /Kids ['+pageStreams.map((_,i)=>(5+2*i)+' 0 R').join(' ')+'] /Count '+n+' >>');
  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
  for(let i=0;i<n;i++){
   const pageNo=5+2*i,streamNo=pageNo+1,stream=pageStreams[i].join('\n');
-  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+'] /Resources << /XObject << /Tucunare '+(5+2*n)+' 0 R >> '+(paper?'/ExtGState << /PaperInk << /Type /ExtGState /BM /Multiply >> >> ':'')+'/Font << /F1 3 0 R /F2 4 0 R '+(stamps?'/F3 '+hand+' 0 R /F4 '+(hand+3)+' 0 R ':'')+'>> >> /Contents '+streamNo+' 0 R >>');
+  const fontResources=stamps.length?resources+' /F4 '+(logo+1+3*fonts.length)+' 0 R':'';
+  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+'] /Resources << /XObject << /Tucunare '+logo+' 0 R >> '+(paper?'/ExtGState << /PaperInk << /Type /ExtGState /BM /Multiply >> >> ':'')+'/Font << /F1 3 0 R /F2 4 0 R '+fontResources+' >> >> /Contents '+streamNo+' 0 R >>');
   objects.push('<< /Length '+encoder.encode(stream).length+' >>\nstream\n'+stream+'\nendstream');
  }
  objects.push(pdfLogo(gray));
- if(stamps)objects.push(
-  `<< /Type /Font /Subtype /TrueType /BaseFont /Caveat-Regular /FirstChar 32 /LastChar 255 /Widths [${handwritingWidths.join(' ')}] /Encoding /WinAnsiEncoding /FontDescriptor ${hand+1} 0 R >>`,
-  `<< /Type /FontDescriptor /FontName /Caveat-Regular /Flags 32 /FontBBox [${handwritingBox}] /ItalicAngle 0 /Ascent ${handwritingAscent} /Descent ${handwritingDescent} /CapHeight 660 /StemV 70 /FontFile2 ${hand+2} 0 R >>`,
-  `<< /Length ${handwritingFont.length+1} /Length1 ${handwritingLength} /Filter [/ASCIIHexDecode /FlateDecode] >>\nstream\n${handwritingFont}>\nendstream`,
-  '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>'
- );
+ for(const [i,font] of fonts.entries()){
+  const descriptor=logo+2+3*i;
+  objects.push(
+   `<< /Type /Font /Subtype /TrueType /BaseFont /${font.name} /FirstChar 32 /LastChar 255 /Widths [${font.widths.join(' ')}] /Encoding /WinAnsiEncoding /FontDescriptor ${descriptor} 0 R >>`,
+   `<< /Type /FontDescriptor /FontName /${font.name} /Flags 32 /FontBBox [${font.box}] /ItalicAngle 0 /Ascent ${font.ascent} /Descent ${font.descent} /CapHeight 660 /StemV 70 /FontFile2 ${descriptor+1} 0 R >>`,
+   `<< /Length ${font.font.length+1} /Length1 ${font.length} /Filter [/ASCIIHexDecode /FlateDecode] >>\nstream\n${font.font}>\nendstream`
+  );
+ }
+ if(stamps.length)objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>');
  let pdf='%PDF-1.4\n',offsets=[];
  objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
  const xref=pdf.length;
@@ -74,11 +88,12 @@ const councilDesigns=[
 const fixed=value=>Number(value.toFixed(3));
 function councilStamp(stamp,x,y,measure){
  const design=councilDesigns[stamp.seat-1],{ink,titleSize}=design;
+ const handwriting=seatFonts[stamp.seat-1],hand=handwriting.key;
  const w=design.width/2;
  const slope=design.tilt*Math.PI/180,c=fixed(Math.cos(slope)),s=fixed(Math.sin(slope));
  const pen='0.08 0.26 0.54';
- const estimate=(value,size,font)=>font==='F3'
-  ?Array.from(latin(value),ch=>handwritingWidths[ch.charCodeAt(0)-32]||0).reduce((a,b)=>a+b,0)*size/1000
+ const estimate=(value,size,font)=>font===hand
+  ?Array.from(latin(value),ch=>handwriting.widths[ch.charCodeAt(0)-32]||0).reduce((a,b)=>a+b,0)*size/1000
   :measure(value,size,font!=='F1');
  function text(value,baseline,size,font,color,center=0,stroke=false){
   const fontSize=Math.min(size,size*(design.width-14)/Math.max(1,estimate(value,size,font)));
@@ -111,15 +126,15 @@ function councilStamp(stamp,x,y,measure){
   }).join(' ');
   return `q ${-w} ${baseline-2} ${2*w} ${titleSize+5} re ${chips} W* n ${ink} RG 0.24 w ${text(title,baseline,titleSize,font,ink,0,stamp.seat===3)} Q`;
  });
- const phrase='Conferido em',first=estimate(phrase,8,'F1'),second=estimate(stamp.date,14,'F3');
+ const phrase='Conferido em',first=estimate(phrase,8,'F1'),second=estimate(stamp.date,14,hand);
  return [
   `q ${c} ${s} ${-s} ${c} ${fixed(x)} ${fixed(y)} cm`,
   `${ink} RG ${design.thickness} w 1 J 1 j`,...outline,
   `${ink} rg ${smudges} f`,...pitted,
   `${ink} RG 0.5 w ${-w+14} 6 m ${w-14} 6 l S`,
-  text(stamp.signature,8,19,'F3',pen),
+  text(stamp.signature,8,19,hand,pen),
   text(stamp.name,-6,9,'F1',ink),text('Conselheiro Fiscal',-17,8,'F1',ink),
-  text(phrase,-29,8,'F1',ink,-(second+5)/2),text(stamp.date,-29,14,'F3',pen,(first+5)/2),
+  text(phrase,-29,8,'F1',ink,-(second+5)/2),text(stamp.date,-29,14,hand,pen,(first+5)/2),
   text('ID da conferência: '+stamp.code,-40,7.8,'F2',ink),'Q'
  ].join('\n');
 }
@@ -266,7 +281,7 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
  }
  pages.push(ops);
  pages.forEach((ops,i)=>ops.push(footer+' BT /F1 8 Tf 1 0 0 1 '+(width-right-75).toFixed(2)+' 18 Tm <'+hex('Página '+(i+1)+' de '+pages.length)+'> Tj ET'));
- return pdfDocument(pages,width,height,paper,report.grayscale,stamps.length>0);
+ return pdfDocument(pages,width,height,paper,report.grayscale,stamps);
 }
 
 // Converte só o conteúdo do documento exibido. Controles e conteúdo oculto ficam fora.

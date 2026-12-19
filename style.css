@@ -1130,3 +1130,16 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 .council-stamp-hand { font: 1.12rem/1 "Pontal Caveat", cursive; color: #204d91; }
 .council-stamp-signature { border-bottom: 1px solid var(--stamp-ink); padding: 0 5px; font-size: 1.5rem; }
 [data-theme="dark"] .council-stamps { background-color: #f1f5f6; border-radius: 6px; }
+
+@font-face {
+  font-family: "Pontal Bad Script";
+  src: url("assets/Bad-Script.woff") format("woff");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pontal Nothing You Could Do";
+  src: url("assets/Nothing-You-Could-Do.woff") format("woff");
+  font-display: swap;
+}
+.council-stamp-2 .council-stamp-hand { font-family: "Pontal Bad Script", cursive; }
+.council-stamp-3 .council-stamp-hand { font-family: "Pontal Nothing You Could Do", cursive; }

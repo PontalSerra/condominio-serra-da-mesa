@@ -1,3 +1,7 @@
+## 0.3.104 · Letras manuscritas distintas no Conselho Fiscal
+
+Melhoria 165. Conferir as três letras manuscritas na tela e no PDF, inclusive datas, acentos e nomes compridos. Os testes de aprovação e emissão permanecem na mesma suíte.
+
 ## 0.3.103 · Conferência do Conselho Fiscal e liberação do fechamento
 
 Melhoria 165. Conferir carimbos por assento, código único, data de Brasília, PDFs e leitura no celular. A primeira aprovação, votos duplicados e versões antigas não liberam a emissão. Duas aprovações distintas da versão atual permitem o fechamento e mantêm o vínculo com a conferência no histórico.
