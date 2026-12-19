@@ -1,3 +1,4 @@
+import {documentMark} from './marca-documentos.js';
 export function reopeningBlockers(store,period,{retainInvoices=false}={}){
  const errors=[];
  if(!period||period.status!=='closed')return ['O mês não está fechado.'];
@@ -11,6 +12,6 @@ export function reopeningBlockers(store,period,{retainInvoices=false}={}){
  return errors;
 }
 export function simulationHtml(period,calc,{h,brl}){
- return `<article class="admin-report"><h2>Simulação de fechamento</h2><p><b>${h(period.id)} — somente conferência, sem emissão de faturas.</b></p><p>Usa os últimos dados salvos. A simulação não aprova faturas, não altera saldos e não envia mensagens.</p>${calc.errors.length?`<div class="note alert"><b>Resultado provisório. Pendências:</b><ul>${calc.errors.map(e=>`<li>${h(e)}</li>`).join('')}</ul></div>`:''}<div class="table-wrap"><table><thead><tr><th>Responsável</th><th>Lotes</th><th>Total do mês</th></tr></thead><tbody>${calc.result.map(r=>`<tr><td>${h(r.owner.name)}</td><td>${h(r.lots.map(l=>l.number).join(', '))}</td><td>${brl(r.total)}</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="2">Total simulado</th><th>${brl(calc.result.reduce((sum,r)=>sum+r.total,0))}</th></tr></tfoot></table></div><button class="btn primary no-print" data-action="print">Imprimir / salvar PDF da simulação</button></article>`;
+ return `<article class="admin-report">${documentMark}<h2>Simulação de fechamento</h2><p><b>${h(period.id)} — somente conferência, sem emissão de faturas.</b></p><p>Usa os últimos dados salvos. A simulação não aprova faturas, não altera saldos e não envia mensagens.</p>${calc.errors.length?`<div class="note alert"><b>Resultado provisório. Pendências:</b><ul>${calc.errors.map(e=>`<li>${h(e)}</li>`).join('')}</ul></div>`:''}<div class="table-wrap"><table><thead><tr><th>Responsável</th><th>Lotes</th><th>Total do mês</th></tr></thead><tbody>${calc.result.map(r=>`<tr><td>${h(r.owner.name)}</td><td>${h(r.lots.map(l=>l.number).join(', '))}</td><td>${brl(r.total)}</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="2">Total simulado</th><th>${brl(calc.result.reduce((sum,r)=>sum+r.total,0))}</th></tr></tfoot></table></div><button class="btn primary no-print" data-action="print">Imprimir / salvar PDF da simulação</button></article>`;
 }
 

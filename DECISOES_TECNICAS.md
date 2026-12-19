@@ -1,3 +1,7 @@
+## 0.3.98 · Tucunaré nos documentos do Pontal
+
+Melhoria 158. A marca oficial de assets/icon-192.png acompanha a visualização e a impressão dos documentos. Os PDFs incorporam o tucunaré uma vez por arquivo e o desenham em cada página. No histórico de 2025, a reprodução em cinza preserva o papel envelhecido. As planilhas usam uma imagem por aba, sem deslocar as células. Manter a marca em novos modelos e nas reemissões.
+
 ## 0.3.97 · Papel de jornal no histórico de 2025
 
 A interface e o gerador de PDF compartilham a mesma textura estática sem informações de moradores. A imagem faz parte do pacote verificado da aplicação. O PDF histórico usa o fundo por página e mantém os recortes da composição em escala de cinza. As datas das despesas são avaliadas por registro nas listas mistas. O fundo do visualizador fica separado da imagem ou PDF original.

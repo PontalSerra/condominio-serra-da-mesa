@@ -1,3 +1,7 @@
+## 0.3.98 · Tucunaré nos documentos do Pontal
+
+Melhoria 158. Faturas e recibos de registros existentes recebem a marca ao abrir, imprimir ou exportar novamente. A atualização abrange relatórios, resumos de despesas, imagens de energia solar, planilhas Excel, etiquetas da ronda, Estatuto e Guia do Morador. Para obter a marca em cópias baixadas anteriormente, gerar uma nova via.
+
 ## 0.3.97 · Papel de jornal no histórico de 2025
 
 Melhoria 157. Faturas e despesas de 2025 recebem o fundo de papel envelhecido. O acervo usa as mesmas consultas e permissões da versão anterior. Alteração de apresentação sem migração. Para desfazer, restaurar os arquivos da versão 0.3.96 com a versão de cache correspondente.

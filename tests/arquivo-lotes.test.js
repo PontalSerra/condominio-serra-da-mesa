@@ -104,5 +104,6 @@ test('157 · Faturas e Pix, histórico, tabela e PDF local com a textura exclusi
   assert.equal((pdf.match(/\/CS \/G /g)||[]).length,count);
  }
  const regular=Buffer.from(makeReportPdf({title:'Relatório',portrait:true,grayscale:true})).toString();
- assert.doesNotMatch(regular,/\/DCT|PaperInk/);
+ assert.doesNotMatch(regular,/\/DCT\b|PaperInk/);
+ assert.match(regular,/\/Tucunare Do/);
 });

@@ -1,3 +1,7 @@
+## 0.3.98 · Tucunaré nos documentos do Pontal
+
+Melhoria 158. Conferir a presença do tucunaré nas vias de faturas, recibos e relatórios, inclusive nas várias páginas de um pacote e nas abas do Excel. Validar a leitura do QR em PDF, o histórico em cinza e a largura da tela em 320, 390 e 1280 px com dados fictícios. Comparar o texto do Estatuto e do Guia com a versão anterior e conferir os links do Guia.
+
 ## 0.3.97 · Papel de jornal no histórico de 2025
 
 Comparar as faturas de 2025 no perfil de morador, em Faturas e Pix e nos Relatórios. Conferir a textura na lista, na tabela, no detalhe e no PDF de uma página. Verificar a leitura em telas estreitas, a consulta de despesas com anos misturados e a abertura de anexos sem filtros de cor. Confirmar que os controles administrativos seguem restritos.

@@ -1,3 +1,4 @@
+import {documentMark} from './marca-documentos.js';
 import {competenceText} from './cobrancas-individuais.js';
 import {money} from './finance.js';
 import {compareLots,firstLot} from './ordenacao.js';
@@ -58,7 +59,7 @@ export function monthlyPhoneHtml(report,{h,exportable=false}){
  const cells=row=>[...(names?['<td>'+h(row[1])+'</td>']:[]),...row.slice(1+shift,6+shift).map(value=>'<td>'+amount(value)+'</td>')].join('');
  const statusIndex=6+shift;
  return `<article class="closing-phone-report" aria-label="Resumo mensal por lotes">
- <p class="closing-phone-meta">${report.rows.length} faturas · Valores em R$ · ${names?'Com nomes dos responsáveis':'Somente números dos lotes'}</p>
+ <p class="closing-phone-meta">${documentMark}${report.rows.length} faturas · Valores em R$ · ${names?'Com nomes dos responsáveis':'Somente números dos lotes'}</p>
  <div class="closing-phone-table"><table aria-label="Valores por lote"><thead><tr>${report.headers.slice(0,6+shift).map(label=>`<th scope="col">${h(label)}</th>`).join('')}</tr></thead>
  <tbody>${report.rows.map(row=>{
   const status=row[statusIndex],[state,mark]=labels[status]||['neutral','?'];

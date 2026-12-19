@@ -1,3 +1,4 @@
+import {documentBrand} from './marca-documentos.js';
 import {archiveDate} from './papel-2025.js';
 import {queryView} from './consultas-caixa.js';
 import {ownerLedger} from './saldos.js';
@@ -435,7 +436,7 @@ function dueDateButton(entry,h){
 
 export function financialEntryDetails(entry,{h,brl,fmtDate,today}){
  const payable=entry.direction==='payable',recording=payable?'Registrar pagamento':'Registrar recebimento';
- const html=`<p>${h(entry.category)}${entry.supplier?' · '+h(entry.supplier):''} · Vencimento ${h(fmtDate(entry.due_on))} · ${h(status(entry,today))}</p>
+ const html=`${documentBrand}<p>${h(entry.category)}${entry.supplier?' · '+h(entry.supplier):''} · Vencimento ${h(fmtDate(entry.due_on))} · ${h(status(entry,today))}</p>
   <p>Valor total <strong>${brl(entry.amount)}</strong> · Saldo <strong>${amount(entry.balance,brl)}</strong></p>
   ${entry.cancellation_reason?`<p class="note">${h(entry.cancellation_reason)}</p>`:''}
   ${entry.balance>0?`<button class="btn primary" data-action="finance-settle" data-id="${h(entry.id)}">${recording}</button>`:''}

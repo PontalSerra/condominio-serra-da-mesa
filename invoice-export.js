@@ -1,3 +1,4 @@
+import {pdfLogo,drawLogo} from './marca-documentos.js';
 import {invoicePrintScale} from './invoice-print.js';
 import {compareLots} from './ordenacao.js';
 
@@ -23,9 +24,9 @@ function pdfFile(pages){
  const objects=[
   '<< /Type /Catalog /Pages 2 0 R >>',
   '<< /Type /Pages /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] /Count '+pages.length+' >>',
-  ...pages.map((_,i)=>`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${WIDTH} ${HEIGHT}] /Resources << /Font << /F1 ${font} 0 R /F2 ${font+1} 0 R /F3 ${font+2} 0 R >> >> /Contents ${firstStream+i} 0 R >>`),
+  ...pages.map((_,i)=>`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${WIDTH} ${HEIGHT}] /Resources << /XObject << /Tucunare ${firstStream+pages.length} 0 R >> /Font << /F1 ${font} 0 R /F2 ${font+1} 0 R /F3 ${font+2} 0 R >> >> /Contents ${firstStream+i} 0 R >>`),
   ...['Helvetica','Helvetica-Bold','Courier'].map(name=>'<< /Type /Font /Subtype /Type1 /BaseFont /'+name+' /Encoding /WinAnsiEncoding >>'),
-  ...pages.map(body=>`<< /Length ${body.length} >>\nstream\n${body}\nendstream`)
+  ...pages.map(body=>`<< /Length ${body.length} >>\nstream\n${body}\nendstream`),pdfLogo()
  ];
  let pdf='%PDF-1.4\n';const offsets=[];
  objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
@@ -65,11 +66,14 @@ function invoicePage(data,{measure=fallbackMeasure,matrix}={}){
  function rect(x,top,w,h,color){ops.push({kind:'rect',x,y:top,w,h,color});}
  function label(s){block(s,{font:'F2',z:9});}
  const headerTop=y;
- block('ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA',{x:12,w:INNER-24,z:9,font:'F2',color:'1 1 1'});
- block('PONTAL DA SERRA',{x:12,w:INNER-24,z:19,font:'F2',color:'1 1 1'});
- block(data.address,{x:12,w:INNER-24,z:8,color:'1 1 1'});
- block([data.title||'Fatura individual',data.period,data.due].filter(Boolean).join(' · '),{x:12,w:INNER-24,z:10,font:'F2',color:'1 1 1'});
- y+=8;ops.unshift({kind:'rect',x:0,y:headerTop,w:INNER,h:y,color:'0.07 0.24 0.29'});
+ y+=6;
+ block('ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA',{x:72,w:INNER-84,z:9,font:'F2',color:'1 1 1'});
+ block('PONTAL DA SERRA',{x:72,w:INNER-84,z:19,font:'F2',color:'1 1 1'});
+ block(data.address,{x:72,w:INNER-84,z:8,color:'1 1 1'});
+ block([data.title||'Fatura individual',data.period,data.due].filter(Boolean).join(' · '),{x:72,w:INNER-84,z:10,font:'F2',color:'1 1 1'});
+ y=Math.max(y+8,65);
+ ops.push({kind:'logo',x:10,y:(y-50)/2,w:50});
+ ops.unshift({kind:'rect',x:0,y:headerTop,w:INNER,h:y,color:'0.07 0.24 0.29'});
  y+=10;
  block(data.status,{font:'F2',z:10});
  block(data.owner,{font:'F2',z:13});
@@ -107,6 +111,7 @@ function invoicePage(data,{measure=fallbackMeasure,matrix}={}){
  const origin=MARGIN+(INNER-INNER*scale)/2;
  const X=x=>n(origin+x*scale),Y=t=>n(HEIGHT-MARGIN-t*scale);
  return ops.map(o=>{
+  if(o.kind==='logo')return drawLogo(X(o.x),Y(o.y+o.w),n(o.w*scale));
   if(o.kind==='text')return `${o.color} rg BT /${o.font} ${n(o.z*scale)} Tf 1 0 0 1 ${X(o.x)} ${Y(o.y)} Tm <${hex(o.s)}> Tj ET`;
   if(o.kind==='rect')return `${o.color} rg ${X(o.x)} ${Y(o.y+o.h)} ${n(o.w*scale)} ${n(o.h*scale)} re f`;
   const {matrix:m}=o,unit=o.w/(m.size+8),parts=[`1 1 1 rg ${X(o.x)} ${Y(o.y+o.h)} ${n(o.w*scale)} ${n(o.h*scale)} re f`,'0 0 0 rg'];

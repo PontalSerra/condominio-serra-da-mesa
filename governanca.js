@@ -1,3 +1,4 @@
+import {documentMark} from './marca-documentos.js';
 import { fillGovernancePortraits } from './conselho-inicial.js';
 import { PORTRAITS_BUCKET } from './cadastro-pessoal.js';
 import { STATUTE_HASH, STATUTE_TEXT } from './estatuto-texto.js';
@@ -124,7 +125,7 @@ function statuteView(items, available, { h, fmtDate, admin, demo, today }) {
   return `<section class="card statute-panel">
     <div class="sect no-print"><div><h2>Estatuto do Pontal da Serra</h2><p>${status}</p></div>
       <div class="actions">${statuteLink()}<a class="btn outline" href="${STATUTE_PDF}" download>Baixar PDF do Estatuto</a></div></div>
-    <article class="statute-text" lang="pt-BR" aria-label="Texto integral do Estatuto">${STATUTE_TEXT}</article>
+    <article class="statute-text" lang="pt-BR" aria-label="Texto integral do Estatuto">${documentMark}${STATUTE_TEXT}</article>
     <div class="statute-actions no-print">
       ${open ? `<p>Aprovação com ${h(current.minimum_yes)} de ${h(current.eligible)} votos habilitados.</p>` : ''}
       ${action}

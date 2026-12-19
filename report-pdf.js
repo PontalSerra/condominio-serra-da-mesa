@@ -1,3 +1,4 @@
+import {pdfLogo,drawLogo} from './marca-documentos.js';
 import {paperJpeg,paperWidth,paperHeight} from './papel-2025.js';
 // Geração de PDF local, sem impressão do navegador e sem envio de dados para serviços externos.
 // As células são tratadas exclusivamente como texto.
@@ -39,7 +40,7 @@ function wrap(value,width,size,measure,bold=false){
  if(line)lines.push(line);
  return lines;
 }
-function pdfDocument(pageStreams,width,height,paper){
+function pdfDocument(pageStreams,width,height,paper,gray){
  const n=pageStreams.length,objects=[];
  objects.push('<< /Type /Catalog /Pages 2 0 R >>');
  objects.push('<< /Type /Pages /Kids ['+pageStreams.map((_,i)=>(5+2*i)+' 0 R').join(' ')+'] /Count '+n+' >>');
@@ -47,9 +48,10 @@ function pdfDocument(pageStreams,width,height,paper){
  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
  for(let i=0;i<n;i++){
   const pageNo=5+2*i,streamNo=pageNo+1,stream=pageStreams[i].join('\n');
-  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+'] /Resources << '+(paper?'/ExtGState << /PaperInk << /Type /ExtGState /BM /Multiply >> >> ':'')+'/Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamNo+' 0 R >>');
+  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+'] /Resources << /XObject << /Tucunare '+(5+2*n)+' 0 R >> '+(paper?'/ExtGState << /PaperInk << /Type /ExtGState /BM /Multiply >> >> ':'')+'/Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamNo+' 0 R >>');
   objects.push('<< /Length '+encoder.encode(stream).length+' >>\nstream\n'+stream+'\nendstream');
  }
+ objects.push(pdfLogo(gray));
  let pdf='%PDF-1.4\n',offsets=[];
  objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
  const xref=pdf.length;
@@ -81,14 +83,16 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
    const jpg=Array.from(atob(paperJpeg),c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
    ops.push('q '+width+' 0 0 '+height+' 0 0 cm BI /W '+paperWidth+' /H '+paperHeight+' /CS /RGB /BPC 8 /F [/AHx /DCT] ID\n'+jpg+'>\nEI Q');
    ops.push('0.18 g '+left+' '+(y-88)+' '+usable+' 96 re f');
-   put(left+15,y-13,'ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA',10,true,'1 g');
-   put(left+15,y-43,'PONTAL DA SERRA',25,true,'1 g');
-   put(left+15,y-69,report.period,15,true,'1 g');
+   ops.push(drawLogo(left+12,y-71,62));
+   put(left+86,y-13,'ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA',10,true,'1 g');
+   put(left+86,y-43,'PONTAL DA SERRA',25,true,'1 g');
+   put(left+86,y-69,report.period,15,true,'1 g');
    y-=120;
    for(const line of wrap(report.title,usable,15,measure,true)){put(left,y,line,15,true);y-=21;}
    return;
   }
-  put(left,y,'PONTAL DA SERRA · RELATÓRIO',12,true);y-=22;
+  ops.push(drawLogo(left,y-23,38));
+  put(left+49,y-8,'PONTAL DA SERRA · RELATÓRIO',12,true);y-=43;
   for(const line of wrap(report.title||'Relatório',usable,13,measure,true)){put(left,y,line,13,true);y-=17;}
   const metadata=[report.period&&((report.periodLabel||'Competência')+': '+report.period),report.privacy].filter(Boolean).join(' · ');
   for(const line of wrap(metadata,usable,9,measure)){put(left,y,line,9);y-=13;}
@@ -169,13 +173,13 @@ export function makeReportPdf(report,{measure=(s,z)=>s.length*z*0.68}={}){
  }
  pages.push(ops);
  pages.forEach((ops,i)=>ops.push(footer+' BT /F1 8 Tf 1 0 0 1 '+(width-right-75).toFixed(2)+' 18 Tm <'+hex('Página '+(i+1)+' de '+pages.length)+'> Tj ET'));
- return pdfDocument(pages,width,height,paper);
+ return pdfDocument(pages,width,height,paper,report.grayscale);
 }
 
 // Converte só o conteúdo do documento exibido. Controles e conteúdo oculto ficam fora.
 export function reportFromElement(root,title){
  if(!root)throw Error('Abra o documento antes de gerar o PDF.');
- const omit='.no-print,[hidden],button,input,select,textarea,script,style,svg';
+ const omit='[data-document-brand],.no-print,[hidden],button,input,select,textarea,script,style,svg';
  const clone=root.cloneNode(true);
  clone.querySelectorAll('button[data-pdf-text]').forEach(el=>el.replaceWith(el.textContent));
  clone.querySelectorAll('br').forEach(el=>el.replaceWith(' '));

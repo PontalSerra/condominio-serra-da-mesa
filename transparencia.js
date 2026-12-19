@@ -1,3 +1,4 @@
+import {documentMark} from './marca-documentos.js';
 import {leituraAgua, detalheLeitura, volumeAgua} from './agua.js';
 /* Projeção coletiva sem nomes, IDs, saldos ou leituras individuais alheias. */
 import {money,expenseValue} from './finance.js';
@@ -30,7 +31,7 @@ export function reportHtml(report,invoice,ui) {
   if(consolidated){
    labels.lighting='Iluminação pública, energia e água do caseiro';labels.provision13='13º salário e férias';
   }
-  return `<article class="monthly-report"><header class="report-heading"><h2>Explicação de ${h(labelMonth(r.period_id))}</h2>
+  return `<article class="monthly-report"><header class="report-heading">${documentMark}<h2>Explicação de ${h(labelMonth(r.period_id))}</h2>
    ${r.due_date?'<p>Vencimento em '+h(fmtDate(r.due_date))+'</p>':''}</header>
    ${r.status==='closed'?'':'<p class="note">Rascunho. Os valores ainda podem mudar.</p>'}
    ${table('Totais do condomínio',Object.entries(labels).filter(([key])=>r.totals[key]).map(([key,label])=>row(label,brl(r.totals[key]))).join('')+row('Total da competência',brl(r.totals.monthly)))}
@@ -79,7 +80,7 @@ export function reportHtml(report,invoice,ui) {
   if(amount===0&&(consolidated||key.startsWith('rounding')))return '';
   return row(label,brl(amount));
  }).join('');
- return `<article class="monthly-report"><header class="report-heading"><p class="eyebrow">Pontal da Serra • Prestação de contas</p><h2>Explicação de ${h(labelMonth(r.period_id))}</h2><p>${r.status==='closed'?`Mês encerrado em ${h(fmtDate(r.closed_at))}. Valores preservados no fechamento.`:'EXPLICAÇÃO PROVISÓRIA — mês em rascunho, sujeito a alteração. Não é fatura e não autoriza pagamento.'}</p>${r.published_at?`<p>Prévia disponibilizada em ${h(fmtDate(r.published_at))}.</p>`:''}${r.pending?.length?`<div class="note warn">${r.pending.map(x=>h(x)).join('<br>')}</div>`:''}<p>Vencimento: ${h(fmtDate(r.due_date))} • Próxima leitura prevista: ${h(fmtDate(r.dates.next))}</p></header>
+ return `<article class="monthly-report"><header class="report-heading">${documentMark}<p class="eyebrow">Pontal da Serra • Prestação de contas</p><h2>Explicação de ${h(labelMonth(r.period_id))}</h2><p>${r.status==='closed'?`Mês encerrado em ${h(fmtDate(r.closed_at))}. Valores preservados no fechamento.`:'EXPLICAÇÃO PROVISÓRIA — mês em rascunho, sujeito a alteração. Não é fatura e não autoriza pagamento.'}</p>${r.published_at?`<p>Prévia disponibilizada em ${h(fmtDate(r.published_at))}.</p>`:''}${r.pending?.length?`<div class="note warn">${r.pending.map(x=>h(x)).join('<br>')}</div>`:''}<p>Vencimento: ${h(fmtDate(r.due_date))} • Próxima leitura prevista: ${h(fmtDate(r.dates.next))}</p></header>
  <div class="note">Aqui você confere as contas coletivas e sua própria parcela. Saldos, pagamentos e leituras individuais de outros condôminos permanecem privados. Os totais abaixo se referem à competência, sem saldos anteriores. Para conferir pagamentos, débitos anteriores e o saldo atualizado, consulte Minhas faturas e Meus pagamentos.</div>
  ${table('1. Energia geral e conciliação',
   row('Data da leitura geral',fmtDate(r.dates.general))+row('Medidor geral: anterior → atual',`${value(e.previous)} → ${value(e.current)}`)+row('Consumo geral',`${nf(e.kwh)} kWh`)+row('Valor da conta geral',brl(e.invoice))+row('Tarifa utilizada',`R$ ${precise(e.rate)} / kWh`,'Quando não há tarifa manual, utiliza-se conta geral ÷ consumo geral. A conciliação abaixo verifica os componentes.')+

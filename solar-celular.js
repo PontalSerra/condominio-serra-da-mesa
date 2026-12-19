@@ -1,5 +1,5 @@
 // Resumo do investimento para envio individual da imagem. Nenhum dado pessoal no arquivo.
-export function drawSolar(c,entries,stamp){
+export function drawSolar(c,entries,stamp,logo){
  const rows=entries.slice().sort((a,b)=>parseInt(a.lot[0])-parseInt(b.lot[0])||a.lot.join().localeCompare(b.lot.join()));
  if(!rows.length||rows.some(x=>!x.lot.length||!Number.isSafeInteger(x.due)||!Number.isSafeInteger(x.paid)))throw Error('Confira os dados da energia solar.');
  const sum=f=>rows.reduce((s,r)=>s+f(r),0),paid=sum(r=>r.paid),due=sum(r=>r.due),credit=sum(r=>Math.max(0,r.paid-r.due)),pending=due-paid+credit;
@@ -11,10 +11,11 @@ export function drawSolar(c,entries,stamp){
  const rowH=46,foot=350+rows.length*rowH;
  c.canvas.width=1080;c.canvas.height=foot+144;
  rect(0,0,1080,foot+144,white);rect(0,0,1080,237,ink);rect(0,0,1080,9,gold);
- txt('PONTAL DA SERRA',40,55,31,gold,'left',true);
+ if(logo)c.drawImage(logo,35,23,112,112);
+ txt('PONTAL DA SERRA',logo?165:40,55,31,gold,'left',true);
  txt(stamp+'  •  Brasília',1040,55,29,white,'right');
- txt('Energia solar',38,126,69,white,'left',true);
- txt(rows.length+' cotas   •   R$ '+cash(due),1040,122,35,white,'right',true);
+ txt('Energia solar',logo?163:38,126,65,white,'left',true,432);
+ txt(rows.length+' cotas   •   R$ '+cash(due),1040,122,35,white,'right',true,422);
  txt('Recebido',40,199,34,white);txt('R$ '+cash(paid),521,199,37,gold,'right',true);
  txt('A receber',573,199,34,white);txt('R$ '+cash(pending),1040,199,37,gold,'right',true);
  rect(0,237,1080,60,'#e1f2ed');
@@ -53,7 +54,10 @@ export async function solarPicture(data,now=new Date()){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  if(!ctx)throw Error('Este aparelho não conseguiu gerar a imagem.');
  const stamp=now.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','');
- drawSolar(ctx,solarRows(data),stamp);
+ const logo=new Image();
+ logo.src='assets/icon-192.png';
+ await logo.decode();
+ drawSolar(ctx,solarRows(data),stamp,logo);
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  if(!blob)throw Error('Tente gerar a imagem novamente.');
  return {blob,name:'Pontal_Solar_'+stamp.slice(0,10).replaceAll('/','-')+'.png'};

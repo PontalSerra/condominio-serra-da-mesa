@@ -1,3 +1,4 @@
+import {documentMark} from './marca-documentos.js';
 // Consulta sob demanda. Nenhum arquivo ou relatório é salvo no cache da interface.
 import {archiveDate} from './papel-2025.js';
 import {openOriginal} from './arquivo-lotes.js';
@@ -26,7 +27,7 @@ export function paidCard(r,index,{h,brl,fmtDate,admin}){
  const docs=[...(r.proof?[{kind:'Comprovante',path:r.proof}]:[]),...r.files];
  return `<article class="card${archiveDate(r.paid_on)?' paper-2025 paper-expense':''}" style="overflow-wrap:anywhere;margin:12px 0">
  <div class="sect"><span class="pill green">Pago em ${h(fmtDate(r.paid_on))}</span><strong style="font-size:1.18em">${brl(Number(r.amount))}</strong></div>
- <h3 style="margin:10px 0 4px">${h(r.description)}</h3>
+ <h3 style="margin:10px 0 4px">${documentMark}${h(r.description)}</h3>
  <p class="mini">${h(r.category)}</p>
  ${docs.map((d,n)=>`<div class="actions" style="margin-top:8px">
  <button class="btn outline" type="button" data-doc="${index}" data-file="${n}">Abrir ${h(archiveLabel(d))}${docs.filter(v=>v.kind===d.kind).length>1?' '+(docs.slice(0,n+1).filter(v=>v.kind===d.kind).length):''}</button>

@@ -1,3 +1,7 @@
+## 0.3.98 · Tucunaré nos documentos do Pontal
+
+Melhoria 158. Aplicação do tucunaré oficial às emissões e reemissões do Pontal, inclusive às faturas históricas e aos recibos já registrados. O conteúdo textual do Estatuto e do Guia do Morador foi preservado.
+
 ## 0.3.97 · Papel de jornal no histórico de 2025
 
 Melhoria 157. As faturas de 2025 e os resumos em PDF usam papel de jornal envelhecido. O mesmo fundo distingue as despesas de 2025 nas consultas do condomínio e da administração. Os documentos anexados continuam com a aparência original.

@@ -1,3 +1,5 @@
+import {writePontalWorkbook} from './marca-planilhas.js';
+import {documentBrand} from './marca-documentos.js';
 import {loadSheets} from './planilhas.js';
 import {preferenciasDeToque,preferenciaDeLetras} from './botoes.js';
 import {leituraAgua, metrosCubicos, volumeAgua} from './agua.js';
@@ -250,7 +252,7 @@ async function backup(sb,data,divisor){
  }
  const book=XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(table),'Leituras');
- files.push({name:'Leituras.xlsx',bytes:new Uint8Array(XLSX.write(book,{type:'array',bookType:'xlsx'}))});
+ files.push({name:'Leituras.xlsx',bytes:writePontalWorkbook(book,XLSX)});
  const zip=URL.createObjectURL(photoZip(files)),a=document.createElement('a');
  a.href=zip;a.download='Pontal_Ronda_'+data.period+'.zip';a.click();
  setTimeout(()=>URL.revokeObjectURL(zip),3000);
@@ -375,7 +377,7 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
   }
   if(action==='label'&&meter?.code){
    const dialog=document.createElement('dialog');dialog.className='ronda-dialog ronda-label';
-   dialog.innerHTML=`<form method="dialog" class="no-print"><button class="btn outline">Fechar</button></form><h2>${h(meter.label)} · ${h(kinds[meter.kind])}</h2><canvas aria-label="Etiqueta QR"></canvas><p>${h(meter.code)}</p><button type="button" class="btn primary no-print">Imprimir etiqueta</button>`;
+   dialog.innerHTML=`<form method="dialog" class="no-print"><button class="btn outline">Fechar</button></form>${documentBrand}<h2>${h(meter.label)} · ${h(kinds[meter.kind])}</h2><canvas aria-label="Etiqueta QR"></canvas><p>${h(meter.code)}</p><button type="button" class="btn primary no-print">Imprimir etiqueta</button>`;
    host.append(dialog);
    await window.QRCode.toCanvas(dialog.querySelector('canvas'),meter.code,{width:215,errorCorrectionLevel:'M'});
    dialog.querySelector('[type="button"]').onclick=()=>{document.body.classList.add('printing-ronda-label');window.print();document.body.classList.remove('printing-ronda-label');};

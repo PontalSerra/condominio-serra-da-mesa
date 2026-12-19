@@ -1,3 +1,4 @@
+import {documentMark} from './marca-documentos.js';
 import { electionClient } from './eleicoes-oficiais-acesso.js';
 import { documentBytes, pdfActions, pdfFilename } from './pdf-acoes.js';
 import { reportFromElement } from './report-pdf.js';
@@ -138,7 +139,7 @@ function electionCard(election) {
     }
     if(open && !state.manager && !(election.my_seats || []).length) extras += '<p>Seu cadastro não está na lista de eleitores desta votação.</p>';
   }
-  return '<article class="card"><h3>' + offices[election.office] + '</h3>'
+  return '<article class="card">' + documentMark + '<h3>' + offices[election.office] + '</h3>'
     + '<p>Mandato de ' + h(date(election.starts_on)) + ' a ' + h(date(election.ends_on)) + '.</p>'
     + (election.short_reason ? '<p>Mandato mais curto. ' + h(election.short_reason) + '</p>' : '')
     + '<p>Candidaturas até ' + h(clock.format(new Date(election.applications_end))) + '.</p>'
