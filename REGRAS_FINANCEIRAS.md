@@ -1,3 +1,7 @@
+## 0.3.106 · Divisão do saldo bancário
+
+Melhoria 167. Conta única. Saldo comum corresponde ao total menos férias e 13º, energia solar e outras reservas informadas na abertura, se houver. Separar ou liberar valores preserva o total. Rendimentos líquidos e perdas do extrato afetam a conta e a reserva escolhida uma vez. A abertura validada substitui a divisão preliminar. Provisões, pagamentos e cotas permanecem independentes.
+
 ## 0.3.105 · Baixa de reservas vinculada a despesas pagas
 
 Melhoria 166. A baixa reduz apenas a reserva disponível na competência indicada. O pagamento original permanece no Caixa uma única vez. O encerramento do ciclo até novembro preserva o histórico e deixa a provisão de dezembro para o ciclo seguinte. O ajuste exige vínculo explícito e não se repete automaticamente.

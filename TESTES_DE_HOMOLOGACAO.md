@@ -1,3 +1,7 @@
+## 0.3.106 · Divisão do saldo bancário
+
+Melhoria 167. Conferir a soma das três partes, a liberação ao saldo comum, o resultado financeiro, a virada anual, reenvio, proteção de acesso e estorno. Verificar no celular a consulta por toque, a persistência e o retorno à conta bancária.
+
 ## 0.3.105 · Baixa de reservas vinculada a despesas pagas
 
 Melhoria 166. Simular duas saídas maiores que a reserva. Conferir o histórico anterior à liquidação, a baixa na data do pagamento, a justificativa, a igualdade do Caixa e o novo ciclo em dezembro. Validar a restrição de leitura, a rejeição de duplicatas e o efeito de um estorno.

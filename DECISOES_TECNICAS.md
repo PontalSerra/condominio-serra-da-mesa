@@ -1,3 +1,7 @@
+## 0.3.106 · Divisão do saldo bancário
+
+Melhoria 167. A divisão fica na conta bancária existente. A tabela finance_fund_movements aceita lançamentos e estornos pela função pontal_fund_record, com acesso administrativo e controle de alterações concorrentes. Aplicar a migração de reservas antes de atualizar a interface. Em caso de falha, preservar o histórico e conciliar os rendimentos antes de voltar a um cliente antigo.
+
 ## 0.3.105 · Baixa de reservas vinculada a despesas pagas
 
 Melhoria 166. A tabela administrativa reserve_applications vincula uma única baixa por liquidação já existente. A consulta considera somente saídas ativas até a data de referência. Um estorno invalida o vínculo no cálculo. Aplicar a migração de baixas de reservas antes de publicar o cliente.

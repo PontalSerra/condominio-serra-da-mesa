@@ -1,3 +1,7 @@
+## 0.3.106 · Divisão do saldo bancário
+
+Melhoria 167. Em Caixa → Controles → Conta bancária, toque em Férias e 13º ou Energia solar para ajustar o valor ou consultar o histórico mensal. O saldo comum é calculado por diferença. Nenhuma movimentação bancária é executada pelo aplicativo.
+
 ## 0.3.105 · Baixa de reservas vinculada a despesas pagas
 
 Melhoria 166. O painel e o relatório de reservas mostram o valor utilizado, a despesa já paga e o motivo informado pela administração. O próximo fechamento acumula a nova competência sobre o saldo remanescente.

@@ -1,3 +1,7 @@
+## 0.3.106 · Divisão do saldo bancário
+
+Melhoria 167. A conta bancária exibe as reservas trabalhista e solar e o saldo comum na mesma tela. Ajustes e estornos ficam dentro de cada linha.
+
 ## 0.3.105 · Baixa de reservas vinculada a despesas pagas
 
 Melhoria 166. O painel e os relatórios administrativos identificam a baixa parcial de férias e 13º vinculada a despesas já pagas, preservando as movimentações do Caixa e as faturas.

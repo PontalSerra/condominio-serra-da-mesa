@@ -1143,3 +1143,20 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 }
 .council-stamp-2 .council-stamp-hand { font-family: "Pontal Bad Script", cursive; }
 .council-stamp-3 .council-stamp-hand { font-family: "Pontal Nothing You Could Do", cursive; }
+
+.bank-parts{margin:12px 0 22px}
+.bank-parts>details,.bank-parts>div{border-top:1px solid var(--line);overflow-wrap:anywhere}
+.bank-parts>details>summary,.bank-parts>div{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:15px 0;flex-wrap:wrap}
+.bank-parts>details>summary{cursor:pointer;font-weight:600;list-style:none}
+.bank-parts>details>summary::-webkit-details-marker{display:none}
+.bank-parts>details>summary span::after{content:' ›';font-size:1.2em;color:var(--teal,currentColor)}
+.bank-parts>details[open]>summary span::after{content:' ⌄'}
+.bank-parts>div:last-of-type{font-weight:800}
+.bank-parts>details[open]{padding-bottom:14px}
+.bank-parts .balance-row{flex-wrap:wrap;gap:8px}
+.fund-month{margin-top:12px}
+.fund-month summary{font-weight:700;cursor:pointer;line-height:1.5}
+.fund-entry{padding:8px 0}
+.fund-entry button{margin:8px 0}
+#fund-form .field,#fund-form :is(input,select,textarea){min-width:0;max-width:100%;width:100%}
+body:has(#fund-form) .toast{pointer-events:none}

@@ -28,7 +28,8 @@ import {mountMemberClosing} from './fechamento-individual.js';
 import {navigationForm,navigationView} from './navegacao.js';
 import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
 import {caretakerPhotoUrl,caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
-import {bankPreview,comparePreview,openingValues,openingForm,latestOpening,startDate,annualCashReport,financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
+import {fundForm,fundOperation} from './caixinhas.js';
+import {checkBankDivision,bankPreview,comparePreview,openingValues,openingForm,latestOpening,startDate,annualCashReport,financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
  paidExpenseForm,financialEntryForm,financialEntryDetails,financialSettlementForm,financialSupplierForm} from './financeiro-admin.js';
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
@@ -62,7 +63,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.105';
+const VERSION='0.3.106';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -183,7 +184,7 @@ function showInstallInstructions(){
  help.innerHTML=body;help.scrollIntoView({block:'nearest'});
 }
 let missingFeatures=[], approvedInvoices=new Map(), pendingImport=null;
-const financeTables=['finance_bank_reference','finance_openings','finance_suppliers','finance_entries','finance_settlements','reserve_applications'];
+const financeTables=['finance_bank_reference','finance_openings','finance_suppliers','finance_entries','finance_settlements','reserve_applications','finance_fund_movements'];
 const TABLES=['owners','lots','periods','meter_readings','invoices','invoice_deferrals','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','whatsapp_log','expenses','employee_payouts','financial_links','fee_rules','solar_participants','solar_transactions','allocation_rules','import_batches','community_items','month_reopen_events','improvement_notes','month_explanations',...financeTables];
 const adminAllowed=()=>role==='admin';
 function assertAdmin(){if(!adminAllowed())throw Error('Esta ação exige a área administrativa.');if(missingFeatures.length)throw Error('Atualização do banco pendente. Os dados existentes estão disponíveis para consulta.');}
@@ -1829,6 +1830,13 @@ async function openFinancialAction(action,id,kind){
  if(!adminAllowed())throw Error('Acesso administrativo necessário.');
  const ui={h,brl,fmtDate,today:todayISO()};
  switch(action){
+  case 'finance-fund-new':
+  case 'finance-fund-reverse':{
+   assertAdmin();
+   const undo=action==='finance-fund-reverse';
+   showModal(undo?'Estornar movimento':'Ajustar reserva',fundForm(store,undo?kind:id,undo?id:null,ui));
+   return;
+  }
   case 'finance-opening':{
    assertAdmin();
    if(ui.today<startDate)throw Error('Aguarde a virada em 01/01/2027.');
@@ -2118,6 +2126,19 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
   assertCaretakerAccess();await saveCaretakerProfile(sb,form);await showCaretakerAccount();message('Identificação do caseiro salva.');return;
  }
  assertAdmin();switch(form.getAttribute('id')){
+  case 'fund-form':{
+   const fields=getForm(form),undo=form.dataset.reverse;
+   fields.fund=form.dataset.fund;
+   if(undo)fields.kind='reverse';
+   const {row,params}=fundOperation(store,fields,todayISO(),undo||(form.dataset.entryId||=uuid()));
+   checkBankDivision(store,row,todayISO());
+   if(DEMO)await saveRow('finance_fund_movements',row);
+   else{
+    const {error}=await sb.rpc('pontal_fund_record',params);
+    if(error)throw Error(error.message);
+   }
+   hideModal();await refresh();message(undo?'Movimento estornado.':'Divisão da conta atualizada.');break;
+  }
   case 'bank-opening-form':{
    const values=openingValues(getForm(form),latestOpening(store),todayISO());
    if(DEMO)await saveRow('finance_openings',{id:uuid(),...values,created_at:new Date().toISOString(),starts_on:startDate});

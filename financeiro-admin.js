@@ -1,3 +1,4 @@
+import {bankDivision,bankParts,fundResults,fundSummary,startDate,latestOpening} from './caixinhas.js';
 import {documentBrand} from './marca-documentos.js';
 import {archiveDate} from './papel-2025.js';
 import {queryView} from './consultas-caixa.js';
@@ -47,13 +48,7 @@ export function validFinancialRange(from,to,today){
  return validDate(from)&&validDate(to)&&from<=to&&to<=today;
 }
 
-export const startDate='2027-01-01';
-export function latestOpening(data){
- const versions=data.finance_openings||[];
- const replaced=new Set(versions.map(row=>row.previous_id));
- return versions.find(row=>!replaced.has(row.id));
-}
-
+export {startDate,latestOpening};
 export function openingValues(fields,previous,today){
  if(today<startDate)throw Error('A abertura só pode ser registrada a partir de 01/01/2027.');
  if((fields.previous_id||null)!==(previous?.id||null))throw Error('A abertura foi alterada. Atualize o Caixa.');
@@ -142,7 +137,7 @@ function periodOverview(data,range,today){
   current.outgoing+=movement.outgoing;
   groupedReceipts.set(key,current);
  }
- const movements=[...groupedReceipts.values(),...settlements,...payouts].sort((a,b)=>a.date.localeCompare(b.date)||a.category.localeCompare(b.category));
+ const movements=[...groupedReceipts.values(),...settlements,...payouts,...fundResults(data,from,to)].sort((a,b)=>a.date.localeCompare(b.date)||a.category.localeCompare(b.category));
  const solar=solarVisibleTransactions(data.solar_transactions||[],today).filter(row=>inside(row.paid_at)&&row.kind!=='adjustment').map(row=>({
   date:row.paid_at,description:row.kind==='refund'?'Devolução':'Recebimento',
   incoming:row.kind==='payment'?cents(row.amount):0,outgoing:row.kind==='payment'?0:cents(row.amount),
@@ -153,10 +148,10 @@ function periodOverview(data,range,today){
  const otherReceivables=openEntries.filter(row=>row.direction==='receivable');
  const incoming=sum(movements,'incoming'),outgoing=sum(movements,'outgoing');
  const years=new Set();
- for(const [key,field] of [['payments','paid_at'],['payment_adjustments','effective_on'],['finance_settlements','settled_on'],['employee_payouts','paid_at'],['solar_transactions','paid_at']]){
+ for(const [key,field] of [['payments','paid_at'],['payment_adjustments','effective_on'],['finance_settlements','settled_on'],['employee_payouts','paid_at'],['solar_transactions','paid_at'],['finance_fund_movements','moved_on']]){
   for(const row of data[key]||[])if(row[field]&&row[field]<=today)years.add(Number(row[field].slice(0,4)));
  }
- return {range,today,years,entries,ownerDebts,movements,solar,payable,otherReceivables,incoming,outgoing,
+ return {range,today,years,funds:fundSummary(data,to,from),entries,ownerDebts,movements,solar,payable,otherReceivables,incoming,outgoing,
   result:incoming-outgoing,totalPayable:sum(payable,'balance'),totalReceivable:sum(ownerDebts,'balance')+sum(otherReceivables,'balance')};
 }
 
@@ -197,9 +192,15 @@ export function financialAccountabilityReport(overview){
     rows:operatingRows,totalRow:['TOTAL','','','',fromCents(overview.incoming),fromCents(overview.outgoing)]},
    {title:'Contas em aberto',sheetName:'Contas em aberto',periodLabel:'Posição em',period:dayText(today),
     headers:['Grupo','Saldo (R$)'],moneyColumns:[1],rows:byCategory.map(([label,value])=>[label,fromCents(value)])},
-   ...(overview.bank?[{title:'Conta bancária única',sheetName:'Banco',headers:['Movimentação','Valor (R$)'],moneyColumns:[1],
+   ...(overview.bank?[{title:'Conta bancária',sheetName:'Banco',headers:['Movimentação','Valor (R$)'],moneyColumns:[1],
     notes:['Inclui as cotas solares uma única vez. Confira os valores calculados com o extrato.'],
     rows:bankRows(overview.bank).map(([label,value])=>[label,fromCents(value)])}]:[]),
+   ...(overview.funds?.some(f=>f.count||f.initial)?[{
+    title:'Divisão do saldo no período',sheetName:'Divisão do saldo',
+    headers:['Reserva','Saldo inicial','Separado','Liberado','Rendimentos','Perdas e tarifas','Saldo final'],moneyColumns:[1,2,3,4,5,6],
+    notes:['Separar e liberar valores mantém o total da conta. Rendimentos e perdas já integram o Caixa.'],
+    rows:overview.funds.map(f=>[f.name,...[f.initial,f.deposit,f.withdrawal,f.interest,f.loss,f.closing].map(fromCents)])
+   }]:[]),
    {title:'Movimentações de Energia Solar',sheetName:'Energia solar',
     headers:['Data','Descrição','Entradas (R$)','Devoluções (R$)'],moneyColumns:[2,3],
     rows:overview.solar.map(row=>[dayText(row.date),row.description,fromCents(row.incoming),fromCents(row.outgoing)]),
@@ -230,17 +231,33 @@ export function annualCashReport(data,year,today){
 
 function amount(value,brl){return brl(fromCents(value));}
 
-const buckets=[['balance','Saldo do extrato em 31/12/2026'],['solar','Energia solar ainda em conta'],['thirteenth','13º guardado'],['vacation','Férias guardadas'],['other','Outras reservas guardadas']];
+const buckets=[['balance','Saldo total em 31/12/2026'],['solar','Energia solar ainda em conta'],['thirteenth','13º guardado'],['vacation','Férias guardadas'],['other','Outras reservas guardadas']];
 const bankRows=bank=>[['Saldo inicial',bank.initial],['Entradas com solar',bank.incoming],['Saídas com devoluções',bank.outgoing],['Saldo final calculado',bank.closing]];
 function bankSummary(bank,brl){
  return bankRows(bank).map(([label,value])=>`<div class="balance-row"><span>${label}</span><b>${amount(value,brl)}</b></div>`).join('');
 }
+export function checkBankDivision(data,row,today){
+ const next={...data,finance_fund_movements:[...(data.finance_fund_movements||[]).filter(r=>r.id!==row.id),row]};
+ const opening=latestOpening(data);
+ const end=opening||today<startDate?today:lastDay;
+ const at=day=>opening?financialOverview(data,{from:startDate,to:day},today).bank.closing:bankPreview(data,today,day)?.closing;
+ // Somente reservas novas consomem saldo comum. Nenhuma transferência cria despesa.
+ if((row.kind==='deposit'&&!row.reversed_at)||(row.kind==='withdrawal'&&row.reversed_at)){
+  for(const day of new Set([row.moved_on,end])){
+   const total=at(day);
+   if(total==null)throw Error('Confira a referência bancária antes de separar o dinheiro.');
+   if(bankParts(next,day,total).common<0)throw Error('Saldo comum insuficiente. Confira a divisão da conta.');
+  }
+ }
+}
 export function openingForm(previous,{h,brl},preview=null){
+ const [labor,solar]=preview?.funds||[];
  return `<form id="bank-opening-form">
  <input type="hidden" name="previous_id" value="${h(previous?.id||'')}">
  ${!previous&&preview?`<p class="note">Fechamento estimado de 31/12/2026 em ${amount(preview.closing,brl)}. Confira as diferenças com o banco antes de registrar.</p>`:''}
- <p>Use o saldo final do extrato de 31/12, sem limite de crédito. A divisão é opcional. Informe apenas o que está guardado dentro desse saldo. Campos vazios contam como zero.</p>
- ${buckets.map(([key,label])=>`<label class="field">${label} (R$)<input name="${key}" type="number" step="0.01" ${key==='balance'?'required':'min="0"'} value="${h(previous?.[key]??'')}"></label>`).join('')}
+ <p>Informe o saldo único de 31/12 e, dentro dele, o que está reservado. O restante será o saldo comum.</p>
+ ${!previous&&(labor?.closing||solar?.closing)?`<p>Na prévia de dezembro, ${brl(labor.closing/100)} para férias e 13º e ${brl(solar.closing/100)} para energia solar. Confirme a divisão abaixo. A abertura substitui a prévia.</p>`:''}
+ ${buckets.map(([key,label])=>`<label class="field">${label} (R$)<input name="${key}" type="number" step="0.01" ${key==='balance'?'required':'min="0"'} value="${h(previous?.[key]??(key==='solar'&&solar?.closing?solar.closing/100:''))}"></label>`).join('')}
  ${previous?'<label class="field">Motivo da correção<textarea name="reason" required minlength="10" maxlength="500"></textarea></label>':''}
  <label><input type="checkbox" required> Conferi o extrato e a divisão com o síndico.</label>
  <div class="actions"><button class="btn primary">${previous?'Salvar correção':'Registrar saldo inicial'}</button></div></form>`;
@@ -268,7 +285,7 @@ export function bankPreview(data,today,until=today<startDate?today:lastDay){
  const initial=cents(base.balance),incoming=sum(items,'incoming'),outgoing=sum(items,'outgoing');
  let rolling=initial;
  for(const row of items){rolling+=row.incoming-row.outgoing;row.closing=rolling;}
- return {from,until,base,initial,incoming,outgoing,closing:rolling,items,ambiguous};
+ return {from,until,base,initial,incoming,outgoing,closing:rolling,items,ambiguous,funds:fundSummary(data,until)};
 }
 export function comparePreview(data,today,fields,brl){
  const raw=String(fields.statement??'').trim().replace(',','.');
@@ -279,7 +296,7 @@ export function comparePreview(data,today,fields,brl){
   (delta?'Diferença (banco menos Caixa) de '+amount(delta,brl)+'. Confira as entradas e saídas.':'Os saldos coincidem. Confira também os movimentos.')+
   (p.ambiguous?' Há registros na data do extrato inicial. Confira o horário.':'');
 }
-function previewCard(data,today,{brl,h},expanded=false){
+function previewCard(data,today,{brl,h,fmtDate},expanded=false){
  const p=bankPreview(data,today);
  if(!p)return '';
  const {base,from,until,initial,incoming,outgoing,closing,items}=p;
@@ -288,41 +305,39 @@ function previewCard(data,today,{brl,h},expanded=false){
  const title=today<startDate?'Saldo estimado em '+dayText(until):'Fechamento estimado de 31/12/2026';
  return `<section class="card no-print">
   <div class="sect"><h2 style="font-size:1.08rem">${title}</h2><strong style="font-size:1.35em">${amount(closing,brl)}</strong></div>
-  <p>Inclui energia solar. O saldo do banco ainda precisa de conferência.</p>
+  ${expanded?bankDivision(data,until,closing,{brl,h,fmtDate}):''}
+  <details><summary>Como o saldo foi calculado</summary>
   ${line('Extrato de '+at,initial)}
   ${line('Entradas desde '+dayText(from),incoming)}
-  ${line('Saídas desde '+dayText(from),outgoing)}
+  ${line('Saídas desde '+dayText(from),outgoing)}</details>
   ${p.ambiguous?'<p class="note" role="alert">Há lançamentos na data do extrato inicial. Confira o horário e o saldo de referência.</p>':''}
   ${!expanded?'<button class="btn outline" data-action="finance-section" data-id="bank">Conferir com o extrato</button>':`
-   <p class="mini">O cálculo começa no dia seguinte ao extrato. Confira se houve outros movimentos depois do horário de emissão. O saldo inclui reservas e não desconta contas ainda em aberto.</p>
    <details><summary>Movimentos por dia</summary>
-   ${items.map(d=>`<div style="margin:12px 0">${line(dayText(d.date),d.closing)}<div class="mini">Entradas ${amount(d.incoming,brl)} · Saídas ${amount(d.outgoing,brl)}</div></div>`).join('')||'<p>Sem movimento registrado.</p>'}</details>
+   ${items.map(d=>`<div style="margin:12px 0">${line(dayText(d.date),d.closing)}<div class="mini">Entradas ${amount(d.incoming,brl)} · Saídas ${amount(d.outgoing,brl)}</div></div>`).join('')}</details>
+   <details><summary>Conferir com o extrato</summary>
    <form id="bank-preview-form" class="actions finance-range">
     <label class="field">Data do extrato<input type="date" name="until" required min="${from}" max="${until}" value="${until}"></label>
-    <label class="field">Saldo sem limite de crédito (R$)<input type="number" name="statement" step="0.01" required></label>
+    <label class="field">Saldo do extrato sem limite (R$)<input type="number" name="statement" step="0.01" required></label>
     <button class="btn primary" type="submit">Comparar</button>
    </form><output id="preview-difference" aria-live="polite"></output>
-   <p class="mini">A comparação não altera lançamentos nem registra a abertura.</p>`}
+   </details>`}
  </section>`;
 }
 
 function bankView(data,overview,{brl,h,fmtDate}){
  const opening=latestOpening(data);
- const intro='<h2>Conta bancária</h2><p>O saldo final de 31/12/2026 abre o Caixa de 01/01/2027. O histórico anterior continua disponível.</p>';
- if(!opening)return previewCard(data,overview.today,{brl,h},true)+`<section class="card">${intro}
- <h3>Antes de começar</h3><ol><li>Confira o extrato e os pagamentos com o controle do síndico.</li>
- <li>Separe o dinheiro da energia solar, do 13º, das férias e de outras reservas dentro do mesmo saldo.</li>
- <li>Confira contas em aberto e créditos dos moradores. Cadastre apenas o que faltar.</li></ol>
- ${overview.today<startDate?'<p class="note">Confira a prévia agora. A abertura oficial estará disponível em 01/01/2027.</p>':'<button class="btn primary" data-action="finance-opening">Registrar saldo inicial</button>'}</section>`;
+ if(!opening)return (previewCard(data,overview.today,{brl,h,fmtDate},true)||'<section class="card"><h2>Conta bancária</h2><p>O saldo e sua divisão estarão disponíveis com a referência do extrato ou a abertura da conta.</p></section>')+
+  (overview.today<startDate?'<p class="mini">Abertura oficial em 01/01/2027.</p>':'<section class="card"><button class="btn primary" data-action="finance-opening">Registrar saldo inicial</button></section>');
  const all=financialOverview(data,{from:startDate,to:overview.today},overview.today);
- return `<section class="card"><h2>Conta bancária até ${h(fmtDate(overview.today))}</h2>
- <p>Desde 01/01/2027, incluindo energia solar. Confira os movimentos com o extrato.</p>
- ${bankSummary(all.bank,brl)}
- <form id="bank-compare-form" class="actions finance-range"><label class="field">Saldo atual do extrato (R$)<input type="number" name="statement" required step="0.01"></label>
- <button class="btn outline">Comparar</button></form><output id="bank-difference" aria-live="polite"></output>
+ return `<section class="card"><div class="sect"><h2>Saldo em ${h(fmtDate(overview.today))}</h2><strong style="font-size:1.35em">${amount(all.bank.closing,brl)}</strong></div>
+ ${bankDivision(data,overview.today,all.bank.closing,{brl,h,fmtDate})}
+ <details><summary>Como o saldo foi calculado</summary>${bankSummary(all.bank,brl)}</details>
+ <details><summary>Conferir com o extrato</summary>
+ <form id="bank-compare-form" class="actions finance-range"><label class="field">Saldo do extrato (R$)<input type="number" name="statement" required step="0.01"></label>
+ <button class="btn outline">Comparar</button></form><output id="bank-difference" aria-live="polite"></output></details>
  <details><summary>Composição na abertura</summary>
  ${buckets.map(([key,label])=>`<div class="balance-row"><span>${label}</span><b>${brl(opening[key])}</b></div>`).join('')}
- <div class="balance-row"><span>Saldo sem divisão informada</span><b>${amount(unassigned(opening),brl)}</b></div>
+ <div class="balance-row"><span>Saldo comum inicial</span><b>${amount(unassigned(opening),brl)}</b></div>
  <p>Esses valores mostram a divisão inicial do dinheiro. As provisões trabalhistas são acompanhadas em Férias e 13º.</p>
  ${data.finance_openings.map(row=>`<p>${h(fmtDate(row.created_at))} · ${brl(row.balance)} · ${h(row.reason||'Registro inicial')}</p>`).join('')}
  <button data-action="finance-opening" class="btn outline">Corrigir abertura</button></details></section>`;
@@ -387,7 +402,7 @@ export function financialView(data,section,overview,ui){
    <label class="field">Até<input type="date" name="to" value="${h(range.to)}" max="${h(overview.today)}" required></label><button class="btn outline" type="submit">Consultar</button></form>
   <p class="mini">As entradas e saídas abaixo não incluem cotas solares. As pendências mostram a posição de hoje.</p>
   <div class="finance-metrics">${metrics.map(([label,value])=>`<div class="metric"><small>${label}</small><div class="num">${amount(value,brl)}</div></div>`).join('')}</div>
-  ${overview.bank?`<h3>Conta única com energia solar</h3>${bankSummary(overview.bank,brl)}<h3>Movimentações sem as cotas solares</h3>`:''}
+  ${overview.bank?`<h3>Saldo consolidado com energia solar</h3>${bankSummary(overview.bank,brl)}<h3>Movimentações sem as cotas solares</h3>`:''}
   ${cashTable(overview.movements,ui)}</section>`;
 }
 
