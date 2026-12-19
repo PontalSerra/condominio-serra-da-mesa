@@ -1,4 +1,4 @@
-// As cenas são opcionais. As credenciais e a sessão não dependem da reprodução.
+// As cenas são comuns a todas as contas. A reprodução não condiciona a autenticação.
 let playing=false,lastEntry=null;
 // Ao retomar pelo ícone o navegador pode manter a página em memória sem executar boot de novo.
 export function watchTucunareReturn(onReturn){
@@ -13,39 +13,25 @@ export function watchTucunareReturn(onReturn){
  window.addEventListener('pagehide',()=>{away=true;});
  window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
 }
-const filmKey='pontal-filme-automatico';
+// A escolha individual usada até a versão 0.3.109 não controla mais as cenas.
 let lastReason='';
-function filmPreference(){
- try{return localStorage.getItem(filmKey);}catch{return null;}
-}
-function restriction(){
- const setting=filmPreference();
- if(setting==='0')return 'A reprodução automática está desativada neste aparelho.';
- if(navigator.connection?.saveData)return 'A economia de dados está ativa. Use Assistir para ver o vídeo.';
- if(setting!=='1'&&window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
-  return 'Reduzir Movimento está ativo. Você pode habilitar o vídeo só no Pontal.';
- return '';
-}
+function savingData(){return navigator.connection?.saveData===true;}
 export function filmPreferences(){
  return `<div class="touch-preferences film-preferences">
-  <label><input type="checkbox" data-auto-film ${restriction()?'':'checked'} ${navigator.connection?.saveData?'disabled':''}> Vídeo na entrada e na saída</label>
+  <label><input type="checkbox" data-auto-film checked disabled> Vídeo na entrada e na saída</label>
   <button type="button" class="btn outline" data-watch-film>Assistir</button>
   <small role="status" data-film-status></small></div>`;
 }
 export function bindFilmPreferences(root){
- const enabled=root.querySelector('[data-auto-film]'),watch=root.querySelector('[data-watch-film]'),note=root.querySelector('[data-film-status]');
- if(!enabled||!watch||!note)return;
- const update=()=>{note.textContent=restriction()||lastReason;};
+ const watch=root.querySelector('[data-watch-film]'),note=root.querySelector('[data-film-status]');
+ if(!watch||!note)return;
+ const update=()=>{note.textContent=savingData()?'A economia de dados está ativa. Use Assistir para ver o vídeo.':lastReason;};
  update();
- enabled.onchange=()=>{
-  try{localStorage.setItem(filmKey,enabled.checked?'1':'0');lastReason='';update();}
-  catch{enabled.checked=!restriction();note.textContent='Não foi possível guardar a preferência neste aparelho.';}
- };
  watch.onclick=async()=>{await showTucunare('entrada',{manual:true});update();};
 }
 export async function showTucunare(scene,{manual=false}={}){
  if(playing||!['entrada','saida'].includes(scene))return;
- if(document.hidden||(!manual&&restriction()))return;
+ if(document.hidden||(!manual&&savingData()))return;
  if(navigator.onLine===false){lastReason='Sem conexão para carregar o vídeo.';return;}
  let box,video,startup,deadline,finish,offerTimer;
  const hide=()=>{if(document.hidden)finish();};

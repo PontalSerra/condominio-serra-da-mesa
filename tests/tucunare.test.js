@@ -5,7 +5,7 @@ import {showTucunare,filmPreferences,bindFilmPreferences} from '../tucunare.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url));
 const app=read('app.js').toString();
 
-test('168 · sequência de entrada, sessão ausente e cadastro pendente',async()=>{
+test('171 · entrada autenticada nos perfis atuais e novos',async()=>{
  const code=app.slice(app.indexOf('async function playEntry()'),app.indexOf('async function login(e)'));
  async function flow(changes={}){
   const log=[];
@@ -17,8 +17,18 @@ test('168 · sequência de entrada, sessão ausente e cadastro pendente',async()
  }
  assert.deepEqual(await flow(),['entrada','login','tela','convite']);
  assert.deepEqual(await flow({load:async()=>false}),[]);
- for(const arg of [{DEMO:true},{remoteUser:null},{registrationGate:{}},{collectorScreen:true},{signupCallback:true},{location:{hash:'#ronda'}}]){
-  assert.ok(!(await flow(arg)).includes('entrada'));
+ for(const arg of [{DEMO:true},{remoteUser:null}])assert.ok(!(await flow(arg)).includes('entrada'));
+ for(const arg of [{registrationGate:{}},{collectorScreen:true},{signupCallback:true},{location:{hash:'#ronda'}}]){
+  assert.deepEqual(await flow(arg),['entrada','login','tela','convite']);
+ }
+ const load=app.slice(app.indexOf('async function load(onEntry)'),app.indexOf('async function saveRow'));
+ assert.equal(load.split('onEntry?.()').length,2);
+ assert.ok(load.indexOf('remoteUser=session.user')<load.indexOf('onEntry?.()'));
+ assert.ok(load.indexOf('onEntry?.()')<load.indexOf('if(rondaPermissions?.caretaker)'));
+ for(const method of ['signup','signupCollector']){
+  const start=app.indexOf('async function '+method+'(e)');
+  assert.ok(start>0);
+  assert.match(app.slice(start,app.indexOf('\n}',start)),/if\(\w+\.session\)[\s\S]*await loadWithEntry\(\)/);
  }
 });
 test('168 · a saída vem depois da desconexão e a mídia fica fora da instalação',()=>{
@@ -73,39 +83,37 @@ test('168 · som bloqueado, pular, falha, interrupção e economia de dados',asy
  env.navigator.onLine=false;
  await showTucunare('saida');
  env.navigator.onLine=true;
- env.window.matchMedia=()=>({matches:true});
- await showTucunare('entrada');
  assert.equal(count,3);
- // Movimento reduzido mantém a abertura estática até uma escolha explícita.
- const enabled={checked:false},watch={},note={};
- bindFilmPreferences({querySelector:s=>s==='[data-auto-film]'?enabled:s==='[data-watch-film]'?watch:note});
- assert.match(note.textContent,/Reduzir Movimento/);
- assert.ok(!filmPreferences().includes('checked'));
- env.navigator.userAgent='iPhone';
+ const watch={},note={};
+ bindFilmPreferences({querySelector:s=>s==='[data-watch-film]'?watch:note});
  const manual=watch.onclick();
  skip.onclick();
  await manual;
  assert.equal(count,4);
- assert.ok(!filmPreferences().includes('checked'));
- enabled.checked=true;
- enabled.onchange();
- assert.match(filmPreferences(),/checked/);
- const auto=showTucunare('entrada');
- assert.ok(video.muted&&video.defaultMuted&&video.autoplay&&video.playsInline);
- skip.onclick();
- await auto;
- assert.equal(count,5);
- enabled.checked=false;
- enabled.onchange();
- await showTucunare('saida');
- assert.equal(count,5);
+ env.navigator.userAgent='iPhone';
+ for(const old of [null,'0','1']){
+  storage.clear();
+  if(old!==null)storage.set('pontal-filme-automatico',old);
+  assert.match(filmPreferences(),/data-auto-film checked disabled/);
+  for(const scene of ['entrada','saida']){
+   const before=count;
+   const auto=showTucunare(scene);
+   assert.equal(count,before+1);
+   assert.ok(video.muted&&video.defaultMuted&&video.autoplay&&video.playsInline);
+   assert.ok(video.src.includes('/'+scene+'-'));
+   skip.onclick();
+   await auto;
+  }
+ }
+ assert.equal(count,10);
+
 });
 
 test('169 · sessão lembrada após atualização e retorno pelo ícone sem disparos repetidos',async t=>{
  const boot=app.slice(app.indexOf('async function boot()'),app.indexOf('async function switchMyArea()'));
- assert.ok(boot.includes('location.hash?load():loadWithEntry()'));
+ assert.ok(boot.includes('directLink?load():loadWithEntry()'));
  assert.ok(!boot.includes("getEntriesByType"));
- assert.ok(boot.includes('!phoneStandalone()||!remoteUser||location.hash||modalOpen||dirtyForm()'));
+ assert.ok(boot.includes('!phoneStandalone()||!remoteUser||location.hash||registrationGate||modalOpen||dirtyForm()'));
  const win=new EventTarget(),doc=Object.assign(new EventTarget(),{hidden:false});
  for(const [key,value] of Object.entries({window:win,document:doc})){
   const old=Object.getOwnPropertyDescriptor(globalThis,key);

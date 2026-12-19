@@ -1,3 +1,7 @@
+## 0.3.110 · Vídeo de entrada e saída para todos
+
+Melhoria 171. A entrada e a desconexão usam uma regra comum, sem consultar a opção individual de reprodução automática das versões anteriores. O vídeo é solicitado assim que o aplicativo identifica a sessão, antes de escolher a tela de cada perfil. Entradas com sessão criada no cadastro seguem o mesmo fluxo. A preferência de som permanece local. Sem rede ou com economia de dados, o acesso continua sem baixar a cena automaticamente.
+
 ## 0.3.109 · Reprodução do tucunaré no celular
 
 Melhoria 170. O vídeo começa após a confirmação do acesso, em paralelo à leitura do painel. A abertura automática no iPhone usa playsinline e começa sem som. Há reprodução por toque e prazo limitado para carregar. A escolha de habilitar ou desabilitar os vídeos fica no aparelho. Reduzir Movimento é respeitado por padrão. O morador pode habilitar os vídeos no Pontal sem alterar o sistema operacional. A economia de dados mantém a opção manual.

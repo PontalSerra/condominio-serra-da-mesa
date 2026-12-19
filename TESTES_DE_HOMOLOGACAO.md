@@ -1,3 +1,7 @@
+## 0.3.110 · Vídeo de entrada e saída para todos
+
+Melhoria 171. Verificar entrada e desconexão com a preferência antiga desativada, ativada e ausente. Em WebKit com contas simuladas, conferir a administração, o morador, o caseiro, a coleta e a criação de conta para leituras. Confirmar marcação fixa em Mais → Tela e som, reprodução manual, Pular e desconexão anterior à cena de saída. Sem rede, permitir o acesso às funções offline.
+
 ## 0.3.109 · Reprodução do tucunaré no celular
 
 Melhoria 170. Verificada a sequência de abertura do painel técnico e aviso mensal com dados fictícios em WebKit e Chrome. Em WebKit, testar também a sessão lembrada com cache, entrada por senha, reprodução automática bloqueada, áudio por toque, carregamento lento e saída. Com redução de movimento, confirmar que Assistir funciona e que a ativação local persiste ao recarregar. Falta validar no aparelho físico.

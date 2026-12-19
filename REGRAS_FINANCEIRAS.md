@@ -1,3 +1,7 @@
+## 0.3.110 · Vídeo de entrada e saída para todos
+
+Melhoria 171. A configuração comum dos vídeos de acesso altera somente a interface. Permissões, lançamentos, cobrança, saldos e reservas permanecem inalterados.
+
 ## 0.3.109 · Reprodução do tucunaré no celular
 
 Melhoria 170. As preferências do vídeo são locais. O ajuste preserva as faturas, os avisos e os registros financeiros.

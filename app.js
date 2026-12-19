@@ -64,7 +64,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.109';
+const VERSION='0.3.110';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -240,6 +240,8 @@ async function load(onEntry){
  if(!session){registrationGate=null;approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideReturn=false;workingProfile=null;clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(signupCallback||await returningToSignup())resumeLogin();else if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
  if(remoteUser?.id!==session.user.id){approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideStep=0;guideReturn=false;workingProfile=null;individualMode=false;periodId='';archivePeriodId=null;}
  remoteUser=session.user;
+ // Uma vez por entrada autenticada, antes dos caminhos específicos de cada perfil.
+ onEntry?.();
  if(navigator.onLine){
   registrationGate=await readGate();
   if(registrationGate){
@@ -274,8 +276,6 @@ async function load(onEntry){
   hasOwnArea=hasResident===true;collectorScreen=true;return true;
  }
  role=accountIsAdmin&&!individualMode?'admin':'owner';
- // A identidade e o acesso já foram verificados. Carregar as telas durante a cena.
- onEntry?.();
  try{const pilot=await sb.rpc('pontal_conecta_pilot_enabled');conectaPilot=!pilot.error&&pilot.data===true;}catch{conectaPilot=false;}
  const names=role==='admin'?TABLES:['owners','lots','meter_readings','invoices','invoice_deferrals','payments','payment_adjustments','historical_invoices','historical_payment_links','payment_requests','announcements','lot_access','owner_members','payment_config','financial_links','solar_participants','solar_transactions','community_items','month_explanations'];
  missingFeatures=[];
@@ -2543,7 +2543,7 @@ function resumeLogin(expected=''){
  setupCredentials(form,'Agora digite sua senha');
 }
 async function playEntry(){
- if(DEMO||!remoteUser||registrationGate||collectorScreen||signupCallback||location.hash==='#ronda')return;
+ if(DEMO||!remoteUser)return;
  await showTucunare('entrada');
 }
 async function loadWithEntry(){
@@ -2583,7 +2583,8 @@ async function signup(e){
     guidePage(claimHtml(remoteUser.email,h,result.code)+'<p class="note alert" role="alert">'+h(error.message)+'</p>');
     return;
    }
-   await openProfileAfterInvite();
+   active='inicio';
+   if(await loadWithEntry()!==false)render();
   }else confirmationPage(form.elements.email.value.trim());
  }catch(error){stepError(form,error.message);}finally{button.disabled=false;}
 }
@@ -3149,7 +3150,8 @@ watchEdits();
 installNavigation({back:goBack,signOut:signOutCurrent,signedIn:()=>!!remoteUser,confirmLeave:allowLeave});
 async function boot(){try{
  if(!DEMO){const mod=await import('./vendor/supabase.js');sb=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}})}
- const ok=await (location.hash?load():loadWithEntry());if(ok!==false){
+ const directLink=location.hash&&!signupCallback&&location.hash!=='#ronda';
+ const ok=await (directLink?load():loadWithEntry());if(ok!==false){
   render();if(!registrationGate&&location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();else invitePhone();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});
  document.addEventListener('change',e=>{
  if(e.target.form?.id==='readings-form'&&e.target.name==='due_date'){
@@ -3199,7 +3201,7 @@ async function boot(){try{
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!modalOpen)loadNavigation().catch(()=>{});});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&['cadastros','ajustes'].includes(active)&&!modalOpen)reloadAccessData(false).catch(()=>{});});
  watchTucunareReturn(()=>{
-  if(!phoneStandalone()||!remoteUser||location.hash||modalOpen||dirtyForm()||
+  if(!phoneStandalone()||!remoteUser||location.hash||registrationGate||modalOpen||dirtyForm()||
      document.querySelector('dialog[open],.ronda-camera-host,form[data-saving],#member-card-viewer'))return;
   void playEntry();
  });
@@ -3256,7 +3258,7 @@ async function signupCollector(e){
   if(d.password!==d.confirmation||d.password.length<12)throw Error('Confira a senha e a confirmação.');
   const {data,error}=await sb.auth.signUp({email:d.email.trim(),password:d.password,options:{emailRedirectTo:new URL('index.html',location.href).href}});
   if(error)throw Error(error.status===429?'Muitas solicitações. Tente mais tarde.':'Não foi possível criar a conta. Se já tiver cadastro use o login.');
-  if(data.session){await refresh();return;}
+  if(data.session){if(await loadWithEntry()!==false)render();return;}
   authLayout('<h2>Confira seu e-mail</h2><p>Depois de confirmar, informe ao síndico ou ao técnico o e-mail da conta para receber a autorização de coleta.</p><button class="btn primary" data-action="loginview">Voltar à tela de entrada</button>');
  }catch(error){message(error.message);}finally{button.disabled=false;}
 }

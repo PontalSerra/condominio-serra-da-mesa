@@ -1,3 +1,7 @@
+## 0.3.110 · Vídeo de entrada e saída para todos
+
+Melhoria 171. Vídeo na entrada e na saída aparece marcado para todos em Mais → Tela e som, sem ajuste individual. Assistir continua disponível. Pular encerra apenas a cena em exibição. A saída é reproduzida ao desconectar a conta. Os aparelhos precisam carregar esta versão para usar a regra comum.
+
 ## 0.3.109 · Reprodução do tucunaré no celular
 
 Melhoria 170. Em Mais → Tela e som, use Assistir ou marque Vídeo na entrada e na saída. O controle informa quando a redução de movimento, a economia de dados ou uma demora no carregamento impediu a reprodução. O aviso inicial continua disponível após o vídeo. No iPhone, use Ativar som durante a cena.

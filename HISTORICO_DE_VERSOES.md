@@ -1,3 +1,7 @@
+## 0.3.110 · Vídeo de entrada e saída para todos
+
+Melhoria 171. Vídeo ativado para contas atuais e futuras, incluindo caseiro e responsáveis pelas leituras. A seleção antiga no aparelho deixa de controlar a reprodução. Mantidos os controles de som, Pular e Assistir.
+
 ## 0.3.109 · Reprodução do tucunaré no celular
 
 Melhoria 170. O vídeo começa a carregar junto com os dados do painel, com som por toque no iPhone. A escolha de exibição e a reprodução manual ficam em Mais → Tela e som. Os arquivos das cenas continuam os mesmos.
