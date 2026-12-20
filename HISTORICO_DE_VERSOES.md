@@ -1,3 +1,7 @@
+## 0.3.114 · Entrada sem repetição na primeira instalação
+
+Melhoria 175. O primeiro toque no botão dourado inicia o vídeo com som. Quando a instalação termina durante a transparência, o menu continua aparecendo sem outra tela de boas-vindas. Pular também leva direto ao menu.
+
 ## 0.3.113 · Transição do tucunaré para o menu
 
 Melhoria 174. O botão dourado “Toque para entrar” continua sobre a foto do lago. O primeiro toque inicia o vídeo com som. Um chamado de gaivota ao longe antecede o salto do tucunaré. A imagem revela o menu aos poucos durante 3 segundos. O efeito começa durante o vídeo e termina cerca de dois segundos depois dele. Pular continua disponível antes e durante a reprodução. Quando os controles somem, um toque na cena encerra a transição.

@@ -9,7 +9,18 @@ export function watchUpdates({navigator:nav=globalThis.navigator,window:win=glob
  const checkWaiting=()=>{if(registration?.waiting)show('Uma nova versão está pronta.',apply,'Atualizar aplicativo');};
  doc.addEventListener('input',e=>{if(e.target.form&&!e.target.readOnly)e.target.form.dataset.dirty='true';});
  doc.addEventListener('change',e=>{if(e.target.form&&!e.target.readOnly)e.target.form.dataset.dirty='true';});
- nav.serviceWorker?.addEventListener('controllerchange',()=>{if(reloading)return;if(requested){reloading=true;win.location.reload();}else if(!dirty())reload();else show('A atualização foi aplicada em outra janela. Salve suas alterações e recarregue.',reload,'Recarregar');});
+ // Na primeira instalação, o navegador passa a controlar a própria página
+ // que já está aberta. Recarregá-la aqui repetiria o vídeo de boas-vindas.
+ let firstInstall=nav.serviceWorker?.controller===null;
+ nav.serviceWorker?.addEventListener('controllerchange',()=>{
+  if(reloading)return;
+  const initialClaim=firstInstall&&!!nav.serviceWorker.controller;
+  firstInstall=false;
+  if(initialClaim&&!requested)return;
+  if(requested){reloading=true;win.location.reload();}
+  else if(!dirty())reload();
+  else show('A atualização foi aplicada em outra janela. Salve suas alterações e recarregue.',reload,'Recarregar');
+ });
  win.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;win.dispatchEvent(new Event('pontal-install-ready'));});
  win.addEventListener('appinstalled',()=>{prompt=null;notify('Aplicativo instalado.');});
  async function check(){

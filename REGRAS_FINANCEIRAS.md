@@ -1,3 +1,7 @@
+## 0.3.114 · Entrada sem repetição na primeira instalação
+
+Melhoria 175. A correção se limita à ativação inicial da interface. Permanecem os mesmos cadastros, dados financeiros, cálculos e controles de acesso.
+
 ## 0.3.113 · Transição do tucunaré para o menu
 
 Melhoria 174. A transição de entrada mantém cálculos, saldos, vínculos, permissões e documentos financeiros.

@@ -1,3 +1,9 @@
+## 0.3.114 · Entrada sem repetição na primeira instalação
+
+Melhoria 175. A primeira ativação do service worker, por meio de clients.claim(), disparava controllerchange e recarregava a página no meio da abertura. Se a página começou sem controlador e recebeu o primeiro sem pedido de atualização, ela continua em execução. Trocas posteriores e a atualização aceita pelo usuário mantêm o tratamento anterior, inclusive a proteção de formulários em edição.
+
+Para reverter apenas esta correção, reverter o commit da melhoria 175 e republicar o pacote 0.3.113. Não há migração de dados.
+
 ## 0.3.113 · Transição do tucunaré para o menu
 
 Melhoria 174. A cena de entrada se dissolve por inteiro sobre a tela do perfil. A animação de opacidade começa quando a sessão está pronta e faltam cerca de 1 s de vídeo. O carregamento dos dados continua em paralelo. Em redes lentas, mantém-se o limite de espera existente. A duração aprovada é de 3 s, com o último quadro visível em transparência depois que o vídeo termina. A mídia de entrada usa um novo endereço para evitar o reaproveitamento da faixa anterior. O fluxo H.264 original foi mantido. A faixa AAC recebeu ajuste dos trechos baixos, controle de picos e saída gradual. O botão dourado “Toque para entrar” foi mantido sobre a foto do lago. Esse toque inicia o vídeo com som. A cena de saída continua na mídia anterior.

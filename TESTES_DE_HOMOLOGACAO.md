@@ -1,3 +1,7 @@
+## 0.3.114 · Entrada sem repetição na primeira instalação
+
+Melhoria 175. Em Chromium com HTTPS local, sessão simulada e instalação nova, a 0.3.113 repetiu a entrada quando o navegador assumiu o controle no meio da transparência. Na 0.3.114, tanto o toque na entrada quanto Pular resultaram em uma única navegação, com o menu disponível após a instalação. As atualizações da 0.3.112 e da 0.3.113 para a 0.3.114 mantiveram o pacote anterior até a ativação e os 140 arquivos esperados no novo cache. Os 24 testes selecionados em Node e a verificação de sintaxe passaram. Os 28 cenários de entrada passaram novamente no navegador com a faixa de som definitiva. O navegador de testes usou fontes locais e dados de demonstração.
+
 ## 0.3.113 · Transição do tucunaré para o menu
 
 Melhoria 174. Em Chromium local, as versões de 2 e 3 s foram comparadas com sessão simulada. A variação de opacidade foi medida durante a exibição. A tela do perfil já estava montada quando a transparência começou. O vídeo começou com áudio, seguiu até o fim e manteve o último quadro durante a parte final da transição. A verificação de sintaxe e os 19 testes selecionados de mídia, acesso, cache, boas-vindas, menus e instalação passaram em Node.

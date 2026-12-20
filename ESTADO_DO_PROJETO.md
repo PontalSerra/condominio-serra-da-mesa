@@ -1,3 +1,7 @@
+## 0.3.114 · Entrada sem repetição na primeira instalação
+
+Melhoria 175. A versão 0.3.114 preserva a abertura da 0.3.113 com o chamado de gaivota antes do salto e a transição de 3 segundos. Corrigida a repetição da entrada na primeira instalação. A conferência no iPhone físico segue pendente.
+
 ## 0.3.113 · Transição do tucunaré para o menu
 
 Melhoria 174. Versão de origem 0.3.112. Foram comparadas a ondulação de 720 ms e alternativas com transparência de 2 e 3 s. Foi aprovada a transparência de 3 s. A foto do lago e o botão “Toque para entrar” foram preservados. O toque inicia o som ambiente com uma gaivota ao longe antes do salto do peixe. Manter a confirmação no iPhone físico como pendência da homologação.
