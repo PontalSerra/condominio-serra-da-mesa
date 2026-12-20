@@ -1,3 +1,13 @@
+## 0.3.113 · Transição do tucunaré para o menu
+
+Melhoria 174. Em Chromium local, as versões de 2 e 3 s foram comparadas com sessão simulada. A variação de opacidade foi medida durante a exibição. A tela do perfil já estava montada quando a transparência começou. O vídeo começou com áudio, seguiu até o fim e manteve o último quadro durante a parte final da transição. A verificação de sintaxe e os 19 testes selecionados de mídia, acesso, cache, boas-vindas, menus e instalação passaram em Node.
+
+A variante de 3 s passou por 28 cenários no navegador. Foram usados perfis simulados de morador, síndico, administração técnica, caseiro e coletor. Foram testados 320, 360, 390, 430, 568, 768 e 1366 px de largura, três tamanhos de letra, navegação após a abertura, Pular antes e durante a reprodução, redução de movimento, aviso de abertura, saída para segundo plano e toque na transição. Sem alteração de dados financeiros. Resta conferir a reprodução no iPhone instalado.
+
+A mídia de entrada manteve o fluxo H.264 original, verificado por comparação dos dados de vídeo. A faixa AAC estéreo de 48 kHz ficou com pico verdadeiro de −2,6 dB e sonoridade integrada de −17,5 LUFS. No navegador com sessão simulada, o analisador detectou sinal de áudio em cada segundo da cena iniciada por toque. Também foram verificados o bloqueio simulado de som, Ativar som, Silenciar, Pular, a retomada pelo ícone, a sessão lenta, Assistir e a saída.
+
+O botão “Toque para entrar” ficou visível e acessível nos 21 pares de tamanho de letra e largura. O vídeo aguardou o toque no instante zero. As duas notas da gaivota foram identificadas também na decodificação em mono, antes do salto. Em Chromium local, a atualização da 0.3.112 conservou o pacote anterior até a ativação e passou aos 140 arquivos da 0.3.113. A conferência offline incluiu os arquivos de interface. Os vídeos são carregados pela rede.
+
 ## 0.3.112 · Boas-vindas sobre o lago
 
 Melhoria 173. Cinco testes do módulo passaram em Node, com sessões e reprodução simuladas. Entrada autenticada, espera de 15 segundos sem reprodução, primeiro toque com áudio desde zero, toque repetido, Pular antes e durante, interrupção, bloqueio de áudio, economia de dados, retorno, Assistir e saída. Áudio AAC verificado no arquivo. Estimativa de medidas com Manrope nas larguras 320, 360, 390, 430, 568, 768 e 1366 px. Prévia local indisponível no navegador. Conferir no iPhone instalado a área de toque, o volume, o encerramento e o acesso direto por Pular.

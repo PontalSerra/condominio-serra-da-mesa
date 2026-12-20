@@ -1,3 +1,7 @@
+## 0.3.113 · Transição do tucunaré para o menu
+
+Melhoria 174. Versão de origem 0.3.112. Foram comparadas a ondulação de 720 ms e alternativas com transparência de 2 e 3 s. Foi aprovada a transparência de 3 s. A foto do lago e o botão “Toque para entrar” foram preservados. O toque inicia o som ambiente com uma gaivota ao longe antes do salto do peixe. Manter a confirmação no iPhone físico como pendência da homologação.
+
 ## 0.3.112 · Boas-vindas sobre o lago
 
 Melhoria 173. Na abertura com sessão, tocar na foto para iniciar o vídeo com áudio ou em Pular para acessar diretamente. A entrada sem rede e o modo de economia de dados continuam sem vídeo automático. Pendente a conferência em iPhone físico.

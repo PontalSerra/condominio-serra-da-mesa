@@ -1,3 +1,7 @@
+## 0.3.113 · Transição do tucunaré para o menu
+
+Melhoria 174. A transição de entrada mantém cálculos, saldos, vínculos, permissões e documentos financeiros.
+
 ## 0.3.112 · Boas-vindas sobre o lago
 
 Melhoria 173. A mudança de abertura não altera cálculos, permissões ou registros financeiros.

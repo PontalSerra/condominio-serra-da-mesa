@@ -64,7 +64,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.112';
+const VERSION='0.3.113';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -553,6 +553,14 @@ const checkAlerts=watchAlerts(()=>!DEMO&&sb&&remoteUser&&!workingProfile&&naviga
  (document.querySelector('.system-banner,#identity-documents-form,#ranch-form,#correction-entry')||collectorScreen&&document.querySelector('#ronda-collector'))?
  {id:remoteUser.id,sb,onUpdated:()=>refresh().catch(fail),onFinish:openPendingRegistration,identityForm,bindIdentity,bucket:IDENTITY_BUCKET,
   gate:registrationGate?.item,required:identityRequired||ranchRequired,needsRanch:ranchRequired&&!identityRequired}:null);
+// Inicie a espera dos avisos quando a entrada terminar. Durante a
+// dissolução o diálogo do vídeo ainda impede a abertura de outros avisos.
+function scheduleEntryAlerts(delay=800,force=false){
+ const film=document.querySelector('dialog.tucunare-film.film-reveal[open]');
+ const schedule=()=>setTimeout(()=>checkAlerts(force),delay);
+ if(film)film.addEventListener('close',schedule,{once:true});
+ else schedule();
+}
 function renderCorrectionEntry(){
  authLayout(`<div id="correction-entry"><h2>Conclua seu cadastro</h2>
   <p>Para acessar o Pontal, corrija a pendência indicada no aviso. O acesso volta assim que você concluir.</p>
@@ -560,7 +568,7 @@ function renderCorrectionEntry(){
   <button type="button" class="btn outline" data-action="logout">Sair da conta</button>
   <p class="mini">Se os dados do documento estiverem incorretos, procure a administração.</p></div>`);
  $('#open-correction').onclick=()=>checkAlerts(true);
- setTimeout(()=>checkAlerts(true),150);
+ scheduleEntryAlerts(150,true);
 }
 async function openPendingRegistration(){
  if(accountIsAdmin&&!individualMode)await switchMyArea();
@@ -619,7 +627,7 @@ function render(){
   void mountWaPreference({sb,session,owner:ownerId,host,valid,showModal,hideModal,message}).catch(()=>{});
  }
  if($('#registration-notice'))void mountRegistrationReview($('#registration-notice'));
- setTimeout(checkAlerts,800);
+ scheduleEntryAlerts();
  refreshHomeFeatures();
  if(adminAllowed()&&active==='financeiro'&&financeSection==='queries'){
   mountQuery(store,currentFinancialOverview(),{h,brl,open:report=>{
@@ -2542,13 +2550,16 @@ function resumeLogin(expected=''){
  });
  setupCredentials(form,'Agora digite sua senha');
 }
-async function playEntry(){
+async function playEntry(menuReady){
  if(DEMO||!remoteUser)return;
- await showTucunare('entrada');
+ await showTucunare('entrada',{menuReady});
 }
 async function loadWithEntry(){
- let film;
- const ok=await load(()=>{film=playEntry();});
+ // O vídeo e a sessão carregam em paralelo. A tela só pode aparecer com os dados prontos.
+ let film,notify,ok=false;
+ const menuReady=new Promise(resolve=>{notify=resolve;});
+ try{ok=await load(()=>{film=playEntry(menuReady);});}
+ finally{notify(ok!==false);}
  if(film)await film;
  return ok;
 }
@@ -2675,7 +2686,7 @@ function renderRequiredIdentity(){
  guidePage(`<h2>Seu documento de identificação</h2><p>Para confirmar a identidade no cadastro do condomínio, envie a frente e o verso da identidade, sem cortar as bordas.</p>
  ${identityForm()}<div class="actions">${accountIsAdmin?'<button class="btn light" data-action="myarea">Voltar à administração</button>':''}<button class="btn light" data-action="logout">Sair da conta</button></div>`);
  bindIdentity($('#identity-documents-form'));
- setTimeout(checkAlerts,300);
+ scheduleEntryAlerts(300);
 }
 async function saveIdentityDocuments(form){
  if(DEMO||!identityRequired||!remoteUser)throw Error('Abra seu cadastro para enviar o documento.');
@@ -2709,7 +2720,7 @@ function ranchForm(){
 function renderRequiredRanch(){
  guidePage(`<h2>Nome do seu rancho</h2><p>Informe o nome que deve aparecer no seu painel e na sua carteirinha.</p>${ranchForm()}
  <div class="actions">${accountIsAdmin?'<button class="btn light" data-action="myarea">Voltar à administração</button>':''}<button class="btn light" data-action="logout">Sair da conta</button></div>`);
- setTimeout(checkAlerts,300);
+ scheduleEntryAlerts(300);
 }
 async function saveRanch(form){
  if(DEMO||role!=='owner'||(!currentOwnerId&&!registrationGate?.ranch))throw Error('Abra seu cadastro pessoal.');
@@ -3239,7 +3250,7 @@ async function openCollector({offline,standalone=false}={}){
  if(standalone)$('#app').innerHTML='<div id="ronda-collector">Preparando ronda…</div>';
  else showModal('Coleta em campo','<div id="ronda-collector">Preparando ronda…</div>',true);
  const host=$('#ronda-collector');
- if(standalone&&!offline)setTimeout(checkAlerts,800);
+ if(standalone&&!offline)scheduleEntryAlerts();
  try{
   await mountCollector(host,{sb,user:offline?.user||remoteUser?.id||'demo-pontal',access:rondaPermissions,offline,demo:DEMO,
    onBack:workingProfile==='caretaker'?exitWorkingProfile:!standalone?()=>hideModal():hasOwnArea&&!offline?async()=>{residentAfterRonda=true;await refresh();}:null,

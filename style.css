@@ -1200,3 +1200,19 @@ body:has(.tucunare-film[open]){overflow:hidden}
 .film-preferences input{width:20px;height:20px;flex-shrink:0}
 .film-preferences small{flex-basis:100%;line-height:1.5}
 .film-preferences small:empty{display:none}
+
+/* Dissolver a cena inteira, inclusive as faixas laterais, sobre a tela já montada. */
+.tucunare-film.film-reveal::backdrop{background:transparent}
+dialog.tucunare-film.film-reveal[open]{
+ animation:pontal-film-fade var(--film-fade) cubic-bezier(.333333,0,.666667,1) both
+}
+@keyframes pontal-film-fade{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ dialog.tucunare-film.film-reveal[open]{animation:none;opacity:0}
+}
+/* Os controles saem antes que os títulos da tela apareçam no mesmo lugar.
+   Durante a dissolução, um toque em qualquer ponto abre a tela de destino. */
+.tucunare-film.film-reveal .film-actions{
+ pointer-events:none;animation:pontal-film-controls 240ms ease-out both
+}
+@keyframes pontal-film-controls{from{opacity:1}to{opacity:0;visibility:hidden}}

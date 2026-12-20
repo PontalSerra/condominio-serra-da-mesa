@@ -1,3 +1,13 @@
+## 0.3.113 · Transição do tucunaré para o menu
+
+Melhoria 174. A cena de entrada se dissolve por inteiro sobre a tela do perfil. A animação de opacidade começa quando a sessão está pronta e faltam cerca de 1 s de vídeo. O carregamento dos dados continua em paralelo. Em redes lentas, mantém-se o limite de espera existente. A duração aprovada é de 3 s, com o último quadro visível em transparência depois que o vídeo termina. A mídia de entrada usa um novo endereço para evitar o reaproveitamento da faixa anterior. O fluxo H.264 original foi mantido. A faixa AAC recebeu ajuste dos trechos baixos, controle de picos e saída gradual. O botão dourado “Toque para entrar” foi mantido sobre a foto do lago. Esse toque inicia o vídeo com som. A cena de saída continua na mídia anterior.
+
+O chamado distante de gaivota está na própria faixa de entrada, sem nova requisição de rede ou outro reprodutor. São duas notas breves no primeiro segundo, com agudos suavizados e reflexões em estéreo. Fonte [Herring Gull 1.wav](https://freesound.org/people/Canardo55/sounds/538016/), de Canardo55, sob [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Foi usado o início do [recorte seagulls3](https://github.com/OreCruncher/DynamicSurroundingsFabric/blob/903e76848cc662232e55aa6ad0b6d3a8054983ff/scripts/sound-recipes/seagulls_herring.json).
+
+Para desfazer esta versão, reverter o commit da melhoria 174 e republicar o conjunto anterior. O arquivo de entrada da versão 0.3.112 permanece no site. Não há migração de banco.
+
+O diálogo fica sobre a tela de destino e absorve o toque que encerra a transição. Os controles do vídeo desaparecem nos primeiros 240 ms para não cobrir os títulos. A janela de boas-vindas e a consulta de alertas aguardam o fechamento da cena. Uma proteção libera a tela se o navegador não emitir o evento final em até 3,25 s. O modo de redução de movimento dispensa o efeito.
+
 ## 0.3.112 · Boas-vindas sobre o lago
 
 Melhoria 173. Na entrada automática, usar um botão de tela inteira sobre a foto já armazenada do lago. A ação chama play() diretamente no toque, sem espera assíncrona, com o áudio habilitado. A contagem dos limites de reprodução começa com o toque. Pular fica disponível desde o início. Assistir e saída preservam o fluxo anterior.

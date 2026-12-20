@@ -92,6 +92,12 @@ export function createOpeningNotices(app,getClient) {
   async function check() {
     const id=main()?.dataset.openingUser;
     if (!id || document.hidden || loading || checked || dialog || visited(id)) return;
+    // A janela de aviso não deve cobrir a última imagem do vídeo de entrada.
+    const film = app.ownerDocument?.querySelector('dialog.tucunare-film.film-reveal[open]');
+    if (film) {
+      film.addEventListener('close',check,{once:true});
+      return;
+    }
     entry ??= crypto.randomUUID();
     checked = true;
     markVisit(id,true);

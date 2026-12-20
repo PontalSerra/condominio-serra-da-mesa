@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url));
 const app=read('app.js').toString();
 
 test('171 · entrada autenticada nos perfis atuais e novos',async()=>{
- const code=app.slice(app.indexOf('async function playEntry()'),app.indexOf('async function login(e)'));
+ const code=app.slice(app.indexOf('async function playEntry('),app.indexOf('async function login(e)'));
  async function flow(changes={}){
   const log=[];
   const env={DEMO:false,remoteUser:{},registrationGate:null,collectorScreen:false,signupCallback:false,location:{hash:''},
@@ -40,7 +40,7 @@ test('168 · a saída vem depois da desconexão e a mídia fica fora da instala�
  assert.ok(sw.includes('./tucunare.js'));
  assert.ok(!sw.includes('assets/lago/'));
  for(const scene of ['entrada','saida']){
-  const data=read('assets/lago/'+scene+'-168.mp4');
+  const data=read(scene==='entrada'?'assets/lago/entrada-174.mp4':'assets/lago/saida-168.mp4');
   assert.ok(data.length<1024*1024);
   for(const tag of ['ftyp','avc1','mp4a','moov','mdat'])assert.ok(data.includes(tag));
   assert.ok(data.indexOf('moov')<data.indexOf('mdat'));
@@ -124,7 +124,7 @@ test('168 · som bloqueado, pular, falha, interrupção e economia de dados',asy
    assert.equal(video.muted,true);
    assert.equal(btn.textContent,'Ativar som');
    assert.equal(storage.get('pontal-filme-silencioso')??null,old);
-   assert.ok(video.src.includes('/'+scene+'-'));
+   assert.equal(video.src,scene==='entrada'?'assets/lago/entrada-174.mp4':'assets/lago/saida-168.mp4');
    skip.onclick();
    await auto;
   }
@@ -184,6 +184,8 @@ test('173 · só o primeiro toque inicia a entrada com som, sem expirar a espera
  await Promise.resolve();
  assert.equal(dialog.open,true);
  assert.equal(calls.length,0);
+ // Mesmo se o navegador silenciar a mídia durante a espera, o toque solicita som.
+ video.defaultMuted=video.muted=true;
  enter.onclick();
  enter.onclick();
  assert.deepEqual(calls,[[0,false,false]]);
@@ -195,4 +197,67 @@ test('173 · só o primeiro toque inicia a entrada com som, sem expirar a espera
  assert.equal(calls.length,2);
  skip.onclick();
  await replay;
+});
+
+test('174 · transparência no último segundo com a tela pronta e liberação em caso de interrupção',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ let reduce=false,box,video,skip,enter;
+ const win=Object.assign(new EventTarget(),{matchMedia:()=>({matches:reduce})});
+ const doc=Object.assign(new EventTarget(),{body:{append(){}},createElement(){
+  const buttons={'.film-welcome':enter={},'.film-skip':skip={},'.film-sound':{},'.film-start':{}};
+  video={videoWidth:544,async play(){this.onplaying();},pause(){},load(){},removeAttribute(){}};
+  box={style:{setProperty(k,v){this[k]=v;}},classList:new Set(),setAttribute(){},showModal(){this.open=true;},remove(){},close(){this.open=false;},
+   querySelector:s=>s==='video'?video:buttons[s]};
+  return box;
+ }});
+ for(const [key,value] of Object.entries({window:win,document:doc,navigator:{onLine:true}})){
+  const previous=Object.getOwnPropertyDescriptor(globalThis,key);
+  Object.defineProperty(globalThis,key,{configurable:true,value});
+  t.after(()=>previous?Object.defineProperty(globalThis,key,previous):delete globalThis[key]);
+ }
+ const active=()=>box.classList.has('film-reveal');
+ let notify;
+ const pending=showTucunare('entrada',{menuReady:new Promise(r=>{notify=r;})});
+ enter.onclick();video.onended();
+ await Promise.resolve();
+ assert.ok(box.open&&!active());
+ notify(true);await pending;
+ assert.ok(box.open&&active());
+ assert.equal(box.style['--film-fade'],'3000ms');
+ box.onanimationend({animationName:'outra-animacao'});
+ assert.ok(box.open);
+ box.onanimationend({animationName:'pontal-film-fade'});
+ assert.equal(box.open,false);
+
+ // A cena aparece por cima do menu enquanto o vídeo ainda está em movimento.
+ const early=showTucunare('entrada',{menuReady:Promise.resolve(true)});
+ enter.onclick();
+ Object.assign(video,{duration:4.959,currentTime:3.4});
+ video.ontimeupdate();await Promise.resolve();
+ assert.ok(box.open&&!active());
+ video.currentTime=4.02;
+ video.ontimeupdate();await early;
+ assert.ok(box.open&&active());
+ assert.equal(video.ontimeupdate,null);
+ skip.onclick();
+ assert.equal(box.open,false);
+
+ for(const action of ['skip','error','reduce','manual','saida','loginFailed','noFrame','timeout','hidden']){
+  reduce=action==='reduce';
+  const film=showTucunare(action==='saida'?'saida':'entrada',{
+   manual:action==='manual',menuReady:action==='loginFailed'?Promise.resolve(false):undefined
+  });
+  if(!['saida','manual'].includes(action))enter.onclick();
+  if(action==='noFrame')video.videoWidth=0;
+  if(action==='skip')skip.onclick();
+  else if(action==='error')video.onerror();
+  else if(action!=='loginFailed')video.onended();
+  await film;
+  if(action==='timeout'||action==='hidden'){
+   assert.ok(active()&&box.open);
+   if(action==='hidden')win.dispatchEvent(new Event('pagehide'));
+   else t.mock.timers.tick(3300);
+  }else assert.equal(active(),false,action);
+  assert.equal(box.open,false,action);
+ }
 });

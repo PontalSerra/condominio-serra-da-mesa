@@ -1,3 +1,7 @@
+## 0.3.113 · Transição do tucunaré para o menu
+
+Melhoria 174. O botão dourado “Toque para entrar” continua sobre a foto do lago. O primeiro toque inicia o vídeo com som. Um chamado de gaivota ao longe antecede o salto do tucunaré. A imagem revela o menu aos poucos durante 3 segundos. O efeito começa durante o vídeo e termina cerca de dois segundos depois dele. Pular continua disponível antes e durante a reprodução. Quando os controles somem, um toque na cena encerra a transição.
+
 ## 0.3.112 · Boas-vindas sobre o lago
 
 Melhoria 173. A abertura mostra “Bem-vindo ao Pontal da Serra” e “Toque para entrar” sobre a imagem do lago. O primeiro toque inicia o vídeo desde o início com som solicitado. Pular permanece no canto superior.

@@ -1,4 +1,5 @@
 // As cenas são comuns a todas as contas. A reprodução não condiciona a autenticação.
+const fadeMs=3000;
 let playing=false,lastEntry=null;
 // Ao retomar pelo ícone o navegador pode manter a página em memória sem executar boot de novo.
 export function watchTucunareReturn(onReturn){
@@ -30,12 +31,31 @@ export function bindFilmPreferences(root){
  update();
  watch.onclick=async()=>{await showTucunare('entrada',{manual:true});update();};
 }
-export async function showTucunare(scene,{manual=false}={}){
+export async function showTucunare(scene,{manual=false,menuReady}={}){
  if(playing||!['entrada','saida'].includes(scene))return;
  if(document.hidden||(!manual&&savingData()))return;
  if(navigator.onLine===false){lastReason='Sem conexão para carregar o vídeo.';return;}
  let box,video,startup,deadline,finish,offerTimer;
- const hide=()=>{if(document.hidden)finish();};
+ let revealing=false,released=false;
+ const dismiss=()=>revealing?release():finish();
+ const hide=()=>{if(document.hidden)dismiss();};
+ function release(){
+  if(released)return;
+  released=true;
+  playing=false;
+  clearTimeout(deadline);
+  document.removeEventListener('visibilitychange',hide);
+  window.removeEventListener('pagehide',dismiss);
+  if(box){
+   box.onclick=box.onanimationend=box.onanimationcancel=box.onclose=box.oncancel=null;
+   if(box.open)box.close();
+   box.remove();
+  }
+  if(video){
+   video.ontimeupdate=video.onvolumechange=video.onerror=video.onended=video.onplaying=null;
+   video.pause();video.removeAttribute('src');video.load();
+  }
+ }
  try{
   box=document.createElement('dialog');
   if(typeof box.showModal!=='function')return;
@@ -76,7 +96,7 @@ export async function showTucunare(scene,{manual=false}={}){
   function fail(){
    if(!box.open)return;
    lastReason='Não foi possível reproduzir o vídeo. Tente assistir de novo.';
-   finish();
+   dismiss();
   }
   start.onclick=()=>{
    clearTimeout(offerTimer);
@@ -87,18 +107,41 @@ export async function showTucunare(scene,{manual=false}={}){
    play();
   };
   sound.onclick=()=>{
+   if(video.ended)return dismiss();
    video.defaultMuted=video.muted=!video.muted;
    updateSound();
-   play();
+   if(!revealing)play();
   };
   box.querySelector('.film-skip').onclick=()=>{
    if(welcome)lastEntry=Date.now();
-   finish();
+   dismiss();
   };
-  box.oncancel=box.onclose=finish;
-  video.onended=finish;
+  box.oncancel=box.onclose=dismiss;
+  // A imagem começa a se dissolver no último segundo do vídeo. Se a tela
+  // ainda não estiver pronta, conservamos o quadro até os dados chegarem,
+  // respeitando o limite normal de reprodução e o botão Pular.
+  let started=false,ended=false,ready=!menuReady;
+  function revealIfReady(){
+   if(!welcome||!started||!ready||!box.open||revealing)return;
+   if(!ended&&!(video.duration>0&&video.duration-video.currentTime<=1.1))return;
+   if(!video.videoWidth||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+    if(ended)finish();
+    return;
+   }
+   finish('reveal');
+  }
+  menuReady?.then(ok=>{
+   if(!ok)return finish();
+   ready=true;
+   revealIfReady();
+  });
+  if(welcome)video.ontimeupdate=revealIfReady;
+  video.onended=()=>{
+   ended=true;
+   if(!welcome||!started)return finish();
+   revealIfReady();
+  };
   video.onerror=fail;
-  let started=false;
   video.onplaying=()=>{
    if(!box.open)return;
    clearTimeout(startup);clearTimeout(offerTimer);
@@ -112,14 +155,17 @@ export async function showTucunare(scene,{manual=false}={}){
    box.classList.add('film-ready');
   };
   document.addEventListener('visibilitychange',hide);
-  window.addEventListener('pagehide',finish);
+  window.addEventListener('pagehide',dismiss);
   document.body.append(box);
   box.showModal();
-  video.src='assets/lago/'+scene+'-168.mp4';
+  video.src=scene==='entrada'?'assets/lago/entrada-174.mp4':'assets/lago/saida-168.mp4';
   function begin(){
    if(enter){
     if(enter.hidden||!box.open)return;
     enter.hidden=true;
+    // Reafirme o áudio no próprio gesto, inclusive depois da espera na foto.
+    video.defaultMuted=video.muted=false;
+    updateSound();
    }
    startup=setTimeout(()=>{lastReason='O vídeo demorou a carregar. Use Assistir para tentar de novo.';finish();},manual?9000:4000);
    deadline=setTimeout(finish,manual?11000:7300);
@@ -139,20 +185,24 @@ export async function showTucunare(scene,{manual=false}={}){
   // O primeiro play deve ocorrer dentro do toque, sem aguardar carregamento ou animação.
   if(enter)enter.onclick=begin;
   else begin();
-  await done;
+  const result=await done;
+  if(result==='reveal'&&box.open&&!document.hidden&&video.videoWidth>0){
+   // render() monta a tela sob a cena. O áudio e as imagens continuam
+   // até o fim do arquivo. A animação não exige outra cópia do vídeo.
+   clearTimeout(deadline);
+   video.ontimeupdate=video.onended=null;
+   box.style.setProperty('--film-fade',fadeMs+'ms');
+   box.onclick=event=>{if(event.target!==sound)release();};
+   box.onanimationend=box.onanimationcancel=event=>{
+    if(event.animationName==='pontal-film-fade')release();
+   };
+   box.classList.add('film-reveal');
+   deadline=setTimeout(release,fadeMs+250);
+   revealing=true;
+  }
  }catch{/* Qualquer falha de mídia libera o acesso. */}
  finally{
-  playing=false;
-  clearTimeout(startup);clearTimeout(deadline);clearTimeout(offerTimer);
-  if(finish){
-   document.removeEventListener('visibilitychange',hide);
-   window.removeEventListener('pagehide',finish);
-  }
-  if(box?.open)box.close();
-  box?.remove();
-  if(video){
-   video.onvolumechange=video.onerror=video.onended=video.onplaying=null;
-   video.pause();video.removeAttribute('src');video.load();
-  }
+  clearTimeout(startup);clearTimeout(offerTimer);
+  if(!revealing)release();
  }
 }
