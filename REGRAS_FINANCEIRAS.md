@@ -1,3 +1,7 @@
+## 0.3.117 · Mapa dos lotes e identificação ampliada
+
+Melhoria 178. A consulta comunitária do mapa não altera cadastros, vínculos, responsáveis, regras de cobrança, faturas nem acesso a dados financeiros.
+
 ## 0.3.116 · Fotos e comentários na Vida no Pontal
 
 Melhoria 177. Alteração restrita às publicações comunitárias, fotos e comentários. Sem alteração dos dados financeiros, cadastros ou regras de cobrança.

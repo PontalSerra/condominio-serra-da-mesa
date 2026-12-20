@@ -1,3 +1,7 @@
+## 0.3.117 · Mapa dos lotes e identificação ampliada
+
+Melhoria 178. RPC pontal_resident_lot_map (invocadora) chama função em pontal_people com verificação de vínculo ativo e seleção mínima de campos. Extrai apenas road/parcels/lakeSide do desenho; não retorna o documento original nem dados financeiros ou pessoais de cadastro. Usa a permissão de leitura de retrato existente e URL assinada de 900 s, respeitando restrições explícitas de compartilhamento já registradas. Ao trocar sessão, o mapa e o cache específico da tela não são reaproveitados. A tela de foto usa diálogo nativo, imagem inteira, número e miniatura com seta e preenchimento vermelho; compartilha geometria aproximada das subdivisões. Rollback: republicar a 0.3.116 e, se necessário, revogar execução exclusiva das duas funções novas, sem alterar dados.
+
 ## 0.3.116 · Fotos e comentários na Vida no Pontal
 
 Melhoria 177. Reutiliza a compactação JPEG de 150 kB e a RPC transacional pontal_community_save, preservando a versão concorrente e as fotos de obras. A nova fase objeto mantém uma foto por aviso. A autorização de exclusão do aviso é limitada ao próprio autor ou administração; comentários têm chaves estrangeiras e políticas que herdam a visibilidade da publicação, sem permitir falsificação de autoria. Excluir uma indicação ou aviso remove os respectivos comentários. Para rollback da interface, retornar à 0.3.115; a migração é aditiva quanto aos dados e deve permanecer para não perder comentários/fotos já salvos.

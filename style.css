@@ -1230,3 +1230,33 @@ dialog.tucunare-film.film-reveal[open]{will-change:opacity}
 .vida-comment p{white-space:pre-wrap;margin:5px 0}
 .vida-comments [data-comment-status]:empty{display:none}
 .vida-comments [data-comment-more][hidden]{display:none!important}
+
+/* Mapa comunitário e identificação ampliada, sem cortes na fotografia. */
+.plan-face-button{flex:none;width:62px;height:62px;padding:2px;display:grid;place-items:center;border:1px solid var(--line,#c7d8d0);border-radius:50%;background:transparent;cursor:zoom-in}
+.plan-face-button:focus-visible{outline:3px solid #d99b35;outline-offset:3px}
+.plan-face-button .plan-face{display:block;max-width:100%;max-height:100%;object-fit:cover}
+.plan-face-missing{flex:none;width:58px;height:58px;display:grid;place-items:center;background:#e4ebe7;color:#466457;border-radius:50%;font-size:1.6rem}
+dialog.lot-person-viewer[open]{position:fixed;inset:0;margin:auto;width:min(96vw,680px);height:min(96dvh,900px);max-width:none;max-height:none;box-sizing:border-box;padding:12px;display:grid;grid-template-rows:auto minmax(145px,1fr) auto;gap:8px;overflow-y:auto;overscroll-behavior:contain;background:var(--surface,#fff);color:var(--ink,#203c36);border:0;border-radius:16px;text-align:center}
+dialog.lot-person-viewer::backdrop{background:#102a29e8}
+.person-view-top{display:flex;justify-content:flex-start;min-width:0}
+.person-view-photo{min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.person-view-photo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:10px;background:#edf1ef}
+.person-view-identification{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.person-view-identification strong{font-size:max(1.15rem,var(--letra,1rem));max-width:100%}
+.person-view-identification span{font-weight:600}
+.person-view-identification b{color:var(--ink,#203c36)}
+.person-mini-plan{width:min(88%,390px);height:clamp(72px,13dvh,112px);display:block;margin:3px auto 0}
+.person-view-identification small{font-size:.82rem;color:var(--muted,#52635d)}
+@media(max-width:760px){
+ dialog.lot-person-viewer[open]{width:100vw;height:100dvh;margin:0;border-radius:0;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));}
+}
+[data-theme="dark"] .plan-face-missing{color:#dcebe1;background:#34574b}
+
+[data-theme="dark"] .plan-details{color:var(--ink)}
+[data-theme="dark"] .plan-field span,[data-theme="dark"] .plan-caption{color:var(--muted)}
+[data-theme="dark"] .plan-record{border-color:var(--line)}
+[data-theme="dark"] .plan-page>.sect,[data-theme="dark"] .plan-page .plan-controls{background:var(--surface,#1d333d)}
+[data-theme="dark"] .plan-page .plan-controls label{color:var(--ink)}
+@media screen and (max-width:760px), screen and (max-height:540px) and (max-width:1024px){
+ [data-theme="dark"] .shell .main .plan-page{background:var(--surface,#1d333d)}
+}

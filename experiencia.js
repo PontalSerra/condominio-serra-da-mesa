@@ -1,5 +1,5 @@
 // A navegação e a busca usam os mesmos destinos, com nomes de uso cotidiano.
-export const life={achado:'Achados e perdidos',profissionais:'Indicações de profissionais',aniversarios:'Aniversariantes do mês',barco:'Navegação de barco'};
+export const life={achado:'Achados e perdidos',profissionais:'Indicações de profissionais',aniversarios:'Aniversariantes do mês',barco:'Navegação de barco',mapalotes:'Mapa dos lotes'};
 export const reserve={conecta:'Pontal Conecta',agenda:'Agenda do Pontal',calendario:'Calendário',interrupcao:'Interrupções programadas',visita:'Visitas ao rancho',carona:'Caronas',encomenda:'Pequenas encomendas',obra:'Obras e melhorias',regiao:'Notícias e região',diretorio:'Diretório de moradores'};
 export const services=['achado','aniversarios','ocorrencia','agenda','calendario','interrupcao','visita','carona','encomenda','obra'];
 export const restricted=id=>id==='guardados'||Object.hasOwn(reserve,id);
@@ -13,6 +13,7 @@ const aliases={
  consumo:'água hidrômetro energia luz leituras relógio',gestao:'assembleia conselho síndico administração',
  avisos:'mensagens comunicados mural',mensagens:'enviar comunicados whatsapp',vida:'comunidade lazer',
  profissionais:'indicação profissionais contatos serviços eletricista pedreiro',
+ mapalotes:'mapa planta croqui localização lote rancho proprietários quem é quem fotos moradores',
  barco:'lancha embarcação pescaria passeio saída volta plano de navegação',
  achado:'achados perdidos perdi encontrei',aniversarios:'aniversários datas do mês',
  ocorrencia:'ajuda problema falar com administração manutenção reclamação comunicar ocorrência',

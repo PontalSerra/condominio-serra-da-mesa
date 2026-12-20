@@ -29,7 +29,7 @@ const validPolygon = points => Array.isArray(points) && points.length>=3 && poin
 );
 const title = group => group.lots.map(l=>l.number).join(' / ') || group.key;
 
-// Only geometry is drawn on the plan. Details share the existing private registry.
+// A planta desenha somente geometria; a identificação vem de uma consulta autorizada.
 export function planView(plan, groups, wide, h) {
  const rotate = ([x,y])=>wide?[-y,x]:[x,y];
  const lines = points=>points.map(p=>rotate(p).join(',')).join(' ');
@@ -53,15 +53,38 @@ export function planView(plan, groups, wide, h) {
  </svg>`;
 }
 
+export function miniLotPlan(plan,key,h){
+ const raw=[...Object.values(plan.parcels).flat(),...plan.road,...plan.lakeSide];
+ const rx=raw.map(p=>p[0]),ry=raw.map(p=>p[1]);
+ const wide=Math.max(...rx)-Math.min(...rx)<Math.max(...ry)-Math.min(...ry);
+ const rotate=([x,y])=>wide?[-y,x]:[x,y], points=raw.map(rotate);
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,height=Math.max(...ys)-y;
+ const margin=Math.max(w,height)*.055, lineWidth=Math.max(w,height)*.003;
+ const poly=p=>p.map(q=>rotate(q).join(',')).join(' ');
+ const highlighted=plan.parcels[key];
+ const shapes=Object.entries(plan.parcels).map(([k,p])=>`<polygon points="${poly(p)}" fill="${k===key?'#df3036':'#e6ebe5'}" stroke="${k===key?'#951b23':'#8b9b90'}" stroke-width="${lineWidth}"/>`).join('');
+ let arrow='';
+ if(highlighted){
+  const [cx,cy]=rotate(centroid(highlighted));
+  const distance=Math.max(w,height)*.13, dx=cx<=x+w/2?1:-1, dy=cy<=y+height/2?1:-1;
+  const sx=cx+dx*distance,sy=cy+dy*distance*.48;
+  const len=Math.hypot(sx-cx,sy-cy),ux=(sx-cx)/len,uy=(sy-cy)/len,tip=Math.max(w,height)*.045;
+  const ax=cx+ux*tip,ay=cy+uy*tip,px=-uy*tip*.44,py=ux*tip*.44;
+  arrow=`<path d="M${sx} ${sy}L${ax} ${ay}" stroke="#fff" stroke-width="${lineWidth*5}" stroke-linecap="round"/><path d="M${sx} ${sy}L${ax} ${ay}" stroke="#991b1b" stroke-width="${lineWidth*2.8}" stroke-linecap="round"/><polygon points="${cx},${cy} ${ax+px},${ay+py} ${ax-px},${ay-py}" fill="#991b1b" stroke="#fff" stroke-width="${lineWidth*1.1}"/>`;
+ }
+ return `<svg class="person-mini-plan" viewBox="${x-margin} ${y-margin} ${w+margin*2} ${height+margin*2}" role="img" aria-label="Localização do lote ${h(key)} destacada em vermelho"><polygon points="${poly(plan.road)}" fill="#d7c5a7"/>${shapes}<polyline points="${poly(plan.lakeSide)}" fill="none" stroke="#538d92" stroke-width="${lineWidth*1.3}"/>${arrow}</svg>`;
+}
+
 export function lotDetails(group, people, photo, h) {
  const split=group.lots.some(l=>String(l.number)!==group.key);
  const sections=group.lots.map(lot=>{
   const residents=people(lot), names=new Set();
-  const records=residents.map(p=>{
-   const src=photo(p), fallback=p.lotName||p.name;
-   if(!src && names.has(fallback))return '';
-   names.add(fallback);
-   return `<div class="plan-person">${src?`<img alt="" class="plan-face" referrerpolicy="no-referrer" src="${h(src)}">`:''}<strong>${h(src?p.name:fallback)}</strong></div>`;
+  const records=residents.map((p,index)=>{
+   const src=photo(p),name=(src?(p.name||p.lotName):(p.lotName||p.name))||'Nome sem cadastro';
+   if(!src&&names.has(name))return '';
+   names.add(name);
+   return `<div class="plan-person">${src?`<button type="button" class="plan-face-button" data-map-photo="${index}" data-photo-lot="${h(lot.number)}" aria-label="Ampliar foto de ${h(name)}"><img alt="" class="plan-face" referrerpolicy="no-referrer" src="${h(src)}"></button>`:'<span class="plan-face-missing" aria-label="Foto ainda não cadastrada">♙</span>'}<strong>${h(name)}</strong></div>`;
   }).join('');
   const ranches=[...new Set(residents.map(p=>p.ranch).filter(Boolean))];
   const built=typeof lot.built==='boolean'?`<div class="plan-field"><span>Construção no cadastro</span><b>${lot.built?'Sim':'Não'}</b></div>`:'';
@@ -74,9 +97,30 @@ export function lotDetails(group, people, photo, h) {
  ${sections||'<p>Este número consta na planta e ainda está sem vínculo no cadastro.</p>'}</div>`;
 }
 
-export async function mountLotMap(host,{doc,lots,people,renewPhotos,photo,h,showModal,ranchError}) {
- const layout=doc?.lot_map_layout, plan=layout?.plan;
- if(!doc || doc.published!==false || !doc.document_path || layout?.path!==doc.document_path || !plan ||
+export function personPortraitView(plan,group,lot,person,src,ranch,h){
+ const name=person.name||person.lotName||'Nome sem cadastro';
+ const split=String(lot.number)!==group.key;
+ return `<div class="person-view-top"><button type="button" class="btn outline" data-person-view-close aria-label="Voltar ao lote">← Voltar</button></div>
+  <div class="person-view-photo"><img src="${h(src)}" alt="Foto de ${h(name)}" referrerpolicy="no-referrer"></div>
+  <div class="person-view-identification"><strong>${h(name)}</strong><span>${ranch?h(ranch):'Rancho sem nome cadastrado'}</span><b>Lote ${h(lot.number)}</b>
+   ${plan.parcels[group.key]?miniLotPlan(plan,group.key,h):'<p class="muted">Localização ainda não disponível na planta.</p>'}
+   ${split?'<small>Divisa das partes ainda não conferida.</small>':''}</div>`;
+}
+
+function showPersonPortrait(panel,trigger,plan,group,lot,person,src,ranch,h){
+ const dialog=document.createElement('dialog');
+ dialog.className='lot-person-viewer';dialog.setAttribute('aria-label','Identificação de '+(person.name||person.lotName||'proprietário'));
+ dialog.innerHTML=personPortraitView(plan,group,lot,person,src,ranch,h);
+ dialog.querySelector('[data-person-view-close]').onclick=()=>dialog.close();
+ dialog.onclose=()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});};
+ panel.append(dialog);
+ if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+}
+
+export async function mountLotMap(host,{doc,plan:communityPlan,lots,people,renewPhotos,photo,h,showModal,ranchError}) {
+ const layout=doc?.lot_map_layout, plan=communityPlan||layout?.plan;
+ const validDoc=communityPlan!=null || (doc && doc.published===false && doc.document_path && layout?.path===doc.document_path);
+ if(!validDoc || !plan ||
     !validPolygon(plan.road) || !validPolygon(plan.lakeSide) || !Object.values(plan.parcels||{}).length ||
     !Object.values(plan.parcels).every(validPolygon)){
   host.textContent='A planta deste cadastro aguarda conferência da administração.';
@@ -114,12 +158,31 @@ export async function mountLotMap(host,{doc,lots,people,renewPhotos,photo,h,show
    const observer=new ResizeObserver(()=>{if(!host.isConnected){observer.disconnect();return;}redraw();});
    observer.observe(scroll);
   }
-  function open(key,locate=false){
+  let opening=0;
+  async function open(key,locate=false){
    const group=groups.find(g=>g.key===key);
    if(!group)return;
+   const turn=++opening;
    selected=key;mark();pick.value=key;
    if(locate)sheet.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
-   showModal('Lote '+title(group),lotDetails(group,people,photo,h));
+   try{await renewPhotos();}catch{}
+   if(turn!==opening||!host.isConnected)return;
+   const panel=showModal('Lote '+title(group),lotDetails(group,people,photo,h));
+   panel?.addEventListener('click',async event=>{
+    const trigger=event.target.closest('[data-map-photo]');
+    if(!trigger||trigger.disabled)return;
+    const lot=group.lots.find(l=>String(l.number)===trigger.dataset.photoLot);
+    const p=lot&&people(lot)[Number(trigger.dataset.mapPhoto)];
+    if(!p)return;
+    trigger.disabled=true;
+    try{await renewPhotos();}catch{}
+    finally{trigger.disabled=false;}
+    if(!panel.isConnected||panel.querySelector('dialog[open]'))return;
+    const src=photo(p);
+    if(!src)return;
+    const ranches=[...new Set(people(lot).map(x=>x.ranch).filter(Boolean))];
+    showPersonPortrait(panel,trigger,plan,group,lot,p,src,p.ranch||(ranches.length===1?ranches[0]:''),h);
+   });
   }
   pick.onchange=()=>{if(pick.value)open(pick.value,true);};
   function zoomAt(value, anchorX, anchorY, screenX, screenY){

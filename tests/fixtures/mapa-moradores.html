@@ -1,0 +1,16 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><body><div id="app"><div class="shell resident-shell"><main class="main"><section id="map-menu"></section><section class="card plan-page"><div class="sect"><h2>Mapa dos lotes</h2><button type="button">Voltar</button></div><div id="lot-map-view"></div></section></main></div><div id="modal-root"></div></div>
+<script type="module">
+import {mountLotMap} from '/mapa-lotes.js';
+import {life,serviceGrid} from '/experiencia.js';
+const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const host=document.querySelector('#lot-map-view'),root=document.querySelector('#modal-root');
+document.querySelector('#map-menu').innerHTML=serviceGrid(life);
+const parcels={};
+for(let n=1;n<=33;n++){const x=((n-1)%11)*16,y=Math.floor((n-1)/11)*17;parcels[n]=[[x,y],[x+14,y],[x+14,y+15],[x,y+15]];}
+const plan={parcels,road:[[0,15],[176,15],[176,17],[0,17]],lakeSide:[[0,0],[85,0],[176,0]]};
+const picture='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#a2b6c4"/><circle cx="200" cy="200" r="90" fill="#324c60"/><rect x="85" y="310" width="230" height="290" fill="#324c60"/></svg>');
+const lots=[{number:'9-A',people:[{name:'Nome fictício comprido para verificar a leitura no telefone',ranch:'Rancho de teste',photo_path:'photo1'}]},{number:'9-B',people:[{name:'Segunda pessoa',ranch:'Outro rancho',photo_path:'photo2'}]},{number:'10',people:[{name:'Pessoa sem foto'}]}];
+const showModal=(title,body)=>{root.innerHTML='<div class="modal-back"><div class="modal" role="dialog" aria-modal="true"><header><h2>'+h(title)+'</h2><button id="close-lot">Voltar</button></header>'+body+'</div></div>';root.querySelector('#close-lot').onclick=()=>root.replaceChildren();return root.querySelector('.modal');};
+window.runMap=(admin=false)=>{root.replaceChildren();return mountLotMap(host,{...(admin?{doc:{published:false,document_path:'test',lot_map_layout:{path:'test',plan}}}:{plan}),lots,people:l=>l.people,renewPhotos:async()=>{},photo:p=>p.photo_path?picture:'',h,showModal})};
+window.runMap();
+</script></body></html>

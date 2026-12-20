@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lotGroups,mountLotMap,planView,lotDetails} from '../mapa-lotes.js';
+import {lotGroups,mountLotMap,planView,lotDetails,miniLotPlan,personPortraitView} from '../mapa-lotes.js';
 
 const rect=[[0,0],[15,0],[15,30],[0,30]];
 const plan={parcels:{'4':rect,'18':rect,'40':rect},road:rect,lakeSide:rect.slice(0,3),uses:{'4':{kind:'house',label:'Casa indicada'}}};
@@ -30,4 +30,18 @@ test('a ficha preserva foto, nome alternativo e rancho sem descrever terrenos po
  assert.match(lotDetails(group,()=>[person],()=>'foto-teste',String),/Nome de exemplo/);
  const split=lotDetails({key:'18',lots:[{number:'18-A'}]},()=>[],()=>null,String);
  assert.match(split,/divisa entre elas/);
+});
+
+test('178 · ficha comunitária mostra nome sem foto, identifica a subdivisão e destaca somente o lote na miniatura',()=>{
+ const lot={number:'18-A'},group={key:'18',lots:[lot]},person={name:'Nome de exemplo',ranch:'Rancho Exemplo'};
+ assert.match(lotDetails(group,()=>[person],()=>null,String),/Nome de exemplo/);
+ const photo=lotDetails(group,()=>[person],()=>'foto-teste',String);
+ assert.match(photo,/data-map-photo="0"/);
+ const viewer=personPortraitView(plan,group,lot,person,'foto-teste',person.ranch,String);
+ assert.match(viewer,/Nome de exemplo/);assert.match(viewer,/Rancho Exemplo/);assert.match(viewer,/Lote 18-A/);
+ assert.match(viewer,/Divisa das partes ainda não conferida/);
+ const mini=miniLotPlan(plan,'18',String);
+ assert.equal((mini.match(/fill="#df3036"/g)||[]).length,1);
+ assert.equal((mini.match(/fill="#991b1b"/g)||[]).length,1);
+ assert.doesNotMatch(mini,/NaN|<image|Casa indicada/);
 });

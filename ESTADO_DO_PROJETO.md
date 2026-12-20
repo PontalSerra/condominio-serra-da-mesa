@@ -1,3 +1,7 @@
+## 0.3.117 · Mapa dos lotes e identificação ampliada
+
+Melhoria 178. Consulta comunitária separada do cadastro de lotes administrativo. O croqui original e documentos permanecem privados. Cadastro administrativo mantém seus controles e recebe a mesma visualização ampliada de foto; números subdivididos são mantidos, indicando que sua divisa não está desenhada.
+
 ## 0.3.116 · Fotos e comentários na Vida no Pontal
 
 Melhoria 177. Avisos da comunidade e indicações de profissionais passam a apresentar comentários; visitas privadas, ocorrências, aniversários, navegação de barco e recursos guardados preservam a sua finalidade e regras de acesso. Migração de fotos/comentários e testes isolados preparados; conferir uso no iPhone físico após atualização.

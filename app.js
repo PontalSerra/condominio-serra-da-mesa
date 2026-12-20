@@ -65,7 +65,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.116';
+const VERSION='0.3.117';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -639,7 +639,8 @@ function render(){
  if(!DEMO&&adminAllowed())void loadCaretakerCard();
  mountMonthlyPdfs($('#app'));
  const mapHost=$('#lot-map-view');
- if(mapHost&&adminAllowed())void showLotMap(mapHost);
+ if(mapHost&&active==='mapalotes')void showCommunityLotMap(mapHost);
+ else if(mapHost&&adminAllowed())void showLotMap(mapHost);
  const communityHost=$('#community-services');
  if(communityHost)mountCommunity(communityHost,{sb,admin:adminAllowed(),user:remoteUser?.id||'demo',h,brl,fmtDate,today:todayISO(),events:store.community_items,conecta:false,initial:active,back:goBack});
  for(const panel of document.querySelectorAll('[data-guide-step]')){
@@ -1060,6 +1061,29 @@ async function showLotMap(host){
   renewPhotos:()=>loadPortraitUrls([...photoPaths.values()]),photo:p=>portraitUrls.get(photoPaths.get(p.id))
  });
 }
+// A consulta comunitária não carrega a ficha cadastral, documentos ou dados financeiros.
+async function showCommunityLotMap(host){
+ if(DEMO||!remoteUser){host.textContent='O mapa está disponível na conta online do condômino.';return;}
+ const actor=remoteUser.id,valid=()=>host.isConnected&&remoteUser?.id===actor&&active==='mapalotes';
+ host.textContent='Abrindo o mapa…';
+ try{
+  const {data,error}=await sb.rpc('pontal_resident_lot_map');
+  if(!valid())return;
+  if(error)throw Error('Não foi possível consultar o mapa. Volte e tente novamente.');
+  const lots=Array.isArray(data?.lots)?data.lots:[];
+  const paths=[...new Set(lots.flatMap(l=>(l.people||[]).map(p=>p.photo_path)).filter(Boolean))];
+  const photos=new Map();let expires=0;
+  async function renewPhotos(){
+   if(!valid()||expires>Date.now()||!paths.length)return;
+   const result=await sb.storage.from(PORTRAITS_BUCKET).createSignedUrls(paths,900);
+   if(!valid()||result.error)return;
+   photos.clear();
+   for(const row of result.data||[])if(row.signedUrl)photos.set(row.path,row.signedUrl);
+   expires=Date.now()+14*60*1000;
+  }
+  await mountLotMap(host,{plan:data?.plan,lots,people:l=>l.people||[],h,showModal,renewPhotos,photo:p=>photos.get(p.photo_path)});
+ }catch(e){if(valid())host.textContent=e.message;}
+}
 function lotRegistry(){
  const canMap=adminAllowed()&&!DEMO;
  const map=canMap&&lotMapMode;
@@ -1218,6 +1242,7 @@ function servicePage(){
  switch(active){
   case 'despesaspagas':return DEMO?'<p class="card">Consulta disponível na conta online.</p>':'<div id="paid-history"></div>';
   case 'vida':return serviceGrid(life);
+  case 'mapalotes':return '<section class="card plan-page community-plan-page"><div class="sect"><h2>Mapa dos lotes</h2><button type="button" data-pontal-back class="btn outline">Voltar</button></div><div id="lot-map-view"></div></section>';
   case 'barco':return '<div id="navigation-plans"></div>';
   case 'profissionais':return '<div id="professional-directory"></div>';
   case 'documentos':return communityView(store.community_items,adminAllowed(),{h,fmtDate});
@@ -1329,6 +1354,7 @@ function showModal(title,body,wide=false){const root=$('#modal-root');if(!root)r
   const source=print.closest('.admin-report')||root.querySelector('.council-audit')||root.querySelector('.modal');
   mountDocumentPdf(print,source,title);
  }
+ return root.querySelector('.modal');
 }
 function hideModal(){modalTrail.length=0;const root=$('#modal-root');if(root)root.innerHTML='';modalOpen=false;
  const shell=$('#app .shell');if(shell)shell.inert=false;
@@ -3124,7 +3150,7 @@ async function goBack(){
   if(modalTrail.length){$('#modal-root').replaceChildren(modalTrail.pop());trapDialog($('#modal-root'));}else hideModal();
   return true;
  }
- if(lotMapMode&&document.querySelector('.plan-page')){
+ if(active!=='mapalotes'&&lotMapMode&&document.querySelector('.plan-page')){
   lotMapMode=false;render();$('#app [data-action="lot-map-mode"]')?.focus();return true;
  }
  if(document.querySelector('#ronda-collector')){const exit=document.querySelector('#ronda-collector [data-ronda=back]');if(exit){exit.click();return true;}return false;}

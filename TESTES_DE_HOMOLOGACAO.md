@@ -1,3 +1,7 @@
+## 0.3.117 · Mapa dos lotes e identificação ampliada
+
+Melhoria 178. PostgreSQL isolado: acesso por titular, coproprietário, conta autorizada e administração, bloqueio anônimo, externo, caseiro e vínculo inativo, exclusão de CPF/telefone/endereço/saldo/croqui, lotes subdivididos, fotos permitidas, preferências explícitas, titular sem conta e duplicidade de coproprietário. Testes unitários de mapa e navegação atualizados; mapa administrativo preservado. Chromium com dados fictícios: 320, 360, 390, 430, 768 e 1366 px; consulta, zoom, foto ampliada, nome, rancho, lote exato, miniatura vermelha/seta, voltar, foto ausente, tema escuro e letra maior. Conferência iPhone físico pendente.
+
 ## 0.3.116 · Fotos e comentários na Vida no Pontal
 
 Melhoria 177. Teste em PostgreSQL isolado (PGlite, tabelas e regras antecedentes, auxiliares de autenticação simulados): criação, aviso legado, foto válida/inválida, substituição, preservação e retirada, concorrência por versão, exclusão e cascata, comentários, moderação, acesso de morador e conta externa, tentativa de falsificar autor, visitas/ocorrências e fotos de obras. Interface em Chromium com dados fictícios: 320, 360, 390, 430, 768 e 1366 px; criação, compressão, ampliação, troca, retirada, estado resolvido, comentários nas duas seções e moderação; letra maior e ausência de rolagem horizontal. Sintaxe e digests do cache conferidos. Resta conferir em iPhone físico.
