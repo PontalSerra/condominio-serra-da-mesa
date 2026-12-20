@@ -1,5 +1,6 @@
 import {manualFields,manualRoster,manualAmount,sheetRounding,sheetRoundingLabel,sheetItemLabel} from './manual.js';
 import {fee,financialLots} from './finance.js';
+import {commentPanel} from './vida-comentarios.js';
 
 export function manualForm(data,p,{h,brl,labelMonth,ledger}){
  const keys=Object.keys(manualFields);
@@ -42,7 +43,7 @@ export function directoryHtml(items,{h,admin,user,enabled}){
  ${enabled?'<button type="button" class="btn primary" data-action="referral-new">＋ Indicar profissional</button>':''}</div>
  ${items.map(r=>`<article class="community-item"><strong>${h(r.name)}</strong> <span class="pill">${h(r.trade)}</span><p>${h(r.area||'')}${r.area&&r.notes?' · ':''}${h(r.notes||'')}</p>
  <div class="actions"><a class="btn outline" href="tel:${h(r.phone)}">Ligar · ${h(r.phone)}</a><a class="btn outline" href="https://wa.me/${h(r.phone.length>11?r.phone:'55'+r.phone)}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
- ${admin||r.created_by===user?`<button type="button" data-action="referral-remove" data-id="${h(r.id)}" class="btn light">Retirar indicação</button>`:''}</div></article>`).join('')||'<p class="muted">Ainda não há indicações.</p>'}</section>`;
+ ${admin||r.created_by===user?`<button type="button" data-action="referral-remove" data-id="${h(r.id)}" class="btn light">Retirar indicação</button>`:''}</div>${commentPanel('referral',r.id,h,enabled)}</article>`).join('')||'<p class="muted">Ainda não há indicações.</p>'}</section>`;
 }
 export function referralForm(){
  return `<form id="referral-form"><label class="field">Nome do profissional<input name="name" required minlength="2" maxlength="100"></label>

@@ -1,3 +1,7 @@
+## 0.3.116 · Fotos e comentários na Vida no Pontal
+
+Melhoria 177. Teste em PostgreSQL isolado (PGlite, tabelas e regras antecedentes, auxiliares de autenticação simulados): criação, aviso legado, foto válida/inválida, substituição, preservação e retirada, concorrência por versão, exclusão e cascata, comentários, moderação, acesso de morador e conta externa, tentativa de falsificar autor, visitas/ocorrências e fotos de obras. Interface em Chromium com dados fictícios: 320, 360, 390, 430, 768 e 1366 px; criação, compressão, ampliação, troca, retirada, estado resolvido, comentários nas duas seções e moderação; letra maior e ausência de rolagem horizontal. Sintaxe e digests do cache conferidos. Resta conferir em iPhone físico.
+
 ## 0.3.115 · Transparência por mais dois segundos após o vídeo
 
 Melhoria 176. Reproduzido o corte da 0.3.114 com redução de movimento e em Assistir. Na 0.3.115, verificação de sintaxe e 25 testes locais em Node aprovados. Em Chromium com dados simulados, 28 cenários passaram em cinco perfis, sete larguras e três tamanhos de letra, incluindo Pular, segundo plano e aviso posterior. A conferência visual em 390 × 844 mostrou o menu e o quadro final sobrepostos. Na administração técnica com redução de movimento, a transição continuou por 2,05 s após o fim do som e por 2,04 s em Assistir. Confirmados áudio, silenciamento, espera pelos dados, primeira instalação e atualização de 0.3.114 para 0.3.115 com 141 arquivos no cache. Pendente a conferência no iPhone físico.

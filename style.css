@@ -1214,3 +1214,19 @@ dialog.tucunare-film.film-reveal[open]{will-change:opacity}
  pointer-events:none;animation:pontal-film-controls 240ms ease-out both
 }
 @keyframes pontal-film-controls{from{opacity:1}to{opacity:0;visibility:hidden}}
+
+/* Vida no Pontal: avisos e comentários */
+.lost-photo{display:block;width:100%;max-width:320px;margin:10px 0;padding:0;cursor:zoom-in;background:transparent;border:0;border-radius:12px;overflow:hidden;text-align:left}
+.lost-photo img,.lost-current{display:block;width:100%;max-width:320px;max-height:260px;object-fit:contain;border-radius:12px}
+.lost-photo-field{min-width:0;grid-column:1/-1}
+.lost-photo-field input[type=file]{width:100%;max-width:100%;box-sizing:border-box}
+.lost-photo-dialog[open]{width:min(92vw,720px);max-height:90dvh;overflow:auto;padding:12px;display:grid;gap:12px;justify-items:center}
+.lost-photo-dialog img{display:block;max-width:100%;max-height:70dvh;object-fit:contain;border-radius:10px}
+.vida-comments{margin-top:12px;border-top:1px solid var(--line,#dce5e6);padding-top:10px;min-width:0}
+.vida-comments summary{cursor:pointer;font-weight:600;padding:8px 0}
+.vida-comments textarea{box-sizing:border-box;max-width:100%;width:100%;resize:vertical}
+.vida-comments form{display:grid;gap:8px;margin-top:10px}
+.vida-comment{padding:10px 0;border-bottom:1px solid var(--line,#dce5e6);overflow-wrap:anywhere}
+.vida-comment p{white-space:pre-wrap;margin:5px 0}
+.vida-comments [data-comment-status]:empty{display:none}
+.vida-comments [data-comment-more][hidden]{display:none!important}

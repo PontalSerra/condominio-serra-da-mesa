@@ -1,3 +1,7 @@
+## 0.3.116 · Fotos e comentários na Vida no Pontal
+
+Melhoria 177. Alteração restrita às publicações comunitárias, fotos e comentários. Sem alteração dos dados financeiros, cadastros ou regras de cobrança.
+
 ## 0.3.115 · Transparência por mais dois segundos após o vídeo
 
 Melhoria 176. A correção da abertura mantém as regras financeiras, os dados de cobrança e as permissões.

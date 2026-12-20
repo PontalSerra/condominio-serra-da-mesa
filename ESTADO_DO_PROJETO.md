@@ -1,3 +1,7 @@
+## 0.3.116 · Fotos e comentários na Vida no Pontal
+
+Melhoria 177. Avisos da comunidade e indicações de profissionais passam a apresentar comentários; visitas privadas, ocorrências, aniversários, navegação de barco e recursos guardados preservam a sua finalidade e regras de acesso. Migração de fotos/comentários e testes isolados preparados; conferir uso no iPhone físico após atualização.
+
 ## 0.3.115 · Transparência por mais dois segundos após o vídeo
 
 Melhoria 176. O vídeo de entrada e a opção Assistir preservam a imagem do tucunaré por mais dois segundos após o fim do áudio. O menu aparece gradualmente, inclusive com redução de movimento. Resta conferir em iPhone físico.

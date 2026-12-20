@@ -1,3 +1,7 @@
+## 0.3.116 · Fotos e comentários na Vida no Pontal
+
+Melhoria 177. Reutiliza a compactação JPEG de 150 kB e a RPC transacional pontal_community_save, preservando a versão concorrente e as fotos de obras. A nova fase objeto mantém uma foto por aviso. A autorização de exclusão do aviso é limitada ao próprio autor ou administração; comentários têm chaves estrangeiras e políticas que herdam a visibilidade da publicação, sem permitir falsificação de autoria. Excluir uma indicação ou aviso remove os respectivos comentários. Para rollback da interface, retornar à 0.3.115; a migração é aditiva quanto aos dados e deve permanecer para não perder comentários/fotos já salvos.
+
 ## 0.3.115 · Transparência por mais dois segundos após o vídeo
 
 Melhoria 176. Na 0.3.114, a redução de movimento e a reprodução manual impediam a transparência. Agora a entrada usa somente variação de opacidade, sem deslocamento, com o fundo do diálogo transparente desde a abertura. O último quadro do MP4 acompanha a instalação em WebP para manter a imagem depois que o reprodutor termina. O tempo adicional começa com o fim do vídeo. Se os dados demorarem, a transição aguarda a tela de destino com espera limitada. Pular e a ida para segundo plano liberam a tela. Para reverter, republicar a versão 0.3.114. Sem migração de dados.

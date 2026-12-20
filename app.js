@@ -16,6 +16,7 @@ import {homeFeatures,manageFeatures} from './destaques.js';
 import {showTucunare,watchTucunareReturn,filmPreferences,bindFilmPreferences} from './tucunare.js';
 import {backArrow,installNavigation,watchEdits,dirtyForm} from './saida.js';
 import {mountCommunity} from './comunidade.js';
+import {mountVidaComments,removeDemoComments} from './vida-comentarios.js';
 import {closingGuide,reviewQueue,reviewBoard} from './roteiro.js';
 import {councilApprovalCount,councilApprovalDocument,councilCanClose,councilStampsHtml,currentCouncilReview} from './carimbos-conselho.js';
 import {preferenciasDeToque,preferenciaDeLetras} from './botoes.js';
@@ -64,7 +65,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.115';
+const VERSION='0.3.116';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -3833,7 +3834,7 @@ async function loadDirectory(){
   if(error){host.textContent='Indicações de profissionais indisponíveis.';return;}
   items=data||[];
  }
- if(host.isConnected)host.innerHTML=directoryHtml(items,{h,admin:adminAllowed(),user:remoteUser?.id||'DEMO',enabled:referralsEnabled});
+ if(host.isConnected){host.innerHTML=directoryHtml(items,{h,admin:adminAllowed(),user:remoteUser?.id||'DEMO',enabled:referralsEnabled});mountVidaComments(host,{sb:DEMO?null:sb,user:remoteUser?.id||'DEMO',admin:adminAllowed(),h});}
 }
 async function saveReferral(form){
  if(!referralsEnabled||(!DEMO&&!remoteUser))throw Error('Acesso de morador necessário.');
@@ -3846,7 +3847,7 @@ async function saveReferral(form){
 }
 async function removeReferral(id){
  if(!referralsEnabled)throw Error('Ação indisponível.');
- if(DEMO){store.professionalReferrals=(store.professionalReferrals||[]).filter(r=>r.id!==id);saveDemo();}
+ if(DEMO){store.professionalReferrals=(store.professionalReferrals||[]).filter(r=>r.id!==id);removeDemoComments('referral',id);saveDemo();}
  else{const {error}=await sb.from('pontal_professional_referrals').delete().eq('id',id);if(error)throw Error(error.message);}
  await loadDirectory();
 }

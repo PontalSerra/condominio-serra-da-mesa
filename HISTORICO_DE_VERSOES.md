@@ -1,3 +1,7 @@
+## 0.3.116 · Fotos e comentários na Vida no Pontal
+
+Melhoria 177. Achados e perdidos recebe foto compactada (até 150 kB), ampliação, tipo de aviso, edição, substituição/retirada da imagem pelo autor e exclusão confirmada. Comentários identificados nas indicações de profissionais e nos registros compartilhados da comunidade, com exclusão pelo autor ou administração. A exclusão do aviso retira sua foto e seus comentários; trocar a foto preserva os comentários.
+
 ## 0.3.115 · Transparência por mais dois segundos após o vídeo
 
 Melhoria 176. A transparência começa no último segundo do vídeo e continua com o quadro final por mais dois segundos. A opção Assistir reproduz o mesmo efeito. O som da gaivota, Pular e o vídeo de saída foram preservados.

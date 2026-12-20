@@ -1,0 +1,16 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><body><main id="test-host" class="card"></main>
+<script type="module">
+import {mountCommunity} from './comunidade.js';
+import {directoryHtml} from './operacao-0318.js';
+import {mountVidaComments} from './vida-comentarios.js';
+const host=document.querySelector('#test-host');
+const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.mount=(user='A',initial='achado',admin=false)=>{
+ host.innerHTML='';host.onclick=host.onchange=host.onsubmit=null;
+ if(initial==='profissionais'){
+  host.innerHTML=directoryHtml([{id:'ref-test',name:'Eletricista fictício',trade:'Eletricista',phone:'61999999999',notes:'Exemplo',created_by:'A'}],{h,admin,user,enabled:true});
+  mountVidaComments(host,{sb:null,h,user,admin});
+ }else mountCommunity(host,{sb:null,admin,user,h,brl:x=>String(x),fmtDate:x=>x,today:'2026-12-20',events:[],conecta:false,initial,back:()=>{}});
+};
+window.mount();
+</script>
