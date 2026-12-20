@@ -1,5 +1,6 @@
 // As cenas são comuns a todas as contas. A reprodução não condiciona a autenticação.
-const fadeMs=3000;
+const overlapMs=1000,tailMs=2000;
+const fadeMs=overlapMs+tailMs;
 let playing=false,lastEntry=null;
 // Ao retomar pelo ícone o navegador pode manter a página em memória sem executar boot de novo.
 export function watchTucunareReturn(onReturn){
@@ -35,7 +36,7 @@ export async function showTucunare(scene,{manual=false,menuReady}={}){
  if(playing||!['entrada','saida'].includes(scene))return;
  if(document.hidden||(!manual&&savingData()))return;
  if(navigator.onLine===false){lastReason='Sem conexão para carregar o vídeo.';return;}
- let box,video,startup,deadline,finish,offerTimer;
+ let box,video,startup,deadline,finish,offerTimer,frame,nearEnd;
  let revealing=false,released=false;
  const dismiss=()=>revealing?release():finish();
  const hide=()=>{if(document.hidden)dismiss();};
@@ -43,11 +44,13 @@ export async function showTucunare(scene,{manual=false,menuReady}={}){
   if(released)return;
   released=true;
   playing=false;
+  if(frame!==undefined)window.cancelAnimationFrame(frame);
+  clearTimeout(nearEnd);
   clearTimeout(deadline);
   document.removeEventListener('visibilitychange',hide);
   window.removeEventListener('pagehide',dismiss);
   if(box){
-   box.onclick=box.onanimationend=box.onanimationcancel=box.onclose=box.oncancel=null;
+   box.onclick=box.onclose=box.oncancel=null;
    if(box.open)box.close();
    box.remove();
   }
@@ -60,10 +63,11 @@ export async function showTucunare(scene,{manual=false,menuReady}={}){
   box=document.createElement('dialog');
   if(typeof box.showModal!=='function')return;
   playing=true;
-  const welcome=scene==='entrada'&&!manual;
+  const entry=scene==='entrada',welcome=entry&&!manual;
   box.className='tucunare-film';
   box.setAttribute('aria-label',scene==='entrada'?'Tucunaré ao pôr do sol':'Tucunaré voltando ao lago');
   box.innerHTML=`<video playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>
+   ${entry?'<img class="film-last-frame" src="assets/boas-vindas/tucunare-final.webp" alt="" aria-hidden="true">':''}
    <span class="film-loading" role="status">Carregando vídeo…</span>
    <button type="button" class="film-start" hidden>Reproduzir com som</button>
    ${welcome?`<button type="button" class="film-welcome" autofocus aria-describedby="film-audio-note">
@@ -75,6 +79,12 @@ export async function showTucunare(scene,{manual=false,menuReady}={}){
    <button type="button" class="film-skip" ${welcome?'':'autofocus'}>Pular</button></div>`;
   video=box.querySelector('video');
   video.playsInline=true;
+  const still=entry?box.querySelector('.film-last-frame'):null;
+  function showLastFrame(){
+   // O reprodutor pode apagar a imagem ao acabar o MP4.
+   if(box.open&&still?.naturalWidth)box.classList.add('film-ended');
+  }
+  if(still)still.onload=()=>{if(ended)showLastFrame();};
   const start=box.querySelector('.film-start');
   const enter=welcome?box.querySelector('.film-welcome'):null;
   const sound=box.querySelector('.film-sound');
@@ -117,14 +127,21 @@ export async function showTucunare(scene,{manual=false,menuReady}={}){
    dismiss();
   };
   box.oncancel=box.onclose=dismiss;
-  // A imagem começa a se dissolver no último segundo do vídeo. Se a tela
-  // ainda não estiver pronta, conservamos o quadro até os dados chegarem,
-  // respeitando o limite normal de reprodução e o botão Pular.
+  // A entrada e o botão Assistir compartilham a mesma dissolução.
+  // O menu é montado sob o diálogo somente depois da confirmação da sessão.
   let started=false,ended=false,ready=!menuReady;
   function revealIfReady(){
-   if(!welcome||!started||!ready||!box.open||revealing)return;
-   if(!ended&&!(video.duration>0&&video.duration-video.currentTime<=1.1))return;
-   if(!video.videoWidth||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+   clearTimeout(nearEnd);
+   if(!entry||!started||!ready||!box.open||revealing)return;
+   if(!ended){
+    if(!(video.duration>0&&Number.isFinite(video.duration)))return;
+    const wait=(video.duration-video.currentTime)*1000-overlapMs;
+    if(wait>0){
+     if(!video.paused)nearEnd=setTimeout(revealIfReady,Math.max(40,wait/(video.playbackRate||1)));
+     return;
+    }
+   }
+   if(!video.videoWidth&&!still?.naturalWidth){
     if(ended)finish();
     return;
    }
@@ -135,10 +152,16 @@ export async function showTucunare(scene,{manual=false,menuReady}={}){
    ready=true;
    revealIfReady();
   });
-  if(welcome)video.ontimeupdate=revealIfReady;
+  if(entry)video.ontimeupdate=revealIfReady;
   video.onended=()=>{
    ended=true;
-   if(!welcome||!started)return finish();
+   if(!entry||!started)return finish();
+   showLastFrame();
+   if(!ready){
+    // Um carregamento demorado não deve consumir o tempo da transparência.
+    clearTimeout(deadline);
+    deadline=setTimeout(finish,12000);
+   }
    revealIfReady();
   };
   video.onerror=fail;
@@ -149,10 +172,11 @@ export async function showTucunare(scene,{manual=false,menuReady}={}){
     started=true;
     lastReason='';
     if(scene==='entrada')lastEntry=Date.now();
-    clearTimeout(deadline);deadline=setTimeout(finish,7000);
+    clearTimeout(deadline);deadline=setTimeout(finish,entry?12000:7000);
    }
    start.hidden=true;
    box.classList.add('film-ready');
+   revealIfReady();
   };
   document.addEventListener('visibilitychange',hide);
   window.addEventListener('pagehide',dismiss);
@@ -186,18 +210,28 @@ export async function showTucunare(scene,{manual=false,menuReady}={}){
   if(enter)enter.onclick=begin;
   else begin();
   const result=await done;
-  if(result==='reveal'&&box.open&&!document.hidden&&video.videoWidth>0){
-   // render() monta a tela sob a cena. O áudio e as imagens continuam
-   // até o fim do arquivo. A animação não exige outra cópia do vídeo.
+  if(result==='reveal'&&box.open&&!document.hidden){
    clearTimeout(deadline);
-   video.ontimeupdate=video.onended=null;
-   box.style.setProperty('--film-fade',fadeMs+'ms');
+   clearTimeout(nearEnd);
+   video.ontimeupdate=null;
    box.onclick=event=>{if(event.target!==sound)release();};
-   box.onanimationend=box.onanimationcancel=event=>{
-    if(event.animationName==='pontal-film-fade')release();
-   };
    box.classList.add('film-reveal');
-   deadline=setTimeout(release,fadeMs+250);
+   // Só varia a opacidade. Não há deslocamento, nem dependência de
+   // animações CSS ou do ritmo de timeupdate. Reservar dois segundos
+   // completos após o fim do som, inclusive se o vídeo parar para carregar.
+   let previous,elapsed=0;
+   function draw(now){
+    if(released)return;
+    if(previous!==undefined)elapsed+=Math.max(0,now-previous);
+    previous=now;
+    if(!ended)elapsed=Math.min(overlapMs,elapsed);
+    if(elapsed>=fadeMs)return release();
+    const t=elapsed/fadeMs;
+    box.style.opacity=String(1-t*t*(3-2*t));
+    frame=window.requestAnimationFrame(draw);
+   }
+   frame=window.requestAnimationFrame(draw);
+   deadline=setTimeout(release,fadeMs+2000);
    revealing=true;
   }
  }catch{/* Qualquer falha de mídia libera o acesso. */}

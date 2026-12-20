@@ -1,3 +1,7 @@
+## 0.3.115 · Transparência por mais dois segundos após o vídeo
+
+Melhoria 176. Reproduzido o corte da 0.3.114 com redução de movimento e em Assistir. Na 0.3.115, verificação de sintaxe e 25 testes locais em Node aprovados. Em Chromium com dados simulados, 28 cenários passaram em cinco perfis, sete larguras e três tamanhos de letra, incluindo Pular, segundo plano e aviso posterior. A conferência visual em 390 × 844 mostrou o menu e o quadro final sobrepostos. Na administração técnica com redução de movimento, a transição continuou por 2,05 s após o fim do som e por 2,04 s em Assistir. Confirmados áudio, silenciamento, espera pelos dados, primeira instalação e atualização de 0.3.114 para 0.3.115 com 141 arquivos no cache. Pendente a conferência no iPhone físico.
+
 ## 0.3.114 · Entrada sem repetição na primeira instalação
 
 Melhoria 175. Em Chromium com HTTPS local, sessão simulada e instalação nova, a 0.3.113 repetiu a entrada quando o navegador assumiu o controle no meio da transparência. Na 0.3.114, tanto o toque na entrada quanto Pular resultaram em uma única navegação, com o menu disponível após a instalação. As atualizações da 0.3.112 e da 0.3.113 para a 0.3.114 mantiveram o pacote anterior até a ativação e os 140 arquivos esperados no novo cache. Os 24 testes selecionados em Node e a verificação de sintaxe passaram. Os 28 cenários de entrada passaram novamente no navegador com a faixa de som definitiva. O navegador de testes usou fontes locais e dados de demonstração.

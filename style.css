@@ -1163,7 +1163,7 @@ body:has(#fund-form) .toast{pointer-events:none}
 
 /* Filme do lago. O quadro inteiro permanece visível em retrato e paisagem. */
 dialog.tucunare-film[open]{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;overflow:hidden;background:#092530;color:#fff;display:block;box-shadow:none}
-.tucunare-film::backdrop{background:#092530}
+.tucunare-film::backdrop{background:transparent}
 .tucunare-film video{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
 body dialog.tucunare-film .film-start:not([hidden]){display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#052638ee;border:1px solid #fff;border-radius:24px;padding:13px 20px;color:white;font:600 16px/1.3 "DM Sans",Arial,sans-serif;white-space:nowrap;cursor:pointer}
 body dialog.tucunare-film .film-start[hidden]{display:none}
@@ -1201,15 +1201,13 @@ body:has(.tucunare-film[open]){overflow:hidden}
 .film-preferences small{flex-basis:100%;line-height:1.5}
 .film-preferences small:empty{display:none}
 
-/* Dissolver a cena inteira, inclusive as faixas laterais, sobre a tela já montada. */
-.tucunare-film.film-reveal::backdrop{background:transparent}
-dialog.tucunare-film.film-reveal[open]{
- animation:pontal-film-fade var(--film-fade) cubic-bezier(.333333,0,.666667,1) both
+/* O quadro final ocupa a mesma área do vídeo, inclusive em paisagem. */
+.tucunare-film .film-last-frame{display:none}
+.tucunare-film.film-ended .film-last-frame{
+ display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none
 }
-@keyframes pontal-film-fade{from{opacity:1}to{opacity:0}}
-@media(prefers-reduced-motion:reduce){
- dialog.tucunare-film.film-reveal[open]{animation:none;opacity:0}
-}
+.tucunare-film.film-ended video{visibility:hidden}
+dialog.tucunare-film.film-reveal[open]{will-change:opacity}
 /* Os controles saem antes que os títulos da tela apareçam no mesmo lugar.
    Durante a dissolução, um toque em qualquer ponto abre a tela de destino. */
 .tucunare-film.film-reveal .film-actions{

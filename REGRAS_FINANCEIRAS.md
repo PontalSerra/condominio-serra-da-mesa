@@ -1,3 +1,7 @@
+## 0.3.115 · Transparência por mais dois segundos após o vídeo
+
+Melhoria 176. A correção da abertura mantém as regras financeiras, os dados de cobrança e as permissões.
+
 ## 0.3.114 · Entrada sem repetição na primeira instalação
 
 Melhoria 175. A correção se limita à ativação inicial da interface. Permanecem os mesmos cadastros, dados financeiros, cálculos e controles de acesso.

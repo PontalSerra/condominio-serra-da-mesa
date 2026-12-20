@@ -1,3 +1,7 @@
+## 0.3.115 · Transparência por mais dois segundos após o vídeo
+
+Melhoria 176. Na 0.3.114, a redução de movimento e a reprodução manual impediam a transparência. Agora a entrada usa somente variação de opacidade, sem deslocamento, com o fundo do diálogo transparente desde a abertura. O último quadro do MP4 acompanha a instalação em WebP para manter a imagem depois que o reprodutor termina. O tempo adicional começa com o fim do vídeo. Se os dados demorarem, a transição aguarda a tela de destino com espera limitada. Pular e a ida para segundo plano liberam a tela. Para reverter, republicar a versão 0.3.114. Sem migração de dados.
+
 ## 0.3.114 · Entrada sem repetição na primeira instalação
 
 Melhoria 175. A primeira ativação do service worker, por meio de clients.claim(), disparava controllerchange e recarregava a página no meio da abertura. Se a página começou sem controlador e recebeu o primeiro sem pedido de atualização, ela continua em execução. Trocas posteriores e a atualização aceita pelo usuário mantêm o tratamento anterior, inclusive a proteção de formulários em edição.

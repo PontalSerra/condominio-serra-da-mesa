@@ -201,10 +201,11 @@ test('173 · só o primeiro toque inicia a entrada com som, sem expirar a espera
 
 test('174 · transparência no último segundo com a tela pronta e liberação em caso de interrupção',async t=>{
  t.mock.timers.enable({apis:['setTimeout']});
- let reduce=false,box,video,skip,enter;
- const win=Object.assign(new EventTarget(),{matchMedia:()=>({matches:reduce})});
+ let reduce=false,box,video,skip,enter,draw;
+ const win=Object.assign(new EventTarget(),{matchMedia:()=>({matches:reduce}),
+  requestAnimationFrame(fn){draw=fn;return 1;},cancelAnimationFrame(){draw=null;}});
  const doc=Object.assign(new EventTarget(),{body:{append(){}},createElement(){
-  const buttons={'.film-welcome':enter={},'.film-skip':skip={},'.film-sound':{},'.film-start':{}};
+  const buttons={'.film-welcome':enter={},'.film-skip':skip={},'.film-sound':{},'.film-start':{},'.film-last-frame':{naturalWidth:544}};
   video={videoWidth:544,async play(){this.onplaying();},pause(){},load(){},removeAttribute(){}};
   box={style:{setProperty(k,v){this[k]=v;}},classList:new Set(),setAttribute(){},showModal(){this.open=true;},remove(){},close(){this.open=false;},
    querySelector:s=>s==='video'?video:buttons[s]};
@@ -223,10 +224,10 @@ test('174 · transparência no último segundo com a tela pronta e liberação e
  assert.ok(box.open&&!active());
  notify(true);await pending;
  assert.ok(box.open&&active());
- assert.equal(box.style['--film-fade'],'3000ms');
- box.onanimationend({animationName:'outra-animacao'});
- assert.ok(box.open);
- box.onanimationend({animationName:'pontal-film-fade'});
+ assert.ok(box.classList.has('film-ended'));
+ draw(0);draw(1500);
+ assert.equal(Number(box.style.opacity),0.5);
+ draw(3000);
  assert.equal(box.open,false);
 
  // A cena aparece por cima do menu enquanto o vídeo ainda está em movimento.
@@ -239,25 +240,53 @@ test('174 · transparência no último segundo com a tela pronta e liberação e
  video.ontimeupdate();await early;
  assert.ok(box.open&&active());
  assert.equal(video.ontimeupdate,null);
- skip.onclick();
- assert.equal(box.open,false);
+ draw(0);draw(1000);
+ assert.ok(Number(box.style.opacity)>.7&&Number(box.style.opacity)<.8);
+ // O relógio para no primeiro segundo se o vídeo ainda não terminou.
+ draw(2000);
+ video.onended();
+ draw(3000);
+ assert.ok(box.open&&Number(box.style.opacity)<.3);
+ draw(3999);assert.ok(box.open);
+ draw(4000);assert.ok(!box.open);
+ assert.equal(draw,null);
 
- for(const action of ['skip','error','reduce','manual','saida','loginFailed','noFrame','timeout','hidden']){
+ for(const action of ['skip','error','reduce','manual','saida','loginFailed','noFrame','timeout','hidden','tap','lateSkip','lostVideo']){
   reduce=action==='reduce';
   const film=showTucunare(action==='saida'?'saida':'entrada',{
    manual:action==='manual',menuReady:action==='loginFailed'?Promise.resolve(false):undefined
   });
   if(!['saida','manual'].includes(action))enter.onclick();
-  if(action==='noFrame')video.videoWidth=0;
+  if(action==='noFrame'||action==='lostVideo')video.videoWidth=0;
+  if(action==='noFrame')box.querySelector('.film-last-frame').naturalWidth=0;
   if(action==='skip')skip.onclick();
   else if(action==='error')video.onerror();
   else if(action!=='loginFailed')video.onended();
   await film;
-  if(action==='timeout'||action==='hidden'){
+  if(['reduce','manual','timeout','hidden','tap','lateSkip','lostVideo'].includes(action)){
    assert.ok(active()&&box.open);
    if(action==='hidden')win.dispatchEvent(new Event('pagehide'));
-   else t.mock.timers.tick(3300);
+   else if(action==='timeout')t.mock.timers.tick(5100);
+   else if(action==='tap')box.onclick({target:box});
+   else if(action==='lateSkip')skip.onclick();
+   else{
+    assert.ok(box.classList.has('film-ended'));
+    draw(500);draw(2000);assert.equal(Number(box.style.opacity),0.5);
+    draw(3500);
+   }
   }else assert.equal(active(),false,action);
   assert.equal(box.open,false,action);
  }
+});
+
+test('176 · o quadro final da entrada acompanha a atualização do aplicativo',()=>{
+ const src='assets/boas-vindas/tucunare-final.webp';
+ const bytes=read(src);
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');
+ assert.ok(bytes.length<100*1024);
+ assert.ok(read('sw.js').toString().includes('./'+src));
+ assert.ok(read('tucunare.js').toString().includes(src));
+ const css=read('style.css').toString();
+ assert.match(css,/\.tucunare-film::backdrop\{background:transparent\}/);
+ assert.match(css,/\.film-ended \.film-last-frame\{\s*display:block/);
 });

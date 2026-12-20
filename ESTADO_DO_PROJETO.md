@@ -1,3 +1,7 @@
+## 0.3.115 · Transparência por mais dois segundos após o vídeo
+
+Melhoria 176. O vídeo de entrada e a opção Assistir preservam a imagem do tucunaré por mais dois segundos após o fim do áudio. O menu aparece gradualmente, inclusive com redução de movimento. Resta conferir em iPhone físico.
+
 ## 0.3.114 · Entrada sem repetição na primeira instalação
 
 Melhoria 175. A versão 0.3.114 preserva a abertura da 0.3.113 com o chamado de gaivota antes do salto e a transição de 3 segundos. Corrigida a repetição da entrada na primeira instalação. A conferência no iPhone físico segue pendente.

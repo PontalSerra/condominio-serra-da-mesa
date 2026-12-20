@@ -1,3 +1,7 @@
+## 0.3.115 · Transparência por mais dois segundos após o vídeo
+
+Melhoria 176. A transparência começa no último segundo do vídeo e continua com o quadro final por mais dois segundos. A opção Assistir reproduz o mesmo efeito. O som da gaivota, Pular e o vídeo de saída foram preservados.
+
 ## 0.3.114 · Entrada sem repetição na primeira instalação
 
 Melhoria 175. O primeiro toque no botão dourado inicia o vídeo com som. Quando a instalação termina durante a transparência, o menu continua aparecendo sem outra tela de boas-vindas. Pular também leva direto ao menu.
