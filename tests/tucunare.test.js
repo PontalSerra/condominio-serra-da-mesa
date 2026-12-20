@@ -47,11 +47,11 @@ test('168 · a saída vem depois da desconexão e a mídia fica fora da instala�
  }
 });
 test('168 · som bloqueado, pular, falha, interrupção e economia de dados',async t=>{
- const storage=new Map(),btn={},skip={},video={pause(){},removeAttribute(){},load(){},
+ const storage=new Map(),btn={},skip={},enter={},video={pause(){},removeAttribute(){},load(){},
   async play(){if(!video.muted)throw Object.assign(Error(),{name:'NotAllowedError'});video.onplaying();}};
  let count=0;
  const box={classList:{add(){}},setAttribute(){},showModal(){this.open=true},close(){this.open=false},remove(){},
-  querySelector:s=>s==='video'?video:s==='.film-sound'?btn:skip};
+  querySelector:s=>s==='video'?video:s==='.film-sound'?btn:s==='.film-welcome'?enter:skip};
  const env={window:Object.assign(new EventTarget(),{matchMedia:()=>({matches:false})}),
   document:Object.assign(new EventTarget(),{body:{append(){count++}},createElement:()=>box}),
   navigator:{onLine:true,connection:{saveData:false}},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}};
@@ -61,6 +61,9 @@ test('168 · som bloqueado, pular, falha, interrupção e economia de dados',asy
   t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
  }
  const first=showTucunare('entrada');
+ assert.match(box.innerHTML,/Bem-vindo ao[\s\S]*Pontal da Serra[\s\S]*Toque para entrar/);
+ assert.equal(video.muted,false);
+ enter.onclick();
  await Promise.resolve();
  assert.equal(video.muted,true);
  assert.equal(btn.textContent,'Ativar som');
@@ -93,7 +96,8 @@ test('168 · som bloqueado, pular, falha, interrupção e economia de dados',asy
  // Quando o navegador admite áudio, a primeira tentativa no iPhone também usa som.
  env.navigator.userAgent='iPhone';
  env.navigator.standalone=true;
- video.play=async()=>{video.onplaying();};
+ let plays=0;
+ video.play=async()=>{plays++;video.onplaying();};
  for(const old of [null,'0','1']){
   storage.clear();
   if(old!==null){
@@ -103,9 +107,17 @@ test('168 · som bloqueado, pular, falha, interrupção e economia de dados',asy
   assert.match(filmPreferences(),/data-film-audio checked disabled/);
   assert.match(filmPreferences(),/data-auto-film checked disabled/);
   for(const scene of ['entrada','saida']){
-   const before=count;
+   const before=count,previous=plays;
+   enter.hidden=false;
    const auto=showTucunare(scene);
    assert.equal(count,before+1);
+   if(scene==='entrada'){
+    assert.equal(plays,previous);
+    enter.onclick();
+    assert.equal(enter.hidden,true);
+    enter.onclick();
+   }else assert.doesNotMatch(box.innerHTML,/Toque para entrar/);
+   assert.equal(plays,previous+1);
    assert.ok(!video.muted&&!video.defaultMuted&&video.playsInline);
    assert.equal(btn.textContent,'Silenciar');
    btn.onclick();
@@ -146,4 +158,41 @@ test('169 · sessão lembrada após atualização e retorno pelo ícone sem disp
  win.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}));
  visible(false);
  assert.equal(n,2);
+});
+
+test('173 · só o primeiro toque inicia a entrada com som, sem expirar a espera',async t=>{
+ const calls=[],enter={},skip={},sound={},start={};
+ const video={currentTime:0,readyState:4,paused:true,pause(){},removeAttribute(){},load(){},
+  async play(){calls.push([this.currentTime,this.muted,this.defaultMuted]);this.onplaying();}};
+ const controls={'video':video,'.film-welcome':enter,'.film-skip':skip,'.film-start':start,'.film-sound':sound};
+ const dialog={classList:{add(){}},setAttribute(){},showModal(){this.open=true},close(){this.open=false},
+  remove(){},querySelector:s=>controls[s]};
+ const env={window:new EventTarget(),navigator:{onLine:true},
+  document:Object.assign(new EventTarget(),{body:{append(){}},createElement:()=>dialog})};
+ for(const [name,value] of Object.entries(env)){
+  const old=Object.getOwnPropertyDescriptor(globalThis,name);
+  Object.defineProperty(globalThis,name,{configurable:true,value});
+  t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
+ }
+ t.mock.timers.enable({apis:['setTimeout']});
+ const skipped=showTucunare('entrada');
+ skip.onclick();
+ await skipped;
+ assert.equal(calls.length,0);
+ const entry=showTucunare('entrada');
+ t.mock.timers.tick(15000);
+ await Promise.resolve();
+ assert.equal(dialog.open,true);
+ assert.equal(calls.length,0);
+ enter.onclick();
+ enter.onclick();
+ assert.deepEqual(calls,[[0,false,false]]);
+ video.onended();
+ await entry;
+ assert.equal(dialog.open,false);
+ const replay=showTucunare('entrada',{manual:true});
+ assert.doesNotMatch(dialog.innerHTML,/film-welcome/);
+ assert.equal(calls.length,2);
+ skip.onclick();
+ await replay;
 });

@@ -1,3 +1,7 @@
+## 0.3.112 · Boas-vindas sobre o lago
+
+Melhoria 173. Cinco testes do módulo passaram em Node, com sessões e reprodução simuladas. Entrada autenticada, espera de 15 segundos sem reprodução, primeiro toque com áudio desde zero, toque repetido, Pular antes e durante, interrupção, bloqueio de áudio, economia de dados, retorno, Assistir e saída. Áudio AAC verificado no arquivo. Estimativa de medidas com Manrope nas larguras 320, 360, 390, 430, 568, 768 e 1366 px. Prévia local indisponível no navegador. Conferir no iPhone instalado a área de toque, o volume, o encerramento e o acesso direto por Pular.
+
 ## 0.3.111 · Som nos vídeos de entrada e saída
 
 Melhoria 172. Verificar Som do vídeo marcado e fixo com a antiga preferência de silêncio ausente, ativada e desativada. Testar entrada, Assistir, Silenciar e nova cena com áudio. No WebKit com sessão simulada, testar bloqueio de áudio e bloqueio de toda reprodução automática, ativação por toque, Pular e desconexão anterior ao vídeo de saída. A reprodução em aparelho físico depende da permissão do navegador e do volume.

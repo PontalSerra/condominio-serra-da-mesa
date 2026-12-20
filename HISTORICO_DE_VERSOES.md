@@ -1,3 +1,7 @@
+## 0.3.112 · Boas-vindas sobre o lago
+
+Melhoria 173. A abertura mostra “Bem-vindo ao Pontal da Serra” e “Toque para entrar” sobre a imagem do lago. O primeiro toque inicia o vídeo desde o início com som solicitado. Pular permanece no canto superior.
+
 ## 0.3.111 · Som nos vídeos de entrada e saída
 
 Melhoria 172. Som ativado por padrão nas cenas do tucunaré em todas as contas atuais e futuras. O Pontal mantém os controles de silêncio e de reprodução por toque. O som de toque dos botões preserva a configuração individual.

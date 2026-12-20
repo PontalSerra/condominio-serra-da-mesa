@@ -1,3 +1,7 @@
+## 0.3.112 · Boas-vindas sobre o lago
+
+Melhoria 173. Na abertura com sessão, tocar na foto para iniciar o vídeo com áudio ou em Pular para acessar diretamente. A entrada sem rede e o modo de economia de dados continuam sem vídeo automático. Pendente a conferência em iPhone físico.
+
 ## 0.3.111 · Som nos vídeos de entrada e saída
 
 Melhoria 172. Em Mais → Tela e som, Som do vídeo aparece marcado para todos. A entrada, a saída e a opção Assistir começam com áudio quando permitido. Se o aparelho exigir um toque, use Ativar som ou Reproduzir com som. Silenciar vale para a cena atual.

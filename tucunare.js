@@ -40,16 +40,23 @@ export async function showTucunare(scene,{manual=false}={}){
   box=document.createElement('dialog');
   if(typeof box.showModal!=='function')return;
   playing=true;
+  const welcome=scene==='entrada'&&!manual;
   box.className='tucunare-film';
   box.setAttribute('aria-label',scene==='entrada'?'Tucunaré ao pôr do sol':'Tucunaré voltando ao lago');
   box.innerHTML=`<video playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>
    <span class="film-loading" role="status">Carregando vídeo…</span>
    <button type="button" class="film-start" hidden>Reproduzir com som</button>
+   ${welcome?`<button type="button" class="film-welcome" autofocus aria-describedby="film-audio-note">
+    <span class="film-greeting">Bem-vindo ao</span>
+    <strong>Pontal da Serra</strong>
+    <span class="film-enter">Toque para entrar</span>
+   </button><span id="film-audio-note" hidden>Inicia o vídeo com som.</span>`:''}
    <div class="film-actions"><button type="button" class="film-sound">Silenciar</button>
-   <button type="button" class="film-skip" autofocus>Pular</button></div>`;
+   <button type="button" class="film-skip" ${welcome?'':'autofocus'}>Pular</button></div>`;
   video=box.querySelector('video');
   video.playsInline=true;
   const start=box.querySelector('.film-start');
+  const enter=welcome?box.querySelector('.film-welcome'):null;
   const sound=box.querySelector('.film-sound');
   const done=new Promise(resolve=>{finish=resolve});
   const updateSound=()=>{sound.textContent=video.muted?'Ativar som':'Silenciar';};
@@ -84,7 +91,10 @@ export async function showTucunare(scene,{manual=false}={}){
    updateSound();
    play();
   };
-  box.querySelector('.film-skip').onclick=finish;
+  box.querySelector('.film-skip').onclick=()=>{
+   if(welcome)lastEntry=Date.now();
+   finish();
+  };
   box.oncancel=box.onclose=finish;
   video.onended=finish;
   video.onerror=fail;
@@ -105,10 +115,17 @@ export async function showTucunare(scene,{manual=false}={}){
   window.addEventListener('pagehide',finish);
   document.body.append(box);
   box.showModal();
-  startup=setTimeout(()=>{lastReason='O vídeo demorou a carregar. Use Assistir para tentar de novo.';finish();},manual?9000:4000);
-  deadline=setTimeout(finish,manual?11000:7300);
-  offerTimer=setTimeout(()=>{if(!started&&box.open&&video.readyState>=2&&video.paused)offerPlay({name:'NotAllowedError'});},1200);
   video.src='assets/lago/'+scene+'-168.mp4';
+  function begin(){
+   if(enter){
+    if(enter.hidden||!box.open)return;
+    enter.hidden=true;
+   }
+   startup=setTimeout(()=>{lastReason='O vídeo demorou a carregar. Use Assistir para tentar de novo.';finish();},manual?9000:4000);
+   deadline=setTimeout(finish,manual?11000:7300);
+   offerTimer=setTimeout(()=>{if(!started&&box.open&&video.readyState>=2&&video.paused)offerPlay({name:'NotAllowedError'});},1200);
+   play();
+  }
   function play(){
    video.play().catch(error=>{
     if(!box.open)return;
@@ -119,7 +136,9 @@ export async function showTucunare(scene,{manual=false}={}){
     video.play().catch(offerPlay);
    });
   }
-  play();
+  // O primeiro play deve ocorrer dentro do toque, sem aguardar carregamento ou animação.
+  if(enter)enter.onclick=begin;
+  else begin();
   await done;
  }catch{/* Qualquer falha de mídia libera o acesso. */}
  finally{

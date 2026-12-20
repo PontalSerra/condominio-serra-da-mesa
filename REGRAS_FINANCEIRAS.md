@@ -1,3 +1,7 @@
+## 0.3.112 · Boas-vindas sobre o lago
+
+Melhoria 173. A mudança de abertura não altera cálculos, permissões ou registros financeiros.
+
 ## 0.3.111 · Som nos vídeos de entrada e saída
 
 Melhoria 172. A mudança limita-se ao áudio dos vídeos. As regras financeiras e os registros de caixa, faturas, reservas e pagamentos permanecem inalterados.

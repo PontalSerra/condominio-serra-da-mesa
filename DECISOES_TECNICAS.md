@@ -1,3 +1,7 @@
+## 0.3.112 · Boas-vindas sobre o lago
+
+Melhoria 173. Na entrada automática, usar um botão de tela inteira sobre a foto já armazenada do lago. A ação chama play() diretamente no toque, sem espera assíncrona, com o áudio habilitado. A contagem dos limites de reprodução começa com o toque. Pular fica disponível desde o início. Assistir e saída preservam o fluxo anterior.
+
 ## 0.3.111 · Som nos vídeos de entrada e saída
 
 Melhoria 172. O reprodutor solicita áudio na primeira tentativa para todos os perfis e aparelhos. A escolha de silenciar dura uma cena. A antiga preferência de silêncio deixa de ser consultada e gravada. Se o navegador recusar o áudio automático, o vídeo tenta iniciar sem som e oferece Ativar som. Se também recusar a reprodução silenciosa, oferece Reproduzir com som. Permanecem os limites de espera e a opção de pular.

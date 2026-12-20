@@ -1173,6 +1173,29 @@ body dialog.tucunare-film .film-actions button{cursor:pointer;min-height:44px;pa
 body:has(.tucunare-film[open]){overflow:hidden}
 .tucunare-film .film-loading{position:absolute;inset:48% 0 auto;text-align:center;font:500 16px/1.4 "DM Sans",Arial,sans-serif}
 .tucunare-film:is(.film-wait,.film-ready) .film-loading{display:none}
+.tucunare-film .film-welcome:not([hidden]){
+ position:absolute;inset:0;width:100%;height:100%;display:flex;flex-direction:column;
+ justify-content:flex-end;align-items:center;text-align:center;color:#fff;border:0;border-radius:0;
+ padding:calc(68px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right)) calc(clamp(24px,11vh,100px) + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left));
+ background:linear-gradient(180deg,transparent 26%,rgba(3,25,32,.12) 43%,rgba(3,25,32,.86) 80%,#041e28),
+  #092530 url('./assets/boas-vindas/lago.webp') 15% center/cover no-repeat;
+ font:500 1rem/1.3 Manrope,Arial,sans-serif;touch-action:manipulation;
+}
+.tucunare-film .film-welcome[hidden]{display:none}
+.tucunare-film .film-welcome:focus-visible{outline:3px solid #f2cc77;outline-offset:-6px}
+.tucunare-film .film-greeting{letter-spacing:.08em;text-shadow:0 1px 5px #031920}
+.tucunare-film .film-welcome strong{font-size:clamp(1.75rem,9vw,3.25rem);font-weight:800;letter-spacing:-.04em;line-height:1.14;margin-top:5px;text-shadow:0 2px 10px #03192099}
+.tucunare-film .film-enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:clamp(18px,4vh,36px);padding:14px 24px;border-radius:40px;background:#ffdf9d;color:#082935;font-weight:800}
+.tucunare-film .film-enter::before{content:'';border:6px solid transparent;border-left:10px solid currentColor;border-right:0}
+.tucunare-film .film-welcome:not([hidden])~.film-actions{pointer-events:none;justify-content:flex-end}
+.tucunare-film .film-welcome:not([hidden])~.film-actions .film-skip{pointer-events:auto}
+.tucunare-film .film-welcome:not([hidden])~.film-actions .film-sound,
+.tucunare-film:has(.film-welcome:not([hidden])) .film-loading{display:none}
+@media(max-height:480px){
+ .tucunare-film .film-welcome:not([hidden]){padding-bottom:max(12px,env(safe-area-inset-bottom));background-image:linear-gradient(transparent,#031920e8 84%),url('./assets/boas-vindas/lago.webp')}
+ .tucunare-film .film-welcome strong{font-size:1.75rem}
+ .tucunare-film .film-enter{margin-top:12px;padding:12px 20px}
+}
 .film-preferences{flex-basis:100%;margin:0}
 .film-preferences input{width:20px;height:20px;flex-shrink:0}
 .film-preferences small{flex-basis:100%;line-height:1.5}
