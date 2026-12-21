@@ -70,3 +70,55 @@ test('opção pós-baixa existe apenas no recibo administrativo confirmado',asyn
  assert.match(app,/showPaymentReceipt\(d.id,true,proofFailed\)/);
  assert.match(app,/case 'debt-image':await openDebtImage\(\)/);
 });
+
+test('exportação compartilha PNG como mídia, exige consentimento prévio e oferece download seguro',async()=>{
+ const {mountDelinquencyPicture}=await import('../inadimplencia-imagem.js');
+ const old={};for(const key of ['document','navigator','MutationObserver'])old[key]=Object.getOwnPropertyDescriptor(globalThis,key);
+ const replace=(key,value)=>Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
+ const fields={'img':{removeAttribute(){delete this.src}},'[data-debt-save]':{},'[data-debt-share]':{style:{}},'[role=status]':{},'[data-debt-order]':{value:'lot'},'[data-debt-months]':{value:'4'},'[data-debt-authorize]':{checked:false}};
+ const host={isConnected:true,querySelector:key=>fields[key]};
+ const share=fields['[data-debt-share]'],save=fields['[data-debt-save]'],consent=fields['[data-debt-authorize]'];
+ const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKOkAAAAASUVORK5CYII=','base64');
+ const canvas={getContext(){return {canvas,fillRect(){},fillText(){}}},toBlob(fn,type){fn(new Blob([bytes],{type}))}};
+ let signedIn=true,canShare=true,shared=[],downloads=[],failure=null,observe;
+ replace('document',{createElement(tag){if(tag==='canvas')return canvas;return {click(){downloads.push({name:this.download,url:this.href})},remove(){}}},body:{append(){}},getElementById(){return {}}});
+ replace('navigator',{canShare:({files})=>canShare&&files.length===1&&files[0].type==='image/png',share:async payload=>{if(failure)throw Error(failure);shared.push(payload)}});
+ replace('MutationObserver',class{constructor(fn){observe=fn}observe(){}disconnect(){}});
+ try{
+  mountDelinquencyPicture(host,(order,count)=>report({sortMode:order,monthCount:count}),{authorized:()=>signedIn});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(share.hidden,false);assert.equal(share.disabled,true);assert.equal(save.disabled,true);
+  await share.onclick();save.onclick();assert.equal(shared.length,0);assert.equal(downloads.length,0);
+  consent.checked=true;consent.onchange();assert.equal(share.disabled,false);assert.equal(save.disabled,false);
+  await share.onclick();assert.equal(shared.length,1);assert.deepEqual(Object.keys(shared[0]),['files']);
+  assert.equal(shared[0].files[0].type,'image/png');assert.equal(shared[0].files[0].name,'Pontal_Inadimplencia_2026-12-21.png');
+  assert.deepEqual(Buffer.from(await shared[0].files[0].arrayBuffer()),bytes);
+  save.onclick();assert.equal(downloads[0].name,shared[0].files[0].name);assert.ok(downloads[0].url.startsWith('blob:'));
+  failure='NotAllowedError';await share.onclick();assert.match(fields['[role=status]'].textContent,/Fotos no WhatsApp/);
+  fields['[data-debt-months]'].value='3';canShare=false;await fields['[data-debt-months]'].onchange();
+  assert.equal(consent.checked,false);assert.equal(share.hidden,true);assert.equal(share.style.display,'none');assert.equal(save.disabled,true);
+  consent.checked=true;consent.onchange();save.onclick();assert.equal(downloads.length,2);
+  signedIn=false;await share.onclick();save.onclick();assert.equal(downloads.length,2);assert.equal(shared.length,1);
+  host.isConnected=false;observe();
+ }finally{for(const [key,desc] of Object.entries(old)){if(desc)Object.defineProperty(globalThis,key,desc);else delete globalThis[key];}}
+});
+
+test('PWA rejeita versão antiga dos módulos do relatório e ativa apenas o pacote consistente',async()=>{
+ const {readFileSync}=await import('node:fs');const {createHash}=await import('node:crypto');const vm=await import('node:vm');
+ const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+ const files=['./app.js','./financeiro-admin.js','./inadimplencia-imagem.js'];
+ const paths=JSON.parse(sw.match(/const STATIC=(\[[^\]]+\])/)[1].replaceAll("'",'"'));
+ const digests=JSON.parse(sw.match(/const releaseDigests=(\{[^\n]+\})/)[1]);
+ for(const f of files){assert.ok(paths.includes(f));assert.equal(digests[f],createHash('sha256').update(readFileSync(new URL('../'+f,import.meta.url))).digest('hex'));}
+ // Exercita o instalador real reduzindo o inventário aos três módulos afetados.
+ const scoped=sw.replace(/const STATIC=\[[^\]]+\]/,'const STATIC='+JSON.stringify(files));
+ const scope='https://example.invalid/pontal/',handlers={},commits=new Map();let old='inadimplencia-imagem.js';
+ vm.runInNewContext(scoped,{URL,Uint8Array,crypto:globalThis.crypto,self:{registration:{scope},addEventListener:(k,v)=>handlers[k]=v},caches:{open:async()=>({put:async(k,v)=>commits.set(k,await v.text())})},fetch:async(url,opts)=>{
+  assert.equal(opts.cache,'reload');assert.equal(url.searchParams.get('pontal-release'),'pontal-serra-app-v03118');
+  const f=url.pathname.slice(new URL(scope).pathname.length);
+  return new Response(f===old?'old':readFileSync(new URL('../'+f,import.meta.url)));
+ }});
+ let pending;const event={waitUntil:p=>pending=p};
+ handlers.install(event);await assert.rejects(pending,/versão anterior de .\/inadimplencia-imagem.js/);assert.equal(commits.size,0);
+ old=null;handlers.install(event);await pending;assert.equal(commits.size,3);
+});
