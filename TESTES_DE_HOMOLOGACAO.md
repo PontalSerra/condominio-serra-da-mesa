@@ -365,3 +365,8 @@ No PostgreSQL local foram verificados reaplicação da migração, eleição ant
 - Teste do instalador PWA com os três módulos afetados: rejeitou arquivo antigo e gravou o conjunto somente com hashes corretos. Inventário confirmado contra 0.3.117 (um único arquivo novo, três hashes novos, nenhum arquivo retirado). Não foi possível testar o pacote completo sem todos os recursos locais nem o iPhone físico neste executor.
 
 - Publicação em 21/12/2026: GitHub Pages, execução 144 concluída com sucesso. Em demonstração web pública, sem Supabase, a atualização 0.3.117 → 0.3.118 foi ativada; verificados Central de relatórios e Caixa → Débitos, PNG renderizado e download concluído, três/quatro competências, ordenação, confirmação, pagamento fictício de R$ 10 e atalho do recibo, perfil de titular sem acesso ao relatório nominal. Nenhum pagamento real nem envio de WhatsApp foi realizado. Folha de compartilhamento em iPhone físico ainda não exercitada.
+
+## 0.3.119 — Divisórias finas da melhoria 179
+
+- 49 testes selecionados passaram; verificados desenho de bordas em três/quatro competências, dimensões, totais, compartilhamento, saldo e integridade do cache.
+- Sintaxe geral aprovada (npm run check). Renderização fictícia de 35 linhas: 1080×2244 px. Tabela e rodapé coincidem pixel a pixel com a prévia aprovada. Nenhum pagamento real ou envio de mensagem durante os testes.
