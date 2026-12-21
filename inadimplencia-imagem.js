@@ -113,7 +113,7 @@ export function drawDelinquency(ctx,report){
  report.rows.forEach((r,i)=>{
   const y=header+tableHeader+i*rowH,ink=r.total?red:r.uncertain?amber:green;
   rect(left,y,W-24,rowH,r.total?'#fff3f2':r.uncertain?'#fff7e6':i%2?'#f0f7f3':white);
-  rect(left,y+rowH-1,W-24,1,'#dfe6e8');
+  rect(left,y+rowH-1.5,W-24,1.5,'#afbec4');
   text(r.lots.join(' / ')||'—',center(0),y+rowH*.64,24,ink,'center',true,lotW-8);
   text(r.name,edges[1]+6,y+rowH*.43,23,ink,'left',false,nameW-10);
   text(r.status,edges[1]+6,y+rowH*.78,18,ink,'left',true,nameW-10);
@@ -121,7 +121,11 @@ export function drawDelinquency(ctx,report){
   r.recent.forEach((cell,i)=>cellText(cell,i+3,y,ink));
   text(cash(r.total),center(widths.length-1),y+rowH*.64,25,ink,'center',true,totalW-7);
  });
+ // Divisórias internas finas aprovadas, preservando dimensões e valores.
+ if(report.rows.length)for(const x of edges.slice(1,-1))rect(x-.7,header+tableHeader,1.4,bottom-header-tableHeader,'#afbec4');
+ for(const x of edges.slice(1,-1))rect(x-.7,header,1.4,tableHeader,'#53717d');
  rect(left,bottom,W-24,54,navy);
+ for(const x of edges.slice(2,-1))rect(x-.7,bottom,1.4,54,'#53717d');
  text('TOTAL GERAL',edges[0]+8,bottom+35,25,white,'left',true,lotW+nameW-12);
  text(cash(report.totals.older),center(2),bottom+35,24,white,'center',true,oldW-6);
  report.totals.recent.forEach((v,i)=>text(cash(v),center(i+3),bottom+35,24,white,'center',true,monthW-6));
