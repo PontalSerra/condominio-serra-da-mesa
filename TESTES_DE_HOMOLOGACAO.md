@@ -354,3 +354,10 @@ No navegador, uma única fatura em aberto apareceu com o valor do respectivo tit
 ## Eleições remotas · 0.3.38
 
 No PostgreSQL local foram verificados reaplicação da migração, eleição antiga em andamento, quórum, lista de titulares, acesso do representante designado, titular de vários lotes, repetição de voto, voto em branco, limites de escolhas para síndico e Conselho, encerramento e apuração. As funções de consulta não devolvem parciais. O navegador foi verificado em 390 e 1280 px com respostas simuladas do serviço, inclusive perda da resposta após confirmar o voto. Reabrir Eleições exibe a confirmação.
+
+## 0.3.118 · Melhoria 179 — candidata
+
+- Sintaxe do aplicativo e módulos: npm run check passou.
+- 45 casos selecionados passaram (novo relatório, razão, visão de débitos, cobrança individual, recebimentos e imagem solar). Cenários: parcial, quitação, cancelamento, vencimento hoje/amanhã, histórico sem data confirmado, desconhecido em conferência, agrupamento de lotes, ordem, três/quatro competências e totais.
+- Renderização em canvas local com 35 linhas fictícias: 1080 × 2244 px, inspecionada visualmente; quatro competências e totais cabem em imagem única.
+- Não concluídos: testes gerais que dependem de xlsx não instalado; navegador Chromium indisponível no executor. Ainda falta exercitar login administrativo e de morador, fluxo completo de baixa em ambiente isolado, PWA/cache e menu de compartilhamento no iPhone/WhatsApp. Não publicar até validar esses pontos. Nenhum pagamento de produção foi alterado ou enviado.

@@ -307,3 +307,7 @@ Reversão da interface deve conservar o banco e os registros históricos. Uma in
 ## Ronda de leituras por foto
 
 A autorização de coleta tem vigência e revogação próprias. Medidor físico e responsabilidade de cobrança são entidades explícitas. A ronda faz uma cópia do cadastro de medidores da competência. As fotos usam bucket privado e fila local exclusiva da conta. Aplicar ao rascunho agrupa os medidores válidos do mesmo titular por tipo e mantém os demais campos; um grupo parcialmente ausente exige conferência manual. A publicação inicia a janela de 30 dias. A API do Storage remove os arquivos vencidos, preservando as leituras e o registro da conferência.
+
+## 0.3.118 — Relatório nominal de inadimplência em imagem
+
+Melhoria 179. Usar ownerLedger e vínculos financeiros dos responsáveis; manter agrupamento por responsável para não duplicar saldo de vários lotes, preservando responsáveis independentes. Janela padrão de quatro competências, opção de três; meses anteriores e histórico consolidado conferido em uma coluna, com idade mínima da competência quando não houver vencimento exato. Vencimento no dia-base e posterior não caracteriza inadimplência; saldo sem confirmação de vencimento e cobrança em revisão ficam fora do total. Imagem local em PNG, dados nominais somente na área administrativa; confirmação antes de compartilhar ou salvar. O recibo conserva seu fluxo e só oferece o novo relatório após baixa já confirmada e consulta atualizada. Geração e envio não realizam movimentação financeira.
