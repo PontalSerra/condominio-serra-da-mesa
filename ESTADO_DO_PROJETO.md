@@ -1,3 +1,7 @@
+## 0.3.120 · Mapa dos lotes em destaque
+
+Melhoria 180. Mapa dos lotes incluído no cadastro de destaques e na lista de destinos aceitos pelo banco. A consulta continua disponível para titulares, coproprietários, convidados vinculados e administração, sem limitação por lote; não expõe dados financeiros ou documentos privados. Datas e mensagens são escolhidas pela administração.
+
 ## 0.3.117 · Mapa dos lotes e identificação ampliada
 
 Melhoria 178. Consulta comunitária separada do cadastro de lotes administrativo. O croqui original e documentos permanecem privados. Cadastro administrativo mantém seus controles e recebe a mesma visualização ampliada de foto; números subdivididos são mantidos, indicando que sua divisa não está desenhada.

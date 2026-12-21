@@ -49,12 +49,12 @@ export async function homeFeatures(host,{sb,h,labels,available,owner,canShowMana
  if(!host.isConnected)return;
  const cards=data.records.filter(r=>current(r)&&available.includes(r.destination));
  host.innerHTML=banner+cards.map(r=>`<article class="card promoted-feature"><small>Destaque temporário</small><h2>${h(labels[r.destination])}</h2>${r.message?'<p>'+h(r.message)+'</p>':''}
- ${r.destination==='eleicoes'?'<a class="btn primary" href="eleicoes.html">Abrir eleições</a>':`<button class="btn primary" data-action="nav" data-id="${h(r.destination)}">Abrir ${h(labels[r.destination])}</button>`}${owner?`<p class="feature-path">Onde encontrar depois · ${['faturas','avisos'].includes(r.destination)?'Barra inferior':'Mais'} › ${h(labels[r.destination]||'Eleições')}</p>`:''}</article>`).join('')
+ ${r.destination==='eleicoes'?'<a class="btn primary" href="eleicoes.html">Abrir eleições</a>':`<button class="btn primary" data-action="nav" data-id="${h(r.destination)}">Abrir ${h(labels[r.destination])}</button>`}${owner?`<p class="feature-path">Onde encontrar depois · ${r.destination==='mapalotes'?'Mais › Vida no Pontal':(['faturas','avisos'].includes(r.destination)?'Barra inferior':'Mais')} › ${h(labels[r.destination]||'Eleições')}</p>`:''}</article>`).join('')
  +(data.can_manage&&canShowManager?'<button class="btn outline no-print" data-action="manage-features">Gerenciar destaques da tela inicial</button>':'');
 }
 export async function manageFeatures(host,{sb,h,labels,fmtDate,onSaved}){
  let records=[];
- const choices=Object.entries(labels).filter(([k])=>['estatuto','gestao','projetos','vida','consumo','faturas','relatorios','explicacao','pagamentos','solar','carteirinha','avisos','eleicoes'].includes(k));
+ const choices=Object.entries(labels).filter(([k])=>['estatuto','gestao','projetos','vida','consumo','faturas','relatorios','explicacao','pagamentos','solar','carteirinha','avisos','eleicoes','mapalotes'].includes(k));
  async function paint(){
   const data=await read(sb,true);if(!host.isConnected)return;
   if(!data?.can_manage||!Array.isArray(data.records))throw Error('Não foi possível consultar os destaques com esta conta.');

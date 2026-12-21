@@ -1,3 +1,7 @@
+## 0.3.120 · Mapa dos lotes em destaque
+
+Melhoria 180. Reutiliza a rota mapalotes já disponível na navegação e o RPC comunitário pontal_resident_lot_map; nenhuma permissão de dados ou armazenamento é ampliada. A migração expande só a restrição CHECK do destino, mantendo os valores anteriores. Cache v03120 com digests atualizados. Rollback da interface: republicar 0.3.119, mantendo a restrição ampliada para não invalidar eventuais destaques já criados.
+
 ## 0.3.117 · Mapa dos lotes e identificação ampliada
 
 Melhoria 178. RPC pontal_resident_lot_map (invocadora) chama função em pontal_people com verificação de vínculo ativo e seleção mínima de campos. Extrai apenas road/parcels/lakeSide do desenho; não retorna o documento original nem dados financeiros ou pessoais de cadastro. Usa a permissão de leitura de retrato existente e URL assinada de 900 s, respeitando restrições explícitas de compartilhamento já registradas. Ao trocar sessão, o mapa e o cache específico da tela não são reaproveitados. A tela de foto usa diálogo nativo, imagem inteira, número e miniatura com seta e preenchimento vermelho; compartilha geometria aproximada das subdivisões. Rollback: republicar a 0.3.116 e, se necessário, revogar execução exclusiva das duas funções novas, sem alterar dados.

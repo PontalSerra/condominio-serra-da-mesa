@@ -71,3 +71,35 @@ test('138 · pausa oculta o banner e mantém os demais destaques',async t=>{
  assert.match(host.innerHTML,/manage-features/);
  assert.doesNotMatch(host.innerHTML,/WhatsApp oficial|Salvar contato|wa[.]me/);
 });
+
+test('180 · mapa selecionável e editável no gerenciador',async()=>{
+ const map={...records[0],id:'mapa',destination:'mapalotes'};
+ const opts={...options,labels:{...options.labels,mapalotes:'Mapa dos lotes'},sb:{rpc:async()=>({data:{can_manage:true,records:[map]}})}};
+ const host={isConnected:true};
+ await manageFeatures(host,opts);
+ await click(host,'new');
+ assert.match(host.innerHTML,/value="mapalotes"\s*>Mapa dos lotes<\/option>/);
+ await click(host,'edit','mapa');
+ assert.match(host.innerHTML,/value="mapalotes" selected>Mapa dos lotes<\/option>/);
+});
+test('180 · atalho direto para o mapa e caminho permanente para morador e convidado',async()=>{
+ const map={...records[0],id:'mapa',destination:'mapalotes'};
+ const opts={...options,labels:{...options.labels,mapalotes:'Mapa dos lotes'},sb:{rpc:async()=>({data:{can_manage:false,records:[map]}})}};
+ const host={isConnected:true};
+ await homeFeatures(host,{...opts,available:['mapalotes'],owner:true,canShowManager:false});
+ assert.match(host.innerHTML,/data-action="nav" data-id="mapalotes">Abrir Mapa dos lotes/);
+ assert.match(host.innerHTML,/Mais › Vida no Pontal › Mapa dos lotes/);
+ assert.doesNotMatch(host.innerHTML,/manage-features/);
+ await homeFeatures(host,{...opts,available:['vida'],owner:true,canShowManager:false});
+ assert.equal(host.innerHTML,'');
+});
+test('180 · rota comunitária existente e destino aceito pelo banco',async()=>{
+ const migration=await readFile(new URL('../supabase/migrations/20261221230000_destaque_mapa_lotes.sql',import.meta.url),'utf8');
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ const experience=await readFile(new URL('../experiencia.js',import.meta.url),'utf8');
+ assert.match(migration,/CHECK \(destination IN \([^;]*'mapalotes'\)\)/);
+ assert.match(experience,/mapalotes:'Mapa dos lotes'/);
+ assert.match(app,/case 'mapalotes':return /);
+ assert.match(app,/if\(mapHost&&active==='mapalotes'\)void showCommunityLotMap\(mapHost\)/);
+ assert.match(app,/navItems\(\)\.map\(\(\[id\]\)=>id\)\.filter\(id=>!restricted\(id\)\)/);
+});

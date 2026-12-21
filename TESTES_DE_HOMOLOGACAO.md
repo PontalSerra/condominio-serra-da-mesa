@@ -1,3 +1,7 @@
+## 0.3.120 · Mapa dos lotes em destaque
+
+Melhoria 180. Sintaxe de app.js/destaques.js, nove testes Node de gerenciamento, edição, opção do mapa, acesso direto, caminho permanente e ocultação para destino indisponível aprovados; conferência do RPC real com convidado cadastrado confirmou 35 lotes, sem permissão para administrar destaques. Chromium local indisponível (executável ausente); teste visual em navegador e iPhone físico pendentes. Não foram alterados destaques reais nos testes.
+
 ## 0.3.117 · Mapa dos lotes e identificação ampliada
 
 Melhoria 178. PostgreSQL isolado: acesso por titular, coproprietário, conta autorizada e administração, bloqueio anônimo, externo, caseiro e vínculo inativo, exclusão de CPF/telefone/endereço/saldo/croqui, lotes subdivididos, fotos permitidas, preferências explícitas, titular sem conta e duplicidade de coproprietário. Testes unitários de mapa e navegação atualizados; mapa administrativo preservado. Chromium com dados fictícios: 320, 360, 390, 430, 768 e 1366 px; consulta, zoom, foto ampliada, nome, rancho, lote exato, miniatura vermelha/seta, voltar, foto ausente, tema escuro e letra maior. Conferência iPhone físico pendente.

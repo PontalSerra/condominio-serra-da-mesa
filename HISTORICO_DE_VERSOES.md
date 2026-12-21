@@ -1,3 +1,7 @@
+## 0.3.120 · Mapa dos lotes em destaque
+
+Melhoria 180. Gerenciar destaques permite selecionar Mapa dos lotes diretamente, agendar, editar e encerrar o atalho. Condôminos e convidados com vínculo cadastrado podem abrir o mesmo mapa comunitário com um toque; o caminho permanente continua em Mais → Vida no Pontal → Mapa dos lotes. Nenhum destaque existente é removido ou criado automaticamente.
+
 ## 0.3.117 · Mapa dos lotes e identificação ampliada
 
 Melhoria 178. Vida no Pontal recebe Mapa dos lotes para condôminos vinculados e administração: apenas geometria, número, nomes dos proprietários/coproprietários, rancho e fotos de perfil já disponíveis pela autorização existente. Toque no lote e depois na foto para abrir identificação em tela ampla com número exato e miniatura da planta: lote em vermelho e seta. Sem foto, mantém o nome.
