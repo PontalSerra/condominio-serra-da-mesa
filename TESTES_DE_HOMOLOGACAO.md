@@ -354,3 +354,12 @@ No navegador, uma única fatura em aberto apareceu com o valor do respectivo tit
 ## Eleições remotas · 0.3.38
 
 No PostgreSQL local foram verificados reaplicação da migração, eleição antiga em andamento, quórum, lista de titulares, acesso do representante designado, titular de vários lotes, repetição de voto, voto em branco, limites de escolhas para síndico e Conselho, encerramento e apuração. As funções de consulta não devolvem parciais. O navegador foi verificado em 390 e 1280 px com respostas simuladas do serviço, inclusive perda da resposta após confirmar o voto. Reabrir Eleições exibe a confirmação.
+
+## 0.3.118 · Melhoria 179 — candidata
+
+- Sintaxe do aplicativo e módulos: npm run check passou.
+- 45 casos selecionados passaram (novo relatório, razão, visão de débitos, cobrança individual, recebimentos e imagem solar). Cenários: parcial, quitação, cancelamento, vencimento hoje/amanhã, histórico sem data confirmado, desconhecido em conferência, agrupamento de lotes, ordem, três/quatro competências e totais.
+- Renderização em canvas local com 35 linhas fictícias: 1080 × 2244 px, inspecionada visualmente; quatro competências e totais cabem em imagem única.
+- Não concluídos: testes gerais que dependem de xlsx não instalado; navegador Chromium indisponível no executor. Ainda falta exercitar login administrativo e de morador, fluxo completo de baixa em ambiente isolado, PWA/cache e menu de compartilhamento no iPhone/WhatsApp. As verificações no aparelho físico continuam registradas como pendentes. Nenhum pagamento de produção foi alterado ou enviado.
+- Revisão de compartilhamento: confirmação administrativa explícita antes do clique (sem diálogo bloqueante que possa consumir a ativação do navegador), botão Compartilhar foto, PNG com MIME image/png e instrução de envio por Fotos/Galeria se o WhatsApp exibir documento. Teste simulado da folha nativa, download, indisponibilidade, troca do filtro, perda de autorização e descarte da imagem passou.
+- Teste do instalador PWA com os três módulos afetados: rejeitou arquivo antigo e gravou o conjunto somente com hashes corretos. Inventário confirmado contra 0.3.117 (um único arquivo novo, três hashes novos, nenhum arquivo retirado). Não foi possível testar o pacote completo sem todos os recursos locais nem o iPhone físico neste executor.

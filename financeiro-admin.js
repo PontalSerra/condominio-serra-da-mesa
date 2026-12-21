@@ -380,7 +380,7 @@ export function financialView(data,section,overview,ui){
  if(section==='reserve'||section==='extras')return tabs+ui.periodControl(section);
  if(section==='receipts')return tabs+ui.receiptContent();
  if(section==='solar')return tabs+ui.solarContent();
- if(section==='owner-debts')return tabs+ownerDebtView(debtOverview(data,overview.today),ui)+`<details class="card"><summary>Saldos e créditos por responsável</summary>${ownersTable(overview.ownerDebts,ui)}</details>`;
+ if(section==='owner-debts')return tabs+'<div class="actions"><button type="button" class="btn outline" data-action="debt-image">Inadimplência · imagem para WhatsApp</button></div>'+ownerDebtView(debtOverview(data,overview.today),ui)+`<details class="card"><summary>Saldos e créditos por responsável</summary>${ownersTable(overview.ownerDebts,ui)}</details>`;
  if(section==='suppliers')return tabs+`<section class="card"><div class="sect"><h2>Fornecedores</h2><button class="btn primary" data-action="finance-supplier">Novo fornecedor</button></div>
   ${supplierTable(data.finance_suppliers||[],ui)}</section>`;
  if(section==='payable'||section==='receivable'){
