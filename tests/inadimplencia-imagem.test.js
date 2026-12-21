@@ -114,11 +114,25 @@ test('PWA rejeita versão antiga dos módulos do relatório e ativa apenas o pac
  const scoped=sw.replace(/const STATIC=\[[^\]]+\]/,'const STATIC='+JSON.stringify(files));
  const scope='https://example.invalid/pontal/',handlers={},commits=new Map();let old='inadimplencia-imagem.js';
  vm.runInNewContext(scoped,{URL,Uint8Array,crypto:globalThis.crypto,self:{registration:{scope},addEventListener:(k,v)=>handlers[k]=v},caches:{open:async()=>({put:async(k,v)=>commits.set(k,await v.text())})},fetch:async(url,opts)=>{
-  assert.equal(opts.cache,'reload');assert.equal(url.searchParams.get('pontal-release'),'pontal-serra-app-v03118');
+  assert.equal(opts.cache,'reload');assert.equal(url.searchParams.get('pontal-release'),'pontal-serra-app-v03119');
   const f=url.pathname.slice(new URL(scope).pathname.length);
   return new Response(f===old?'old':readFileSync(new URL('../'+f,import.meta.url)));
  }});
  let pending;const event={waitUntil:p=>pending=p};
  handlers.install(event);await assert.rejects(pending,/versão anterior de .\/inadimplencia-imagem.js/);assert.equal(commits.size,0);
  old=null;handlers.install(event);await pending;assert.equal(commits.size,3);
+});
+
+
+test('bordas internas finas separam linhas e colunas sem aumentar a imagem',()=>{
+ for(const monthCount of [3,4]){
+  const r=report({monthCount}),drawn=[];
+  const ctx={canvas:{},fillStyle:'',fillRect(x,y,w,h){drawn.push({x,y,w,h,color:this.fillStyle})},fillText(){}};
+  drawDelinquency(ctx,r);
+  const gray=drawn.filter(x=>x.color==='#afbec4'),h=gray.filter(x=>x.h===1.5),v=gray.filter(x=>x.w===1.4);
+  assert.equal(h.length,r.rows.length);assert.equal(v.length,monthCount+3);
+  assert.ok(v.every(x=>x.y===284&&x.h===r.rows.length*67));
+  assert.equal(ctx.canvas.width,1080);assert.equal(ctx.canvas.height,284+r.rows.length*67+140);
+  assert.equal(r.totals.total,30400);
+ }
 });

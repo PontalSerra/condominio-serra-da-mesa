@@ -531,3 +531,7 @@ Estado: candidata testada localmente quanto ao cálculo e à renderização; pub
 Aprimoramento da melhoria 179: compartilhar foto PNG, confirmação de destinatário antes do acionamento da folha nativa e orientação para salvar em Fotos/Galeria caso WhatsApp classifique como documento. Nova verificação específica da integridade dos três módulos no service worker.
 
 Publicado em 21/12/2026. Atualização PWA e geração/download de PNG verificadas na demonstração, inclusive o atalho após baixa de teste. Sem alteração do banco. Confirmação do WhatsApp no iPhone ainda pendente.
+
+## 0.3.119 — Divisórias finas no relatório de inadimplência (melhoria 179)
+
+Aprovadas pelo administrador técnico em 21/12/2026. Bordas internas horizontais e verticais discretas, em cinza-claro, também no cabeçalho e na faixa de totais. Mantidas dimensões, cores, ordenação, competências, valores, fórmulas, acesso e compartilhamento de PNG. Sem migração ou alteração de dados.
