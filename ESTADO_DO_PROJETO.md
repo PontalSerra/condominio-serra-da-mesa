@@ -320,3 +320,7 @@ A revisão da proposta inclui cinco destinos administrativos, relatórios agrupa
 ## 0.3.118 · Relatório de inadimplência (melhoria 179)
 
 Publicado em 21/12/2026: relatório em imagem vertical para compartilhamento manual. A posição é atualizada antes de gerar; menu administrativo e atalho no comprovante de recebimento. Três ou quatro competências consecutivas e anteriores consolidados. Somente saldo vencido, sem presumir data; histórico consolidado conferido pode ter idade mínima por competência, e saldo sem confirmação não entra no total. Sem mudança de schema ou baixa adicional. Validação automatizada de cálculos, exportação simulada e integridade dos módulos PWA concluída. GitHub Pages concluiu a publicação; a demonstração web ativou 0.3.118, gerou e baixou a imagem, testou os filtros e o atalho após baixa fictícia, e não mostrou relatório nominal no perfil de morador. A folha do WhatsApp no iPhone real permanece pendente; Fotos/Galeria é a alternativa.
+
+## 0.3.119 — Relatório de inadimplência: bordas finas
+
+Ajuste visual aprovado da melhoria 179, sem alteração de dados, encargos, compartilhamento ou fórmulas. A imagem mantém dimensões e legibilidade; dividida por linhas finas, cinza-claro, tanto na horizontal quanto na vertical. Testes locais e comparação com a prévia concluídos.
