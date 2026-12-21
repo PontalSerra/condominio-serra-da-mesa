@@ -527,3 +527,5 @@ Este histórico público descreve funcionalidades. Informações sobre a operaç
 Uma imagem nominal administrativa reúne os responsáveis e seus lotes, com três ou quatro competências recentes e a coluna de saldos vencidos anteriores. O cálculo usa exclusivamente o razão existente, exclui cobranças ainda a vencer e as que vencem na própria data; valores não confirmados ficam a conferir. Totais por responsável e por coluna, situação e atraso. O relatório fica disponível em Financeiro / Débitos, na Central de relatórios e no recibo imediatamente após a baixa confirmada. A imagem é montada no aparelho, com confirmação de destino autorizado e compartilhamento manual pelo menu nativo, sem envio automático. Não há migração financeira.
 
 Estado: candidata testada localmente quanto ao cálculo e à renderização; publicação ainda não confirmada.
+
+Aprimoramento da melhoria 179: compartilhar foto PNG, confirmação de destinatário antes do acionamento da folha nativa e orientação para salvar em Fotos/Galeria caso WhatsApp classifique como documento. Nova verificação específica da integridade dos três módulos no service worker.
