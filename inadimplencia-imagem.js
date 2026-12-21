@@ -143,31 +143,35 @@ export async function delinquencyPicture(report){
 // O arquivo existe somente no aparelho e não é publicado nem enviado sozinho.
 export function mountDelinquencyPicture(host,makeReport,{authorized}){
  const img=host.querySelector('img'),save=host.querySelector('[data-debt-save]'),share=host.querySelector('[data-debt-share]'),status=host.querySelector('[role=status]');
- const order=host.querySelector('[data-debt-order]'),months=host.querySelector('[data-debt-months]');
+ const order=host.querySelector('[data-debt-order]'),months=host.querySelector('[data-debt-months]'),consent=host.querySelector('[data-debt-authorize]');
  let url=null,file=null,name=null,generation=0,disposed=false;
  const revoke=()=>{if(url)URL.revokeObjectURL(url);url=null;file=null;name=null;};
  const live=()=>!disposed&&host.isConnected&&authorized();
+ const showShare=available=>{share.hidden=!available;share.style.display=available?'':'none';};
+ const syncButtons=()=>{save.disabled=share.disabled=!(live()&&url&&consent.checked);};
  const cleanup=new MutationObserver(()=>{
   if(!host.isConnected){disposed=true;generation++;revoke();cleanup.disconnect();}
  });
  cleanup.observe(document.getElementById('modal-root'),{childList:true,subtree:true});
  const refresh=async()=>{
-  const token=++generation;revoke();img.removeAttribute('src');save.disabled=true;share.hidden=true;status.textContent='Gerando imagem atualizada…';
+  const token=++generation;revoke();img.removeAttribute('src');consent.checked=false;syncButtons();showShare(false);status.textContent='Gerando imagem atualizada…';
   try{
    if(!live())return;
    const report=makeReport(order.value,Number(months.value)),picture=await delinquencyPicture(report);
    if(token!==generation||!live())return;
    url=URL.createObjectURL(picture.blob);img.src=url;img.alt='Relatório de inadimplência: '+report.rows.length+' responsáveis, '+report.overdue+' inadimplentes. Total R$ '+cash(report.totals.total)+'.';
    name=picture.name;file=typeof File==='function'?new File([picture.blob],name,{type:'image/png'}):null;
-   save.disabled=false;
-   try{share.hidden=!(file&&navigator.share&&navigator.canShare?.({files:[file]}));}catch{share.hidden=true;}
+   syncButtons();
+   try{showShare(!!(file&&navigator.share&&navigator.canShare?.({files:[file]})));}catch{showShare(false);}
    status.textContent='';
   }catch(e){if(token===generation&&live())status.textContent=e.message||'Não foi possível gerar a imagem.';}
  };
- const confirmShare=()=>live()&&url&&confirm('Este relatório contém nomes e dívidas individuais. Compartilhe exclusivamente com destinatário autorizado pela administração. Continuar?');
+ // A confirmação é anterior ao clique: preserva a ativação exigida pela folha de compartilhamento do iPhone.
+ const confirmShare=()=>live()&&url&&consent.checked;
+ consent.onchange=syncButtons;
  share.onclick=async()=>{
-  if(!file||!confirmShare())return;
-  try{await navigator.share({files:[file]});}catch(e){if(e.name!=='AbortError'&&live())status.textContent='Use Salvar imagem e anexe o arquivo no WhatsApp.';}
+  if(!file||share.hidden||!confirmShare())return;
+  try{await navigator.share({files:[file]});}catch(e){if(e.name!=='AbortError'&&live())status.textContent='Use Salvar imagem. No iPhone, abra a imagem salva e use Salvar Imagem para colocá-la em Fotos; depois envie por Fotos no WhatsApp.';}
  };
  save.onclick=()=>{
   if(!confirmShare())return;
