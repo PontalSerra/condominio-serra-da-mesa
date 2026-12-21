@@ -66,7 +66,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.120';
+const VERSION='0.3.121';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1045,8 +1045,11 @@ async function showLotMap(host){
  const ranchByUser=new Map((ranches||[]).map(r=>[r.user_id,r.ranch_name]));
  const ctx=peopleContext();
  const groups=new Map(store.owners.map(o=>[o.id,household(o,ctx)]));
+ const activeOwners=new Set(store.owners.filter(o=>o.active!==false).map(o=>o.id));
+ const ownerIds=lot=>[...new Set([lot.owner_id,...store.lot_access.filter(a=>a.lot_id===lot.id).map(a=>a.owner_id)])].filter(id=>activeOwners.has(id));
+ const ownerGroup=lot=>{const ids=ownerIds(lot);return ids.length?JSON.stringify(ids.sort()):null;};
  function people(lot){
-  const ids=new Set([lot.owner_id,...store.lot_access.filter(a=>a.lot_id===lot.id).map(a=>a.owner_id)]);
+  const ids=ownerIds(lot);
   const list=new Map();
   for(const id of ids){
    for(const person of groups.get(id)?.owners||[]){
@@ -1058,7 +1061,7 @@ async function showLotMap(host){
  }
  const photoPaths=new Map(portraitProfiles.map(p=>[p.user_id,p.photo_path]));
  for(const group of ownerships)for(const p of group.users||[])if(p.photo_path&&!photoPaths.get(p.user_id))photoPaths.set(p.user_id,p.photo_path);
- return mountLotMap(host,{doc:store.community_items.find(d=>d.lot_map_layout&&d.published===false),lots:store.lots,people,h,showModal,ranchError:!!ranchError,
+ return mountLotMap(host,{doc:store.community_items.find(d=>d.lot_map_layout&&d.published===false),lots:store.lots,people,h,showModal,ranchError:!!ranchError,ownerGroup,
   renewPhotos:()=>loadPortraitUrls([...photoPaths.values()]),photo:p=>portraitUrls.get(photoPaths.get(p.id))
  });
 }

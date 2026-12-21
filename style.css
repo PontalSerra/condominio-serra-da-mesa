@@ -754,6 +754,7 @@ html:is([data-texto=grande],[data-texto=maior]) #feature-manager .form-grid{grid
 .plan-parcel polygon{fill:#e5eddf;stroke:#788c7d;stroke-width:.38;stroke-linejoin:round}
 .plan-parcel text{font:650 4.2px system-ui,sans-serif;fill:#254035;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .plan-parcel:hover polygon,.plan-parcel:focus polygon,.plan-parcel.selected polygon{fill:#276755;stroke:#174739;stroke-width:.72}
+.plan-parcel.selected polygon{fill:#df3036;stroke:#951b23;stroke-width:.72}
 .plan-parcel:hover text,.plan-parcel:focus text,.plan-parcel.selected text{fill:#fff}
 .plan-lakeside{fill:none;stroke:#538d92;stroke-width:.8;pointer-events:none}
 .plan-key{flex-wrap:wrap;gap:.45em 1.3em;padding:10px 14px;background:#fff;border-top:1px solid #cdd6ce;color:#324e42;font-size:.85rem}

@@ -1,3 +1,7 @@
+## 0.3.121 · Lotes de mesma titularidade no mapa
+
+Melhoria 181. O mapa comunitário e o administrativo agrupam automaticamente lotes de titularidade idêntica, com um contorno e uma marcação conjunta quando compartilham a divisa, seleção vermelha, uma ficha de identificação e miniatura correspondente. Quando as parcelas são separadas, a seleção destaca ambas sem ligar áreas ficticiamente. Não altera fatura, cadastro ou contas.
+
 ## 0.3.120 · Mapa dos lotes em destaque
 
 Melhoria 180. Gerenciar destaques permite selecionar Mapa dos lotes diretamente, agendar, editar e encerrar o atalho. Condôminos e convidados com vínculo cadastrado podem abrir o mesmo mapa comunitário com um toque; o caminho permanente continua em Mais → Vida no Pontal → Mapa dos lotes. Nenhum destaque existente é removido ou criado automaticamente.

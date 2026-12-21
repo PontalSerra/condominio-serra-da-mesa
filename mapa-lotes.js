@@ -1,18 +1,32 @@
 const natural = new Intl.Collator('pt-BR', {numeric:true});
 
-export function lotGroups(lots, parcels) {
+const baseKey = value => {
+ const number=String(value).trim(),match=/^(\d+)(?:\s*-\s*[a-z]+)?$/i.exec(number);
+ return match?String(Number(match[1])):number;
+};
+export function lotGroups(lots, parcels, ownerGroup=lot=>lot.map_group) {
  const groups = new Map();
  for (const lot of [...lots].sort((a,b)=>natural.compare(a.number,b.number))) {
-  const number = String(lot.number).trim();
-  const match = /^(\d+)(?:\s*-\s*[a-z]+)?$/i.exec(number);
-  const key = match ? String(Number(match[1])) : number;
+  const key=baseKey(lot.number);
   if (!groups.has(key)) groups.set(key,{key,lots:[]});
   groups.get(key).lots.push(lot);
  }
  for (const key of Object.keys(parcels)) {
   if (!groups.has(key)) groups.set(key,{key,lots:[]});
  }
- return [...groups.values()].sort((a,b)=>natural.compare(a.key,b.key));
+ // Uma parcela subdividida só pode se juntar a outras quando todas as suas
+ // partes têm exatamente a mesma titularidade. Nunca comparar nomes.
+ const ordered=[...groups.values()].sort((a,b)=>natural.compare(a.key,b.key)), byOwner=new Map(), result=[];
+ for(const group of ordered){
+  const ids=group.lots.map(ownerGroup), same=ids.length&&ids[0]!=null&&ids[0]!==''&&ids.every(id=>id===ids[0]);
+  if(!same){result.push(group);continue;}
+  const current=byOwner.get(ids[0]);
+  if(current){
+   current.keys??=[current.key];
+   current.keys.push(group.key);current.lots.push(...group.lots);
+  }else{byOwner.set(ids[0],group);result.push(group);}
+ }
+ return result;
 }
 
 function centroid(poly) {
@@ -21,13 +35,61 @@ function centroid(poly) {
   const [a,b]=poly[i], [c,d]=poly[(i+1)%poly.length], cross=a*d-c*b;
   area+=cross; x+=(a+c)*cross; y+=(b+d)*cross;
  }
- return [x/(3*area),y/(3*area)];
+ return area?[x/(3*area),y/(3*area)]:poly.reduce(([sx,sy],[px,py])=>[sx+px/poly.length,sy+py/poly.length],[0,0]);
 }
 
 const validPolygon = points => Array.isArray(points) && points.length>=3 && points.every(
  p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
 );
-const title = group => group.lots.map(l=>l.number).join(' / ') || group.key;
+const keysOf=group=>group.keys||[group.key];
+const combined=group=>keysOf(group).length>1;
+const subdivided=group=>group.lots.some(l=>String(l.number)!==baseKey(l.number));
+const numberList=items=>items.length>1?items.slice(0,-1).join(', ')+' e '+items.at(-1):items[0]||'';
+const title = group => (combined(group)?numberList(group.lots.map(l=>l.number)):group.lots.map(l=>l.number).join(' / ')) || group.key;
+const heading=group=>(combined(group)?'Lotes ':'Lote ')+title(group);
+
+// Cancela apenas arestas integralmente compartilhadas. Se as áreas forem
+// separadas ou a união não formar um contorno simples, conserva os polígonos.
+function mergeOutline(a,b){
+ const coords=new Map(),edges=new Map();let shared=0;
+ for(const poly of [a,b])for(let i=0;i<poly.length;i++){
+  const p=poly[i],q=poly[(i+1)%poly.length],u=p.join(','),v=q.join(',');
+  if(u===v)continue;
+  coords.set(u,p);coords.set(v,q);
+  const key=JSON.stringify([u,v].sort());
+  if(edges.has(key)){edges.delete(key);shared++;}else edges.set(key,[u,v]);
+ }
+ if(!shared)return null;
+ const adjacent=new Map();
+ for(const [u,v] of edges.values()){
+  if(!adjacent.has(u))adjacent.set(u,[]);
+  if(!adjacent.has(v))adjacent.set(v,[]);
+  adjacent.get(u).push(v);adjacent.get(v).push(u);
+ }
+ if(adjacent.size<3||[...adjacent.values()].some(a=>a.length!==2))return null;
+ const start=adjacent.keys().next().value,outline=[],seen=new Set();
+ let u=start,previous=null;
+ while(!seen.has(u)){
+  seen.add(u);outline.push(coords.get(u));
+  const next=adjacent.get(u).find(v=>v!==previous);
+  previous=u;u=next;
+ }
+ return u===start&&seen.size===adjacent.size?outline:null;
+}
+
+export function parcelComponents(keys,parcels){
+ const pieces=keys.filter(k=>validPolygon(parcels[k])).map(k=>({keys:[k],polygon:parcels[k]}));
+ for(let changed=true;changed;){
+  changed=false;
+  outer:for(let i=0;i<pieces.length;i++)for(let j=i+1;j<pieces.length;j++){
+   const outline=mergeOutline(pieces[i].polygon,pieces[j].polygon);
+   if(!outline)continue;
+   pieces[i]={keys:[...pieces[i].keys,...pieces[j].keys].sort(natural.compare),polygon:outline};
+   pieces.splice(j,1);changed=true;break outer;
+  }
+ }
+ return pieces;
+}
 
 // A planta desenha somente geometria; a identificação vem de uma consulta autorizada.
 export function planView(plan, groups, wide, h) {
@@ -38,11 +100,13 @@ export function planView(plan, groups, wide, h) {
  const x=Math.min(...xs)-6,y=Math.min(...ys)-7;
  const w=Math.max(...xs)-x+6,height=Math.max(...ys)-y+15;
  const shapes=groups.map(group=>{
-  const polygon=plan.parcels[group.key];
-  if(!polygon)return '';
-  const [cx,cy]=rotate(centroid(polygon));
-  return `<g class="plan-parcel" role="button" tabindex="0" data-map-lot="${h(group.key)}" aria-label="Lote ${h(title(group))}">
-   <polygon points="${lines(polygon)}"/><text x="${cx}" y="${cy}">${h(group.key)}</text></g>`;
+  const pieces=parcelComponents(keysOf(group),plan.parcels);
+  if(!pieces.length)return '';
+  const shapes=pieces.map(({keys,polygon})=>{
+   const [cx,cy]=rotate(centroid(polygon));
+   return `<polygon points="${lines(polygon)}"/><text x="${cx}" y="${cy}">${h(numberList(keys))}</text>`;
+  }).join('');
+  return `<g class="plan-parcel" role="button" tabindex="0" data-map-lot="${h(group.key)}" aria-label="${h(heading(group))}">${shapes}</g>`;
  }).join('');
  return `<svg class="parcel-drawing" viewBox="${x} ${y} ${w} ${height}" role="group" aria-label="Planta dos lotes e da via interna">
  <defs><pattern id="lot-plan-grid" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#dfe5dd" stroke-width=".16"/></pattern></defs>
@@ -62,23 +126,24 @@ export function miniLotPlan(plan,key,h){
  const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,height=Math.max(...ys)-y;
  const margin=Math.max(w,height)*.055, lineWidth=Math.max(w,height)*.003;
  const poly=p=>p.map(q=>rotate(q).join(',')).join(' ');
- const highlighted=plan.parcels[key];
- const shapes=Object.entries(plan.parcels).map(([k,p])=>`<polygon points="${poly(p)}" fill="${k===key?'#df3036':'#e6ebe5'}" stroke="${k===key?'#951b23':'#8b9b90'}" stroke-width="${lineWidth}"/>`).join('');
- let arrow='';
- if(highlighted){
+ const keys=Array.isArray(key)?key:[key],selected=new Set(keys);
+ const pieces=parcelComponents(keys,plan.parcels);
+ const shapes=Object.entries(plan.parcels).filter(([k])=>!selected.has(k)).map(([,p])=>`<polygon points="${poly(p)}" fill="#e6ebe5" stroke="#8b9b90" stroke-width="${lineWidth}"/>`).join('')
+  +pieces.map(({polygon})=>`<polygon points="${poly(polygon)}" fill="#df3036" stroke="#951b23" stroke-width="${lineWidth}"/>`).join('');
+ const arrow=pieces.map(({polygon:highlighted})=>{
   const [cx,cy]=rotate(centroid(highlighted));
   const distance=Math.max(w,height)*.13, dx=cx<=x+w/2?1:-1, dy=cy<=y+height/2?1:-1;
   const sx=cx+dx*distance,sy=cy+dy*distance*.48;
   const len=Math.hypot(sx-cx,sy-cy),ux=(sx-cx)/len,uy=(sy-cy)/len,tip=Math.max(w,height)*.045;
   const ax=cx+ux*tip,ay=cy+uy*tip,px=-uy*tip*.44,py=ux*tip*.44;
-  arrow=`<path d="M${sx} ${sy}L${ax} ${ay}" stroke="#fff" stroke-width="${lineWidth*5}" stroke-linecap="round"/><path d="M${sx} ${sy}L${ax} ${ay}" stroke="#991b1b" stroke-width="${lineWidth*2.8}" stroke-linecap="round"/><polygon points="${cx},${cy} ${ax+px},${ay+py} ${ax-px},${ay-py}" fill="#991b1b" stroke="#fff" stroke-width="${lineWidth*1.1}"/>`;
- }
- return `<svg class="person-mini-plan" viewBox="${x-margin} ${y-margin} ${w+margin*2} ${height+margin*2}" role="img" aria-label="Localização do lote ${h(key)} destacada em vermelho"><polygon points="${poly(plan.road)}" fill="#d7c5a7"/>${shapes}<polyline points="${poly(plan.lakeSide)}" fill="none" stroke="#538d92" stroke-width="${lineWidth*1.3}"/>${arrow}</svg>`;
+  return `<path d="M${sx} ${sy}L${ax} ${ay}" stroke="#fff" stroke-width="${lineWidth*5}" stroke-linecap="round"/><path d="M${sx} ${sy}L${ax} ${ay}" stroke="#991b1b" stroke-width="${lineWidth*2.8}" stroke-linecap="round"/><polygon points="${cx},${cy} ${ax+px},${ay+py} ${ax-px},${ay-py}" fill="#991b1b" stroke="#fff" stroke-width="${lineWidth*1.1}"/>`;
+ }).join('');
+ return `<svg class="person-mini-plan" viewBox="${x-margin} ${y-margin} ${w+margin*2} ${height+margin*2}" role="img" aria-label="Localização ${keys.length>1?'dos lotes':'do lote'} ${h(numberList(keys))} destacada em vermelho"><polygon points="${poly(plan.road)}" fill="#d7c5a7"/>${shapes}<polyline points="${poly(plan.lakeSide)}" fill="none" stroke="#538d92" stroke-width="${lineWidth*1.3}"/>${arrow}</svg>`;
 }
 
 export function lotDetails(group, people, photo, h) {
- const split=group.lots.some(l=>String(l.number)!==group.key);
- const sections=group.lots.map(lot=>{
+ const split=subdivided(group),joined=combined(group);
+ const sections=(joined?group.lots.slice(0,1):group.lots).map(lot=>{
   const residents=people(lot), names=new Set();
   const records=residents.map((p,index)=>{
    const src=photo(p),name=(src?(p.name||p.lotName):(p.lotName||p.name))||'Nome sem cadastro';
@@ -87,23 +152,24 @@ export function lotDetails(group, people, photo, h) {
    return `<div class="plan-person">${src?`<button type="button" class="plan-face-button" data-map-photo="${index}" data-photo-lot="${h(lot.number)}" aria-label="Ampliar foto de ${h(name)}"><img alt="" class="plan-face" referrerpolicy="no-referrer" src="${h(src)}"></button>`:'<span class="plan-face-missing" aria-label="Foto ainda não cadastrada">♙</span>'}<strong>${h(name)}</strong></div>`;
   }).join('');
   const ranches=[...new Set(residents.map(p=>p.ranch).filter(Boolean))];
-  const built=typeof lot.built==='boolean'?`<div class="plan-field"><span>Construção no cadastro</span><b>${lot.built?'Sim':'Não'}</b></div>`:'';
-  return `<section class="plan-record">${split?`<h3>Lote ${h(lot.number)}</h3>`:''}
+  const built=(joined?group.lots:[lot]).filter(l=>typeof l.built==='boolean').map(l=>`<div class="plan-field"><span>Construção no cadastro${joined?' · Lote '+h(l.number):''}</span><b>${l.built?'Sim':'Não'}</b></div>`).join('');
+  return `<section class="plan-record">${split&&!joined?`<h3>Lote ${h(lot.number)}</h3>`:''}
   ${records||'<p>Proprietário ainda sem cadastro.</p>'}
   ${ranches.map(r=>`<div class="plan-field"><span>Nome do rancho</span><b>${h(r)}</b></div>`).join('')}${built}</section>`;
  }).join('');
  return `<div class="plan-details">
- ${split?'<p>As partes ocupam o mesmo lote no desenho antigo. A divisa entre elas ainda precisa ser conferida.</p>':''}
+ ${split?(joined?'<p>As divisas internas dos lotes subdivididos ainda precisam ser conferidas.</p>':'<p>As partes ocupam o mesmo lote no desenho antigo. A divisa entre elas ainda precisa ser conferida.</p>'):''}
  ${sections||'<p>Este número consta na planta e ainda está sem vínculo no cadastro.</p>'}</div>`;
 }
 
 export function personPortraitView(plan,group,lot,person,src,ranch,h){
  const name=person.name||person.lotName||'Nome sem cadastro';
- const split=String(lot.number)!==group.key;
+ const split=combined(group)?subdivided(group):String(lot.number)!==baseKey(lot.number);
+ const keys=keysOf(group);
  return `<div class="person-view-top"><button type="button" class="btn outline" data-person-view-close aria-label="Voltar ao lote">← Voltar</button></div>
   <div class="person-view-photo"><img src="${h(src)}" alt="Foto de ${h(name)}" referrerpolicy="no-referrer"></div>
-  <div class="person-view-identification"><strong>${h(name)}</strong><span>${ranch?h(ranch):'Rancho sem nome cadastrado'}</span><b>Lote ${h(lot.number)}</b>
-   ${plan.parcels[group.key]?miniLotPlan(plan,group.key,h):'<p class="muted">Localização ainda não disponível na planta.</p>'}
+  <div class="person-view-identification"><strong>${h(name)}</strong><span>${ranch?h(ranch):'Rancho sem nome cadastrado'}</span><b>${h(combined(group)?heading(group):'Lote '+lot.number)}</b>
+   ${keys.some(k=>plan.parcels[k])?miniLotPlan(plan,keys,h):'<p class="muted">Localização ainda não disponível na planta.</p>'}
    ${split?'<small>Divisa das partes ainda não conferida.</small>':''}</div>`;
 }
 
@@ -117,7 +183,7 @@ function showPersonPortrait(panel,trigger,plan,group,lot,person,src,ranch,h){
  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
 }
 
-export async function mountLotMap(host,{doc,plan:communityPlan,lots,people,renewPhotos,photo,h,showModal,ranchError}) {
+export async function mountLotMap(host,{doc,plan:communityPlan,lots,people,renewPhotos,photo,h,showModal,ranchError,ownerGroup}) {
  const layout=doc?.lot_map_layout, plan=communityPlan||layout?.plan;
  const validDoc=communityPlan!=null || (doc && doc.published===false && doc.document_path && layout?.path===doc.document_path);
  if(!validDoc || !plan ||
@@ -130,7 +196,7 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,people,renew
  try {
   await renewPhotos();
   if(!host.isConnected)return;
-  const groups=lotGroups(lots,plan.parcels);
+  const groups=lotGroups(lots,plan.parcels,ownerGroup);
   host.innerHTML=`<div class="plan-controls"><label>Localizar lote<select data-lot-pick><option value="">Escolha o número</option>${groups.map(g=>`<option value="${h(g.key)}">${h(title(g))}</option>`).join('')}</select></label>
    <div class="plan-zoom" role="group" aria-label="Tamanho da planta"><button type="button" data-zoom="-1" aria-label="Diminuir planta" disabled>−</button><output>100%</output><button type="button" data-zoom="1" aria-label="Ampliar planta">+</button></div></div>
    <p class="plan-hint">Toque em um lote para ver as fotos, os nomes e o rancho.</p>
@@ -167,7 +233,7 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,people,renew
    if(locate)sheet.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
    try{await renewPhotos();}catch{}
    if(turn!==opening||!host.isConnected)return;
-   const panel=showModal('Lote '+title(group),lotDetails(group,people,photo,h));
+   const panel=showModal(heading(group),lotDetails(group,people,photo,h));
    panel?.addEventListener('click',async event=>{
     const trigger=event.target.closest('[data-map-photo]');
     if(!trigger||trigger.disabled)return;

@@ -1,3 +1,7 @@
+## 0.3.121 · Lotes de mesma titularidade no mapa
+
+Melhoria 181. Agrupamento visual baseado no conjunto exato de titulares ativos do cadastro, sem depender de nomes. Lotes subdivididos de proprietários diferentes preservam suas fichas. O acesso comunitário continua disponível aos condôminos e convidados vinculados, incluindo o atalho dos destaques.
+
 ## 0.3.120 · Mapa dos lotes em destaque
 
 Melhoria 180. Mapa dos lotes incluído no cadastro de destaques e na lista de destinos aceitos pelo banco. A consulta continua disponível para titulares, coproprietários, convidados vinculados e administração, sem limitação por lote; não expõe dados financeiros ou documentos privados. Datas e mensagens são escolhidas pela administração.

@@ -1,3 +1,7 @@
+## 0.3.121 · Lotes de mesma titularidade no mapa
+
+Melhoria 181. RPC pontal_people.lot_map devolve map_group opaco, derivado do conjunto de titulares ativos (sem retornar IDs ou alterar permissões). A interface administrativa calcula a mesma equivalência pelos vínculos existentes. União apenas visual por arestas inteiras compartilhadas; se não há um contorno simples, conserva as formas separadas e a seleção comum. Mantém os números e campos administrativos por lote, e preserva as partes de titularidades distintas. Rollback: republicar 0.3.120; o campo adicional do RPC é compatível com a interface anterior.
+
 ## 0.3.120 · Mapa dos lotes em destaque
 
 Melhoria 180. Reutiliza a rota mapalotes já disponível na navegação e o RPC comunitário pontal_resident_lot_map; nenhuma permissão de dados ou armazenamento é ampliada. A migração expande só a restrição CHECK do destino, mantendo os valores anteriores. Cache v03120 com digests atualizados. Rollback da interface: republicar 0.3.119, mantendo a restrição ampliada para não invalidar eventuais destaques já criados.

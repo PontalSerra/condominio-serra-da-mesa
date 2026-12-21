@@ -1,0 +1,26 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><body><div class="shell resident-shell"><main class="main"><div id="home-features"></div><div id="manager"></div><div id="map" hidden><h2>Mapa dos lotes</h2><button id="back">Voltar</button><div id="lot-map-view"></div></div><div id="modal-root"></div></main></div>
+<script type="module">
+import {homeFeatures,manageFeatures} from '/destaques.js';
+import {mountLotMap} from '/mapa-lotes.js';
+import {labels} from '/experiencia.js';
+let records=[], profile='admin';
+const home=document.querySelector('#home-features'), manager=document.querySelector('#manager'), map=document.querySelector('#map');
+const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb={rpc:async(name,args)=>{
+ if(name==='pontal_features')return {data:{can_manage:profile==='admin',records}};
+ if(name==='pontal_feature_save'){if(profile!=='admin')return {error:{message:'Acesso restrito'}};const row={...args.p_data,id:args.p_id,version:args.p_version+1,stopped:false};records=[row,...records.filter(r=>r.id!==row.id)];return {};}
+}};
+const opts={sb,h,labels,fmtDate:String};
+async function showHome(){manager.hidden=true;map.hidden=true;home.hidden=false;await homeFeatures(home,{...opts,available:profile==='external'?[]:['vida','mapalotes'],owner:profile!=='admin',canShowManager:profile==='admin'});}
+home.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.action==='manage-features'){home.hidden=true;manager.hidden=false;await manageFeatures(manager,{...opts,onSaved:()=>{}});}
+ if(b.dataset.action==='nav'&&b.dataset.id==='mapalotes'){
+  home.hidden=true;map.hidden=false;
+  await mountLotMap(document.querySelector('#lot-map-view'),{plan:{parcels:{1:[[0,0],[5,0],[5,5],[0,5]]},road:[[0,6],[5,6],[5,7],[0,7]],lakeSide:[[0,0],[2.5,0],[5,0]]},lots:[{number:'1',people:[{name:'Morador fictício',ranch:'Rancho de teste'}]}],people:l=>l.people,h,showModal:()=>document.querySelector('#modal-root'),renewPhotos:async()=>{},photo:()=>''});
+ }
+});
+document.querySelector('#back').onclick=showHome;
+window.showProfile=async p=>{profile=p;await showHome();};
+await showHome();
+</script></body></html>

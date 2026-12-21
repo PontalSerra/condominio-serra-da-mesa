@@ -7,10 +7,16 @@ const host=document.querySelector('#lot-map-view'),root=document.querySelector('
 document.querySelector('#map-menu').innerHTML=serviceGrid(life);
 const parcels={};
 for(let n=1;n<=33;n++){const x=((n-1)%11)*16,y=Math.floor((n-1)/11)*17;parcels[n]=[[x,y],[x+14,y],[x+14,y+15],[x,y+15]];}
+// Os lotes 4 e 5 compartilham uma aresta; 1 e 3 são separados.
+parcels[4]=[[48,0],[64,0],[64,15],[48,15]];
 const plan={parcels,road:[[0,15],[176,15],[176,17],[0,17]],lakeSide:[[0,0],[85,0],[176,0]]};
 const picture='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#a2b6c4"/><circle cx="200" cy="200" r="90" fill="#324c60"/><rect x="85" y="310" width="230" height="290" fill="#324c60"/></svg>');
-const lots=[{number:'9-A',people:[{name:'Nome fictício comprido para verificar a leitura no telefone',ranch:'Rancho de teste',photo_path:'photo1'}]},{number:'9-B',people:[{name:'Segunda pessoa',ranch:'Outro rancho',photo_path:'photo2'}]},{number:'10',people:[{name:'Pessoa sem foto'}]}];
+const combinedPerson={name:'Titular de dois lotes',ranch:'Rancho conjunto',photo_path:'photo3'};
+const separatePerson={name:'Titular de lotes separados',ranch:'Rancho separado',photo_path:'photo4'};
+const lots=[{number:'9-A',people:[{name:'Nome fictício comprido para verificar a leitura no telefone',ranch:'Rancho de teste',photo_path:'photo1'}]},{number:'9-B',people:[{name:'Segunda pessoa',ranch:'Outro rancho',photo_path:'photo2'}]},{number:'10',people:[{name:'Pessoa sem foto'}]},
+ {number:'4',map_group:'a',people:[combinedPerson],built:true},{number:'5',map_group:'a',people:[combinedPerson],built:false},
+ {number:'1',map_group:'b',people:[separatePerson]},{number:'3',map_group:'b',people:[separatePerson]}];
 const showModal=(title,body)=>{root.innerHTML='<div class="modal-back"><div class="modal" role="dialog" aria-modal="true"><header><h2>'+h(title)+'</h2><button id="close-lot">Voltar</button></header>'+body+'</div></div>';root.querySelector('#close-lot').onclick=()=>root.replaceChildren();return root.querySelector('.modal');};
-window.runMap=(admin=false)=>{root.replaceChildren();return mountLotMap(host,{...(admin?{doc:{published:false,document_path:'test',lot_map_layout:{path:'test',plan}}}:{plan}),lots,people:l=>l.people,renewPhotos:async()=>{},photo:p=>p.photo_path?picture:'',h,showModal})};
+window.runMap=(admin=false)=>{root.replaceChildren();return mountLotMap(host,{...(admin?{doc:{published:false,document_path:'test',lot_map_layout:{path:'test',plan}},ownerGroup:l=>l.map_group}:{plan}),lots,people:l=>l.people,renewPhotos:async()=>{},photo:p=>p.photo_path?picture:'',h,showModal})};
 window.runMap();
 </script></body></html>

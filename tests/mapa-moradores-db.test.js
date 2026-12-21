@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const sql=await fs.readFile(new URL('../supabase/migrations/20261220131800_mapa_lotes_moradores.sql',import.meta.url),'utf8');
+const groupingSql=await fs.readFile(new URL('../supabase/migrations/20261221233000_mapa_grupos_titularidade.sql',import.meta.url),'utf8');
 test('178 · mapa comunitário: vínculo ativo, geometria e identificação mínimas, sem ampliar permissões',async()=>{
  const db=new PGlite();
  try{
@@ -33,6 +34,7 @@ test('178 · mapa comunitário: vínculo ativo, geometria e identificação mín
  await owner(10,'Nome social A',true,1);await owner(11,'Titular sem conta',true,null);await owner(12,'Titular B',true,2);await owner(13,'Inativo',false,5);
  const lot=async(n,number,owner)=>db.query('INSERT INTO public.lots VALUES($1,$2,$3,true,true)',[id(n),number,id(owner)]);
  await lot(20,'9-A',10);await lot(21,'9-B',11);await lot(22,'10',12);await lot(23,'11',13);
+ await lot(24,'4',10);await lot(25,'5',10);
  await db.query('INSERT INTO public.lot_access VALUES($1,$2)',[id(20),id(12)]);
  await db.query("INSERT INTO public.owner_members VALUES($1,$2,'co_owner'),($3,$2,'co_owner'),($1,$4,'authorized')",[id(10),id(2),id(12),id(3)]);
  for(const [n,name] of [[1,'Nome civil A'],[2,'Pessoa B'],[3,'Familiar'],[5,'Inativo']]){
@@ -44,14 +46,20 @@ test('178 · mapa comunitário: vínculo ativo, geometria e identificação mín
  const plan={road:[[0,0],[2,0],[2,2]],lakeSide:[[0,0],[1,0],[2,1]],parcels:{9:[[0,0],[1,0],[1,1]],10:[[1,0],[2,0],[2,1]]},extra:'SECRET'};
  await db.query('INSERT INTO public.community_items VALUES($1,false,$2,$3,now(),$4)',[id(30),'PRIVATE-CROQUI',{path:'PRIVATE-CROQUI',plan,referencias_internas:'SECRET'},'SECRET DOCUMENT']);
  await db.exec(sql);
+ await db.exec(groupingSql);
  const rpc=async(n)=>{await db.exec('SET ROLE authenticated');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[n?id(n):'']);try{return (await db.query('SELECT public.pontal_resident_lot_map() AS data')).rows[0].data;}finally{await db.exec('RESET ROLE');}};
  const data=await rpc(1);assert.deepEqual(Object.keys(data).sort(),['lots','plan']);
- assert.deepEqual(Object.keys(data.plan).sort(),['lakeSide','parcels','road']);assert.equal(data.lots.length,4);
+ assert.deepEqual(Object.keys(data.plan).sort(),['lakeSide','parcels','road']);assert.equal(data.lots.length,6);
  const a=data.lots.find(l=>l.number==='9-A'),b=data.lots.find(l=>l.number==='9-B'),inactive=data.lots.find(l=>l.number==='11');
  assert.equal(a.people.length,2);assert.ok(a.people.some(p=>p.name==='Nome social A'&&p.ranch==='Rancho A'&&p.photo_path));assert.ok(a.people.some(p=>p.name==='Titular B'&&p.ranch==='Rancho B'&&p.photo_path));
  assert.equal(b.people[0].name,'Titular sem conta');assert.equal(b.people[0].photo_path,null);assert.deepEqual(inactive.people,[]);
  assert.equal(JSON.stringify(data).includes('SECRET'),false);assert.equal(JSON.stringify(data).includes('PRIVATE-CROQUI'),false);assert.equal(JSON.stringify(data).includes('Nome civil A'),false);assert.equal(JSON.stringify(data).includes('Familiar'),false);
- for(const lot of data.lots){assert.deepEqual(Object.keys(lot).sort(),['number','people']);for(const p of lot.people)assert.deepEqual(Object.keys(p).sort(),['name','photo_path','ranch']);}
+ const four=data.lots.find(l=>l.number==='4'),five=data.lots.find(l=>l.number==='5');
+ assert.equal(four.map_group,five.map_group);assert.ok(four.map_group);
+ assert.deepEqual(four.people,five.people);
+ assert.notEqual(a.map_group,four.map_group);assert.notEqual(b.map_group,four.map_group);
+ assert.equal(inactive.map_group,null);
+ for(const lot of data.lots){assert.deepEqual(Object.keys(lot).sort(),['map_group','number','people']);assert.ok(lot.map_group===null||/^\d+$/.test(lot.map_group));for(const p of lot.people)assert.deepEqual(Object.keys(p).sort(),['name','photo_path','ranch']);}
  for(const u of [2,3,4])assert.deepEqual(await rpc(u),data);
  for(const u of [null,5,6,7])await assert.rejects(()=>rpc(u),/apenas para moradores/);
  await db.query('INSERT INTO pontal_private.resident_directory VALUES($1,false,false)',[id(1)]);

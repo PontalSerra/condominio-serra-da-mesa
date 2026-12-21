@@ -1,3 +1,7 @@
+## 0.3.121 · Lotes de mesma titularidade no mapa
+
+Melhoria 181. Dezessete testes automatizados (destaques, mapas e PostgreSQL isolado) passaram, inclusive proprietário com dois lotes, coproprietários, vínculo convidado, conta externa/anônima, ausência de titular, homônimos, subdivisões e lotes separados. Testes de navegador em 320, 360, 390, 430, 768 e 1366 px: contorno unido, seleção vermelha, ficha única, foto ampliada e miniatura, retorno, zoom, tema escuro, texto maior e acesso pelo destaque. Os quatro conjuntos reais têm arestas compartilhadas e formam um contorno único cada. Conferência em aparelho físico pendente.
+
 ## 0.3.120 · Mapa dos lotes em destaque
 
 Melhoria 180. Sintaxe de app.js/destaques.js, nove testes Node de gerenciamento, edição, opção do mapa, acesso direto, caminho permanente e ocultação para destino indisponível aprovados; conferência do RPC real com convidado cadastrado confirmou 35 lotes, sem permissão para administrar destaques. Chromium local indisponível (executável ausente); teste visual em navegador e iPhone físico pendentes. Não foram alterados destaques reais nos testes.
