@@ -1,3 +1,7 @@
+## 0.3.123 · Recibo único e emissão independente
+
+Correção da melhoria 182, versão 0.3.123. Resolvido o fluxo que dependia de load() geral e falhava se finance_entries não carregasse. A consulta de recibo usa exclusivamente os dados do titular, faturas, recebimentos, estornos, vínculos históricos, transferências e retificação; consulta de assinatura existente. A nova baixa atualiza o estado local desse titular, sem alterações em dados de produção. Nenhuma migração.
+
 ## 0.3.122 · Recibo de quitação no recebimento
 
 Melhoria 182. Correção preparada na versão 0.3.122, sem alterações no Supabase nem nos lançamentos. No recibo imediato e histórico, o documento de quitação usa o gerador oficial de fatura. Homologação automatizada isolada realizada; conferência física no iPhone e validação conectada em produção permanecem pendentes.
