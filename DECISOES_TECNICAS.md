@@ -1,3 +1,7 @@
+## 0.3.123 · Recibo único e emissão independente
+
+Princípio permanente de manutenção reafirmado pelo administrador: uma finalidade, um fluxo e um modelo oficial. Substituir e remover os componentes obsoletos; não empilhar o antigo e o novo, nem duplicar ações ou documentos. Para pagamentos, um único recibo por recebimento (um PDF com todas as quitações vinculadas, quando houver). O anexo do banco é distinto e discreto; parcial/crédito não recebe carimbo de quitação integral. Reutilizar o mesmo gerador da fatura e consultar apenas dados indispensáveis com RLS; não depender de módulos alheios. Rollback: restaurar 0.3.122 apenas se necessário; sem migração.
+
 ## 0.3.122 · Recibo de quitação no recebimento
 
 Melhoria 182. Reutilizar pdfInvoiceData e makeInvoicePdf, bem como o predicado único invoiceHasPaidStamp. Selecionar apenas faturas com saldo zero, valor original positivo, data válida, sem transferência de centavos nem retificação, cujo settlement_payment_id corresponda ao recebimento. Preservar comprovante genérico e anexo bancário; nunca inventar assinatura nem pedir Pix em quitação. Checar permissão e identidade da sessão antes e depois da geração. Cache v03122 com digests atualizados. Rollback: republicar 0.3.121; nenhuma migração.
