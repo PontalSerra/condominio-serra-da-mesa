@@ -1,3 +1,7 @@
+## 0.3.123 · Recibo único e emissão independente
+
+Correção da melhoria 182. Quinze testes específicos executados localmente: quitação, parcial/crédito, várias faturas, parcela, estorno, transferência/retificação, histórico, consulta escopada sem finance_entries, PDF carimbado e assinatura, centavos excedentes, documento único multipágina, parcial/crédito sem carimbo, cancelamento, troca de sessão, falha e ausência do recibo duplicado. Incluído teste Chromium com a interface real em demonstração, sem dados reais, para histórico, baixa e download em seis larguras. Conferência física no iPhone permanece pendente.
+
 ## 0.3.122 · Recibo de quitação no recebimento
 
 Melhoria 182. Onze testes específicos automatizados em ambiente isolado: quitação integral, parcial/crédito/zero, várias faturas, parcela anterior, estorno, retificação/transferência/saldo inicial/data ausente, histórico, PDF de uma página com carimbo e assinatura sem Pix, histórico de morador, titular incorreto/troca de sessão, estorno após atualização e assinatura ausente. Sintaxe dos arquivos alterados conferida; PDF fictício A4 renderizado e inspecionado visualmente. Integração da tela simulada com DOM em Node; navegador local indisponível (binário Chromium ausente), sem teste de interface real no iPhone nem acesso a dados financeiros de produção.

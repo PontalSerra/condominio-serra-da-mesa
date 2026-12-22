@@ -37,7 +37,7 @@ import {checkBankDivision,bankPreview,comparePreview,openingValues,openingForm,l
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
-import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof} from './recebimentos.js';
+import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof,fetchReceiptContext} from './recebimentos.js';
 import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices,invoiceHasPaidStamp,paymentReceiptInvoices} from './saldos.js';
 import {competenceHtml,competenceText,dueParts,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
@@ -66,7 +66,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.122';
+const VERSION='0.3.123';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1308,8 +1308,8 @@ function invoiceCardAmount(invoice,row){
  if(row?.paid>0&&row.remaining>0&&(invoice.historical||!revising(invoice.period_id)))return {label:'Saldo da fatura',amount:row.remaining};
  return {label:'Última fatura',amount:invoice.current_amount};
 }
-function invoiceBadge(row,i){
- return !i.historical&&revising(i.period_id)?'<div class="invoice-status"><span class="pill yellow">Em retificação</span></div>':invoiceStatus(row,{h,fmtDate,today:todayISO()});
+function invoiceBadge(row,i,isRevising=revising){
+ return !i.historical&&isRevising(i.period_id)?'<div class="invoice-status"><span class="pill yellow">Em retificação</span></div>':invoiceStatus(row,{h,fmtDate,today:todayISO()});
 }
 function portalInvoices(){
  const id=currentOwnerId;if(!id)return '<div class="note">Conta não vinculada.</div>';
@@ -1483,7 +1483,7 @@ async function openWaReceipt(wa){
   await saveBankProof(sb,wa.payment,wa.file);
  }
  await wa.finish().catch(()=>message('Anexo salvo. Confira o atendimento no WhatsApp.'));
- await refresh();assertAdmin();showPaymentReceipt(wa.payment);
+ assertAdmin();showPaymentReceipt(wa.payment);
 }
 function showPaymentForm(waProof=null){
  const ownerId='';
@@ -1550,12 +1550,13 @@ function pixCode(value,reference="***"){const c=store.payment_config?.[0]||{};if
  let crc=0xFFFF;const bytes=new TextEncoder().encode(payload);for(const byte of bytes){crc^=byte<<8;for(let i=0;i<8;i++)crc=crc&0x8000?((crc<<1)^0x1021)&0xFFFF:(crc<<1)&0xFFFF}
  return payload+crc.toString(16).toUpperCase().padStart(4,'0');
 }
-function invoiceRecord(id){return id.startsWith('history:')?visibleHistoricalInvoices(store).find(x=>x.id===id.slice(8)):store.invoices.find(x=>x.id===id);}
-function invoiceHtml(i,historical=false){
- const o=store.owners.find(x=>x.id===i.owner_id);if(!o)return '<p>Condômino não encontrado.</p>';
- const id=historical?'history:'+i.id:i.id,ledger=ownerLedger(store,o.id,todayISO()),row=ledger.rows.find(r=>r.id===id),remaining=Math.max(0,row?.remaining??Number(historical?i.remaining_amount:i.current_amount)),original=historical?i.original_amount:i.current_amount;
- return `<div class="bill" id="fatura-impressao"${historical?' data-invoice-historical':''}><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><p class="bill-community-address">${h(PONTAL_ADDRESS)}</p><div>Fatura individual</div>${invoiceBadge(row,{...i,historical})}</div><div>${competenceHtml(i.period_id,i.due_date,{h})}</div></div><div class="bill-body">${!historical&&revising(i.period_id)?'<p class="note alert">Fatura em retificação. Aguarde o novo fechamento para pagar esta competência.</p>':''}
- ${i.snapshot?.manual_billing&&!i.snapshot.manual_billing.consolidated_columns?`<p class="note">Valores lançados manualmente por <strong>${h(i.snapshot.manual_billing.author_label||'Administração')}</strong>.${i.snapshot.revised_at?' Fatura retificada em '+h(fmtDate(i.snapshot.revised_at))+'.':''}</p>`:''}<div class="bill-grid"><div><small>Responsável pela cobrança</small><h3>${h(i.snapshot?.owner_name||o.name)}</h3><p>Lote(s): ${h((i.snapshot?.lot_numbers||ownLots(o.id).map(l=>l.number)).join(', '))}</p></div><div><small>Identificação</small><p>${h(id)}</p></div></div>${historical?'<p class="note">Histórico transcrito da planilha consolidada. Os valores não foram recalculados.</p>':''}<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor</th></tr></thead><tbody>${(i.items||[]).filter(x=>num(x.amount)!==0).map(it=>`<tr><td><b>${h(it.label)}</b><small>${h(detalheLeitura(it))}</small>${!DEMO&&['energy','water'].includes(it.code)?`<button class="btn sm outline no-print" data-action="invoice-photo" data-id="${h(id)}" data-kind="${it.code}">Foto do medidor</button>`:''}</td><td class="amount">${brl(it.amount)}</td></tr>`).join('')}</tbody></table></div><div class="balance-row"><span>Valor original desta fatura</span><strong>${brl(original)}</strong></div>${row?.deferred?'<div class="balance-row"><span>Centavos transferidos para a próxima fatura</span><strong>'+brl(-row.deferred)+'</strong></div>':''}<div class="balance-row"><span>Abatimentos desta fatura</span><strong>${brl(row?.paid||0)}</strong></div><div class="bill-total"><div><small>Saldo desta fatura</small>${competenceHtml(i.period_id,i.due_date,{h})}</div><strong class="big">${brl(remaining)}</strong></div>${remaining>0&&(historical||!revising(i.period_id))?`<button class="btn primary no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Gerar Pix somente desta fatura</button> <button class="btn outline no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Copiar / enviar Pix</button><p>Para juntar faturas em um único pagamento, selecione-as em Faturas. Outros débitos permanecem em suas próprias faturas.</p>`:''}${!historical&&num(i.previous_balance_at_issue)!==0?`<details><summary>Informação histórica da emissão anterior</summary><p>Na emissão original foi apresentado saldo anterior de ${brl(i.previous_balance_at_issue)}. Esse valor permanece apenas como registro histórico e é consultado nas faturas próprias, sem nova cobrança nesta fatura.</p></details>`:''}<p class="foot">Gerar Pix não confirma recebimento. A administração registra o pagamento após conferir o extrato bancário.</p><div data-invoice-pix hidden></div></div></div><div class="actions no-print"><button class="btn primary" data-action="printinvoice" data-id="${h(id)}">Baixar PDF da fatura</button></div>`;
+function invoiceRecord(id,source=store){return id.startsWith('history:')?visibleHistoricalInvoices(source).find(x=>x.id===id.slice(8)):source.invoices.find(x=>x.id===id);}
+function invoiceHtml(i,historical=false,context=null){
+ const source=context?.data||store,isRevising=context?.isRevising||revising;
+ const o=source.owners.find(x=>x.id===i.owner_id);if(!o)return '<p>Condômino não encontrado.</p>';
+ const id=historical?'history:'+i.id:i.id,ledger=context?.ledger||ownerLedger(source,o.id,todayISO()),row=ledger.rows.find(r=>r.id===id),remaining=Math.max(0,row?.remaining??Number(historical?i.remaining_amount:i.current_amount)),original=historical?i.original_amount:i.current_amount;
+ return `<div class="bill" id="fatura-impressao"${historical?' data-invoice-historical':''}><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><p class="bill-community-address">${h(PONTAL_ADDRESS)}</p><div>Fatura individual</div>${invoiceBadge(row,{...i,historical},isRevising)}</div><div>${competenceHtml(i.period_id,i.due_date,{h})}</div></div><div class="bill-body">${!historical&&isRevising(i.period_id)?'<p class="note alert">Fatura em retificação. Aguarde o novo fechamento para pagar esta competência.</p>':''}
+ ${i.snapshot?.manual_billing&&!i.snapshot.manual_billing.consolidated_columns?`<p class="note">Valores lançados manualmente por <strong>${h(i.snapshot.manual_billing.author_label||'Administração')}</strong>.${i.snapshot.revised_at?' Fatura retificada em '+h(fmtDate(i.snapshot.revised_at))+'.':''}</p>`:''}<div class="bill-grid"><div><small>Responsável pela cobrança</small><h3>${h(i.snapshot?.owner_name||o.name)}</h3><p>Lote(s): ${h((i.snapshot?.lot_numbers||ownLots(o.id).map(l=>l.number)).join(', '))}</p></div><div><small>Identificação</small><p>${h(id)}</p></div></div>${historical?'<p class="note">Histórico transcrito da planilha consolidada. Os valores não foram recalculados.</p>':''}<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor</th></tr></thead><tbody>${(i.items||[]).filter(x=>num(x.amount)!==0).map(it=>`<tr><td><b>${h(it.label)}</b><small>${h(detalheLeitura(it))}</small>${!DEMO&&['energy','water'].includes(it.code)?`<button class="btn sm outline no-print" data-action="invoice-photo" data-id="${h(id)}" data-kind="${it.code}">Foto do medidor</button>`:''}</td><td class="amount">${brl(it.amount)}</td></tr>`).join('')}</tbody></table></div><div class="balance-row"><span>Valor original desta fatura</span><strong>${brl(original)}</strong></div>${row?.deferred?'<div class="balance-row"><span>Centavos transferidos para a próxima fatura</span><strong>'+brl(-row.deferred)+'</strong></div>':''}<div class="balance-row"><span>Abatimentos desta fatura</span><strong>${brl(row?.paid||0)}</strong></div><div class="bill-total"><div><small>Saldo desta fatura</small>${competenceHtml(i.period_id,i.due_date,{h})}</div><strong class="big">${brl(remaining)}</strong></div>${remaining>0&&(historical||!isRevising(i.period_id))?`<button class="btn primary no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Gerar Pix somente desta fatura</button> <button class="btn outline no-print" data-action="paydebt" data-id="${h(id)}" data-owner="${h(o.id)}">Copiar / enviar Pix</button><p>Para juntar faturas em um único pagamento, selecione-as em Faturas. Outros débitos permanecem em suas próprias faturas.</p>`:''}${!historical&&num(i.previous_balance_at_issue)!==0?`<details><summary>Informação histórica da emissão anterior</summary><p>Na emissão original foi apresentado saldo anterior de ${brl(i.previous_balance_at_issue)}. Esse valor permanece apenas como registro histórico e é consultado nas faturas próprias, sem nova cobrança nesta fatura.</p></details>`:''}<p class="foot">Gerar Pix não confirma recebimento. A administração registra o pagamento após conferir o extrato bancário.</p><div data-invoice-pix hidden></div></div></div><div class="actions no-print"><button class="btn primary" data-action="printinvoice" data-id="${h(id)}">Baixar PDF da fatura</button></div>`;
 }
 async function openBillPhoto(id,kind,button){
  if(!['water','energy'].includes(kind))return;
@@ -1629,11 +1630,11 @@ function invoiceExportRows(month,group=''){
  }).join('')||'<tr><td colspan="3">Sem faturas emitidas nesta competência.</td></tr>'}</tbody></table></div>`;
 }
 const cleanInvoiceText=e=>e?.textContent?.replace(/\s+/g,' ').trim()||'';
-async function pdfInvoiceData(bill,invoice,pix){
+async function pdfInvoiceData(bill,invoice,pix,context=null){
  const historical=bill.hasAttribute('data-invoice-historical');
  const id=historical?'history:'+invoice.id:invoice.id;
- const row=ownerLedger(store,invoice.owner_id,todayISO()).rows.find(r=>r.id===id);
- const paid=invoiceHasPaidStamp(row,!historical&&revising(invoice.period_id));
+ const row=(context?.ledger||ownerLedger(store,invoice.owner_id,todayISO())).rows.find(r=>r.id===id);
+ const paid=invoiceHasPaidStamp(row,!historical&&(context?.isRevising||revising)(invoice.period_id));
  const {data,error}=DEMO?{data:[]}:await sb.rpc('pontal_invoice_document_details',{
   p_owner:invoice.owner_id,p_payment:paid?row.settlement_payment_id||null:null
  });
@@ -1675,8 +1676,8 @@ async function invoicePaymentDetails(invoice,id,debt){
  const {code,reference}=await requestPix(invoice.owner_id,selection);
  return {code,reference:'Identificação: '+reference,amount:brl(selection.amount)+' · somente esta fatura',note:'Saldo consultado em '+fmtDate(todayISO())+'. Se já pagou, não pague novamente.'};
 }
-function billForExport(invoice,historical){
- const t=document.createElement('template');t.innerHTML=invoiceHtml(invoice,historical);const bill=t.content.querySelector('.bill');
+function billForExport(invoice,historical,context=null){
+ const t=document.createElement('template');t.innerHTML=invoiceHtml(invoice,historical,context);const bill=t.content.querySelector('.bill');
  if(!bill)throw Error('Fatura indisponível. Confira o cadastro antes de emitir.');
  return bill;
 }
@@ -2037,100 +2038,126 @@ async function correctFinancialEntry(form){
 }
 
 function downloadText(name,text,type='text/plain;charset=utf-8'){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-async function mountPaidReceiptInvoices(host,p,justRecorded){
- const actor=remoteUser?.id,ownerId=p.owner_id,paymentId=p.id;
- const authorized=()=>host.isConnected&&!collectorScreen&&!registrationGate&&
-  (DEMO||remoteUser?.id===actor)&&(adminAllowed()||role==='owner'&&currentOwnerId===ownerId);
- const state=host.querySelector('[data-paid-receipt-state]');
+// O recibo é um documento único. Não usa o gerador genérico de relatórios.
+async function preparePaymentReceipt(context,authorized){
+ const {data,ledger,payment:p,isRevising}=context,owner=data.owners.find(o=>o.id===p.owner_id);
+ const net=paymentNet(data,p,todayISO()),lots=ownLots(p.owner_id).map(l=>l.number);
+ const rows=paymentReceiptInvoices(ledger,p.id,isRevising);
+ if(net<=0)return {owner,lots,net,rows,cancelled:true};
+ const allocations=ledger.allocations.filter(x=>x.payment_id===p.id),amounts=new Map();
+ for(const entry of allocations)amounts.set(entry.debt_id,(amounts.get(entry.debt_id)||0)+Math.round(entry.amount*100));
+ const unapplied=Math.max(0,Math.round(net*100)-[...amounts.values()].reduce((sum,v)=>sum+v,0))/100;
+ const lines=[...amounts].map(([id,cents])=>{
+  const row=ledger.rows.find(x=>x.id===id);
+  return {label:row?.period?labelMonth(row.period):row?.label||'Saldo anterior',amount:brl(cents/100)};
+ });
+ if(unapplied>0)lines.push({label:'Crédito não utilizado neste recebimento',amount:brl(unapplied)});
+ const pages=[];let unsigned=false;
+ for(const row of rows){
+  if(!authorized())throw Error('Sessão alterada.');
+  const invoice=invoiceRecord(row.id,data);
+  if(!invoice||invoice.owner_id!==p.owner_id)throw Error('Fatura indisponível.');
+  const pdf=await pdfInvoiceData(billForExport(invoice,row.historical,context),invoice,null,context);
+  if(!authorized()||!pdf.settlement||(!DEMO&&pdf.settlement.receiptId!==p.id))throw Error('Não foi possível confirmar a quitação.');
+  unsigned||=!pdf.settlement.signer;
+  pages.push({data:pdf});
+ }
+ // Se a baixa quitou faturas, reutiliza integralmente o modelo aprovado. Um único
+ // PDF inclui todas as competências e, se necessário, explica a diferença do depósito.
+ if(pages.length){
+  const first=pages[0].data;
+  if(rows.length!==1||Math.round(net*100)!==Math.round(rows[0].original*100)||amounts.size!==1||unapplied||Math.round(p.amount*100)!==Math.round(net*100)){
+   const details=['Valor líquido deste recebimento: '+brl(net),...lines.map(line=>line.label+': '+line.amount)];
+   if(Math.round(p.amount*100)!==Math.round(net*100))details.unshift('Valor originalmente recebido: '+brl(p.amount));
+   first.history=[...(first.history||[]),...details];
+  }
+ }else{
+  // Parcial, crédito ou saldo transferido: o mesmo padrão visual, sem carimbo de quitação indevido.
+  const itemRows=lines.length?lines:[{label:'Valor registrado',amount:brl(net)}];
+  const adjustments=(data.payment_adjustments||[]).filter(e=>e.payment_id===p.id&&e.effective_on<=todayISO());
+  pages.push({data:{title:'Recibo de recebimento',address:PONTAL_ADDRESS,owner:owner?.name||'Cadastro histórico',
+   lots:lots.length?'Lote(s): '+lots.join(', '):'',identifier:'Identificador do recebimento: '+p.id,
+   status:'Recebimento registrado — sem quitação integral de fatura',
+   notes:['Recebido em '+fmtDate(p.paid_at)+' · '+p.method, ...(p.reference?[p.reference]:[])],items:itemRows,
+   totals:[{label:'Valor originalmente recebido',amount:brl(p.amount)},{label:'Valor líquido do recebimento',amount:brl(net)}],
+   history:adjustments.map(e=>(e.kind==='refund'?'Devolução':'Cancelamento')+' de '+brl(e.amount)+' em '+fmtDate(e.effective_on)),
+   issuedAt:new Date(),foot:'Este recibo não declara quitação integral de fatura.'}});
+ }
+ const only=rows.length===1&&invoiceRecord(rows[0].id,data);
+ const filename=only?invoicePdfFilename(only.period_id,only.snapshot?.lot_numbers||lots).replace(/^Fatura/,'Recibo'):
+  pdfFilename('Recibo Pontal '+p.paid_at+' '+p.id);
+ return {owner,lots,net,rows,unsigned,filename,bytes:makeInvoiceBundle(pages)};
+}
+function receiptShell(justRecorded){
+ return showModal('Recibo',`
+  <section data-payment-receipt aria-live="polite"><p role="status">Conferindo o recebimento…</p></section>
+  ${adminAllowed()&&justRecorded?'<div class="actions no-print">'+debtImageButton('Gerar relatório atualizado de inadimplência')+'</div>':''}`,true)?.querySelector('[data-payment-receipt]');
+}
+function applyReceiptSnapshot(context){
+ const {data,payment}=context,id=payment.owner_id;
+ const invoiceIds=new Set([...store.invoices.filter(i=>i.owner_id===id),...data.invoices].map(i=>i.id));
+ for(const name of ['owners','invoices','payments','payment_adjustments','historical_invoices','historical_payment_links','invoice_deferrals']){
+  const belongs=name==='owners'?r=>r.id===id:name==='invoice_deferrals'?r=>invoiceIds.has(r.id):r=>r.owner_id===id;
+  store[name]=[...(store[name]||[]).filter(r=>!belongs(r)),...data[name]];
+ }
+}
+async function mountPaymentReceipt(host,id,justRecorded,proofFailed){
+ const actor=remoteUser?.id,initialRole=role,initialOwner=currentOwnerId;
+ const authorized=()=>!!host?.isConnected&&!collectorScreen&&!registrationGate&&
+  (DEMO||!!actor&&remoteUser?.id===actor)&&role===initialRole&&currentOwnerId===initialOwner&&
+  (adminAllowed()||role==='owner'&&!!initialOwner);
+ host.innerHTML='<p role="status">Conferindo o recebimento…</p>';
  try{
-  // Logo após a baixa, a consulta já foi atualizada. No histórico, confira novamente.
-  if(!DEMO&&!justRecorded){
-   if(!navigator.onLine)throw Error('Conecte-se à internet para conferir a quitação.');
-   if(await load()===false)return;
-  }
   if(!authorized())return;
-  const payment=store.payments.find(row=>row.id===paymentId&&row.owner_id===ownerId);
-  if(!payment||paymentNet(store,payment,todayISO())<=0){
-   state.textContent='Este recebimento não tem quitação vigente para emitir.';return;
+  let context;
+  if(DEMO){
+   const p=store.payments.find(row=>row.id===id);
+   if(!p||(!adminAllowed()&&p.owner_id!==currentOwnerId))throw Error('Recebimento não autorizado.');
+   context={payment:p,data:store,isRevising:revising};
+  }else{
+   if(!navigator.onLine)throw Error('Conexão indisponível.');
+   const fresh=await fetchReceiptContext(sb,id,{ownerId:adminAllowed()?null:initialOwner,admin:adminAllowed()});
+   context={...fresh,isRevising:period=>fresh.revisions.includes(period)};
   }
-  const rows=paymentReceiptInvoices(ownerLedger(store,ownerId,todayISO()),paymentId,revising);
-  if(!rows.length){
-   state.textContent='Este recebimento não quitou integralmente uma fatura identificada. Use o comprovante do lançamento abaixo.';return;
-  }
-  state.textContent='Faturas quitadas por este recebimento:';
-  for(const row of rows){
+  if(!authorized()||!adminAllowed()&&context.payment.owner_id!==initialOwner)return;
+  context.ledger=ownerLedger(context.data,context.payment.owner_id,todayISO());
+  const result=await preparePaymentReceipt(context,authorized);
+  if(!authorized())return;
+  if(justRecorded){
+   // Atualiza a tela de origem apenas com os dados desse titular. Não consulta
+   // contas a pagar, despesas ou qualquer outro módulo para liberar o recibo.
+   if(!DEMO)applyReceiptSnapshot(context);
+   hideModal();render();host=receiptShell(justRecorded);
    if(!authorized())return;
-   const section=document.createElement('div');
-   section.className='card';
-   const heading=document.createElement('h3');
-   heading.textContent='Recibo de quitação · '+labelMonth(row.period);
-   section.append(heading);
-   host.append(section);
-   try{
-    const invoice=invoiceRecord(row.id);
-    if(!invoice||invoice.owner_id!==ownerId)throw Error('Fatura indisponível.');
-    // Exatamente os mesmos dados e o mesmo gerador de PDF da fatura individual.
-    const data=await pdfInvoiceData(billForExport(invoice,row.historical),invoice,null);
-    if(!authorized())return;
-    if(!data.settlement||!paymentReceiptInvoices(ownerLedger(store,ownerId,todayISO()),paymentId,revising).some(r=>r.id===row.id))
-     throw Error('A quitação mudou. Reabra o recebimento para conferir.');
-    const lots=invoice.snapshot?.lot_numbers||ownLots(ownerId).map(l=>l.number);
-    const filename=invoicePdfFilename(invoice.period_id,lots).replace(/^Fatura/,'Recibo');
-    const bytes=makeInvoicePdf(data);
-    if(!data.settlement.signer){
-     const note=document.createElement('p');
-     note.className='mini muted';
-     note.textContent='Carimbo de pago sem assinatura registrada para este recebimento.';
-     section.append(note);
-    }
-    section.append(pdfActions(()=>bytes,filename,{shareLabel:'Enviar recibo pelo WhatsApp'}));
-   }catch(error){
-    if(!authorized())return;
-    const note=document.createElement('p');
-    note.className='note alert';
-    note.textContent=error.message||'Não foi possível preparar o recibo. Reabra o recebimento para tentar novamente.';
-    section.append(note);
-   }
+  }
+  const p=context.payment,competencies=result.rows.map(row=>labelMonth(row.period)).join(' · ');
+  host.innerHTML=`
+   <p><strong>${h(result.owner?.name||'Cadastro histórico')}</strong>${result.lots.length?' · Lote(s) '+h(result.lots.join(', ')):''}</p>
+   <p>${result.cancelled?'Recebimento integralmente cancelado ou devolvido.':competencies?'Quitação: '+h(competencies):'Recebimento registrado, sem quitação integral de fatura.'}</p>
+   <div class="balance-row"><span>${result.cancelled?'Valor líquido':'Recebido em '+h(fmtDate(p.paid_at))}</span><strong>${brl(result.net)}</strong></div>
+   ${result.unsigned?'<p class="mini muted">Assinatura não cadastrada para este recebimento.</p>':''}`;
+  if(result.bytes)host.append(pdfActions(()=>result.bytes,result.filename,{shareLabel:'Enviar recibo pelo WhatsApp'}));
+  if(adminAllowed()&&!DEMO){
+   const details=document.createElement('details');details.className='card no-print';details.open=proofFailed;
+   details.innerHTML='<summary>Comprovante bancário</summary><div data-bank-proof></div>';
+   host.append(details);
+   let mounted=false;const mount=()=>{
+    if(mounted||!details.open||!authorized())return;mounted=true;
+    void mountBankProof(details.querySelector('[data-bank-proof]'),{sb,id,assertAdmin,failed:proofFailed,
+     confirmText:'Anexar ao recebimento de '+brl(p.amount)+' de '+(result.owner?.name||'cadastro histórico')+' em '+fmtDate(p.paid_at)+'? O arquivo ficará restrito à administração.'});
+   };
+   details.addEventListener('toggle',mount);mount();
   }
  }catch(error){
-  if(authorized())state.textContent=error.message||'Não foi possível conferir as faturas quitadas.';
+  if(!authorized())return;
+  host.innerHTML='<p role="alert">'+(justRecorded?'Pagamento registrado. Não repita a baixa. ':'')+'Não foi possível emitir o recibo. Confira a conexão e tente novamente.</p><button class="btn primary" type="button">Tentar novamente</button>';
+  host.querySelector('button').onclick=()=>{void mountPaymentReceipt(host,id,justRecorded,proofFailed);};
  }
 }
 function showPaymentReceipt(id,justRecorded=false,proofFailed=false){
- const p=store.payments.find(payment=>payment.id===id);
- if(!p||(!adminAllowed()&&(role!=='owner'||p.owner_id!==currentOwnerId)))throw Error('Recebimento não autorizado.');
- const owner=store.owners.find(o=>o.id===p.owner_id);
- const title=adminAllowed()?'Comprovante de recebimento registrado':'Meu recibo';
- const today=todayISO();
- const adjustments=(store.payment_adjustments||[]).filter(e=>e.payment_id===p.id&&e.effective_on<=today);
- showModal(title,`
-  ${justRecorded?'<p class="note no-print" role="status">Pagamento registrado.</p>':''}
-   <section class="card no-print" data-paid-receipt-invoices><h3>Recibo com carimbo de pago</h3><p class="mini muted" role="status" data-paid-receipt-state>Conferindo as faturas quitadas…</p></section>
-   ${adminAllowed()&&justRecorded?'<div class="actions no-print">'+debtImageButton('Gerar relatório atualizado de inadimplência')+'</div>':''}
-   <h3 class="no-print">Comprovante do lançamento</h3>
-  <div data-receipt-pdf-actions></div>
-  <p class="mini muted no-print">${adminAllowed()?'Para enviar, escolha WhatsApp no menu do celular e selecione a conversa do morador.':'Guarde seu recibo em PDF ou escolha com quem compartilhar.'}</p>
-  <article class="admin-report payment-receipt">${documentBrand}
-   <p>Responsável: <b>${h(owner?.name||'Cadastro histórico')}</b></p>
-   <p>Valor originalmente registrado: <b>${brl(p.amount)}</b></p>
-   <p>Valor líquido atual após cancelamentos e devoluções: <b>${brl(paymentNet(store,p,today))}</b></p>
-   ${adjustments.map(e=>`<p>${e.kind==='refund'?'Devolução':'Cancelamento'} de ${brl(e.amount)} em ${h(fmtDate(e.effective_on))}: ${h(e.reason)}</p>`).join('')}
-   <p>Data: ${h(fmtDate(p.paid_at))} • Meio: ${h(p.method)}</p>
-   <p>Referência: ${h(p.reference||'Não informada')}</p>
-   <p class="mini">Identificador: ${h(p.id)}</p>
-   <p class="note">Este documento reproduz o lançamento feito pela administração. Não declara quitação integral de outras faturas nem substitui o comprovante bancário. Para correção ou confirmação, procure o síndico.</p>
-   <p>Emitido em ${h(fmtDate(today))}.</p>
-  </article>
-  ${adminAllowed()&&!DEMO?'<section class="card no-print"><h3>Arquivo do banco</h3><div id="bank-proof-panel"></div></section>':''}`,true);
- const proofRoot=$('#modal-root #bank-proof-panel');
- if(proofRoot)void mountBankProof(proofRoot,{sb,id,assertAdmin,failed:proofFailed,
-  confirmText:'Anexar ao recebimento de '+brl(p.amount)+' de '+(owner?.name||'cadastro histórico')+' em '+fmtDate(p.paid_at)+'? O arquivo ficará restrito à administração.'});
- const content=$('#modal-root .payment-receipt');
- const filename=pdfFilename('Comprovante Pontal '+p.paid_at+' '+p.id);
- $('[data-receipt-pdf-actions]').replaceWith(pdfActions(()=>documentBytes(reportFromElement(content,title)),filename,
-  {shareLabel:'Enviar comprovante pelo WhatsApp'}));
- const host=$('#modal-root [data-paid-receipt-invoices]');
- if(host)void mountPaidReceiptInvoices(host,p,justRecorded);
+ if(!id||collectorScreen||registrationGate||(!adminAllowed()&&(role!=='owner'||!currentOwnerId)))throw Error('Recebimento não autorizado.');
+ const host=receiptShell(justRecorded);
+ if(host)void mountPaymentReceipt(host,id,justRecorded,proofFailed);
 }
 function readinessView(){const p=activePeriod(),c=p?calcMonth(p):null,pix=store.payment_config?.[0],pending=store.owners.filter(o=>o.active!==false&&o.opening_balance_reviewed===false).length,checks=[
  ['Banco atualizado',!missingFeatures.length,missingFeatures.length?'Atualização do Supabase pendente.':'Estrutura conferida pelo aplicativo.'],
@@ -2351,14 +2378,7 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
     catch{proofFailed=true;}
     if(wa&&!proofFailed)await wa.finish().catch(()=>message('Pagamento e anexo salvos. Confira o atendimento no WhatsApp.'));
    }
-   try{
-    const ok=await load();
-    if(ok===false)throw Error('Consulta indisponível');
-    render();
-    showPaymentReceipt(d.id,true,proofFailed);
-   }catch{
-    message(proofFailed?'Pagamento registrado. Não repita a baixa. Confira o anexo em Recebimentos.':'Pagamento registrado. Abra o comprovante em Recebimentos depois de atualizar a consulta.');
-   }
+   showPaymentReceipt(d.id,true,proofFailed);
    break;
   }
   case 'access-invite-form':{const d=getForm(form);await issueAccessInvite(d.owner_id,d.recipient_label);break}
