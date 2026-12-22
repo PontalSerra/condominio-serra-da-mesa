@@ -1,3 +1,7 @@
+## 0.3.122 · Recibo de quitação no recebimento
+
+Melhoria 182. Correção preparada na versão 0.3.122, sem alterações no Supabase nem nos lançamentos. No recibo imediato e histórico, o documento de quitação usa o gerador oficial de fatura. Homologação automatizada isolada realizada; conferência física no iPhone e validação conectada em produção permanecem pendentes.
+
 ## 0.3.121 · Lotes de mesma titularidade no mapa
 
 Melhoria 181. Agrupamento visual baseado no conjunto exato de titulares ativos do cadastro, sem depender de nomes. Lotes subdivididos de proprietários diferentes preservam suas fichas. O acesso comunitário continua disponível aos condôminos e convidados vinculados, incluindo o atalho dos destaques.
