@@ -159,6 +159,16 @@ export function ledgerHtml(ledger,{h,brl,residentData,fmtDate=d=>d.split('-').re
  return `<section class="debt-ledger"><h3>${h(title)}</h3><p>O pagamento vai para as faturas indicadas. Sem indicação, o sistema começa pela dívida mais antiga.</p><div class="table-wrap"><table><thead><tr><th>Competência / origem</th><th>Cobrado</th><th>Pagamentos e créditos usados</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}${r.historical?'<small>Histórico importado</small>':''}${r.deferred?'<small>'+brl(r.deferred)+' transferidos para a próxima fatura</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
 }
 
+// Uma fatura carimbada é quitada integralmente, sem saldo transferido nem retificação.
+export function invoiceHasPaidStamp(row,revising=false){
+ return !!(row?.remaining===0&&row.original>0&&!row.deferred&&row.paid_date&&!revising);
+}
+// Só oferece quitação vinculada ao recebimento que efetivamente liquidou a fatura.
+export function paymentReceiptInvoices(ledger,paymentId,isRevising=()=>false){
+ return ledger.rows.filter(row=>!row.opening&&row.settlement_payment_id===paymentId&&
+  invoiceHasPaidStamp(row,!row.historical&&isRevising(row.period)));
+}
+
 export function overdueDays(due,today){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(due||'')||!/^\d{4}-\d{2}-\d{2}$/.test(today||''))return 0;
  return Math.max(0,Math.round((Date.parse(today)-Date.parse(due))/86400000))||0;

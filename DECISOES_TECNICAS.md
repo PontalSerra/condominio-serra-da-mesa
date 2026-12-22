@@ -1,3 +1,7 @@
+## 0.3.122 · Recibo de quitação no recebimento
+
+Melhoria 182. Reutilizar pdfInvoiceData e makeInvoicePdf, bem como o predicado único invoiceHasPaidStamp. Selecionar apenas faturas com saldo zero, valor original positivo, data válida, sem transferência de centavos nem retificação, cujo settlement_payment_id corresponda ao recebimento. Preservar comprovante genérico e anexo bancário; nunca inventar assinatura nem pedir Pix em quitação. Checar permissão e identidade da sessão antes e depois da geração. Cache v03122 com digests atualizados. Rollback: republicar 0.3.121; nenhuma migração.
+
 ## 0.3.121 · Lotes de mesma titularidade no mapa
 
 Melhoria 181. RPC pontal_people.lot_map devolve map_group opaco, derivado do conjunto de titulares ativos (sem retornar IDs ou alterar permissões). A interface administrativa calcula a mesma equivalência pelos vínculos existentes. União apenas visual por arestas inteiras compartilhadas; se não há um contorno simples, conserva as formas separadas e a seleção comum. Mantém os números e campos administrativos por lote, e preserva as partes de titularidades distintas. Rollback: republicar 0.3.120; o campo adicional do RPC é compatível com a interface anterior.

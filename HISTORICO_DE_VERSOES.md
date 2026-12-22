@@ -1,3 +1,7 @@
+## 0.3.122 · Recibo de quitação no recebimento
+
+Melhoria 182. Após registrar recebimento ou abrir seu histórico, a tela prepara diretamente o PDF de cada fatura quitada pelo pagamento, com o mesmo carimbo, data e assinatura do PDF de fatura individual. Permite imprimir, baixar e compartilhar pelo WhatsApp sem mudar de menu. Comprovante de lançamento continua separado, inclusive para pagamento parcial e crédito.
+
 ## 0.3.121 · Lotes de mesma titularidade no mapa
 
 Melhoria 181. O mapa comunitário e o administrativo agrupam automaticamente lotes de titularidade idêntica, com um contorno e uma marcação conjunta quando compartilham a divisa, seleção vermelha, uma ficha de identificação e miniatura correspondente. Quando as parcelas são separadas, a seleção destaca ambas sem ligar áreas ficticiamente. Não altera fatura, cadastro ou contas.

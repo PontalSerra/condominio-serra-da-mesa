@@ -106,7 +106,9 @@ test('exportação compartilha PNG como mídia, exige consentimento prévio e of
 test('PWA rejeita versão antiga dos módulos do relatório e ativa apenas o pacote consistente',async()=>{
  const {readFileSync}=await import('node:fs');const {createHash}=await import('node:crypto');const vm=await import('node:vm');
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- const files=['./app.js','./financeiro-admin.js','./inadimplencia-imagem.js'];
+ const files=['./app.js','./financeiro-admin.js','./inadimplencia-imagem.js','./saldos.js'];
+ const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+ const expectedCache='pontal-serra-app-v'+version.replaceAll('.','');
  const paths=JSON.parse(sw.match(/const STATIC=(\[[^\]]+\])/)[1].replaceAll("'",'"'));
  const digests=JSON.parse(sw.match(/const releaseDigests=(\{[^\n]+\})/)[1]);
  for(const f of files){assert.ok(paths.includes(f));assert.equal(digests[f],createHash('sha256').update(readFileSync(new URL('../'+f,import.meta.url))).digest('hex'));}
@@ -114,13 +116,13 @@ test('PWA rejeita versão antiga dos módulos do relatório e ativa apenas o pac
  const scoped=sw.replace(/const STATIC=\[[^\]]+\]/,'const STATIC='+JSON.stringify(files));
  const scope='https://example.invalid/pontal/',handlers={},commits=new Map();let old='inadimplencia-imagem.js';
  vm.runInNewContext(scoped,{URL,Uint8Array,crypto:globalThis.crypto,self:{registration:{scope},addEventListener:(k,v)=>handlers[k]=v},caches:{open:async()=>({put:async(k,v)=>commits.set(k,await v.text())})},fetch:async(url,opts)=>{
-  assert.equal(opts.cache,'reload');assert.equal(url.searchParams.get('pontal-release'),'pontal-serra-app-v03119');
+  assert.equal(opts.cache,'reload');assert.equal(url.searchParams.get('pontal-release'),expectedCache);
   const f=url.pathname.slice(new URL(scope).pathname.length);
   return new Response(f===old?'old':readFileSync(new URL('../'+f,import.meta.url)));
  }});
  let pending;const event={waitUntil:p=>pending=p};
  handlers.install(event);await assert.rejects(pending,/versão anterior de .\/inadimplencia-imagem.js/);assert.equal(commits.size,0);
- old=null;handlers.install(event);await pending;assert.equal(commits.size,3);
+ old=null;handlers.install(event);await pending;assert.equal(commits.size,files.length);
 });
 
 
