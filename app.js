@@ -38,7 +38,7 @@ import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
 import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof} from './recebimentos.js';
-import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices} from './saldos.js';
+import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices,invoiceHasPaidStamp,paymentReceiptInvoices} from './saldos.js';
 import {competenceHtml,competenceText,dueParts,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
 import {addressForm,addressFromForm,addressErrors,bindAddress} from './endereco.js';
@@ -66,7 +66,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.121';
+const VERSION='0.3.122';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1633,7 +1633,7 @@ async function pdfInvoiceData(bill,invoice,pix){
  const historical=bill.hasAttribute('data-invoice-historical');
  const id=historical?'history:'+invoice.id:invoice.id;
  const row=ownerLedger(store,invoice.owner_id,todayISO()).rows.find(r=>r.id===id);
- const paid=row?.remaining===0&&row.original>0&&!row.deferred&&row.paid_date&&(historical||!revising(invoice.period_id));
+ const paid=invoiceHasPaidStamp(row,!historical&&revising(invoice.period_id));
  const {data,error}=DEMO?{data:[]}:await sb.rpc('pontal_invoice_document_details',{
   p_owner:invoice.owner_id,p_payment:paid?row.settlement_payment_id||null:null
  });
@@ -2037,6 +2037,65 @@ async function correctFinancialEntry(form){
 }
 
 function downloadText(name,text,type='text/plain;charset=utf-8'){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+async function mountPaidReceiptInvoices(host,p,justRecorded){
+ const actor=remoteUser?.id,ownerId=p.owner_id,paymentId=p.id;
+ const authorized=()=>host.isConnected&&!collectorScreen&&!registrationGate&&
+  (DEMO||remoteUser?.id===actor)&&(adminAllowed()||role==='owner'&&currentOwnerId===ownerId);
+ const state=host.querySelector('[data-paid-receipt-state]');
+ try{
+  // Logo após a baixa, a consulta já foi atualizada. No histórico, confira novamente.
+  if(!DEMO&&!justRecorded){
+   if(!navigator.onLine)throw Error('Conecte-se à internet para conferir a quitação.');
+   if(await load()===false)return;
+  }
+  if(!authorized())return;
+  const payment=store.payments.find(row=>row.id===paymentId&&row.owner_id===ownerId);
+  if(!payment||paymentNet(store,payment,todayISO())<=0){
+   state.textContent='Este recebimento não tem quitação vigente para emitir.';return;
+  }
+  const rows=paymentReceiptInvoices(ownerLedger(store,ownerId,todayISO()),paymentId,revising);
+  if(!rows.length){
+   state.textContent='Este recebimento não quitou integralmente uma fatura identificada. Use o comprovante do lançamento abaixo.';return;
+  }
+  state.textContent='Faturas quitadas por este recebimento:';
+  for(const row of rows){
+   if(!authorized())return;
+   const section=document.createElement('div');
+   section.className='card';
+   const heading=document.createElement('h3');
+   heading.textContent='Recibo de quitação · '+labelMonth(row.period);
+   section.append(heading);
+   host.append(section);
+   try{
+    const invoice=invoiceRecord(row.id);
+    if(!invoice||invoice.owner_id!==ownerId)throw Error('Fatura indisponível.');
+    // Exatamente os mesmos dados e o mesmo gerador de PDF da fatura individual.
+    const data=await pdfInvoiceData(billForExport(invoice,row.historical),invoice,null);
+    if(!authorized())return;
+    if(!data.settlement||!paymentReceiptInvoices(ownerLedger(store,ownerId,todayISO()),paymentId,revising).some(r=>r.id===row.id))
+     throw Error('A quitação mudou. Reabra o recebimento para conferir.');
+    const lots=invoice.snapshot?.lot_numbers||ownLots(ownerId).map(l=>l.number);
+    const filename=invoicePdfFilename(invoice.period_id,lots).replace(/^Fatura/,'Recibo');
+    const bytes=makeInvoicePdf(data);
+    if(!data.settlement.signer){
+     const note=document.createElement('p');
+     note.className='mini muted';
+     note.textContent='Carimbo de pago sem assinatura registrada para este recebimento.';
+     section.append(note);
+    }
+    section.append(pdfActions(()=>bytes,filename,{shareLabel:'Enviar recibo pelo WhatsApp'}));
+   }catch(error){
+    if(!authorized())return;
+    const note=document.createElement('p');
+    note.className='note alert';
+    note.textContent=error.message||'Não foi possível preparar o recibo. Reabra o recebimento para tentar novamente.';
+    section.append(note);
+   }
+  }
+ }catch(error){
+  if(authorized())state.textContent=error.message||'Não foi possível conferir as faturas quitadas.';
+ }
+}
 function showPaymentReceipt(id,justRecorded=false,proofFailed=false){
  const p=store.payments.find(payment=>payment.id===id);
  if(!p||(!adminAllowed()&&(role!=='owner'||p.owner_id!==currentOwnerId)))throw Error('Recebimento não autorizado.');
@@ -2045,8 +2104,10 @@ function showPaymentReceipt(id,justRecorded=false,proofFailed=false){
  const today=todayISO();
  const adjustments=(store.payment_adjustments||[]).filter(e=>e.payment_id===p.id&&e.effective_on<=today);
  showModal(title,`
-  ${justRecorded?'<p class="note no-print" role="status">Pagamento registrado. O comprovante está pronto.</p>':''}
+  ${justRecorded?'<p class="note no-print" role="status">Pagamento registrado.</p>':''}
+   <section class="card no-print" data-paid-receipt-invoices><h3>Recibo com carimbo de pago</h3><p class="mini muted" role="status" data-paid-receipt-state>Conferindo as faturas quitadas…</p></section>
    ${adminAllowed()&&justRecorded?'<div class="actions no-print">'+debtImageButton('Gerar relatório atualizado de inadimplência')+'</div>':''}
+   <h3 class="no-print">Comprovante do lançamento</h3>
   <div data-receipt-pdf-actions></div>
   <p class="mini muted no-print">${adminAllowed()?'Para enviar, escolha WhatsApp no menu do celular e selecione a conversa do morador.':'Guarde seu recibo em PDF ou escolha com quem compartilhar.'}</p>
   <article class="admin-report payment-receipt">${documentBrand}
@@ -2067,7 +2128,9 @@ function showPaymentReceipt(id,justRecorded=false,proofFailed=false){
  const content=$('#modal-root .payment-receipt');
  const filename=pdfFilename('Comprovante Pontal '+p.paid_at+' '+p.id);
  $('[data-receipt-pdf-actions]').replaceWith(pdfActions(()=>documentBytes(reportFromElement(content,title)),filename,
-  {shareLabel:'Enviar pelo WhatsApp'}));
+  {shareLabel:'Enviar comprovante pelo WhatsApp'}));
+ const host=$('#modal-root [data-paid-receipt-invoices]');
+ if(host)void mountPaidReceiptInvoices(host,p,justRecorded);
 }
 function readinessView(){const p=activePeriod(),c=p?calcMonth(p):null,pix=store.payment_config?.[0],pending=store.owners.filter(o=>o.active!==false&&o.opening_balance_reviewed===false).length,checks=[
  ['Banco atualizado',!missingFeatures.length,missingFeatures.length?'Atualização do Supabase pendente.':'Estrutura conferida pelo aplicativo.'],
