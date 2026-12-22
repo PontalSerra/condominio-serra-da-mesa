@@ -18,6 +18,35 @@ export function receiptSummary(data,month,asOf='9999-12-31'){
  return {month,asOf,rows,deposited:deposited/100,cancelled:cancelled/100,refunds:refunds/100,priorCorrections:priorCorrections/100,received:(deposited-cancelled-refunds)/100,count:rows.filter(r=>r.amount>0).length};
 }
 
+// Consulta somente as tabelas indispensáveis ao recibo, com escopo do titular e RLS.
+export async function fetchReceiptContext(sb,paymentId,{ownerId=null,admin=false}={}){
+ if(!admin&&!ownerId)throw Error('Recebimento não autorizado.');
+ const first=sb.from('payments').select('*').eq('id',paymentId);
+ const {data:payment,error}=await (ownerId?first.eq('owner_id',ownerId):first).maybeSingle();
+ if(error||!payment)throw Error('Não foi possível localizar o recebimento.');
+ const owner=payment.owner_id;
+ async function all(table,filter){
+  const rows=[];
+  for(let offset=0;;offset+=500){
+   const {data,error}=await filter(sb.from(table).select('*')).order('id').range(offset,offset+499);
+   if(error||!Array.isArray(data))throw Error('Não foi possível conferir os dados do recibo.');
+   rows.push(...data);if(data.length<500)return rows;
+  }
+ }
+ const scoped=table=>all(table,q=>q.eq('owner_id',owner));
+ const [owners,invoices,payments,payment_adjustments,historical_invoices,historical_payment_links,revisions]=await Promise.all([
+  all('owners',q=>q.eq('id',owner)),scoped('invoices'),scoped('payments'),scoped('payment_adjustments'),
+  scoped('historical_invoices'),scoped('historical_payment_links'),
+  admin?all('periods',q=>q.eq('revision_open',true)).then(rows=>rows.map(r=>r.id)):
+   sb.rpc('pontal_my_revisions').then(({data,error})=>{if(error||!Array.isArray(data))throw Error('Não foi possível conferir a situação da competência.');return data;})
+ ]);
+ const invoice_deferrals=[];
+ for(let i=0;i<invoices.length;i+=100)invoice_deferrals.push(...await all('invoice_deferrals',q=>q.in('id',invoices.slice(i,i+100).map(row=>row.id))));
+ const confirmed=payments.find(p=>p.id===paymentId);
+ if(owners.length!==1||!confirmed)throw Error('Recebimento não autorizado ou indisponível.');
+ return {payment:confirmed,data:{owners,invoices,payments,payment_adjustments,historical_invoices,historical_payment_links,invoice_deferrals},revisions};
+}
+
 // Arquivo bancário privado, independente do recibo emitido pelo Pontal.
 const proofTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
 export function proofField(){
