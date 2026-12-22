@@ -1,3 +1,7 @@
+## 0.3.123 · Recibo único e emissão independente
+
+Correção da melhoria 182. A tela de recebimento agora emite exclusivamente um recibo, com um único conjunto de ações. Quitações usam o modelo de fatura com carimbo, data e assinatura; várias competências do mesmo recebimento reúnem-se em um PDF. Parcial/crédito usa a mesma identidade documental sem carimbo indevido. Excluído o comprovante genérico duplicado. O anexo bancário distinto fica recolhido.
+
 ## 0.3.122 · Recibo de quitação no recebimento
 
 Melhoria 182. Após registrar recebimento ou abrir seu histórico, a tela prepara diretamente o PDF de cada fatura quitada pelo pagamento, com o mesmo carimbo, data e assinatura do PDF de fatura individual. Permite imprimir, baixar e compartilhar pelo WhatsApp sem mudar de menu. Comprovante de lançamento continua separado, inclusive para pagamento parcial e crédito.
