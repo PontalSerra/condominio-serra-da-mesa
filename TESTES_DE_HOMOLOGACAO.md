@@ -1,3 +1,7 @@
+## 0.3.122 · Recibo de quitação no recebimento
+
+Melhoria 182. Onze testes específicos automatizados em ambiente isolado: quitação integral, parcial/crédito/zero, várias faturas, parcela anterior, estorno, retificação/transferência/saldo inicial/data ausente, histórico, PDF de uma página com carimbo e assinatura sem Pix, histórico de morador, titular incorreto/troca de sessão, estorno após atualização e assinatura ausente. Sintaxe dos arquivos alterados conferida; PDF fictício A4 renderizado e inspecionado visualmente. Integração da tela simulada com DOM em Node; navegador local indisponível (binário Chromium ausente), sem teste de interface real no iPhone nem acesso a dados financeiros de produção.
+
 ## 0.3.121 · Lotes de mesma titularidade no mapa
 
 Melhoria 181. Dezessete testes automatizados (destaques, mapas e PostgreSQL isolado) passaram, inclusive proprietário com dois lotes, coproprietários, vínculo convidado, conta externa/anônima, ausência de titular, homônimos, subdivisões e lotes separados. Testes de navegador em 320, 360, 390, 430, 768 e 1366 px: contorno unido, seleção vermelha, ficha única, foto ampliada e miniatura, retorno, zoom, tema escuro, texto maior e acesso pelo destaque. Os quatro conjuntos reais têm arestas compartilhadas e formam um contorno único cada. Conferência em aparelho físico pendente.
