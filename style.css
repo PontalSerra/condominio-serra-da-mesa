@@ -261,6 +261,7 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
  body.printing-ronda-label .ronda-label{position:fixed;inset:10mm auto auto 10mm;margin:0;border:0}
 }
 .ronda-shell{max-width:650px;margin:0 auto;padding:clamp(12px,4vw,28px)}
+.ronda-shell .theme-preferences{margin-top:1rem}
 .ronda-progress,.ronda-instruction{font-size:clamp(1.15rem,4vw,1.55rem);margin:1rem 0}
 .ronda-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));margin:1rem 0}
 .ronda-shell .btn{white-space:normal;min-height:52px;text-align:center}

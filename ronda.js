@@ -2,6 +2,7 @@ import {writePontalWorkbook} from './marca-planilhas.js';
 import {documentBrand} from './marca-documentos.js';
 import {loadSheets} from './planilhas.js';
 import {preferenciasDeToque,preferenciaDeLetras} from './botoes.js';
+import {themeMenu} from './temas.js';
 import {leituraAgua, metrosCubicos, volumeAgua} from './agua.js';
 import {compareLots} from './ordenacao.js';
 import {runCamera,speakRonda,offlineVoiceReady} from './ronda-camera.js';
@@ -95,7 +96,7 @@ export function collectorHome({route,ready,todo,queued,unknown,error='',completi
      ${button('pending','🔊 '+(todo.length?'Ouvir pendências':'Conferir ronda'))}${button('sync','Enviar fotos')}${button('prepare','Atualizar ronda')}</div>
     ${unknown.length?`<p class="note">${unknown.length} foto(s) aguardam identificação. Peça ajuda para identificar o medidor antes de enviá-las.</p><div class="ronda-items">${unknown.map(q=>button('identify','Identificar foto pendente',q.id)).join('')}</div>`:''}
     <h2>Pendências</h2><ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')||'<li>Todos os medidores esperados foram fotografados.</li>'}</ul>`:button('prepare','Preparar ronda','','primary')}
-   ${preferenciasDeToque()}${preferenciaDeLetras()}<div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
+   ${themeMenu()}${preferenciasDeToque()}${preferenciaDeLetras()}<div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
 }
 export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,demo=false}){
  let route=offline||await offlineRoute(user), queued=[], current, cameraStop, syncing=false, screen='main';

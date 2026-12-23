@@ -1,3 +1,7 @@
+## 0.3.124 · Tema automático no Pontal
+
+Melhoria 183. A preferência local pontal_theme é independente da cor exibida. A opção Automático calcula os horários aproximados no ponto do mapa do condomínio pelas equações solares da NOAA em UTC, sem localização do aparelho nem consulta externa. Um temporizador agenda a próxima transição. A retomada e a troca entre abas recalculam o estado. Para reverter após publicação, restaurar os arquivos anteriores em versão de cache nova e recalcular os hashes.
+
 ## 0.3.123 · Recibo único e emissão independente
 
 Princípio permanente de manutenção reafirmado pelo administrador: uma finalidade, um fluxo e um modelo oficial. Substituir e remover os componentes obsoletos; não empilhar o antigo e o novo, nem duplicar ações ou documentos. Para pagamentos, um único recibo por recebimento (um PDF com todas as quitações vinculadas, quando houver). O anexo do banco é distinto e discreto; parcial/crédito não recebe carimbo de quitação integral. Reutilizar o mesmo gerador da fatura e consultar apenas dados indispensáveis com RLS; não depender de módulos alheios. Rollback: restaurar 0.3.122 apenas se necessário; sem migração.

@@ -1,3 +1,7 @@
+## 0.3.124 · Tema automático no Pontal
+
+Melhoria 183 em andamento. Versão preparada para revisão. O tema automático acompanha o Sol no Pontal e respeita a escolha salva no aparelho. Sem migração de banco. Publicação e teste físico pendentes.
+
 ## 0.3.123 · Recibo único e emissão independente
 
 Correção da melhoria 182, versão 0.3.123. Resolvido o fluxo que dependia de load() geral e falhava se finance_entries não carregasse. A consulta de recibo usa exclusivamente os dados do titular, faturas, recebimentos, estornos, vínculos históricos, transferências e retificação; consulta de assinatura existente. A nova baixa atualiza o estado local desse titular, sem alterações em dados de produção. Nenhuma migração.

@@ -1,3 +1,7 @@
+## 0.3.124 · Tema automático no Pontal
+
+Melhoria 183. Em Mais → Tela e som → Tema, a nova opção Automático aplica Sol durante o dia e Escuro à noite. É o padrão para aparelhos sem escolha anterior. Os quatro temas fixos continuam disponíveis. Na ronda, o mesmo seletor fica junto às preferências de som e de letra.
+
 ## 0.3.123 · Recibo único e emissão independente
 
 Correção da melhoria 182. A tela de recebimento agora emite exclusivamente um recibo, com um único conjunto de ações. Quitações usam o modelo de fatura com carimbo, data e assinatura; várias competências do mesmo recebimento reúnem-se em um PDF. Parcial/crédito usa a mesma identidade documental sem carimbo indevido. Excluído o comprovante genérico duplicado. O anexo bancário distinto fica recolhido.

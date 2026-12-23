@@ -1,3 +1,7 @@
+## 0.3.124 · Tema automático no Pontal
+
+Melhoria 183. npm run check e 384 testes aprovados. Chromium local com demonstração fictícia de administração e morador e montagem da tela de ronda. Seletor conferido em 320, 360, 390, 430, 768 e 1280 px, três tamanhos de letra e dois temas (108 combinações). Relógio simulado em fuso diferente, transições com página aberta, persistência e retorno ao automático verificados. Cache pontal-serra-app-v03124 instalado localmente e temas.js recuperado sem rede. Sem validação em aparelhos físicos ou contas reais.
+
 ## 0.3.123 · Recibo único e emissão independente
 
 Correção da melhoria 182. Quinze testes específicos executados localmente: quitação, parcial/crédito, várias faturas, parcela, estorno, transferência/retificação, histórico, consulta escopada sem finance_entries, PDF carimbado e assinatura, centavos excedentes, documento único multipágina, parcial/crédito sem carimbo, cancelamento, troca de sessão, falha e ausência do recibo duplicado. Incluído teste Chromium com a interface real em demonstração, sem dados reais, para histórico, baixa e download em seis larguras. Conferência física no iPhone permanece pendente.
