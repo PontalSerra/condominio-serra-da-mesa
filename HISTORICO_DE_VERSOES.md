@@ -1,3 +1,7 @@
+## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — em revisão)
+
+O primeiro acesso agora separa Gravar de Concluir. Guia atualizado. Mapa dos lotes ao lado do número no Início, Meu lote, pesquisa compartilhada e retorno à consulta. Uma ação para Pix, total antes de gerar, meses excluídos, cópia e compartilhamento separados, recibo na fatura liquidada. Sem alteração de regras financeiras ou recursos guardados.
+
 ## 0.3.125 · Primeiro acesso e convite (melhoria 184 — publicada em 24/12/2026)
 
 Melhoria 184: convite pelo WhatsApp, página de convite, primeiro acesso e guia do morador mostram os mesmos itens de preparação. Retiradas as regras locais de tamanho e composição de senha em criação de conta, conta de leituras e recuperação. O serviço de autenticação continua responsável pelos seus limites técnicos. Confirmação do e-mail e retomada de cadastro preservam o vínculo original; o cadastro indica as etapas de dados, identidade e rancho. Guia PDF substituído no mesmo endereço.

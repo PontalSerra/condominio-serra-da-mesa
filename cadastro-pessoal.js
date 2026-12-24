@@ -118,7 +118,7 @@ export function ownershipForm(ownership,{h}){
 }
 
 export const IDENTITY_BUCKET = 'pontal-identity-documents';
-export function identityForm(){
+export function identityForm(label='Enviar documento'){
  return `<form id="identity-documents-form">
   <div class="actions"><button class="btn primary" type="button" id="identity-camera">Tirar fotos</button>
    <button class="btn outline" type="button" id="identity-saved">Escolher arquivo salvo</button></div>
@@ -130,7 +130,7 @@ export function identityForm(){
   <p class="mini">Use duas fotos, uma imagem com os dois lados ou um PDF com uma ou duas páginas. O Pontal salva as imagens das páginas.</p>
   <p role="status"></p><div id="identity-preview"></div>
   <label id="identity-check" hidden><input type="checkbox" name="both"> Conferi que a frente e o verso estão completos e legíveis.</label>
-  <button class="btn primary" type="submit" disabled>Enviar documento</button></form>`;
+  <button class="btn primary" type="submit" disabled>${label}</button></form>`;
 }
 
 async function renderDocumentPDF(file){

@@ -1,3 +1,7 @@
+## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — em revisão)
+
+Terceira etapa da avaliação do primeiro uso. O cadastro distingue gravação de instalação e oferece retomada. Acesso ao mapa no Início, localização por lote, nome ou rancho, busca compartilhada, Pix com total e recibo na fatura paga. Sem migração. A publicação depende de autorização.
+
 ## 0.3.125 · Primeiro acesso e convite (melhoria 184 — publicada em 24/12/2026)
 
 Segundo incremento da avaliação «O primeiro uso do Pontal» (24/12): publicação autorizada e concluída pelo GitHub Pages #158. O convite individual e primeiro acesso apresentam a mesma lista do que separar, incluindo documento frente/verso e foto. O guia HTML/PDF foi atualizado. Cadastro e redefinição de senha não exigem 12 caracteres nem combinação adicional na interface; a configuração efetiva do Supabase Auth ainda precisa ser conferida no painel autenticado (configuração do servidor inalterada). Retorno do e-mail evita redigitar quando a conta é conhecida; preserva o convite e as permissões. Identificação visual das etapas pessoais, documento e rancho, miniaturas identificadas e substituição de um lado da foto. Próxima fase: mapa, pesquisa e Pix. Recursos guardados permanecem intocados.

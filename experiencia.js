@@ -4,30 +4,46 @@ export const reserve={conecta:'Pontal Conecta',agenda:'Agenda do Pontal',calenda
 export const services=['achado','aniversarios','ocorrencia','agenda','calendario','interrupcao','visita','carona','encomenda','obra'];
 export const restricted=id=>id==='guardados'||Object.hasOwn(reserve,id);
 export const residentTabs=['inicio','faturas','avisos','mais'];
-export const labels={despesaspagas:'Despesas pagas',...life,...reserve,vida:'Vida no Pontal',ocorrencia:'Ocorrências',guardados:'Recursos guardados',documentos:'Documentos e orientações',pagamentos:'Pagamentos e recibos'};
+export const labels={despesaspagas:'Despesas pagas',...life,...reserve,vida:'Vida no Pontal',ocorrencia:'Ocorrências',guardados:'Recursos guardados',documentos:'Atas e documentos',pagamentos:'Pagamentos e recibos'};
 const aliases={
+ instalar:'instalar instalação aplicativo colocar ícone celular tela inicial inicio adicionar atalho',
+ documentos:'ata atas assembleia reunião documentos orientações',
+ estatuto:'regras regulamento convenção',carteirinha:'qr code identificação carteira digital',solar:'cota energia solar',
+
  despesaspagas:'transparência prestação de contas pagamentos do condomínio nota fiscal notas fiscais comprovante depósito recibo caixa gastos',
- faturas:'pagar minha conta pagamento gerar pix copiar pix segunda via 2ª via 2a via boleto cobrança vencimento dívida débito em aberto whatsapp avisos pelo whatsapp',
+ faturas:'duas várias juntar selecionar meses mensalidade pagar minha conta pagamento gerar pix copiar pix segunda via 2ª via 2a via boleto cobrança vencimento dívida débito em aberto whatsapp avisos pelo whatsapp',
  pagamentos:'já paguei ver recibo baixar recibo comprovante de pagamento pagamentos feitos histórico',
  explicacao:'por que aumentou cálculo do mês entender valor tarifa',
- consumo:'água hidrômetro energia luz leituras relógio',gestao:'assembleia conselho síndico administração',
+ consumo:'conta água hidrômetro energia luz leituras relógio',gestao:'assembleia conselho síndico administração',
  avisos:'mensagens comunicados mural',mensagens:'enviar comunicados whatsapp',vida:'comunidade lazer',
  profissionais:'indicação profissionais contatos serviços eletricista pedreiro',
  mapalotes:'mapa planta croqui localização lote rancho proprietários quem é quem fotos moradores',
  barco:'lancha embarcação pescaria passeio saída volta plano de navegação',
- achado:'achados perdidos perdi encontrei',aniversarios:'aniversários datas do mês',
- ocorrencia:'ajuda problema falar com administração manutenção reclamação comunicar ocorrência',
+ achado:'chave chaves objeto achei achados perdidos perdi encontrei',aniversarios:'aniversários datas do mês',
+ ocorrencia:'síndico ajuda problema falar com administração manutenção reclamação comunicar ocorrência',
  pessoal:'meu cadastro telefone celular identidade documento cpf endereço corrigir perfil nome',
  letras:'aumentar diminuir letra tamanho texto fonte enxergar acessibilidade',
- lembretes:'avisos alerta lembrete alarme',financeiro:'caixa financeiro registrar recebimento receber dar baixa pagamento despesas comprovante',
- cadastros:'cadastro morador pessoas proprietários familiares acesso lotes telefone cadastro convite regras cobrança representantes votação coproprietário caseiro',cobrancas:'fechar mês faturas',
+ lembretes:'avisos alerta lembrete alarme',financeiro:'quem pagou recibo recebimentos contas pagar receber fornecedor conciliação saldo extrato estorno caixa financeiro registrar recebimento receber dar baixa pagamento despesas comprovante',
+ cadastros:'cadastrar convidar dependente cadastro morador pessoas proprietários familiares acesso lotes telefone cadastro convite regras cobrança representantes votação coproprietário caseiro',cobrancas:'fechar mês faturas',
  seguranca:'face id entrar digital pin senha chave de acesso',eleicoes:'votar votação'
 };
 export const normalize=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();
+export function lotQuery(input){
+ const query=normalize(input);
+ return query.match(/^(?:(?:onde (?:fica|esta) |localizar |buscar |mapa )?(?:o |do )?(?:lote|lotes)\s*)?(\d{1,3}(?:\s*-?\s*[ab])?)$/)?.[1]?.replace(/\s|-/g,'').toUpperCase()||'';
+}
 export function matches(id,label,input,{admin=false}={}){
+ const query=normalize(input).replace(/[?!.,]/g,'').trim();
+ if(lotQuery(query)||/^(?:onde fica |localizar |buscar )?(?:o |meu )?lote$/.test(query))return id==='mapalotes';
+ if(/\batas?\b/.test(query))return id==='documentos';
+ if(/\b(perdi|achei|encontrei)\b/.test(query))return id==='achado';
+ if(/^(?:meu recibo|recibo|ja paguei|o que eu paguei)$/.test(query))return id===(admin?'financeiro':'pagamentos');
+ if(query==='o que o condominio pagou')return id==='despesaspagas';
+ if(admin&&['pix','fatura','faturas','segunda via','2ª via','copiar pix'].includes(query))return id==='adminpix';
  const adminTerms=admin&&id==='relatorios'?' balancete financeiro gerencial inadimplência inadimplentes devedores débitos vencidos':'';
  const target=normalize(label+' '+(aliases[id]||'')+adminTerms);
- return normalize(input).split(/\s+/).filter(w=>!['a','o','de','do','da','meu','minha','quero','ver','um','uma'].includes(w)).every(w=>target.includes(w));
+ const words=target.split(/[^a-z0-9ª]+/);
+ return query.split(/\s+/).filter(w=>!['a','o','de','do','da','meu','minha','quero','ver','um','uma','com','as','os','para','no','na','pelo','como','onde'].includes(w)).every(w=>words.some(word=>word.startsWith(w)));
 }
 export function linkButton(id,label,action='nav'){
  return `<button type="button" data-entry data-action="${action}" data-id="${id}"><span>${label}</span><span aria-hidden="true">›</span></button>`;
@@ -35,41 +51,47 @@ export function linkButton(id,label,action='nav'){
 export function serviceGrid(items){
  return `<section class="card service-grid">${Object.entries(items).map(([id,name])=>linkButton(id,name)).join('')}</section>`;
 }
-export function menu(items,{owner,online,person,tech,prefs}){
+export function menu(items,{owner,online,person,tech,prefs,compact=false}){
  const names=new Map(items.map(([id,,name])=>[id,name]));
  const link=id=>names.has(id)?linkButton(id,names.get(id)):'';
  const group=(title,content)=>content?`<section data-menu-group><h3>${title}</h3>${content}</section>`:'';
  const groupIds=(title,ids)=>group(title,ids.map(link).join(''));
  const profile=person?linkButton('pessoal','Meu cadastro','personalprofile'):'';
  const election=owner&&person&&online?'<a data-entry data-id="eleicoes" href="eleicoes.html">Eleições</a>':'';
- return `<section class="card resident-directory simple-menu" data-search-admin="${!owner}">
- <label class="field">O que você procura?<input id="resident-search" type="search" placeholder="Pagar, recibo, água…" autocomplete="off"></label>
- <p id="search-status" role="status" hidden>Não encontrei. Tente outra palavra ou use as opções abaixo.</p>
+ return `<section class="card resident-directory simple-menu${compact?' home-search':''}" data-search-admin="${!owner}">
+ <label class="field">O que você procura?<input id="resident-search" type="search" placeholder="Lote 4, Pix, recibo…" autocomplete="off"></label>
+ <button type="button" class="btn light" data-clear-search hidden>Limpar busca</button>
+ <p id="search-status" role="status" hidden>Não encontrei. Tente outra palavra.</p>
+ ${group('Atalhos',(online?linkButton('instalar','Colocar na tela inicial','installapp'):'')+(!owner?linkButton('adminpix','Faturas e Pix','admin-bills'):''))}
  ${groupIds(owner?'Minhas contas':'Administração',owner?['pagamentos','consumo','explicacao','solar','faturas']:['leituras','relatorios','mensagens','solar','financeiro','cadastros','cobrancas'])}
  ${group('Meu acesso',profile+link('carteirinha')+linkButton('letras','Tamanho da letra','text-size')+(online?linkButton('seguranca','Digital ou Face ID','security'):''))}
  ${group('Condomínio',['despesaspagas','vida','ocorrencia','documentos','gestao','estatuto','projetos','relatorios','avisos'].filter(id=>owner||id!=='relatorios').map(link).join('')+election)}
  ${groupIds('Configurações do condomínio',['ajustes'])}
  ${tech?group('Administração técnica',link('guardados')+linkButton('lembretes','Alertas e lembretes','alert-panel')+linkButton('melhorias','Melhorias','notes')):''}
  ${groupIds('Vida no Pontal',Object.keys(life))}
- </section><section class="card settings-compact"><h2>Tela e som</h2>${prefs}</section>`;
+ </section>`+(compact?'':`<section class="card settings-compact"><h2>Tela e som</h2>${prefs}</section>`);
 }
 export function setupSearch(host,restore){
  const search=host.querySelector('#resident-search');if(!search)return;
  const groups=Array.from(host.querySelectorAll('[data-menu-group]'));
  const entries=Array.from(host.querySelectorAll('[data-entry]'));
+ const clear=host.querySelector('[data-clear-search]');
+ const compact=!!search.closest('.home-search');
  const filter=()=>{
   const term=search.value.trim();
   const admin=search.closest('[data-search-admin]')?.dataset.searchAdmin==='true';
   const hits=entries.filter(item=>matches(item.dataset.id,item.textContent,term,{admin}));
-  const empty=hits.length===0;
+  const empty=!!term&&!hits.length;clear.hidden=!term;
   host.querySelector('#search-status').hidden=!empty;
   for(const item of entries){
    const id=item.dataset.id;
-   const redundant=Object.hasOwn(life,id)||['avisos','faturas','cadastros','cobrancas','financeiro'].includes(id);
-   item.hidden=term&&!empty?!hits.includes(item):redundant;
+   if(id==='mapalotes')item.dataset.lot=lotQuery(term.replace(/[?!.,]/g,''));
+   const redundant=compact||id==='instalar'||id==='adminpix'||Object.hasOwn(life,id)||['avisos','faturas','cadastros','cobrancas','financeiro'].includes(id);
+   item.hidden=term?!hits.includes(item):redundant;
   }
   for(const group of groups)group.hidden=!group.querySelector('[data-entry]:not([hidden])');
  };
+ clear.onclick=()=>{search.value='';filter();search.focus();};
  search.addEventListener('input',filter);search.value=restore?.term||'';filter();
  if(restore)requestAnimationFrame(()=>{if(search.isConnected)window.scrollTo(0,restore.top)});
 }
