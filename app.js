@@ -32,12 +32,12 @@ import {navigationForm,navigationView} from './navegacao.js';
 import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
 import {caretakerPhotoUrl,caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
 import {fundForm,fundOperation} from './caixinhas.js';
-import {checkBankDivision,bankPreview,comparePreview,openingValues,openingForm,latestOpening,startDate,annualCashReport,financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,
+import {checkBankDivision,bankPreview,comparePreview,openingValues,openingForm,latestOpening,startDate,annualCashReport,financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,financialReportRange,
  paidExpenseForm,financialEntryForm,financialEntryDetails,financialSettlementForm,financialSupplierForm} from './financeiro-admin.js';
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
-import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof,fetchReceiptContext} from './recebimentos.js';
+import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof,fetchReceiptContext,paymentAllocationPreview} from './recebimentos.js';
 import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices,invoiceHasPaidStamp,paymentReceiptInvoices} from './saldos.js';
 import {competenceHtml,competenceText,dueParts,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
@@ -66,7 +66,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.123';
+const VERSION='0.3.124';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1174,7 +1174,7 @@ function reportsView(){
  ${keys.map(key=>`${key==='statement'?`<div class="form-grid" style="margin-top:18px;grid-template-columns:minmax(0,1fr)"><div class="field"><label>Responsável para extrato individual</label><select id="report-owner"><option value="">Selecione</option>${orderedOwners().map(o=>`<option value="${o.id}">${h(o.name)}</option>`).join('')}</select></div></div>`:''}<button class="btn outline" data-action="adminreport" data-id="${key}">${h(REPORTS[key])}</button>`).join('')}
  ${keys.includes('watercheck')?`<button class="btn outline" data-action="monthlyreport" data-id="${periodId}">Memória de cálculo e rateios</button>`:''}
  </div></section>`).join('')}
- <section><h3>Caixa</h3><div class="actions"><button class="btn outline" data-action="finance-section" data-id="queries">Consultas financeiras</button><button class="btn outline" data-action="finance-report">Prestação de contas</button></div></section></div>
+ <section><h3>Caixa</h3><div class="actions"><button class="btn outline" data-action="finance-section" data-id="queries">Consultas financeiras</button><button class="btn outline" data-action="finance-report">Balancete financeiro gerencial</button></div></section></div>
  </section><section class="card"><h2>Faturas e comprovantes individuais</h2><p id="invoice-export-help">Escolha a competência da fatura, não o mês do pagamento. Cada PDF tem uma página. O ZIP contém arquivos separados para encaminhar um de cada vez.</p><label>Competência das faturas <select id="invoice-export-month">${invoiceExportMonths().map(month=>`<option value="${h(month)}" ${month===invoiceDefaultMonth()?'selected':''}>${h(labelMonth(month))}</option>`).join('')}${DEMO?'':archiveOptions({h,labelMonth})}</select></label>${DEMO?'':`<label>Lote(s) <select id="invoice-export-group"><option value="">Todos os lotes</option>${lotOptions(orderedOwners().map(o=>ownLots(o.id).map(l=>l.number)),h)}</select></label>`}<div id="invoice-export-results">${invoiceExportRows(invoiceDefaultMonth())}</div><div id="invoice-receipts" class="actions">${store.payments.filter(x=>x.paid_at.slice(0,7)===receiptMonth).map(x=>`<button class="btn sm light" data-action="paymentreceipt" data-id="${x.id}">Recibo ${h(store.owners.find(o=>o.id===x.owner_id)?.name||'')} • ${brl(x.amount)}</button>`).join('')}</div></section>${readinessView()}`;}
 function settingsView(){const c=store.payment_config?.[0]||{};return `${privateImportView()}<section class="card"><h2>Recebimento por Pix</h2><p class="muted">O Pix Copia e Cola é gerado com o saldo total atualizado, incluindo débitos anteriores e abatendo pagamentos registrados. Verifique a titularidade da chave antes de liberar o pagamento.</p>
  <form id="pix-form"><div class="form-grid">${field('pix_key','Chave Pix do condomínio',c.pix_key||'')}${field('pix_name','Nome do recebedor (até 25 letras)',c.pix_name||'')}${field('pix_city','Cidade do recebedor',c.pix_city||'')}
@@ -1908,9 +1908,16 @@ async function openFinancialAction(action,id,kind){
    if(!financialSections.some(([key])=>key===id))return;
    archivePeriodId=null;financeSection=id;active='financeiro';render();return;
   case 'finance-report':{
-   const overview=currentFinancialOverview(),{from,to}=overview.range;
-   openedReport={...financialAccountabilityReport(overview),filenamePeriod:from+'_a_'+to};
-   showTableReport(openedReport.title,openedReport);
+   // A Central de relatórios usa a competência escolhida; no Caixa usa o intervalo visível.
+   const today=ui.today,form=active==='financeiro'?$('#finance-range-form'):null;
+   const range=form?getForm(form):financialReportRange(archivePeriodId||periodId,today);
+   const {from,to}=range;
+   openedReport=null;
+   showModal('Balancete financeiro gerencial',`<form id="finance-report-form">
+    <p>Escolha o período das entradas e saídas. A posição das contas em aberto é de <strong>${h(fmtDate(today))}</strong>, não do fim do período.</p>
+    <div class="form-grid two"><label class="field">De<input type="date" name="from" value="${h(from)}" max="${h(today)}" required></label>
+    <label class="field">Até<input type="date" name="to" value="${h(to)}" max="${h(today)}" required></label></div>
+    <button class="btn primary" type="submit">Gerar balancete</button></form>`);
    return;
   }
   case 'finance-entry':{
@@ -2319,6 +2326,15 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
    showTableReport(openedReport.title,openedReport);
    break;
   }
+  case 'finance-report-form':{
+   const {from,to}=getForm(form),today=todayISO();
+   if(!validFinancialRange(from,to,today))throw Error('Informe um período válido até hoje.');
+   const overview=financialOverview(store,{from,to},today);
+   openedReport={...financialAccountabilityReport(overview),filenamePeriod:from+'_a_'+to};
+   delete form.dataset.pontalEdited;
+   showTableReport(openedReport.title,openedReport);
+   break;
+  }
   case 'finance-range-form':{
    const {from,to}=getForm(form);
    if(!validFinancialRange(from,to,todayISO()))throw Error('Informe um período válido até hoje.');
@@ -2368,7 +2384,15 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
    if(!form.isConnected)return;
    assertAdmin();
    const lots=ownLots(titular.id).map(l=>l.number).join(', ');
-   if(!confirm('Registrar '+brl(d.amount)+' para '+titular.name+'?\nLotes: '+(lots||'sem lote')+' · '+fmtDate(d.paid_at)+(wa?'\nConfirme que conferiu o depósito no extrato e o titular. O comprovante do WhatsApp será anexado.':proof?'\nAnexar o comprovante bancário selecionado a este recebimento.':'')))return;
+   const preview=paymentAllocationPreview(store,d,todayISO());
+   const lines=preview.rows.map(row=>'- '+(row.period?labelMonth(row.period):row.label)+': '+brl(row.amount)+' de abatimento');
+   const allocationText=(lines.length?lines.join('\n'):'Nenhuma fatura receberá abatimento com os dados carregados.')+
+     (preview.unallocated>0?'\nValor sem alocação nesta simulação: '+brl(preview.unallocated):'');
+   if(!confirm('Registrar '+brl(d.amount)+' para '+titular.name+'?\nLotes: '+(lots||'sem lote')+' · '+fmtDate(d.paid_at)+
+     '\n\nPrevisão de abatimento pelo saldo atual:\n'+allocationText+
+     '\nPosição líquida prevista: '+brl(Math.abs(preview.balance))+(preview.balance<0?' de crédito':preview.balance>0?' em aberto':' · em dia')+
+     '\nConfira o titular, o depósito e as competências antes de confirmar.'+
+     (wa?'\nO comprovante do WhatsApp será anexado.':proof?'\nAnexar o comprovante bancário selecionado a este recebimento.':'')))return;
    if(DEMO)await saveRow('payments',d);else{const {error}=await sb.rpc(wa?'pontal_record_wa_payment':'pontal_record_payment',{...(wa?{p_event:wa.id}:{}),p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}
    // Falha no arquivo não desfaz o crédito e nunca repete a RPC financeira.
    hideModal();
