@@ -15,7 +15,7 @@ const aliases={
  pagamentos:'já paguei ver recibo baixar recibo comprovante de pagamento pagamentos feitos histórico',
  explicacao:'por que aumentou cálculo do mês entender valor tarifa',
  consumo:'conta água hidrômetro energia luz leituras relógio',gestao:'assembleia conselho síndico administração',
- avisos:'mensagens comunicados mural',mensagens:'enviar comunicados whatsapp',vida:'comunidade lazer',
+ avisos:'mensagens comunicados mural',mensagens:'criar publicar novo aviso comunicados mural',envios:'enviar faturas whatsapp envios lembretes pdf email e-mail',vida:'comunidade lazer',
  profissionais:'indicação profissionais contatos serviços eletricista pedreiro',
  mapalotes:'mapa planta croqui localização lote rancho proprietários quem é quem fotos moradores',
  barco:'lancha embarcação pescaria passeio saída volta plano de navegação',
@@ -39,6 +39,8 @@ export function matches(id,label,input,{admin=false}={}){
  if(/\b(perdi|achei|encontrei)\b/.test(query))return id==='achado';
  if(/^(?:meu recibo|recibo|ja paguei|o que eu paguei)$/.test(query))return id===(admin?'financeiro':'pagamentos');
  if(query==='o que o condominio pagou')return id==='despesaspagas';
+ if(admin&&/^(?:quero )?(?:(?:criar|publicar|escrever|mandar|enviar|novo) (?:um )?)?(?:avisos?|comunicados?|mural)$/.test(query))return id==='mensagens';
+ if(admin&&/^(?:enviar|mandar|compartilhar) (?:a |uma |as )?faturas?/.test(query))return id==='envios';
  if(admin&&['pix','fatura','faturas','segunda via','2ª via','copiar pix'].includes(query))return id==='adminpix';
  const adminTerms=admin&&id==='relatorios'?' balancete financeiro gerencial inadimplência inadimplentes devedores débitos vencidos':'';
  const target=normalize(label+' '+(aliases[id]||'')+adminTerms);
@@ -63,7 +65,7 @@ export function menu(items,{owner,online,person,tech,prefs,compact=false}){
  <button type="button" class="btn light" data-clear-search hidden>Limpar busca</button>
  <p id="search-status" role="status" hidden>Não encontrei. Tente outra palavra.</p>
  ${group('Atalhos',(online?linkButton('instalar','Colocar na tela inicial','installapp'):'')+(!owner?linkButton('adminpix','Faturas e Pix','admin-bills'):''))}
- ${groupIds(owner?'Minhas contas':'Administração',owner?['pagamentos','consumo','explicacao','solar','faturas']:['leituras','relatorios','mensagens','solar','financeiro','cadastros','cobrancas'])}
+ ${groupIds(owner?'Minhas contas':'Administração',owner?['pagamentos','consumo','explicacao','solar','faturas']:['leituras','relatorios','mensagens','envios','solar','financeiro','cadastros','cobrancas'])}
  ${group('Meu acesso',profile+link('carteirinha')+linkButton('letras','Tamanho da letra','text-size')+(online?linkButton('seguranca','Digital ou Face ID','security'):''))}
  ${group('Condomínio',['despesaspagas','vida','ocorrencia','documentos','gestao','estatuto','projetos','relatorios','avisos'].filter(id=>owner||id!=='relatorios').map(link).join('')+election)}
  ${groupIds('Configurações do condomínio',['ajustes'])}
