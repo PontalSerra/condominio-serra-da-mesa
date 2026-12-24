@@ -1,3 +1,7 @@
+## 0.3.124 · Usabilidade financeira (melhoria 183 — preparação)
+
+Preparação: 24 testes locais específicos aprovados (7 de usabilidade financeira, 2 de navegação e 15 de recibo). Incluídas verificações reais em Chromium no roteiro de CI: mensagem prévia de abatimento de novembro, consulta de novembro, relatório, imagem acessível em 320/390/760/1280 px e retorno, além da regressão do recibo único. A execução integral da CI ainda deve ser confirmada antes da publicação; validação em iPhone físico/conta real pendente.
+
 ## 0.3.123 · Recibo único e emissão independente
 
 Correção da melhoria 182. Quinze testes específicos executados localmente: quitação, parcial/crédito, várias faturas, parcela, estorno, transferência/retificação, histórico, consulta escopada sem finance_entries, PDF carimbado e assinatura, centavos excedentes, documento único multipágina, parcial/crédito sem carimbo, cancelamento, troca de sessão, falha e ausência do recibo duplicado. Incluído teste Chromium com a interface real em demonstração, sem dados reais, para histórico, baixa e download em seis larguras. Conferência física no iPhone permanece pendente.
