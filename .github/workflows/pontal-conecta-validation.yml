@@ -34,3 +34,4 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright-core@1.52.0
       - run: CHROME_BIN=$(command -v google-chrome) node scripts/test-conecta-browser.mjs
       - run: CHROME_BIN=$(command -v google-chrome) node scripts/test-recibo-browser.mjs
+      - run: CHROME_BIN=$(command -v google-chrome) node scripts/test-access-browser.mjs

@@ -193,14 +193,22 @@ export function bindIdentity(form,backOnly=false){
    for(const [i,blob] of images.entries()){
     const img=document.createElement('img'),url=URL.createObjectURL(blob);
     img.alt=backOnly?'Verso':images.length===1?'Frente e verso':i?'Verso':'Frente';img.style.width='100%';
-    img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;preview.append(img);
+    const figure=document.createElement('figure'),caption=document.createElement('figcaption');
+    caption.textContent=img.alt;figure.style.margin='0 0 12px';
+    img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;figure.append(caption,img);preview.append(figure);
    }
    form.imagesReady=images;both.parentElement.hidden=false;both.required=true;
    status.textContent=backOnly?'Confira o verso antes de enviar.':images.length===1?'Os dois lados devem aparecer nesta imagem. Se faltar um lado, selecione as duas fotos juntas.':'Confira os dois lados antes de enviar.';
   }catch(e){if(version===v)status.textContent=e.message||'Não consegui abrir o arquivo.';}
  }
  both.onchange=()=>{submit.disabled=!both.checked||!form.imagesReady;};
- q('#identity-camera').onclick=()=>{reset();camera.hidden=backOnly;form.elements.front.value='';form.elements.back.value='';(backOnly?form.elements.back:form.elements.front).click();};
+ q('#identity-camera').onclick=()=>{
+  camera.hidden=backOnly;
+  if(backOnly){form.elements.back.click();return;}
+  if(!form.elements.front.files.length)form.elements.front.click();
+  else if(!form.elements.back.files.length)form.elements.back.click();
+  // As duas fotos continuam selecionadas. Cada campo permite trocar apenas seu lado.
+ };
  q('#identity-saved').onclick=()=>{file.value='';file.click();};
  file.onchange=()=>{if(file.files.length){camera.hidden=true;void prepare([...file.files]);}};
  camera.onchange=()=>{

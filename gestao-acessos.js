@@ -1,4 +1,4 @@
-import {inviteLink} from './convite-link.js';
+import {inviteLink,registrationPreparationText} from './convite-link.js';
 
 export function accountIds(owner,members=[]){return [...new Set([owner.login_user_id,...members.filter(m=>m.owner_id===owner.id).map(m=>m.user_id)].filter(Boolean))];}
 export function accountBadge(owner,members,h){const n=accountIds(owner,members).length;return n?`<span class="pill green">${n} conta${n===1?'':'s'} vinculada${n===1?'':'s'}</span>`:'<span class="pill gray">Sem conta vinculada</span>';}
@@ -57,10 +57,12 @@ export function invitationText(name,label,url,guide,token){
  return `PONTAL DA SERRA — CONVITE INDIVIDUAL
 Para ${label||name}
 
+${registrationPreparationText()}
+
 Abra o link abaixo e toque em “Criar minha conta”.
 ${link}
 
-Use seu e-mail e escolha uma senha com pelo menos 12 caracteres. Depois, abra a mensagem que chegar no seu e-mail e toque no link de confirmação. O Pontal vai mostrar o próximo passo.
+Escolha sua senha, confirme seu e-mail pelo link que receber e siga as etapas do cadastro. O Pontal vai orientar você.
 
 Este convite é só seu e vale por 30 dias para um único cadastro. Guarde esta mensagem até terminar. Não compartilhe o link nem sua senha.`;
 }

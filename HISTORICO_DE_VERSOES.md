@@ -1,3 +1,7 @@
+## 0.3.125 · Primeiro acesso e convite (melhoria 184 — preparação)
+
+Melhoria 184: convite pelo WhatsApp, página de convite, primeiro acesso e guia do morador mostram os mesmos itens de preparação. Retiradas as regras locais de tamanho e composição de senha em criação de conta, conta de leituras e recuperação. O serviço de autenticação continua responsável pelos seus limites técnicos. Confirmação do e-mail e retomada de cadastro preservam o vínculo original; o cadastro indica as etapas de dados, identidade e rancho. Guia PDF substituído no mesmo endereço.
+
 ## 0.3.124 · Usabilidade financeira (melhoria 183 — publicada 24/12/2026)
 
 Melhoria 183, proposta 0.3.124: revisão incremental de usabilidade financeira. A prestação de contas financeira passa a ser identificada como Balancete financeiro gerencial, sem segundo relatório. A Central usa a competência escolhida; o Caixa usa o intervalo consultado, com confirmação explícita. A ação de imagem passa para dentro do painel de débitos (inclusive celular). A confirmação de recebimento usa a previsão do razão já existente. Não altera alocações, permissões, recibos ou banco.

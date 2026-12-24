@@ -19,7 +19,9 @@
   .invitation-actions .btn{min-height:48px;margin:0;font-size:16px;white-space:normal;text-align:center}
   .invitation-copy{min-width:0;overflow-wrap:break-word}
   .invitation-actions .btn{width:100%;padding:15px;min-height:54px;font-size:18px}
-  .invitation-copy p{margin:0 0 22px}
+  .invitation-copy p{margin:0 0 16px}
+  .invitation-copy .registration-preparation ul{padding-left:20px;margin:0 0 20px}
+  .invitation-copy .registration-preparation p{margin-bottom:6px}
   @media(max-width:760px){
    .invitation-page{padding:16px;place-items:center}
    .invitation-welcome{width:100%;max-width:420px}
@@ -37,13 +39,15 @@
   <section class="invitation-copy">
    <div class="invitation-heading"><img src="assets/icon-192-v0399.png" alt="" width="54" height="54"><h1>Aplicativo do Pontal</h1></div>
    <p id="invite-instructions">Vamos começar seu cadastro. Tenha em mãos o celular em que você lê seus e-mails.</p>
+   <div id="registration-preparation"></div>
    <div class="invitation-actions">
     <a class="btn primary" id="create-invite-account" href="index.html#primeiro-acesso">Criar minha conta</a>
    </div>
   </section>
  </main>
  <script type="module">
-  import {codeFromInviteLink,inviteLink} from './convite-link.js';
+  import {codeFromInviteLink,inviteLink,registrationPreparationHtml} from './convite-link.js';
+  document.getElementById('registration-preparation').innerHTML=registrationPreparationHtml();
   function showInvite(){
    const code=codeFromInviteLink(location.hash);
    document.getElementById('create-invite-account').href=inviteLink('index.html',location.href,code,'primeiro-acesso');
