@@ -73,3 +73,13 @@ test('Ações do convite e do tutorial disponíveis sem permissão administrativ
  assert.match(app,/case 'phone-already':rememberInstall\(\);if\(pendingSetup\(\)\)finishSetupDialog\(\);else hideModal\(\);break/);
  assert.match(app,/case 'finish-setup':if\(installedHere\|\|phoneStandalone\(\)\)/);
 });
+
+test('Android: adiar ou aceitar o pedido sem confirmação ainda não conclui a instalação',async()=>{
+ for(const outcome of ['dismissed','accepted']){
+  const d=device('Android Chrome/130',{updates:{hasInstallPrompt:()=>true,install:async()=>({outcome})}});
+  const f=d.run();f.installAfterSignup();await f.startPhoneInstall('android');
+  assert.equal(d.map.get(INSTALL_SKIP_KEY+'.pending.exemplo'),'1');
+  assert.equal(d.map.has(INSTALL_SKIP_KEY+'.installed'),false);
+  assert.doesNotMatch(d.modals.join(''),/>Concluir</);
+ }
+});

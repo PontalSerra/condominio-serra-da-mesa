@@ -124,7 +124,10 @@ try{
   await route.fulfill({contentType:'text/javascript',body:body+`
    window.startFixture=()=>{
     role='owner';currentOwnerId='o';remoteUser={id:'fake'};active='inicio';
-    document.querySelector('#app').innerHTML='<main class="resident-shell"><button data-resume-install data-action="installapp" hidden>Retomar</button><div id="modal-root"></div></main>';
+    store=freshDemo();for(const key of TABLES)store[key]??=[];
+    currentOwnerId=store.owners[0].id;
+    document.querySelector('#app').innerHTML='<div class="shell resident-shell resident-home"><main class="main">'+portalHome()+'</main></div><div id="modal-root"></div>';
+    setupSearch(document.querySelector('#app'));
     installAfterSignup();
    };
   `});
@@ -134,6 +137,23 @@ try{
  await mobile.evaluate(()=>window.startFixture());
  const setup=mobile.locator('.phone-setup');
  assert.equal(await setup.locator('[data-action=finish-setup]').count(),0);
+ for(const theme of ['light','sun','garden','dark']){
+  const contrast=await setup.evaluate((host,theme)=>{
+   document.documentElement.dataset.theme=theme;
+   const primary=getComputedStyle(host.querySelector('[data-action=installapp]'));
+   const secondary=getComputedStyle(host.querySelector('[data-action=closemodal]'));
+   const luminance=color=>color.match(/\d+/g).slice(0,3).reduce((sum,n,i)=>{
+    const x=Number(n)/255;
+    return sum+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+   },0);
+   const ratio=style=>{
+    const a=luminance(style.color),b=luminance(style.backgroundColor);
+    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   };
+   return [ratio(primary),ratio(secondary),primary.backgroundColor!==secondary.backgroundColor];
+  },theme);
+  assert(contrast[0]>=4.5&&contrast[1]>=4.5&&contrast[2],theme+': '+contrast.join(', '));
+ }
  await setup.locator('[data-action=installapp]').click();
  assert.match(await setup.innerText(),/Adicionar à Tela de Início/);
  await setup.getByText('Fazer depois').click();
@@ -143,8 +163,25 @@ try{
  assert.equal(await mobile.locator('[data-resume-install]').isVisible(),false);
  await mobile.evaluate(()=>{window.startFixture();window.dispatchEvent(new Event('appinstalled'));});
  await setup.getByText('Concluir').click();
+ await mobile.evaluate(async()=>{
+  const {mountLotMap}=await import('./mapa-lotes.js');
+  const host=document.createElement('div');document.querySelector('#app').replaceChildren(host);
+  const plan={road:[[0,0],[100,0],[100,5],[0,5]],lakeSide:[[0,60],[50,60],[100,60]],
+   parcels:{4:[[0,5],[50,5],[50,60],[0,60]],5:[[50,5],[100,5],[100,60],[50,60]]}};
+  const lots=['4','5'].map(number=>({number,map_group:'a',people:[{name:'João',ranch:'Rancho Azul'}]}));
+  await mountLotMap(host,{plan,lots,mine:['4'],target:'5',people:l=>l.people,photo:()=>null,h:String,renewPhotos:async()=>{},showModal:()=>{}});
+ });
+ const chosen=mobile.locator('[data-map-lot].selected');
+ assert.equal(await chosen.count(),1);
+ await mobile.locator('[data-map-find]').fill('azul');
+ assert.equal(await chosen.count(),1);
+ await mobile.locator('[data-map-find]').fill('14');
+ assert.equal(await chosen.count(),0);
+ await mobile.locator('[data-map-mine]').click();
+ assert.equal(await chosen.count(),1);
  await mobile.close();
  const demo=await context.newPage();
+ demo.on('pageerror',e=>console.error('Demonstração:',e.message));
  demo.on('pageerror',e=>errors.push(e.message));
  demo.setDefaultTimeout(8500);
  await demo.route('**/config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.PONTAL_CONFIG={};'}));
