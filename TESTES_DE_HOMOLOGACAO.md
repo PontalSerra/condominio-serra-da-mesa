@@ -1,6 +1,6 @@
-## 0.3.125 · Primeiro acesso e convite (melhoria 184 — preparação)
+## 0.3.125 · Primeiro acesso e convite (melhoria 184 — publicada em 24/12/2026)
 
-Preparação: 3 testes locais específicos aprovados (hash de convite, senha livre e checklist unificado). Sintaxe dos módulos modificados conferida. Guia PDF de três páginas gerado a partir do HTML e conferido visualmente, sem exigência antiga de senha. Incluído roteiro Chromium com serviço de autenticação fictício (sem cadastro ou envio real), para convites, validação e recuperação em seis larguras. O navegador local não contém o executável Chromium; roteiro e regressão completa pendentes no CI. Configuração real do Supabase Auth e iPhone físico pendentes.
+Preparação: 3 testes locais específicos aprovados (hash de convite, senha livre e checklist unificado). Sintaxe dos módulos modificados conferida. Guia PDF de três páginas gerado a partir do HTML e conferido visualmente, sem exigência antiga de senha. Incluído roteiro Chromium com serviço de autenticação fictício (sem cadastro ou envio real), para convites, validação e recuperação em seis larguras. GitHub Actions #56 aprovou os 390 testes, sintaxe, build e roteiros de navegador, inclusive o primeiro acesso com autenticação simulada. GitHub Pages #158 implantou a versão. Configuração real do Supabase Auth e iPhone físico pendentes.
 
 ## 0.3.124 · Usabilidade financeira (melhoria 183 — publicada 24/12/2026)
 
