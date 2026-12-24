@@ -1,6 +1,6 @@
-## 0.3.124 · Usabilidade financeira (melhoria 183 — preparação)
+## 0.3.124 · Usabilidade financeira (melhoria 183 — publicada 24/12/2026)
 
-Preparação: 24 testes locais específicos aprovados (7 de usabilidade financeira, 2 de navegação e 15 de recibo). Incluídas verificações reais em Chromium no roteiro de CI: mensagem prévia de abatimento de novembro, consulta de novembro, relatório, imagem acessível em 320/390/760/1280 px e retorno, além da regressão do recibo único. A execução integral da CI ainda deve ser confirmada antes da publicação; validação em iPhone físico/conta real pendente.
+Preparação: 24 testes locais específicos aprovados (7 de usabilidade financeira, 2 de navegação e 15 de recibo). Incluídas verificações reais em Chromium no roteiro de CI: mensagem prévia de abatimento de novembro, consulta de novembro, relatório, imagem acessível em 320/390/760/1280 px e retorno, além da regressão do recibo único. Execução GitHub Actions #54 concluída: 388/388 testes aprovados, 0 falhas; sintaxe, build e navegador aprovados. Publicação autorizada e deployment #153 concluído com sucesso. Validação em iPhone físico/conta real pendente.
 
 ## 0.3.123 · Recibo único e emissão independente
 
