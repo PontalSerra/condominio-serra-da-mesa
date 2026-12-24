@@ -1,3 +1,7 @@
+## 0.3.127 · Avisos e envio de faturas (melhoria 186 — em revisão)
+
+Avisos ganhou seleção por toque, pesquisa por nome ou lote e conferência do público. O mural identifica a data e a vigência da urgência. A fatura individual tem opção de enviar ou baixar o PDF. Corrigida a seleção de vários meses em Faturas e Pix. Os botões têm relevo mais discreto e as ações dos formulários usam espaçamento para toque.
+
 ## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — publicada em 24/12/2026)
 
 O primeiro acesso agora separa Gravar de Concluir. Guia atualizado. Mapa dos lotes ao lado do número no Início, Meu lote, pesquisa compartilhada e retorno à consulta. Uma ação para Pix, total antes de gerar, meses excluídos, cópia e compartilhamento separados, recibo na fatura liquidada. Sem alteração de regras financeiras ou recursos guardados.
