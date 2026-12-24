@@ -1,3 +1,4 @@
+import {ownerLedger} from './saldos.js';
 /* Recebimentos pela data do depósito, independentes da competência da fatura. */
 const cents=v=>Math.round((Number(v||0)+Number.EPSILON)*100);
 export function receiptSummary(data,month,asOf='9999-12-31'){
@@ -16,6 +17,19 @@ export function receiptSummary(data,month,asOf='9999-12-31'){
  }
  rows.sort((a,b)=>a.paid_at.localeCompare(b.paid_at)||String(a.id).localeCompare(String(b.id)));
  return {month,asOf,rows,deposited:deposited/100,cancelled:cancelled/100,refunds:refunds/100,priorCorrections:priorCorrections/100,received:(deposited-cancelled-refunds)/100,count:rows.filter(r=>r.amount>0).length};
+}
+
+// Simulação somente em memória pelo mesmo razão usado nos saldos e recibos.
+export function paymentAllocationPreview(data,payment,today){
+ const existed=(data.payments||[]).some(row=>row.id===payment.id);
+ const preview=ownerLedger(existed?data:{...data,payments:[...(data.payments||[]),payment]},payment.owner_id,today);
+ const allocations=preview.allocations.filter(row=>row.payment_id===payment.id);
+ const rows=allocations.map(row=>{
+  const debt=preview.rows.find(d=>d.id===row.debt_id);
+  return {...row,label:debt?.label||row.period,remaining:debt?.remaining};
+ });
+ const allocated=allocations.reduce((n,row)=>n+cents(row.amount),0);
+ return {rows,unallocated:Math.max(0,cents(payment.amount)-allocated)/100,balance:preview.balance};
 }
 
 // Consulta somente as tabelas indispensáveis ao recibo, com escopo do titular e RLS.

@@ -70,6 +70,14 @@ function bankTotals(overview){
  return {incoming:overview.incoming+sum(overview.solar,'incoming'),outgoing:overview.outgoing+sum(overview.solar,'outgoing')};
 }
 
+// Limites civis do mês escolhido; não consulta datas futuras.
+export function financialReportRange(month,today){
+ const selected=/^\d{4}-(0[1-9]|1[0-2])$/.test(month)&&month<=today.slice(0,7)?month:today.slice(0,7);
+ const [year,number]=selected.split('-').map(Number);
+ const end=new Date(Date.UTC(year,number,0)).toISOString().slice(0,10);
+ return {from:selected+'-01',to:end<today?end:today};
+}
+
 export function financialOverview(data,range,today){
  const overview=periodOverview(data,range,today);
  const opening=latestOpening(data);
@@ -176,10 +184,10 @@ export function financialAccountabilityReport(overview){
   ['Outras contas a receber a vencer',sum(overview.otherReceivables,'balance')-overdue(overview.otherReceivables)],
  ];
  return {
-  kind:'prestacao_financeira',title:'Prestação de contas financeira',period:dayText(range.from)+' a '+dayText(range.to),
+  kind:'prestacao_financeira',title:'Balancete financeiro gerencial',period:dayText(range.from)+' a '+dayText(range.to),
   periodLabel:'Período das movimentações',privacy:'Prestação de contas',
   headers:['Resumo','Valor (R$)'],moneyColumns:[1],
-  notes:['Movimentações financeiras registradas no período. As contas em aberto refletem a posição em '+dayText(today)+'.'],
+  notes:['Demonstrativo gerencial, não um balancete contábil formal. Movimentações registradas no período; contas em aberto na posição de '+dayText(today)+'.'],
   rows:[
    ['Entradas do período',fromCents(overview.incoming)],['Saídas do período',fromCents(overview.outgoing)],
    ['Resultado do período',fromCents(overview.result)],['Total a pagar',fromCents(overview.totalPayable)],
@@ -380,7 +388,7 @@ export function financialView(data,section,overview,ui){
  if(section==='reserve'||section==='extras')return tabs+ui.periodControl(section);
  if(section==='receipts')return tabs+ui.receiptContent();
  if(section==='solar')return tabs+ui.solarContent();
- if(section==='owner-debts')return tabs+'<div class="actions"><button type="button" class="btn outline" data-action="debt-image">Inadimplência · imagem para WhatsApp</button></div>'+ownerDebtView(debtOverview(data,overview.today),ui)+`<details class="card"><summary>Saldos e créditos por responsável</summary>${ownersTable(overview.ownerDebts,ui)}</details>`;
+ if(section==='owner-debts')return tabs+ownerDebtView(debtOverview(data,overview.today),ui)+`<details class="card"><summary>Saldos e créditos por responsável</summary>${ownersTable(overview.ownerDebts,ui)}</details>`;
  if(section==='suppliers')return tabs+`<section class="card"><div class="sect"><h2>Fornecedores</h2><button class="btn primary" data-action="finance-supplier">Novo fornecedor</button></div>
   ${supplierTable(data.finance_suppliers||[],ui)}</section>`;
  if(section==='payable'||section==='receivable'){
@@ -397,7 +405,7 @@ export function financialView(data,section,overview,ui){
   ['Total a pagar',overview.totalPayable],['Total a receber',overview.totalReceivable]];
  const range=overview.range;
  return tabs+previewCard(data,overview.today,ui)+`<section class="card">
-  <div class="sect"><h2>Movimentações do condomínio</h2><button class="btn primary" data-action="finance-paid-expense">Registrar despesa paga</button><button class="btn outline" data-action="nav" data-id="despesaspagas">Despesas pagas</button><button class="btn outline" data-action="finance-report">Prestação de contas</button></div>
+  <div class="sect"><h2>Movimentações do condomínio</h2><button class="btn primary" data-action="finance-paid-expense">Registrar despesa paga</button><button class="btn outline" data-action="nav" data-id="despesaspagas">Despesas pagas</button><button class="btn outline" data-action="finance-report">Balancete financeiro gerencial</button></div>
   <form id="finance-range-form" class="actions finance-range"><label class="field">De<input type="date" name="from" value="${h(range.from)}" max="${h(overview.today)}" required></label>
    <label class="field">Até<input type="date" name="to" value="${h(range.to)}" max="${h(overview.today)}" required></label><button class="btn outline" type="submit">Consultar</button></form>
   <p class="mini">As entradas e saídas abaixo não incluem cotas solares. As pendências mostram a posição de hoje.</p>

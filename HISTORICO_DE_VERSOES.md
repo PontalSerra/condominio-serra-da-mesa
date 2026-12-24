@@ -1,3 +1,7 @@
+## 0.3.124 · Usabilidade financeira (melhoria 183 — preparação)
+
+Melhoria 183, proposta 0.3.124: revisão incremental de usabilidade financeira. A prestação de contas financeira passa a ser identificada como Balancete financeiro gerencial, sem segundo relatório. A Central usa a competência escolhida; o Caixa usa o intervalo consultado, com confirmação explícita. A ação de imagem passa para dentro do painel de débitos (inclusive celular). A confirmação de recebimento usa a previsão do razão já existente. Não altera alocações, permissões, recibos ou banco.
+
 ## 0.3.123 · Recibo único e emissão independente
 
 Correção da melhoria 182. A tela de recebimento agora emite exclusivamente um recibo, com um único conjunto de ações. Quitações usam o modelo de fatura com carimbo, data e assinatura; várias competências do mesmo recebimento reúnem-se em um PDF. Parcial/crédito usa a mesma identidade documental sem carimbo indevido. Excluído o comprovante genérico duplicado. O anexo bancário distinto fica recolhido.

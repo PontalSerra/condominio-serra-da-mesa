@@ -60,7 +60,7 @@ function details(owner, {h, brl}) {
 export function ownerDebtView({owners, today}, ui) {
  const {h} = ui;
  return `<section class="card owner-debt-overview" aria-labelledby="owner-debt-heading">
- <div class="owner-debt-header"><div><h2 id="owner-debt-heading">Débitos dos condôminos</h2><p>${owners.length} condôminos · ${h(dateText(today))} · Valores em R$</p></div><button class="btn sm outline" data-action="finance-section" data-id="summary">Voltar</button></div>
+ <div class="owner-debt-header"><div><h2 id="owner-debt-heading">Débitos dos condôminos</h2><p>${owners.length} condôminos · ${h(dateText(today))} · Valores em R$</p></div><div class="owner-debt-actions"><button type="button" class="btn sm outline" data-action="debt-image">Imagem para WhatsApp</button><button type="button" class="btn sm outline" data-action="finance-section" data-id="summary">Voltar</button></div></div>
  <div class="owner-debt-table"><table aria-label="Débitos por condômino"><thead><tr><th scope="col">Nome</th><th scope="col">Débito vencido</th><th scope="col">Débito a vencer</th></tr></thead><tbody>
  ${owners.map((owner, index) => {
   const status = owner.overdue.length ? 'overdue' : owner.undated || owner.underRevision ? 'check' : 'current';
