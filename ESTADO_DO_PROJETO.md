@@ -1,3 +1,7 @@
+## 0.3.124 · Usabilidade financeira (melhoria 183 — preparação)
+
+Primeiro incremento da avaliação «O primeiro uso do Pontal» (24/12). Preparação em homologação, sem publicação nem migração: identificação do balancete gerencial, confirmação do intervalo de movimentos e distinção da posição das pendências, imagem de inadimplência no painel móvel e previsão de abatimentos no recebimento. Demais etapas de usabilidade permanecem pendentes. Recursos guardados (Pontal Conecta, caronas, notícias etc.) excluídos do escopo por solicitação expressa do administrador.
+
 ## 0.3.123 · Recibo único e emissão independente
 
 Correção da melhoria 182, versão 0.3.123. Resolvido o fluxo que dependia de load() geral e falhava se finance_entries não carregasse. A consulta de recibo usa exclusivamente os dados do titular, faturas, recebimentos, estornos, vínculos históricos, transferências e retificação; consulta de assinatura existente. A nova baixa atualiza o estado local desse titular, sem alterações em dados de produção. Nenhuma migração.
