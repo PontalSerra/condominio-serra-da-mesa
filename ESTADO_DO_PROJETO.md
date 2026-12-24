@@ -1,6 +1,6 @@
-## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — em revisão)
+## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — publicada em 24/12/2026)
 
-Terceira etapa da avaliação do primeiro uso. O cadastro distingue gravação de instalação e oferece retomada. Acesso ao mapa no Início, localização por lote, nome ou rancho, busca compartilhada, Pix com total e recibo na fatura paga. Sem migração. A publicação depende de autorização.
+Terceira etapa da avaliação do primeiro uso. O cadastro distingue gravação de instalação e oferece retomada. Acesso ao mapa no Início, localização por lote, nome ou rancho, busca compartilhada, Pix com total e recibo na fatura paga. Sem migração. Publicação autorizada após os testes e confirmada no GitHub Pages #160.
 
 ## 0.3.125 · Primeiro acesso e convite (melhoria 184 — publicada em 24/12/2026)
 

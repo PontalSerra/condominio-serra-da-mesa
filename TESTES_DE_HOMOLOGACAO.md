@@ -1,6 +1,6 @@
-## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — em revisão)
+## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — publicada em 24/12/2026)
 
-Testes locais de busca, subdivisões e grupos, seleção e quitação, regressão de recebimentos e financeiro. Verificação no navegador pelo fluxo de integração com dados fictícios. Conferir em iPhone e Android físicos a instalação nativa e o retorno ao app. Reversão da interface pela versão 0.3.125, sem migração.
+Testes locais de busca, subdivisões e grupos, seleção e quitação, regressão de recebimentos e financeiro. GitHub Actions #59 aprovado com 396 testes, verificação de sintaxe, geração do aplicativo e três roteiros no navegador com dados fictícios. Conferidos os quatro temas na instalação e o Pix de 320 a 1.280 px, em três tamanhos de texto. Conferir em iPhone e Android físicos a instalação nativa e o retorno ao app. Reversão da interface pela versão 0.3.125, sem migração.
 
 ## 0.3.125 · Primeiro acesso e convite (melhoria 184 — publicada em 24/12/2026)
 

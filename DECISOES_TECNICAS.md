@@ -1,4 +1,4 @@
-## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — em revisão)
+## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — publicada em 24/12/2026)
 
 Gravar salva o cadastro. Somente instalação detectada, abertura como aplicativo ou confirmação explícita do ícone permite concluir. A declaração local não altera a medição de abertura pelo ícone. A busca usa destinos do perfil e dados autorizados da planta. Seleção de Pix guarda só identificadores na sessão e recalcula pelo razão. O recibo usa o recebimento de quitação existente.
 
