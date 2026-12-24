@@ -133,6 +133,11 @@ function rememberInstall(){
  installedHere=true;
  try{localStorage.setItem(INSTALL_SKIP_KEY+'.installed','1');}catch{}
 }
+// No iOS, o aplicativo instalado pode começar com armazenamento próprio.
+function firstIconLaunch(){
+ if(!phoneStandalone()||phonePlatform()==='desktop'||installedHere)return false;
+ try{return !localStorage.getItem(INSTALL_SKIP_KEY+'.installed');}catch{return false;}
+}
 function pendingSetup(){
  if(!remoteUser?.id)return false;
  if(pendingInstallFor===remoteUser.id)return true;
@@ -168,28 +173,22 @@ function invitePhone(saved=false){
   confirmed=confirmed||localStorage.getItem(INSTALL_SKIP_KEY+'.installed')==='1'||!!localStorage.getItem(INSTALL_SKIP_KEY);
  }catch{}
  if(standalone){
+  if(!pending&&firstIconLaunch())setPendingSetup(true);
   rememberInstall();
-  if(pending||(!confirmed&&platform!=='desktop')){
-   setPendingSetup(true);finishSetupDialog();
+  if(pendingSetup()){
+   finishSetupDialog();
   }
   return;
  }
- if(!saved&&(invitedHere||!canInvite({platform,standalone,confirmed:confirmed&&!pending,lastShown})))return;
+ if(saved&&installedHere){finishSetupDialog();return;}
+ if(!saved&&(invitedHere||!canInvite({platform,standalone,confirmed,lastShown})))return;
  invitedHere=true;
  try{localStorage.setItem(key,String(Date.now()));}catch{}
- if(pending){
-  showModal('Dados gravados',`<div class="phone-setup">
-  <p><strong>Falta colocar o Pontal na tela inicial.</strong> Assim você poderá entrar pelo ícone, sem procurar o convite.</p>
-  <button type="button" class="btn primary" data-action="installapp">Instalar o Pontal</button>
-  <button type="button" class="btn light" data-action="phone-already">Já tenho o ícone</button>
-  <button type="button" class="btn light" data-action="closemodal">Fazer depois</button></div>`);
-  return;
- }
  const first=myProfile?.full_name?.trim().split(/\s+/)[0]||'';
  const name=first.slice(0,1).toLocaleUpperCase('pt-BR')+first.slice(1).toLocaleLowerCase('pt-BR');
- showModal('Pontal na tela inicial',`<div class="phone-setup">
- <p class="phone-icon"><img src="assets/icon-192-v0399.png" alt="Ícone do Pontal" width="58" height="58"><strong>Boas-vindas ao Pontal${name?', '+h(name):''}!</strong></p>
- <p>Coloque o Pontal na tela inicial para entrar sem procurar o link no WhatsApp.</p>
+ showModal(pending?'Dados gravados':'Pontal na tela inicial',`<div class="phone-setup">
+ <p class="phone-icon"><img src="assets/icon-192-v0399.png" alt="Ícone do Pontal" width="58" height="58"><strong>${pending?'Falta colocar o Pontal na tela inicial':'Boas-vindas ao Pontal'}${name?', '+h(name):''}!</strong></p>
+ <p>Com o ícone, você entra no Pontal sem procurar o link no WhatsApp.</p>
  <button type="button" class="btn primary" data-action="installapp">Instalar agora</button>
  <button type="button" class="btn outline" data-action="closemodal">Fazer depois</button>
  <button type="button" class="btn light" data-action="phone-already">Já tenho o ícone</button></div>`);
@@ -547,9 +546,9 @@ function navItems(){const items=role==='admin'?[
  return items.map(([id,icon])=>[id,icon,titleOf(id)]);}
 function refreshHomeFeatures(){
  const host=$('#home-features');if(!host)return;
- const available=navItems().map(([id])=>id).filter(id=>!restricted(id)&&!(role==='owner'&&id==='mapalotes'));
+ const available=navItems().map(([id])=>id).filter(id=>!restricted(id));
  if(role==='owner'&&currentOwnerId&&!DEMO)available.push('eleicoes');
- homeFeatures(host,{sb,h,labels:areaNames,available,owner:role==='owner',canShowManager:adminAllowed()&&(!workingProfile||workingProfile==='syndic')}).catch(()=>{});
+ homeFeatures(host,{sb,h,labels:areaNames,available:role==='owner'?available.filter(id=>id!=='mapalotes'):available,owner:role==='owner',canShowManager:adminAllowed()&&(!workingProfile||workingProfile==='syndic')}).catch(()=>{});
 }
 // Uma única tabela mantém a ordem, os controles e os totais na tela e na impressão.
 function prepareTable(table){
@@ -4024,7 +4023,7 @@ function guideProfile(form){
   $('#profile-step-count').textContent=`Cadastro · Dados pessoais · ${i+1} de ${steps.length}`;
   const note=$('#profile-next-steps');if(note)note.hidden=i!==0;
   nextHeading(heading,steps[i].title);stepError(form,'');
-  button.textContent=i===steps.length-1?(identityRequired||ranchRequired?'Salvar meus dados':'Gravar'):'Continuar';
+  button.textContent=i===steps.length-1?'Gravar':'Continuar';
  };
  form.previousStep=()=>{if(!current)return false;show(current-1);return true;};
  form.noValidate=true;

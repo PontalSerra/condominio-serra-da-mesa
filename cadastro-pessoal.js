@@ -27,7 +27,7 @@ export function profileForm(profile, { h, lots, principal, demo, defaultPhone = 
       </div>
       <input id="profile-camera" name="camera_photo" type="file" accept="image/*" capture="user" hidden>
       <input id="profile-gallery" name="gallery_photo" type="file" accept="image/*" hidden>
-      <small id="profile-photo-status" role="status">${profile.photo_path ? 'Foto cadastrada. Se quiser, você pode trocar.' : 'A foto é obrigatória para concluir seu cadastro.'}</small>
+      <small id="profile-photo-status" role="status">${profile.photo_path ? 'Foto cadastrada. Se quiser, você pode trocar.' : 'Escolha uma foto do rosto para continuar.'}</small>
     </fieldset>`}
     <button class="btn primary" type="submit">Salvar meus dados</button>
   </form>`;
@@ -44,7 +44,7 @@ export function bindPortrait(form) {
     input.addEventListener('change', () => {
       if (!input.files.length) return;
       other.value = '';
-      status.textContent = 'Foto selecionada. Salve seus dados para concluir.';
+      status.textContent = 'Foto selecionada. Grave seus dados para continuar.';
       const preview = document.createElement('img');
       const localUrl = URL.createObjectURL(input.files[0]);
       preview.className = 'profile-portrait';preview.width = 90;preview.height = 120;preview.alt = 'Prévia da sua foto';
