@@ -4,8 +4,8 @@ test('conta por convite aparece sem login principal e não é contada duas vezes
 test('convites distinguem aguardando vínculo, concluído, revogado e expirado',()=>{const now=Date.parse('2026-11-24T12:00:00Z'),base={expires_at:'2026-12-24T12:00:00Z'};assert.equal(inviteStatus(base,now),'Aguardando vínculo');assert.equal(inviteStatus({...base,redeemed_at:'2026-11-24'},now),'Vínculo concluído');assert.equal(inviteStatus({...base,revoked:true},now),'Revogado');assert.equal(inviteStatus({...base,expires_at:'2026-11-01'},now),'Expirado');});
 test('150 · o convite começa pelo cadastro e orienta a confirmação, sem sugerir instalação',()=>{
  const text=invitationText('Exemplo','Familiar','https://example.invalid/','', 'ab'.repeat(32));
- for(const item of ['Familiar','Criar minha conta','12 caracteres','link de confirmação','30 dias'])assert.ok(text.includes(item),item);
- assert.doesNotMatch(text,/Instalar aplicativo|Já tenho conta|Safari|Android|Vincular meu acesso/i);
+ for(const item of ['Familiar','Criar minha conta','Escolha sua senha','link que receber','CPF','Documento de identidade','30 dias'])assert.ok(text.includes(item),item);
+ assert.doesNotMatch(text,/12 caracteres|Instalar aplicativo|Já tenho conta|Safari|Android|Vincular meu acesso/i);
  assert.equal((text.match(/https:\/\//g)||[]).length,1);
 });
 test('link individual preenche o código pelo fragmento e mantém separado o endereço compartilhável',()=>{
