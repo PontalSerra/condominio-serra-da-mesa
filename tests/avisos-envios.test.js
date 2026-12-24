@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {menu,matches} from '../experiencia.js';
+import {menu,matches,matchesRecipient} from '../experiencia.js';
 const source=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const app=source('app.js');
 const section=(from,to)=>app.slice(app.indexOf('function '+from+'('),app.indexOf('function '+to+'('));
@@ -32,4 +32,14 @@ test('fechamento encaminha para faturas sem passar pelo mural',()=>{
  assert.doesNotMatch(guide,/'mensagens'/);
  assert.doesNotMatch(app,/data-id="mensagens">Enviar faturas|Use Ctrl no Windows|Novo comunicado|aba Avisos|ids\.map\(invoiceRecord\)/);
  assert.match(app,/data-id="envios">Enviar faturas/);
+});
+
+test('destinatários por nome, lote exato, agrupamento e subdivisão',()=>{
+ const group={name:'André',lots:['4','5']};
+ for(const query of ['andre','4','lote 5',''])assert.equal(matchesRecipient(group,query),true);
+ for(const query of ['5','lote 5'])assert.equal(matchesRecipient({name:'Marta',lots:['15','25']},query),false);
+ const split={name:'Ana',lots:['9-A']};
+ assert(matchesRecipient(split,'9'));
+ assert(matchesRecipient(split,'lote 9A'));
+ assert(!matchesRecipient(split,'9-B'));
 });

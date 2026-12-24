@@ -116,7 +116,14 @@ try{
  await form.locator('[type=checkbox]:visible').first().check();
  await form.locator('[type=search]').fill('outra');
  assert.equal(await form.locator('[type=checkbox]:checked').count(),1);
- await check('.modal');
+ for(const theme of ['sun','garden','dark','']){
+  await page.evaluate(theme=>{
+   document.documentElement.dataset.theme=theme;
+   document.documentElement.dataset.texto='maior';
+  },theme);
+  await check('.modal');
+ }
+ await page.evaluate(()=>{delete document.documentElement.dataset.texto;delete document.documentElement.dataset.theme;});
  await form.locator('[type=submit]').click();
  await el('.notice-entry').waitFor();
  assert.equal(await el('.notice-entry h2').innerText(),'Feliz Natal');
@@ -142,7 +149,13 @@ try{
  await el('[data-action="invoice"]').click();
  await el('[data-action="printinvoice"]').click();
  await el('[data-invoice-pdf-actions] button').waitFor();
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'canShare',{value:({files})=>files?.length===1});
+  Object.defineProperty(navigator,'share',{value:async({files})=>{window.testFile=files[0];}});
+ });
  await el('[data-invoice-pdf-actions] button').click();
+ assert.equal(await page.evaluate(()=>window.testFile?.type),'application/pdf');
+ assert.equal(await page.evaluate(async()=>(await window.testFile.slice(0,5).text())),'%PDF-');
  assert.match(await el('[data-invoice-pdf-actions]').innerText(),/Baixar PDF/);
  console.log('Compartilhamento individual e opção de baixar OK');
  await el('.modal header button').click();

@@ -7,7 +7,7 @@ import {solarPicture,mountSolarPicture} from './solar-celular.js';
 import {mountLotMap} from './mapa-lotes.js';
 import {registryName,referenceName,household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
 import {loadSheets} from './planilhas.js';
-import {life,reserve,services,restricted,labels,normalize as searchText,menu,serviceGrid,setupSearch,trapDialog,residentTabs} from './experiencia.js';
+import {life,reserve,services,restricted,labels,matchesRecipient,menu,serviceGrid,setupSearch,trapDialog,residentTabs} from './experiencia.js';
 import {waAction,mountWaPreference} from './whatsapp-pontal.js';
 import {mountQuery} from './consultas-caixa.js';
 import {createUsageTracker,usageReportHtml,usageHistoryHtml} from './uso-temporario.js';
@@ -1612,7 +1612,7 @@ function showNoticeForm(){
  const people=orderedOwners().map(o=>{
   const lots=ownLots(o.id).map(l=>l.number);
   const location=lots.length?(lots.length===1?'Lote ':'Lotes ')+lots.join(' / '):'Sem lote';
-  return {id:o.id,label:o.name+' · '+location};
+  return {id:o.id,name:o.name,lots,label:o.name+' · '+location};
  });
  showModal('Novo aviso',`<form id="notice-form">
   <label class="field">Assunto<input name="title" required></label>
@@ -1648,8 +1648,7 @@ function showNoticeForm(){
   form.querySelector('[type=submit]').disabled=!all&&!targets.length;
  }
  search.oninput=()=>{
-  const term=searchText(search.value).replace(/^lotes?\s+/,'');
-  for(const input of choices)input.parentElement.hidden=!searchText(input.parentElement.textContent).includes(term);
+  choices.forEach((input,i)=>{input.parentElement.hidden=!matchesRecipient(people[i],search.value);});
   picker.querySelector('[data-no-results]').hidden=choices.some(input=>!input.parentElement.hidden);
  };
  search.onkeydown=e=>{if(e.key==='Enter')e.preventDefault();};

@@ -1300,7 +1300,8 @@ dialog.lot-person-viewer::backdrop{background:#102a29e8}
 .notice-entry h2{font-size:1.15rem;margin-bottom:6px}
 .notice-entry .pill{margin-top:8px}
 .notice-entry p{white-space:pre-wrap;line-height:1.5;margin:12px 0}
-.notice-entry .remove-notice{color:var(--red)}
+.notice-entry .remove-notice{color:#9d2c3a}
+[data-theme="dark"] .notice-entry .remove-notice{color:#ffb8c2}
 #notice-form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:7px}
 #notice-form .field{display:grid;gap:6px;font-size:1rem;font-weight:700;margin:0}
 #notice-form .field> :is(input,textarea,select){min-height:44px;width:100%;font-size:1rem;min-width:0}

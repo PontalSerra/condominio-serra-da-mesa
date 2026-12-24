@@ -32,6 +32,14 @@ export function lotQuery(input){
  const query=normalize(input);
  return query.match(/^(?:(?:onde (?:fica|esta) |localizar |buscar |mapa )?(?:o |do )?(?:lote|lotes)\s*)?(\d{1,3}(?:\s*-?\s*[ab])?)$/)?.[1]?.replace(/\s|-/g,'').toUpperCase()||'';
 }
+export function matchesRecipient({name,lots},input){
+ const lot=lotQuery(input);
+ if(lot)return lots.some(value=>{
+  const number=lotQuery(String(value));
+  return number===lot||number.replace(/[AB]$/,'')===lot;
+ });
+ return normalize(name||'').includes(normalize(input));
+}
 export function matches(id,label,input,{admin=false}={}){
  const query=normalize(input).replace(/[?!.,]/g,'').trim();
  if(lotQuery(query)||/^(?:onde fica |localizar |buscar )?(?:o |meu )?lote$/.test(query))return id==='mapalotes';
