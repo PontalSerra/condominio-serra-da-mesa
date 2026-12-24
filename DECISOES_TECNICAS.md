@@ -1,4 +1,4 @@
-## 0.3.124 · Usabilidade financeira (melhoria 183 — preparação)
+## 0.3.124 · Usabilidade financeira (melhoria 183 — publicada 24/12/2026)
 
 Revisão da experiência por etapas: mexer somente nos recursos ativos; não reativar nem refatorar guardados. Um documento por finalidade, mesmo gerador, com período confirmado. Não transformar posição atual em saldo histórico sem auditoria: o relatório deixa ambas as datas explícitas. Previsão de recebimento não grava nem recalcula regras; simula em memória com o próprio razão e mantém a confirmação original e a RPC existentes. Mover, não duplicar, a ação de imagem no painel de débitos. Rollback: republicar 0.3.123; nenhuma migração.
 
