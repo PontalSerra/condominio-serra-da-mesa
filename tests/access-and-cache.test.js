@@ -57,3 +57,36 @@ test('atalhos antigos e atuais usam cópias idênticas dos sete ícones',async()
   assert.deepEqual(await fs.readFile(new URL('../'+path,import.meta.url)),await fs.readFile(new URL('../'+name,import.meta.url)));
  }
 });
+
+test('senha livre no Pontal: sem tamanho ou combinação extra, somente preenchimento e confirmação',async()=>{
+ const {passwordErrors,passwordServiceMessage}=await import('../acesso.js');
+ const code=newInvite(),email='exemplo@example.invalid';
+ for(const pass of ['abc','abcdef','123456','øáîüêç','!@#$%^','minha senha','A']){
+  assert.deepEqual(passwordErrors(pass,pass),[]);
+  assert.deepEqual(signupErrors(email,pass,pass,code),[]);
+ }
+ assert.notEqual(passwordErrors('','').length,0);
+ assert.notEqual(passwordErrors('abc','abd').length,0);
+ assert.match(passwordServiceMessage({code:'weak_password',message:'Password should be at least 6 characters.'}),/6 caracteres/);
+ assert.match(passwordServiceMessage({code:'weak_password',reasons:['characters']}),/tipos de caracteres/);
+ assert.equal(passwordServiceMessage({message:'Network error'}),'');
+ for(const f of ['acesso.js','app.js','recuperar-acesso.html','gestao-acessos.js','instalar.html']){
+  const source=await fs.readFile(new URL('../'+f,import.meta.url),'utf8');
+  assert.doesNotMatch(source,/minlength="12"|senha com pelo menos 12 caracteres|pass(?:word)?\.length\s*<\s*12|mínimo de 12 caracteres/i,f);
+ }
+});
+
+test('convite e primeiro acesso compartilham a mesma lista de preparação, sem expor dados pessoais',async()=>{
+ const {registrationChecklist,registrationPreparationHtml,registrationPreparationText}=await import('../convite-link.js');
+ const {signupHtml,maskEmail}=await import('../acesso.js');
+ const {invitationText}=await import('../gestao-acessos.js');
+ const html=signupHtml(),invite=invitationText('Fictício','Pessoa','https://example.invalid/index.html','https://example.invalid/instalar.html','a'.repeat(64));
+ assert.ok(html.includes(registrationPreparationHtml()));assert.ok(invite.includes(registrationPreparationText()));
+ for(const item of registrationChecklist){assert.ok(html.includes(item));assert.ok(invite.includes(item));}
+ assert.equal(maskEmail('exemplo@example.invalid'),'e•••@example.invalid');
+ assert.match(invite,/#convite=a{64}/);
+ assert.match(invite,/vale por 30 dias/);
+ for(const f of ['convite.html','instalar.html']){
+  const source=await fs.readFile(new URL('../'+f,import.meta.url),'utf8');assert.match(source,/registrationPreparationHtml/);
+ }
+});

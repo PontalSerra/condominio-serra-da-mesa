@@ -62,11 +62,11 @@ import {mobileSteps,installPlatform,installedAsApp,canInvite,illustratedSteps,in
 import {calculate,provisions,fee,financialLots,balance,expenseValue,solarBalance,solarVisibleTransactions,validMonth} from './finance.js';
 import {validatePayload,importPreview,importTables} from './dados-importacao.js';
 import {validInviteCode} from './convite-link.js';
-import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash} from './acesso.js';
+import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash,passwordErrors,passwordServiceMessage,maskEmail} from './acesso.js';
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.124';
+const VERSION='0.3.125';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -2631,7 +2631,7 @@ case 'copy':await copyText(el.dataset.text);break;case 'whatsapp':{const o=store
  }}catch(err){fail(err)}finally{delete el.dataset.busy;if('disabled' in el)el.disabled=oldDisabled}
 }
 function authLayout(content,guided=false){$('#app').innerHTML=`<div class="login"><div class="login-art"><div class="login-brand">PONTAL DA SERRA</div><img class="login-lake" src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre o lago da Serra da Mesa" width="360" height="360"><div><h1>Seu condomínio, em dia.</h1><p>Água, energia, faturas e avisos. Cada responsável consulta seus próprios dados.</p></div><small>Serra da Mesa · Niquelândia / Goiás</small></div><div class="login-form"><div class="login-box"><div class="auth-brand">${documentMark}</div><p class="login-community-address">${h(PONTAL_ADDRESS)}</p>${content}${guided?'':'<p><a href="instalar.html" target="_blank" rel="noopener">Como instalar e criar meu acesso</a></p>'}</div></div></div>`;}
-function renderLogin(error=''){authLayout(`<div class="eyebrow">Acesso reservado</div><h2>Entre na sua conta</h2><p class="muted">Use seu e-mail e sua senha.</p>${error?`<div class="note alert">${h(error)}</div>`:''}<form id="login-form"><div class="field"><label for="login-email">E-mail</label><input id="login-email" type="email" name="email" required autocomplete="username"></div><div class="field"><label for="login-password">Senha</label><input id="login-password" type="password" name="password" required autocomplete="current-password"></div><button class="btn primary" type="submit">Entrar</button></form><p><a href="recuperar-acesso.html">Esqueci minha senha</a></p>${supportsPasskeys()?'<p><button class="btn outline" data-action="passkeylogin">Entrar com chave de acesso</button><small>Digital, Face ID ou PIN do aparelho, se já ativado para sua conta.</small></p>':''}<p><button class="btn light" data-action="signupview">Primeiro acesso — criar minha conta</button></p><p><button class="btn light" data-action="rondasignup">Criar conta para fazer leituras</button></p>`);}
+function renderLogin(error='',email=''){authLayout(`<div class="eyebrow">Acesso reservado</div><h2>Entre na sua conta</h2><p class="muted">Use seu e-mail e sua senha.</p>${error?`<div class="note alert">${h(error)}</div>`:''}<form id="login-form"><div class="field"><label for="login-email">E-mail</label><input id="login-email" type="email" name="email" value="${h(email)}" required autocomplete="username"></div><div class="field"><label for="login-password">Senha</label><input id="login-password" type="password" name="password" required autocomplete="current-password"></div><button class="btn primary" type="submit">Entrar</button></form><p><a href="recuperar-acesso.html">Esqueci minha senha</a></p>${supportsPasskeys()?'<p><button class="btn outline" data-action="passkeylogin">Entrar com digital, Face ID ou PIN</button><small>Se já ativado neste aparelho.</small></p>':''}<p><button class="btn light" data-action="signupview">Primeiro acesso — criar minha conta</button></p><p><button class="btn light" data-action="rondasignup">Sou responsável pelas leituras</button></p>`);}
 function guidePage(html){
  authLayout(`<div class="guided-entry">${html}</div>`,true);
  window.scrollTo(0,0);
@@ -2648,9 +2648,11 @@ function stepError(form,text){
 }
 function renderSignup(){
  guidePage(signupHtml());
- setupCredentials($('#signup-form'),'Agora crie sua senha');
+ const form=$('#signup-form');
+ form.querySelector('[data-existing-login]').onclick=()=>resumeLogin(form.elements.email.value.trim());
+ setupCredentials(form,'Agora crie sua senha');
 }
-function setupCredentials(form,title){
+function setupCredentials(form,title,startAtPassword=false){
  const email=form.querySelector('[data-email-step]'),password=form.querySelector('[data-password-step]');
  const heading=$('.guided-entry h2'),initial=heading.textContent;
  const setStep=second=>{
@@ -2658,6 +2660,7 @@ function setupCredentials(form,title){
   password.querySelectorAll('input').forEach(el=>el.disabled=!second);
   nextHeading(heading,second?title:initial);
   stepError(form,'');
+  const alternative=form.querySelector('[data-existing-account]');if(alternative)alternative.hidden=true;
  };
  form.previousStep=()=>{if(password.hidden)return false;setStep(false);return true;};
  form.addEventListener('submit',event=>{
@@ -2668,14 +2671,14 @@ function setupCredentials(form,title){
   }
   setStep(true);
  });
- setStep(false);
+ setStep(startAtPassword);
 }
 function confirmationPage(email){
- guidePage(`<h2>Agora abra seu e-mail</h2>
+ guidePage(`<h2>Confirme seu e-mail</h2>
  <p>Procure a mensagem de confirmação em <strong>${h(email)}</strong>.</p>
  <p>Abra a mensagem e toque no link para confirmar seu e-mail. Se ela ainda não apareceu, confira a pasta de spam.</p>
- <p>Se voltar a esta tela depois de confirmar, toque no botão abaixo.</p>
- <button type="button" id="confirmed-email" class="btn primary">Já confirmei meu e-mail</button>`);
+ <p>Depois de confirmar, volte aqui para continuar o cadastro. Se você já tinha uma conta confirmada, use a senha dessa conta.</p>
+ <button type="button" id="confirmed-email" class="btn primary">Continuar cadastro</button>`);
  const button=$('#confirmed-email');
  button.onclick=async()=>{
   button.disabled=true;
@@ -2690,9 +2693,9 @@ function resumeLogin(expected=''){
  guidePage(`<h2 tabindex="-1">Digite seu e-mail novamente</h2>
  <form id="login-form" data-resume>
  <div data-email-step><p>Use o mesmo e-mail que você informou ao criar a conta.</p>
- <div class="field"><label for="return-email">Seu e-mail</label><input id="return-email" type="email" name="email" autocomplete="username" autocapitalize="none" required></div></div>
- <div data-password-step hidden><p>Digite a senha que você criou para entrar no Pontal.</p>
- <div class="field"><label for="return-password">Sua senha do Pontal</label><input id="return-password" name="password" type="password" autocomplete="current-password" required></div></div>
+ <div class="field"><label for="return-email">Seu e-mail</label><input id="return-email" type="email" name="email" value="${h(expected)}" autocomplete="username" autocapitalize="none" required></div></div>
+ <div data-password-step hidden><p>${expected?`E-mail: <strong>${h(maskEmail(expected))}</strong>. `:''}Digite a senha que você criou para entrar no Pontal.</p>
+ <div class="field"><label for="return-password">Sua senha do Pontal</label><input id="return-password" name="password" type="password" autocomplete="current-password" required></div><p><a href="recuperar-acesso.html">Esqueci minha senha</a></p></div>
  <p class="note alert" role="alert" data-step-error hidden></p>
  <button type="submit" class="btn primary">Continuar</button></form>`);
  const form=$('#login-form');
@@ -2701,7 +2704,7 @@ function resumeLogin(expected=''){
   event.preventDefault();event.stopImmediatePropagation();
   stepError(form,'Confira o e-mail. Use o mesmo endereço que recebeu a confirmação.');
  });
- setupCredentials(form,'Agora digite sua senha');
+ setupCredentials(form,'Agora digite sua senha',!!expected);
 }
 async function playEntry(menuReady){
  if(DEMO||!remoteUser)return;
@@ -2731,7 +2734,7 @@ async function login(e){
   await afterSignIn();
  }catch(error){
   if(f.hasAttribute('data-resume'))stepError(f,error.message);
-  else renderLogin(error.message);
+  else renderLogin(error.message,f.elements.email.value.trim());
  }finally{b.disabled=false;}
 }
 async function signup(e){
@@ -2750,7 +2753,7 @@ async function signup(e){
    active='inicio';
    if(await loadWithEntry()!==false)render();
   }else confirmationPage(form.elements.email.value.trim());
- }catch(error){stepError(form,error.message);}finally{button.disabled=false;}
+ }catch(error){stepError(form,error.message);if(error.accountOptions)form.querySelector('[data-existing-account]').hidden=false;}finally{button.disabled=false;}
 }
 async function redeemInvite(form){const button=form.querySelector('[type=submit]');if(form.dataset.saving)return;form.dataset.saving='1';button.disabled=true;try{await redeem(sb,form.elements.invite.value);await openProfileAfterInvite();}finally{delete form.dataset.saving;button.disabled=false;}}
 function profileOwner(){
@@ -2836,7 +2839,7 @@ async function savePersonalProfile(form){
 }
 
 function renderRequiredIdentity(){
- guidePage(`<h2>Seu documento de identificação</h2><p>Para confirmar a identidade no cadastro do condomínio, envie a frente e o verso da identidade, sem cortar as bordas.</p>
+ guidePage(`<div class="eyebrow">Cadastro · Documento de identificação</div><h2>Seu documento de identificação</h2><p>Para confirmar a identidade no cadastro do condomínio, envie a frente e o verso da identidade, sem cortar as bordas.</p>${ranchRequired?'<p class="mini">Depois, falta apenas informar o nome do rancho (ou marcar que não tem nome).</p>':''}
  ${identityForm()}<div class="actions">${accountIsAdmin?'<button class="btn light" data-action="myarea">Voltar à administração</button>':''}<button class="btn light" data-action="logout">Sair da conta</button></div>`);
  bindIdentity($('#identity-documents-form'));
  scheduleEntryAlerts(300);
@@ -2868,10 +2871,10 @@ async function saveIdentityDocuments(form){
 function ranchForm(){
  return `<form id="ranch-form"><label class="field">Nome do rancho<input name="ranch_name" maxlength="100" value="${h(myRanch?.name||'')}"></label>
  <p><label><input type="checkbox" name="no_ranch_name" ${myRanch?.no_name?'checked':''}> Meu rancho não tem nome específico</label></p>
- <button class="btn primary" type="submit">Salvar</button></form>`;
+ <button class="btn primary" type="submit">${ranchRequired?'Concluir cadastro':'Salvar'}</button></form>`;
 }
 function renderRequiredRanch(){
- guidePage(`<h2>Nome do seu rancho</h2><p>Informe o nome que deve aparecer no seu painel e na sua carteirinha.</p>${ranchForm()}
+ guidePage(`<div class="eyebrow">Cadastro · Rancho</div><h2>Nome do seu rancho</h2><p>Informe o nome que deve aparecer no seu painel e na sua carteirinha.</p>${ranchForm()}
  <div class="actions">${accountIsAdmin?'<button class="btn light" data-action="myarea">Voltar à administração</button>':''}<button class="btn light" data-action="logout">Sair da conta</button></div>`);
  scheduleEntryAlerts(300);
 }
@@ -2922,7 +2925,7 @@ async function showHouseholdInvite(adminId=''){
   return;
  }
  showModal('Convite individual',`<form id="household-invite-form" data-admin-owner="${h(adminId)}"><strong>${h(owner.name)}</strong>
-   <p>Informe os dados para enviar o convite. Depois de aceitar, cada pessoa preenche o próprio cadastro com nome completo, CPF, telefone, data de nascimento, endereço e selfie 3×4.</p>
+   <p>Informe os dados para enviar o convite. Depois de aceitar, cada pessoa preenche o próprio cadastro com os dados pessoais, foto do rosto e identidade. O convite já informa o que separar.</p>
    ${adminId?'':`<p class="note">Vagas de convite disponíveis: ${slots.available} de ${slots.limit}.</p>`}
    <div class="field"><label for="invite-full-name">Nome da pessoa</label>
     <input id="invite-full-name" name="full_name" autocomplete="off" required minlength="3" maxlength="100"></div>
@@ -3241,7 +3244,7 @@ async function showSecurity(){
  showModal('Segurança da minha conta',`<h3>${h(remoteUser.email)}</h3><p>Uma chave de acesso permite entrar com digital, Face ID ou PIN, conforme o aparelho. O aplicativo não recebe sua biometria. A senha e a recuperação por e-mail continuam disponíveis.</p>${problem?`<div class="note alert">${h(problem)}</div>`:''}${keys.map(k=>`<div class="security-key"><div><b>${h(k.friendly_name||'Chave de acesso')}</b><div class="mini muted">Criada em ${h(fmtDate(k.created_at))}</div></div><button class="btn sm outline" data-action="passkeyremove" data-id="${h(k.id)}">Remover chave</button></div>`).join('')||(!problem?'<p>Nenhuma chave cadastrada.</p>':'')}<div class="actions">${supportsPasskeys()&&!problem?'<button class="btn primary" data-action="passkeyregister">Ativar acesso com este aparelho</button>':''}</div>${!supportsPasskeys()?'<p class="note">Este navegador não oferece suporte à chave de acesso. Continue usando e-mail e senha.</p>':''}<p class="mini muted">A chave pertence à sua conta; não concede permissões adicionais nem vincula outro lote. A sincronização entre aparelhos depende do gerenciador de chaves que você escolher.</p>`);
 }
 async function passkeyLogin(){if(DEMO||!supportsPasskeys())throw Error('Use o navegador compatível e a conta online para entrar com uma chave.');try{await signInPasskey(sb);await afterSignIn();}catch(e){renderLogin(e.message);}}
-async function activatePasskey(){if(DEMO||!remoteUser||!supportsPasskeys())throw Error('Entre na sua conta em um aparelho compatível.');await registerPasskey(sb);await showSecurity();message('Chave de acesso cadastrada. Na próxima entrada você pode escolher Entrar com chave de acesso.');}
+async function activatePasskey(){if(DEMO||!remoteUser||!supportsPasskeys())throw Error('Entre na sua conta em um aparelho compatível.');await registerPasskey(sb);await showSecurity();message('Chave de acesso cadastrada. Na próxima entrada você pode escolher Entrar com digital, Face ID ou PIN.');}
 
 function showCommunityForm(id,month=null,context='condominio'){assertAdmin();const c=store.community_items.find(c=>c.id===id)||{period_id:month,document_kind:month?'conta_energia':'geral',context};showModal(id?'Editar informação':'Publicar no Vida no Pontal',`<form id="community-form" data-entry-id="${h(c.id||uuid())}"><div class="field"><label>Área da publicação</label><select name="context"><option value="condominio" ${c.context!=='solar'?'selected':''}>Condomínio / documentos do mês</option><option value="solar" ${c.context==='solar'?'selected':''}>Investimento solar — notas e comprovantes</option></select></div><div class="form-grid">${field('title','Título',c.title||'','text',false,'required maxlength="160"')}<div class="field"><label>Categoria</label><select name="category">${Object.entries(COMMUNITY_CATEGORIES).map(([value,label])=>`<option value="${value}" ${c.category===value?'selected':''}>${h(label)}</option>`).join('')}</select></div><div class="field"><label>Competência do documento</label><select name="period_id"><option value="">Documento geral, sem mês</option>${store.periods.slice().sort((a,b)=>b.id.localeCompare(a.id)).map(p=>`<option value="${p.id}" ${c.period_id===p.id?'selected':''}>${h(labelMonth(p.id))}</option>`).join('')}</select></div><div class="field"><label>Tipo de documento</label><select name="document_kind">${Object.entries(DOCUMENT_KINDS).map(([v,l])=>`<option value="${v}" ${c.document_kind===v?'selected':''}>${h(l)}</option>`).join('')}</select></div>${field('event_date','Data do evento, se houver',c.event_date||'','date')}${field('url','Endereço externo, se houver',c.url||'','url')}</div><div class="field"><label>Texto / orientações</label><textarea name="body" maxlength="12000" rows="6">${h(c.body||'')}</textarea></div><div class="field"><label>Documento PDF ou imagem — até 5 MB</label><input type="file" name="document" accept="application/pdf,image/jpeg,image/png,image/webp"></div>${c.document_name?`<p>Anexo atual: ${h(c.document_name)}. Um novo arquivo substituirá o anexo exibido.</p><label><input type="checkbox" name="remove_document"> Retirar o anexo desta publicação</label>`:''}<p><label><input type="checkbox" name="published" ${c.lot_map_layout?'disabled':''} ${c.published!==false?'checked':''}> Disponibilizar a todos os condôminos cadastrados</label></p><button class="btn primary" type="submit">Salvar informação</button></form>`,true);}
 async function saveCommunity(form){assertAdmin();const d=getForm(form),old=store.community_items.find(c=>c.id===form.dataset.entryId)||{},row={id:form.dataset.entryId,title:d.title.trim(),category:d.category,context:d.context||'condominio',body:d.body||'',url:(d.url||'').trim(),event_date:d.event_date||null,period_id:d.period_id||null,document_kind:d.document_kind||'geral',published:form.elements.published.checked,updated_at:new Date().toISOString(),document_path:old.document_path||null,document_name:old.document_name||null};const errors=communityErrors(row);if(errors.length)throw Error(errors.join(' '));if(form.elements.remove_document?.checked){row.document_path=null;row.document_name=null;}
@@ -3411,7 +3414,7 @@ async function openCollector({offline,standalone=false}={}){
  }catch(error){if(workingProfile==='caretaker')throw error;host.textContent=error.message;}
 }
 function renderRondaSignup(){
- authLayout('<h2>Conta para fazer leituras</h2><p>Crie uma conta com o seu e-mail. Depois da confirmação, o síndico ou o técnico poderá autorizar a coleta.</p><form id="ronda-signup-form"><label class="field">E-mail<input name="email" type="email" autocomplete="email" required></label><label class="field">Senha com pelo menos 12 caracteres<input name="password" type="password" minlength="12" autocomplete="new-password" required></label><label class="field">Confirme a senha<input name="confirmation" type="password" minlength="12" autocomplete="new-password" required></label><button class="btn primary" type="submit">Criar conta</button></form><button class="btn light" data-action="loginview">Já tenho conta</button>');
+ authLayout('<h2>Conta para fazer leituras</h2><p>Crie uma conta com o seu e-mail. Depois da confirmação, o síndico ou o técnico poderá autorizar a coleta.</p><form id="ronda-signup-form"><label class="field">E-mail<input name="email" type="email" autocomplete="email" required></label><label class="field">Crie sua senha<input name="password" type="password" autocomplete="new-password" required></label><label class="field">Confirme a senha<input name="confirmation" type="password" autocomplete="new-password" required></label><button class="btn primary" type="submit">Criar conta</button></form><button class="btn light" data-action="loginview">Já tenho conta</button>');
 }
 async function signupCollector(e){
  e.preventDefault();
@@ -3419,9 +3422,9 @@ async function signupCollector(e){
  if(button.disabled)return;
  button.disabled=true;
  try{
-  if(d.password!==d.confirmation||d.password.length<12)throw Error('Confira a senha e a confirmação.');
+  const errors=passwordErrors(d.password,d.confirmation);if(errors.length)throw Error(errors.join(' '));
   const {data,error}=await sb.auth.signUp({email:d.email.trim(),password:d.password,options:{emailRedirectTo:new URL('index.html',location.href).href}});
-  if(error)throw Error(error.status===429?'Muitas solicitações. Tente mais tarde.':'Não foi possível criar a conta. Se já tiver cadastro use o login.');
+  if(error)throw Error(passwordServiceMessage(error)||(error.status===429?'Muitas solicitações. Tente mais tarde.':'Não foi possível criar a conta. Se já tiver cadastro use o login.'));
   if(data.session){if(await loadWithEntry()!==false)render();return;}
   authLayout('<h2>Confira seu e-mail</h2><p>Depois de confirmar, informe ao síndico ou ao técnico o e-mail da conta para receber a autorização de coleta.</p><button class="btn primary" data-action="loginview">Voltar à tela de entrada</button>');
  }catch(error){message(error.message);}finally{button.disabled=false;}
@@ -3896,7 +3899,8 @@ function guideProfile(form){
  const show=i=>{
   current=i;
   steps.forEach((step,index)=>step.fields.forEach(field=>field.hidden=index!==i));
-  $('#profile-step-count').textContent=`Seus dados · ${i+1} de ${steps.length}`;
+  $('#profile-step-count').textContent=`Cadastro · Dados pessoais · ${i+1} de ${steps.length}`;
+  const note=$('#profile-next-steps');if(note)note.hidden=i!==0;
   nextHeading(heading,steps[i].title);stepError(form,'');
   button.textContent=i===steps.length-1?'Salvar meus dados':'Continuar';
  };
@@ -3917,7 +3921,7 @@ function guideProfile(form){
 }
 function renderRequiredProfile() {
  const owner=profileOwner(),principal=owner.login_user_id===remoteUser?.id;
- guidePage(`<div class="eyebrow" id="profile-step-count"></div><h2 id="profile-step-title" tabindex="-1">Seus dados pessoais</h2>${profileForm(myProfile,{h,principal,demo:false,lots:permittedLots(owner.id).map(l=>l.number),defaultPhone:principal?owner.whatsapp:'',ownership:ownerships.find(o=>o.owner_id===owner.id)})}<p><button class="btn light" data-action="logout">Sair da conta</button></p>`);
+ guidePage(`<div class="eyebrow" id="profile-step-count"></div><h2 id="profile-step-title" tabindex="-1">Seus dados pessoais</h2><p id="profile-next-steps" class="note">Depois dos dados pessoais e da foto, o Pontal vai orientar o envio do documento e o nome do rancho, quando necessários.</p>${profileForm(myProfile,{h,principal,demo:false,lots:permittedLots(owner.id).map(l=>l.number),defaultPhone:principal?owner.whatsapp:'',ownership:ownerships.find(o=>o.owner_id===owner.id)})}<p><button class="btn light" data-action="logout">Sair da conta</button></p>`);
  const form=$('#personal-profile-form');form.dataset.owner=owner.id;
  if(myProfile.photo_path)form.dataset.currentPhoto=myProfile.photo_path;
  form.querySelector('[type=submit]').insertAdjacentHTML('beforebegin','<p data-step-error role="alert" class="note alert" hidden></p>');

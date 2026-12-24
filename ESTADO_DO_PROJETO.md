@@ -1,3 +1,7 @@
+## 0.3.125 · Primeiro acesso e convite (melhoria 184 — preparação)
+
+Segundo incremento da avaliação «O primeiro uso do Pontal» (24/12): preparação em homologação. O convite individual e primeiro acesso apresentam a mesma lista do que separar, incluindo documento frente/verso e foto. O guia HTML/PDF foi atualizado. Cadastro e redefinição de senha não exigem 12 caracteres nem combinação adicional na interface; a configuração efetiva do Supabase Auth ainda precisa ser conferida no painel autenticado (sem alteração de produção). Retorno do e-mail evita redigitar quando a conta é conhecida; preserva o convite e as permissões. Identificação visual das etapas pessoais, documento e rancho, miniaturas identificadas e substituição de um lado da foto. Próxima fase: mapa, pesquisa e Pix. Recursos guardados permanecem intocados.
+
 ## 0.3.124 · Usabilidade financeira (melhoria 183 — publicada 24/12/2026)
 
 Primeiro incremento da avaliação «O primeiro uso do Pontal» (24/12). Publicada após autorização de Fábio, implantação GitHub Pages #153 concluída com sucesso, sem migração: identificação do balancete gerencial, confirmação do intervalo de movimentos e distinção da posição das pendências, imagem de inadimplência no painel móvel e previsão de abatimentos no recebimento. Demais etapas de usabilidade permanecem pendentes. Recursos guardados (Pontal Conecta, caronas, notícias etc.) excluídos do escopo por solicitação expressa do administrador.

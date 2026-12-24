@@ -1,3 +1,7 @@
+## 0.3.125 · Primeiro acesso e convite (melhoria 184 — preparação)
+
+Uma fonte de verdade para a lista de preparação do cadastro: convite-link.js. Reuso em página, mensagem, primeiro acesso e guia. A interface valida somente senha preenchida/confirmada; regras efetivas de aceitação continuam no Supabase Auth, com mensagens traduzidas. Não reduzir confirmação de e-mail, limites de requisição, permissões ou RLS; não armazenar senha nem e-mail adicional no aparelho. Manter sessão e códigos de convite existentes. Nenhuma migração. Rollback: republicar 0.3.124; se a configuração de senha do serviço for alterada à parte, documentar e restaurar só mediante decisão explícita.
+
 ## 0.3.124 · Usabilidade financeira (melhoria 183 — publicada 24/12/2026)
 
 Revisão da experiência por etapas: mexer somente nos recursos ativos; não reativar nem refatorar guardados. Um documento por finalidade, mesmo gerador, com período confirmado. Não transformar posição atual em saldo histórico sem auditoria: o relatório deixa ambas as datas explícitas. Previsão de recebimento não grava nem recalcula regras; simula em memória com o próprio razão e mantém a confirmação original e a RPC existentes. Mover, não duplicar, a ação de imagem no painel de débitos. Rollback: republicar 0.3.123; nenhuma migração.

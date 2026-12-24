@@ -31,18 +31,20 @@
       <button id="send" type="submit">Enviar link de recuperação</button>
     </form>
     <form id="reset-form" class="hidden">
-      <label for="password">Nova senha (mínimo de 12 caracteres)</label><input type="password" id="password" autocomplete="new-password" minlength="12" required>
-      <label for="confirm">Confirme a nova senha</label><input type="password" id="confirm" autocomplete="new-password" minlength="12" required>
+      <label for="password">Nova senha</label><input type="password" id="password" autocomplete="new-password" required>
+      <label for="confirm">Confirme a nova senha</label><input type="password" id="confirm" autocomplete="new-password" required>
       <button id="save" type="submit">Salvar nova senha</button>
     </form>
     <div id="feedback" class="note hidden" role="status" aria-live="polite"></div>
-    <small>Nunca informe sua senha a outras pessoas. A recuperação é feita diretamente pelo serviço de autenticação do Supabase.</small>
+    <p><a href="index.html">Voltar ao Pontal</a></p>
+    <small>Nunca informe sua senha a outras pessoas.</small>
   </main>
   <script type="module">
+    import {passwordErrors,passwordServiceMessage} from './acesso.js';
     const $ = (id) => document.getElementById(id);
     const feedback = (text,error=false) => { $('feedback').textContent=text; $('feedback').className='note'+(error?' error':''); };
     const showRequest=()=>{ $('request-form').classList.remove('hidden');$('reset-form').classList.add('hidden');$('help').textContent='Informe seu e-mail cadastrado para receber um novo link de recuperação.'; };
-    const showReset=()=>{ $('request-form').classList.add('hidden');$('reset-form').classList.remove('hidden');$('help').textContent='Confirme sua nova senha para concluir a recuperação.'; };
+    const showReset=()=>{ $('request-form').classList.add('hidden');$('reset-form').classList.remove('hidden');$('help').textContent='Escolha sua nova senha e digite-a novamente para confirmar.'; };
     const config=window.PONTAL_CONFIG || {};
     if(!config.supabaseUrl || !config.supabaseAnonKey){ feedback('Configuração do Supabase ausente. Entre em contato com o administrador.',true); throw Error('config missing'); }
     const { createClient } = await import('./vendor/supabase.js');
@@ -67,22 +69,21 @@
         const {error}=await supabase.auth.resetPasswordForEmail($('email').value.trim(),{redirectTo:destination});
         if(error)throw error;
         feedback('Se o e-mail estiver cadastrado, você receberá um novo link. Abra apenas a mensagem mais recente.');
-      }catch(e){feedback('Não foi possível enviar o link: '+(e.message||'erro de conexão'),true);}
+      }catch(e){feedback(e.status===429?'O envio de e-mail está temporariamente pausado. Aguarde e tente novamente.':'Não foi possível enviar o link. Confira o e-mail e sua conexão e tente novamente.',true);}
       finally{btn.disabled=false;}
     });
     $('reset-form').addEventListener('submit',async(event)=>{
       event.preventDefault();const pass=$('password').value;
-      if(pass.length<12)return feedback('A senha precisa ter pelo menos 12 caracteres.',true);
-      if(pass!==$('confirm').value)return feedback('As duas senhas não coincidem.',true);
+      const errors=passwordErrors(pass,$('confirm').value);if(errors.length)return feedback(errors.join(' '),true);
       const btn=$('save');btn.disabled=true;
       try{
         const {error}=await supabase.auth.updateUser({password:pass});
         if(error)throw error;
         feedback('Senha alterada com sucesso. Volte ao aplicativo e entre com seu e-mail e a nova senha.');
         $('reset-form').classList.add('hidden');
-        await supabase.auth.signOut();
+        try{await supabase.auth.signOut();}catch{/* A senha já foi atualizada. */}
         history.replaceState(null,'','./recuperar-acesso.html');
-      }catch(e){feedback('Não foi possível alterar a senha: '+(e.message||'erro inesperado'),true);}
+      }catch(e){feedback(passwordServiceMessage(e)||'Não foi possível alterar a senha. Confira o link e tente novamente. Se expirou, solicite outro.',true);}
       finally{btn.disabled=false;}
     });
   </script>
