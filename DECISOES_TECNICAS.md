@@ -1,3 +1,7 @@
+## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — em revisão)
+
+Gravar salva o cadastro. Somente instalação detectada, abertura como aplicativo ou confirmação explícita do ícone permite concluir. A declaração local não altera a medição de abertura pelo ícone. A busca usa destinos do perfil e dados autorizados da planta. Seleção de Pix guarda só identificadores na sessão e recalcula pelo razão. O recibo usa o recebimento de quitação existente.
+
 ## 0.3.125 · Primeiro acesso e convite (melhoria 184 — publicada em 24/12/2026)
 
 Uma fonte de verdade para a lista de preparação do cadastro: convite-link.js. Reuso em página, mensagem, primeiro acesso e guia. A interface valida somente senha preenchida/confirmada; regras efetivas de aceitação continuam no Supabase Auth, com mensagens traduzidas. Não reduzir confirmação de e-mail, limites de requisição, permissões ou RLS; não armazenar senha nem e-mail adicional no aparelho. Manter sessão e códigos de convite existentes. Nenhuma migração. Rollback: republicar 0.3.124; se a configuração de senha do serviço for alterada à parte, documentar e restaurar só mediante decisão explícita.

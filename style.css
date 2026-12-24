@@ -1261,3 +1261,21 @@ dialog.lot-person-viewer::backdrop{background:#102a29e8}
 @media screen and (max-width:760px), screen and (max-height:540px) and (max-width:1024px){
  [data-theme="dark"] .shell .main .plan-page{background:var(--surface,#1d333d)}
 }
+
+/* Primeiro acesso, busca, planta e pagamento */
+[data-resume-install][hidden],.payment-selection [data-pix-status]:empty{display:none!important}
+.resident-cover .resident-map-line,.map-find{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.resident-cover .resident-map-line .btn{min-height:44px;padding:8px 14px}
+.home-search .field{margin:0}
+.home-search input,.map-find input{width:100%;min-width:0;max-width:100%;font-size:max(16px,1rem)}
+.map-find{flex:none;padding:6px 10px}
+.map-find input{flex:1 1 155px;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:9px}
+[data-map-status]{padding:4px 10px;overflow-wrap:anywhere}
+.invoice-action,.payment-selection{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:18px;overflow-wrap:anywhere}
+.payment-selection :is(p,h2){margin:0}
+.payment-selection .pixtext{white-space:normal;overflow-wrap:anywhere;word-break:break-all;user-select:all;-webkit-user-select:all;max-width:100%}
+.payment-selection canvas{max-width:100%;height:auto!important;justify-self:center}
+.payment-selection .balance-row{flex-wrap:wrap}
+.payment-selection summary{cursor:pointer;padding:10px 0}
+#select-payment-form output{display:block;font-size:1.15em;font-weight:bold}
+#select-payment-form .btn,.invoice-action .btn,.payment-selection .btn{width:100%;white-space:normal}

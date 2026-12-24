@@ -27,7 +27,7 @@ export function profileForm(profile, { h, lots, principal, demo, defaultPhone = 
       </div>
       <input id="profile-camera" name="camera_photo" type="file" accept="image/*" capture="user" hidden>
       <input id="profile-gallery" name="gallery_photo" type="file" accept="image/*" hidden>
-      <small id="profile-photo-status" role="status">${profile.photo_path ? 'Foto cadastrada. Se quiser, você pode trocar.' : 'A foto é obrigatória para concluir seu cadastro.'}</small>
+      <small id="profile-photo-status" role="status">${profile.photo_path ? 'Foto cadastrada. Se quiser, você pode trocar.' : 'Escolha uma foto do rosto para continuar.'}</small>
     </fieldset>`}
     <button class="btn primary" type="submit">Salvar meus dados</button>
   </form>`;
@@ -44,7 +44,7 @@ export function bindPortrait(form) {
     input.addEventListener('change', () => {
       if (!input.files.length) return;
       other.value = '';
-      status.textContent = 'Foto selecionada. Salve seus dados para concluir.';
+      status.textContent = 'Foto selecionada. Grave seus dados para continuar.';
       const preview = document.createElement('img');
       const localUrl = URL.createObjectURL(input.files[0]);
       preview.className = 'profile-portrait';preview.width = 90;preview.height = 120;preview.alt = 'Prévia da sua foto';
@@ -118,7 +118,7 @@ export function ownershipForm(ownership,{h}){
 }
 
 export const IDENTITY_BUCKET = 'pontal-identity-documents';
-export function identityForm(){
+export function identityForm(label='Enviar documento'){
  return `<form id="identity-documents-form">
   <div class="actions"><button class="btn primary" type="button" id="identity-camera">Tirar fotos</button>
    <button class="btn outline" type="button" id="identity-saved">Escolher arquivo salvo</button></div>
@@ -130,7 +130,7 @@ export function identityForm(){
   <p class="mini">Use duas fotos, uma imagem com os dois lados ou um PDF com uma ou duas páginas. O Pontal salva as imagens das páginas.</p>
   <p role="status"></p><div id="identity-preview"></div>
   <label id="identity-check" hidden><input type="checkbox" name="both"> Conferi que a frente e o verso estão completos e legíveis.</label>
-  <button class="btn primary" type="submit" disabled>Enviar documento</button></form>`;
+  <button class="btn primary" type="submit" disabled>${label}</button></form>`;
 }
 
 async function renderDocumentPDF(file){

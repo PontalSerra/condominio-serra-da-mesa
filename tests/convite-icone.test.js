@@ -32,8 +32,14 @@ test('Cadastro, senha, chave e sessão retomada usam o mesmo convite',()=>{
  d.run().invitePhone();assert.equal(d.modals.length,2);
 });
 test('Sem convite no computador, no app, em cadastros pendentes ou perfis de serviço',()=>{
- for(const opt of [{role:'admin'},{collectorScreen:true},{registrationGate:{}},{profileRequired:true},{identityRequired:true},{ranchRequired:true},{navigator:{userAgent:'iPhone',standalone:true}},{window:{matchMedia:()=>({matches:true})}},{navigator:{userAgent:'Windows'}},{remoteUser:null},{localStorage:{getItem(){return '1'}}}]){
+ for(const opt of [{role:'admin'},{collectorScreen:true},{registrationGate:{}},{profileRequired:true},{identityRequired:true},{ranchRequired:true},{navigator:{userAgent:'Windows'}},{remoteUser:null},{localStorage:{getItem(){return '1'}}}]){
   const d=device('Android',opt);d.run().invitePhone();assert.equal(d.modals.length,0);
+ }
+});
+test('Aplicativo aberto pelo ícone não repete o convite e permite concluir',()=>{
+ for(const opt of [{navigator:{userAgent:'iPhone',standalone:true}},{window:{matchMedia:()=>({matches:true})}}]){
+  const d=device('Android',opt);d.run().invitePhone();
+  assert.equal(d.modals.length,1);assert.match(d.modals[0],/>Concluir</);assert.doesNotMatch(d.modals[0],/Instalar agora/);
  }
 });
 test('WhatsApp, iPhone e Chrome recebem instruções próprias e endereço sem convite',async()=>{
@@ -63,5 +69,17 @@ test('Painel separa por conta e não expõe o indicador fora do painel técnico'
 test('Ações do convite e do tutorial disponíveis sem permissão administrativa',()=>{
  const allowed=app.match(/const readActions=\[([^\]]+)\]/)[1].split(',').map(x=>x.replaceAll("'",""));
  for(const action of ['installapp','phone-already','closemodal','copy'])assert.ok(allowed.includes(action),action);
- assert.match(app,/case 'phone-already':rememberInstall\(\);hideModal\(\);break/);
+ assert.ok(allowed.includes('finish-setup'));
+ assert.match(app,/case 'phone-already':rememberInstall\(\);if\(pendingSetup\(\)\)finishSetupDialog\(\);else hideModal\(\);break/);
+ assert.match(app,/case 'finish-setup':if\(installedHere\|\|phoneStandalone\(\)\)/);
+});
+
+test('Android: adiar ou aceitar o pedido sem confirmação ainda não conclui a instalação',async()=>{
+ for(const outcome of ['dismissed','accepted']){
+  const d=device('Android Chrome/130',{updates:{hasInstallPrompt:()=>true,install:async()=>({outcome})}});
+  const f=d.run();f.installAfterSignup();await f.startPhoneInstall('android');
+  assert.equal(d.map.get(INSTALL_SKIP_KEY+'.pending.exemplo'),'1');
+  assert.equal(d.map.has(INSTALL_SKIP_KEY+'.installed'),false);
+  assert.doesNotMatch(d.modals.join(''),/>Concluir</);
+ }
 });

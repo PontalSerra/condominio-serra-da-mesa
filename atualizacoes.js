@@ -37,5 +37,5 @@ export function watchUpdates({navigator:nav=globalThis.navigator,window:win=glob
    doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible'&&nav.onLine)registration.update().catch(()=>{});});
   }catch{notify('Não foi possível preparar a atualização do aplicativo. A página continua disponível online.');}
  }
- return {start,check,apply,hasInstallPrompt:()=>!!prompt,async install(){if(!prompt){win.location.href='instalar.html';return;}const p=prompt;prompt=null;await p.prompt();await p.userChoice;}};
+ return {start,check,apply,hasInstallPrompt:()=>!!prompt,async install(){if(!prompt){win.location.href='instalar.html';return;}const p=prompt;prompt=null;await p.prompt();return await p.userChoice;}};
 }

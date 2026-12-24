@@ -183,7 +183,17 @@ function showPersonPortrait(panel,trigger,plan,group,lot,person,src,ranch,h){
  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
 }
 
-export async function mountLotMap(host,{doc,plan:communityPlan,lots,people,renewPhotos,photo,h,showModal,ranchError,ownerGroup}) {
+const lotRef=n=>String(n).toUpperCase().replace(/[\s-]/g,'').replace(/^0+(?=\d)/,'');
+const mapText=s=>String(s||'').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').trim();
+export function findMapGroups(groups,people,query){
+ const term=mapText(query).replace(/^lotes?\s*/,'');
+ if(!term)return groups;
+ const ref=lotRef(term);
+ if(/^\d+[AB]?$/.test(ref))return groups.filter(g=>keysOf(g).includes(ref)||g.lots.some(l=>lotRef(l.number)===ref));
+ return groups.filter(g=>g.lots.some(l=>people(l).some(p=>[p.ranch,p.lotName,p.name].some(value=>mapText(value).includes(term)))));
+}
+
+export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mine=[],people,renewPhotos,photo,h,showModal,ranchError,ownerGroup}) {
  const layout=doc?.lot_map_layout, plan=communityPlan||layout?.plan;
  const validDoc=communityPlan!=null || (doc && doc.published===false && doc.document_path && layout?.path===doc.document_path);
  if(!validDoc || !plan ||
@@ -197,7 +207,12 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,people,renew
   await renewPhotos();
   if(!host.isConnected)return;
   const groups=lotGroups(lots,plan.parcels,ownerGroup);
-  host.innerHTML=`<div class="plan-controls"><label>Localizar lote<select data-lot-pick><option value="">Escolha o número</option>${groups.map(g=>`<option value="${h(g.key)}">${h(title(g))}</option>`).join('')}</select></label>
+  const own=groups.filter(g=>g.lots.some(l=>mine.some(n=>lotRef(n)===lotRef(l.number))));
+  host.innerHTML=`<div class="map-find">
+   <input type="search" aria-label="Buscar lote, rancho ou nome" placeholder="Lote, rancho ou nome" autocomplete="off" data-map-find>
+   ${own.length?'<button class="btn outline" type="button" data-map-mine>Meu lote</button>':''}</div>
+   <div role="status" data-map-status hidden></div>
+   <div class="plan-controls"><label>Localizar lote<select data-lot-pick><option value="">Escolha o número</option></select></label>
    <div class="plan-zoom" role="group" aria-label="Tamanho da planta"><button type="button" data-zoom="-1" aria-label="Diminuir planta" disabled>−</button><output>100%</output><button type="button" data-zoom="1" aria-label="Ampliar planta">+</button></div></div>
    <p class="plan-hint">Toque em um lote para ver as fotos, os nomes e o rancho.</p>
    <div class="plan-frame"><div class="plan-scroll" tabindex="0" aria-label="Planta ampliável, com rolagem"><div class="plan-sheet"></div></div>
@@ -250,7 +265,25 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,people,renew
     showPersonPortrait(panel,trigger,plan,group,lot,p,src,p.ranch||(ranches.length===1?ranches[0]:''),h);
    });
   }
-  pick.onchange=()=>{if(pick.value)open(pick.value,true);};
+  const search=host.querySelector('[data-map-find]'),status=host.querySelector('[data-map-status]');
+  function locate(results,filtered){
+   opening++;
+   const match=filtered&&results.length===1?results[0]:null;
+   selected=match?.key||'';mark();
+   pick.replaceChildren(new Option(results.length?'Escolha o número':'Nenhum lote encontrado',''),
+    ...results.map(g=>new Option(title(g),g.key)));
+   pick.value=selected;
+   status.hidden=!filtered;
+   status.textContent=!filtered?'':match?heading(match)+' em destaque. Toque no lote para ver os detalhes.':results.length?'Escolha um dos '+results.length+' resultados abaixo.':'Nenhum lote encontrado. Confira o número ou o nome.';
+   if(match)sheet.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  search.oninput=()=>locate(findMapGroups(groups,people,search.value),!!search.value.trim());
+  search.onkeydown=e=>{if(e.key==='Enter'&&selected){e.preventDefault();open(selected,true);}};
+  const myButton=host.querySelector('[data-map-mine]');
+  if(myButton)myButton.onclick=()=>{search.value='';locate(own,true);};
+  search.value=target;search.oninput();
+  pick.onchange=()=>{if(pick.value){status.hidden=true;open(pick.value,true);}};
+
   function zoomAt(value, anchorX, anchorY, screenX, screenY){
    scale=Math.max(1,Math.min(3,value));
    sheet.style.setProperty('--plan-size',scale*100+'%');

@@ -114,6 +114,122 @@ try{
  await guide.locator('#registration-preparation li').first().waitFor();
  assert.deepEqual(await guide.locator('#registration-preparation li').allTextContents(),checklist);
  if(process.env.GUIDE_PDF)await guide.pdf({path:process.env.GUIDE_PDF,printBackground:true,preferCSSPageSize:true});
+ // Acesso isolado: exercitar os mesmos controles sem criar uma conta nem acessar o banco.
+ const mobile=await context.newPage();
+ mobile.on('pageerror',e=>errors.push(e.message));
+ mobile.setDefaultTimeout(5500);
+ await mobile.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:'iPhone Safari/605.1'}));
+ await mobile.route('**/app.js',async route=>{
+  const body=await readFile(new URL('app.js',root),'utf8');
+  await route.fulfill({contentType:'text/javascript',body:body+`
+   window.startFixture=()=>{
+    role='owner';currentOwnerId='o';remoteUser={id:'fake'};active='inicio';
+    store=freshDemo();for(const key of TABLES)store[key]??=[];
+    currentOwnerId=store.owners[0].id;
+    document.querySelector('#app').innerHTML='<div class="shell resident-shell resident-home"><main class="main">'+portalHome()+'</main></div><div id="modal-root"></div>';
+    setupSearch(document.querySelector('#app'));
+    installAfterSignup();
+   };
+  `});
+ });
+ await mobile.goto(origin+'/index.html');
+ await mobile.locator('#login-form').waitFor();
+ await mobile.evaluate(()=>window.startFixture());
+ const setup=mobile.locator('.phone-setup');
+ assert.equal(await setup.locator('[data-action=finish-setup]').count(),0);
+ for(const theme of ['light','sun','garden','dark']){
+  const contrast=await setup.evaluate((host,theme)=>{
+   document.documentElement.dataset.theme=theme;
+   const primary=getComputedStyle(host.querySelector('[data-action=installapp]'));
+   const secondary=getComputedStyle(host.querySelector('[data-action=closemodal]'));
+   const luminance=color=>color.match(/\d+/g).slice(0,3).reduce((sum,n,i)=>{
+    const x=Number(n)/255;
+    return sum+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+   },0);
+   const ratio=style=>{
+    const a=luminance(style.color),b=luminance(style.backgroundColor);
+    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   };
+   return [ratio(primary),ratio(secondary),primary.backgroundColor!==secondary.backgroundColor];
+  },theme);
+  assert(contrast[0]>=4.5&&contrast[1]>=4.5&&contrast[2],theme+': '+contrast.join(', '));
+ }
+ await setup.locator('[data-action=installapp]').click();
+ assert.match(await setup.innerText(),/Adicionar à Tela de Início/);
+ await setup.getByText('Fazer depois').click();
+ await mobile.locator('[data-resume-install]').click();
+ await setup.getByText('Já tenho o ícone').click();
+ await setup.getByText('Concluir').click();
+ assert.equal(await mobile.locator('[data-resume-install]').isVisible(),false);
+ await mobile.evaluate(()=>{window.startFixture();window.dispatchEvent(new Event('appinstalled'));});
+ await setup.getByText('Concluir').click();
+ await mobile.evaluate(async()=>{
+  const {mountLotMap}=await import('./mapa-lotes.js');
+  const host=document.createElement('div');document.querySelector('#app').replaceChildren(host);
+  const plan={road:[[0,0],[100,0],[100,5],[0,5]],lakeSide:[[0,60],[50,60],[100,60]],
+   parcels:{4:[[0,5],[50,5],[50,60],[0,60]],5:[[50,5],[100,5],[100,60],[50,60]]}};
+  const lots=['4','5'].map(number=>({number,map_group:'a',people:[{name:'João',ranch:'Rancho Azul'}]}));
+  await mountLotMap(host,{plan,lots,mine:['4'],target:'5',people:l=>l.people,photo:()=>null,h:String,renewPhotos:async()=>{},showModal:()=>{}});
+ });
+ const chosen=mobile.locator('[data-map-lot].selected');
+ assert.equal(await chosen.count(),1);
+ await mobile.locator('[data-map-find]').fill('azul');
+ assert.equal(await chosen.count(),1);
+ await mobile.locator('[data-map-find]').fill('14');
+ assert.equal(await chosen.count(),0);
+ await mobile.locator('[data-map-mine]').click();
+ assert.equal(await chosen.count(),1);
+ await mobile.close();
+ const demo=await context.newPage();
+ demo.on('pageerror',e=>console.error('Demonstração:',e.message));
+ demo.on('pageerror',e=>errors.push(e.message));
+ demo.setDefaultTimeout(8500);
+ await demo.route('**/config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.PONTAL_CONFIG={};'}));
+ await demo.addInitScript(()=>{
+  const amounts=[246,286,90],months=['2026-09','2026-10','2026-11'];
+  const seed={owners:[{id:'o',name:'Pessoa Teste',opening_balance:0,opening_balance_reviewed:true,active:true}],lots:[{id:'lot',owner_id:'o',number:'4',built:true}],
+   periods:months.map(id=>({id,status:'closed',due_date:id+'-20',water_unit_confirmed:true,water_divisor:1})),
+   invoices:months.map((period_id,i)=>({id:'a'+i,owner_id:'o',period_id,current_amount:amounts[i],items:[{amount:amounts[i],label:'Teste',code:'fee'}],due_date:period_id+'-20',snapshot:{owner_name:'Teste',lot_numbers:['4']}})),
+   payments:[{id:'p',owner_id:'o',amount:90,paid_at:'2026-11-22',method:'pix',debt_targets:['a2']}],
+   payment_config:[{id:1,pix_enabled:true,pix_key:'teste@example.invalid',pix_name:'TESTE',pix_city:'TESTE'}]};
+  localStorage.setItem('pontal_da_serra_demo_v031',JSON.stringify(seed));
+ });
+ await demo.goto(origin+'/');
+ await demo.locator('[data-action=toggle]').first().evaluate(el=>el.click());
+ const search=demo.locator('#resident-search');
+ await search.fill('lote 4');
+ await demo.locator('.home-search [data-id=mapalotes]').click();
+ await demo.locator('.plan-page [data-pontal-back]').click();
+ assert.equal(await search.inputValue(),'lote 4');
+ await demo.locator('[data-clear-search]').click();
+ await search.fill('ata');
+ assert.equal(await demo.locator('.home-search [data-entry]:visible').count(),1);
+ await search.fill('Pix');
+ await demo.locator('.home-search [data-id=faturas]').click();
+ const selection=demo.locator('#select-payment-form');
+ await selection.locator('[value=a0]').check();await selection.locator('[value=a1]').check();
+ assert.match(await selection.locator('output').innerText(),/2 faturas.*532,00/);
+ await selection.locator('[value=a0]').uncheck();
+ assert.match(await selection.locator('output').innerText(),/286,00/);
+ await selection.locator('[type=submit]').click();
+ const pix=demo.locator('.payment-selection');
+ await pix.locator('summary').click();
+ for(const width of [320,360,390,430,768,1280]){
+  await demo.setViewportSize({width,height:844});
+  for(const size of ['normal','grande','maior']){
+   await demo.evaluate(s=>document.documentElement.dataset.texto=s,size);
+   assert(await pix.evaluate(el=>el.scrollWidth<=el.clientWidth+3),'Pix excede a tela '+width+' '+size);
+  }
+ }
+ await demo.locator('#modal-root [data-pontal-back]').click();
+ assert.equal(await selection.locator('[value=a1]').isChecked(),true);
+ await demo.locator('[data-action=invoice][data-id=a0]').click();
+ assert.equal(await demo.locator('#modal-root [data-action=paydebt]').count(),1);
+ await demo.locator('#modal-root [data-pontal-back]').click();
+ await demo.locator('[data-action=invoice][data-id=a2]').click();
+ assert.equal(await demo.locator('#modal-root [data-action=paydebt]').count(),0);
+ assert.equal(await demo.locator('.invoice-action [data-action=paymentreceipt]').count(),1);
+ await demo.close();
  assert.deepEqual(errors,[]);
  console.log('Convite, cadastro, confirmação, retorno, conta de leitura, recuperação e guia validados com autenticação fictícia.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
