@@ -24,8 +24,9 @@ const aliases={
  seguranca:'face id entrar digital pin senha chave de acesso',eleicoes:'votar votação'
 };
 export const normalize=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();
-export function matches(id,label,input){
- const target=normalize(label+' '+(aliases[id]||''));
+export function matches(id,label,input,{admin=false}={}){
+ const adminTerms=admin&&id==='relatorios'?' balancete financeiro gerencial inadimplência inadimplentes devedores débitos vencidos':'';
+ const target=normalize(label+' '+(aliases[id]||'')+adminTerms);
  return normalize(input).split(/\s+/).filter(w=>!['a','o','de','do','da','meu','minha','quero','ver','um','uma'].includes(w)).every(w=>target.includes(w));
 }
 export function linkButton(id,label,action='nav'){
@@ -41,7 +42,7 @@ export function menu(items,{owner,online,person,tech,prefs}){
  const groupIds=(title,ids)=>group(title,ids.map(link).join(''));
  const profile=person?linkButton('pessoal','Meu cadastro','personalprofile'):'';
  const election=owner&&person&&online?'<a data-entry data-id="eleicoes" href="eleicoes.html">Eleições</a>':'';
- return `<section class="card resident-directory simple-menu">
+ return `<section class="card resident-directory simple-menu" data-search-admin="${!owner}">
  <label class="field">O que você procura?<input id="resident-search" type="search" placeholder="Pagar, recibo, água…" autocomplete="off"></label>
  <p id="search-status" role="status" hidden>Não encontrei. Tente outra palavra ou use as opções abaixo.</p>
  ${groupIds(owner?'Minhas contas':'Administração',owner?['pagamentos','consumo','explicacao','solar','faturas']:['leituras','relatorios','mensagens','solar','financeiro','cadastros','cobrancas'])}
@@ -58,7 +59,8 @@ export function setupSearch(host,restore){
  const entries=Array.from(host.querySelectorAll('[data-entry]'));
  const filter=()=>{
   const term=search.value.trim();
-  const hits=entries.filter(item=>matches(item.dataset.id,item.textContent,term));
+  const admin=search.closest('[data-search-admin]')?.dataset.searchAdmin==='true';
+  const hits=entries.filter(item=>matches(item.dataset.id,item.textContent,term,{admin}));
   const empty=hits.length===0;
   host.querySelector('#search-status').hidden=!empty;
   for(const item of entries){
