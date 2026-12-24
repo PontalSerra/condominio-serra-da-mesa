@@ -1,6 +1,6 @@
-## 0.3.124 · Usabilidade financeira (melhoria 183 — preparação)
+## 0.3.124 · Usabilidade financeira (melhoria 183 — publicada 24/12/2026)
 
-Primeiro incremento da avaliação «O primeiro uso do Pontal» (24/12). Preparação em homologação, sem publicação nem migração: identificação do balancete gerencial, confirmação do intervalo de movimentos e distinção da posição das pendências, imagem de inadimplência no painel móvel e previsão de abatimentos no recebimento. Demais etapas de usabilidade permanecem pendentes. Recursos guardados (Pontal Conecta, caronas, notícias etc.) excluídos do escopo por solicitação expressa do administrador.
+Primeiro incremento da avaliação «O primeiro uso do Pontal» (24/12). Publicada após autorização de Fábio, implantação GitHub Pages #153 concluída com sucesso, sem migração: identificação do balancete gerencial, confirmação do intervalo de movimentos e distinção da posição das pendências, imagem de inadimplência no painel móvel e previsão de abatimentos no recebimento. Demais etapas de usabilidade permanecem pendentes. Recursos guardados (Pontal Conecta, caronas, notícias etc.) excluídos do escopo por solicitação expressa do administrador.
 
 ## 0.3.123 · Recibo único e emissão independente
 
