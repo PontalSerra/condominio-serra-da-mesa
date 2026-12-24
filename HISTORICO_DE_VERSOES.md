@@ -1,4 +1,4 @@
-## 0.3.124 · Usabilidade financeira (melhoria 183 — preparação)
+## 0.3.124 · Usabilidade financeira (melhoria 183 — publicada 24/12/2026)
 
 Melhoria 183, proposta 0.3.124: revisão incremental de usabilidade financeira. A prestação de contas financeira passa a ser identificada como Balancete financeiro gerencial, sem segundo relatório. A Central usa a competência escolhida; o Caixa usa o intervalo consultado, com confirmação explícita. A ação de imagem passa para dentro do painel de débitos (inclusive celular). A confirmação de recebimento usa a previsão do razão já existente. Não altera alocações, permissões, recibos ou banco.
 
