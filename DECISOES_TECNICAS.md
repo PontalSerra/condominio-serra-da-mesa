@@ -1,3 +1,7 @@
+## 0.3.124 · Usabilidade financeira (melhoria 183 — preparação)
+
+Revisão da experiência por etapas: mexer somente nos recursos ativos; não reativar nem refatorar guardados. Um documento por finalidade, mesmo gerador, com período confirmado. Não transformar posição atual em saldo histórico sem auditoria: o relatório deixa ambas as datas explícitas. Previsão de recebimento não grava nem recalcula regras; simula em memória com o próprio razão e mantém a confirmação original e a RPC existentes. Mover, não duplicar, a ação de imagem no painel de débitos. Rollback: republicar 0.3.123; nenhuma migração.
+
 ## 0.3.123 · Recibo único e emissão independente
 
 Princípio permanente de manutenção reafirmado pelo administrador: uma finalidade, um fluxo e um modelo oficial. Substituir e remover os componentes obsoletos; não empilhar o antigo e o novo, nem duplicar ações ou documentos. Para pagamentos, um único recibo por recebimento (um PDF com todas as quitações vinculadas, quando houver). O anexo do banco é distinto e discreto; parcial/crédito não recebe carimbo de quitação integral. Reutilizar o mesmo gerador da fatura e consultar apenas dados indispensáveis com RLS; não depender de módulos alheios. Rollback: restaurar 0.3.122 apenas se necessário; sem migração.
