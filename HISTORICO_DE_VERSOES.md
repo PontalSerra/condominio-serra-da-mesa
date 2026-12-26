@@ -1,3 +1,9 @@
+## 0.3.128 · Fase 5 de usabilidade (candidata em revisão, 26/12/2026)
+
+O morador encontra a conta de luz no consumo, recibos no histórico de faturas, busca de documentos e índice do estatuto. Achados e perdidos pede uma foto ao salvar e mantém a anterior na edição. A escolha manual de tema continua disponível junto do ajuste por horário.
+
+A administração pode registrar recebimento, criar aviso ou abrir envios no Início. Mural e cobranças permanecem separados. A conferência mostra público, competência, contato de cobrança e efeitos dos vínculos nos respectivos fluxos. O Caixa sinaliza despesas parecidas e oferece baixar a conta existente. Conselho e ronda indicam o que será decidido ou aplicado.
+
 ## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 
 Avisos ganhou seleção por toque, pesquisa por nome ou lote e conferência do público. O mural identifica a data e a vigência da urgência. A fatura individual tem opção de enviar ou baixar o PDF. Corrigida a seleção de vários meses em Faturas e Pix. Os botões têm relevo mais discreto e as ações dos formulários usam espaçamento para toque.

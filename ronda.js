@@ -1,3 +1,4 @@
+import {themeMenu} from './temas.js';
 import {writePontalWorkbook} from './marca-planilhas.js';
 import {documentBrand} from './marca-documentos.js';
 import {loadSheets} from './planilhas.js';
@@ -95,7 +96,7 @@ export function collectorHome({route,ready,todo,queued,unknown,error='',completi
      ${button('pending','🔊 '+(todo.length?'Ouvir pendências':'Conferir ronda'))}${button('sync','Enviar fotos')}${button('prepare','Atualizar ronda')}</div>
     ${unknown.length?`<p class="note">${unknown.length} foto(s) aguardam identificação. Peça ajuda para identificar o medidor antes de enviá-las.</p><div class="ronda-items">${unknown.map(q=>button('identify','Identificar foto pendente',q.id)).join('')}</div>`:''}
     <h2>Pendências</h2><ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')||'<li>Todos os medidores esperados foram fotografados.</li>'}</ul>`:button('prepare','Preparar ronda','','primary')}
-   ${preferenciasDeToque()}${preferenciaDeLetras()}<div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
+   ${themeMenu()}${preferenciasDeToque()}${preferenciaDeLetras()}<div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
 }
 export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,demo=false}){
  let route=offline||await offlineRoute(user), queued=[], current, cameraStop, syncing=false, screen='main';
@@ -266,6 +267,25 @@ export async function mountResidentPhotos(host,sb,divisorAgua=()=>null){
  mount(host,async(action,id)=>{if(action==='photo'&&photos[id])showPhoto(host,await photoBlob(sb,photos[id].path),photos[id].meter);});
 }
 
+export function rondaApplicationPreview(snapshot,period,divisor){
+ const month=period.split('-').reverse().join('/');
+ // O servidor agrupa leituras individuais por responsável e tipo e ignora grupos incompletos.
+ const rows=[...snapshot.common,...snapshot.individual];
+ const applicable=rows.filter(r=>r.complete!==false);
+ const manual=rows.length-applicable.length;
+ const changed=new Set(applicable.filter(r=>(r.old_previous!=null||r.old_current!=null)&&(r.old_previous!==r.previous||r.old_current!==r.current)));
+ const count=applicable.length;
+ const readings=count===1?'1 leitura':count+' leituras';
+ const values=(kind,previous,current)=>[previous,current].map(v=>h(readingText(kind,v,divisor))).join(' → ');
+ const html=`<p><strong>Competência ${h(month)} · ${readings} para aplicar ao rascunho</strong></p>
+  ${manual?`<p class="note alert">Para conferência manual: ${manual}. Esses valores ficarão como estão no rascunho.</p>`:''}
+  ${rows.length?`<div class="table-wrap report-scroll"><table><thead><tr><th>Destino</th><th>No fechamento</th><th>Da ronda</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${h(r.label||r.owner+' · '+kinds[r.kind])}${changed.has(r)?'<small><strong>Substituição</strong></small>':''}</td><td>${values(r.kind,r.old_previous,r.old_current)}</td><td>${r.complete===false?'Conferência manual':values(r.kind,r.previous,r.current)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${changed.size?`<p class="note alert">Leituras com valores diferentes já lançados: ${changed.size}.</p><label><input type="checkbox" required> Conferi as diferenças e autorizo a substituição dos valores indicados</label>`:''}
+  <p>Ao confirmar, a ronda ficará encerrada para edição. Esta ação não emite faturas nem publica fotos. A publicação é uma etapa separada.</p>`;
+ return {html,submitLabel:count?`Aplicar ${readings} em ${h(month)}`:`Encerrar ronda de ${h(month)} sem aplicar leituras`};
+}
+
 export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,divisorAgua=()=>null}){
  let feed,pane='review';
  const get=async()=>{
@@ -317,9 +337,9 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
     }).join('')}</tbody></table></div>`}
    </div></section>`;
  }
- function form(title,fields,save){
+ function form(title,fields,save,submitLabel='Salvar'){
   const box=host.querySelector('[data-ronda-content]');
-  box.innerHTML=`<h3>${title}</h3><form data-ronda-form>${fields}<div class="actions">${submit('Salvar')}${button('cancel','Cancelar')}</div></form>`;
+  box.innerHTML=`<h3>${title}</h3><form data-ronda-form>${fields}<div class="actions">${submit(submitLabel)}${button('cancel','Cancelar')}</div></form>`;
   const form=box.querySelector('form');
   form.onsubmit=async e=>{
    e.preventDefault();e.stopPropagation();
@@ -410,17 +430,16 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
   if(action==='restore'&&target){await manage('restore',{id});await refresh();}
   if(action==='backup'){await backup(sb,feed,divisorAgua(feed.period));}
   if(action==='preview'){
+   const source=feed;
    const snapshot=await transfer('preview');
-   const rows=[...snapshot.common,...snapshot.individual];
-   const values=(kind,previous,current)=>[previous,current].map(v=>h(readingText(kind,v,divisorAgua(feed.period)))).join(' → ');
-   const changed=rows.filter(r=>r.complete!==false&&(r.old_previous!=null||r.old_current!=null)&&(r.old_previous!==r.previous||r.old_current!==r.current));
-   form('Aplicar leituras conferidas',`<p>Confira os valores que alimentarão o rascunho da competência. Nenhuma fatura é emitida nesta etapa.</p>
-    <div class="table-wrap report-scroll"><table><thead><tr><th>Destino</th><th>No fechamento</th><th>Da ronda</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td>${h(r.label||r.owner+' · '+kinds[r.kind])}</td><td>${values(r.kind,r.old_previous,r.old_current)}</td><td>${r.complete===false?'Conferência manual':values(r.kind,r.previous,r.current)}</td></tr>`).join('')}</tbody></table></div>
-    ${changed.length?'<p class="note alert">Há valores diferentes já lançados. Confirme a substituição dos campos indicados.</p><label><input type="checkbox" required> Conferi as diferenças e autorizo a aplicação destes valores</label>':''}`,
-    async()=>{await transfer('apply',snapshot);await onApplied?.();});
+   if(!host.isConnected||feed!==source||pane!=='review')return;
+   const preview=rondaApplicationPreview(snapshot,source.period,divisorAgua(source.period));
+   form('Aplicar leituras conferidas',preview.html,async()=>{
+    if(feed!==source)throw Error('A ronda mudou. Confira a prévia novamente.');
+    await transfer('apply',snapshot);await onApplied?.();
+   },preview.submitLabel);
   }
-  if(action==='publish'&&confirm('Publicar as fotos aprovadas para os moradores vinculados por 30 dias?')){await transfer('publish');await refresh();}
+  if(action==='publish'&&confirm('Publicar as fotos aprovadas de '+feed.period.split('-').reverse().join('/')+' para os moradores vinculados por 30 dias?')){await transfer('publish');await refresh();}
  });
  await refresh();
 }

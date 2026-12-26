@@ -1,3 +1,9 @@
+## 0.3.128 · Fase 5 de usabilidade (candidata em revisão, 26/12/2026)
+
+A versão publicada continua na 0.3.127 (fase 4). Esta revisão da fase 5 parte de bfa61c0 e mantém os fluxos de Avisos e Enviar faturas. O trabalho reúne as nove pendências identificadas na leitura do primeiro uso e ajustes de navegação. O controle mantém em aberto a revisão nº 94 e os itens relacionados de estorno, foto em Achados e perdidos e tema automático. Não concluir registros com base no rascunho.
+
+Para publicar, conferir os testes desta candidata, a compatibilidade da função de Achados e perdidos e a autorização de publicação. A migração de foto está somente preparada. Não foi aplicado SQL em produção.
+
 ## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 
 Primeira entrega da fase 4. Na administração, Mais → Avisos começa por Novo aviso. O envio individual fica na fatura. O envio por competência fica em Fechamento → Enviar faturas. A consulta do morador continua somente para leitura. Revisão visual iniciada nos botões e formulários de uso comum. Sem migração. Publicação autorizada e concluída no GitHub Pages #162, após a aprovação de 400 testes e dos três roteiros de navegador no fluxo #61.

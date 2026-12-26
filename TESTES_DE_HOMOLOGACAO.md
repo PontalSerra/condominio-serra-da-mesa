@@ -1,3 +1,13 @@
+## 0.3.128 · Fase 5 de usabilidade (candidata em revisão, 26/12/2026)
+
+Na preparação local, 433 testes passaram com dados fictícios. A verificação de sintaxe e a geração do aplicativo concluíram. Consultar o resultado de GitHub Actions associado ao último commit da revisão para os roteiros de navegador. O banco temporário em memória exercita a migração, a repetição e a reversão. Não houve conexão de teste com dados de produção.
+
+- Na administração, abrir o formulário de recebimento diretamente, conferir o aviso restrito e o geral, mudar de mês em Envios e voltar. Confirmar que o contato exibido coincide com o CSV e a conversa. Verificar o bloqueio sem telefone do representante.
+- No Caixa, cancelar uma revisão de duplicidade, conferir o anexo preservado e dar baixa com toque repetido. Confirmar uma só baixa. Verificar o caso de parcela ou valor acima do saldo.
+- Com perfis distintos, conferir convites, cobrança e voto, documentos publicados e rascunhos, recibos, consumo sem leitura, bloqueio de ações administrativas e recursos guardados. Conferir autoria e edição de anúncio com foto antiga.
+- No Conselho, conferir competência, versão e motivo da devolução. Na ronda, distinguir aplicar de publicar. Confirmar em aparelho a interrupção da conexão, a volta e a sincronização sem repetição.
+- Antes da liberação, verificar a instalação e a atualização do cache em iPhone e Android, a abertura com som, o retorno do e-mail, o QR em outro aparelho e a folha nativa de compartilhamento de PDF. Usar contas autorizadas e arquivos fictícios, sem envio a terceiros. Revisar as prévias de importação de leituras e de energia solar. Registrar pendências reais antes de encerrar a avaliação.
+
 ## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 
 Fluxo #61 aprovado com 400 testes, geração e três roteiros de navegador. GitHub Pages #162 concluído em 26/12/2026. Conferir o mural sem competência financeira. Criar aviso geral e direcionado, pesquisar lote e nome, manter a seleção ao filtrar e verificar o bloqueio sem destinatários. Testar a visão do condômino sem ações administrativas. Conferir o envio do PDF individual e a preparação de dois meses no mesmo arquivo. Repetir em iPhone real a escolha da conversa e do anexo antes de enviar. Testes automáticos usam dados fictícios. Reversão pela versão 0.3.126, sem migração.

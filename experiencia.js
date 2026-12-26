@@ -4,7 +4,7 @@ export const reserve={conecta:'Pontal Conecta',agenda:'Agenda do Pontal',calenda
 export const services=['achado','aniversarios','ocorrencia','agenda','calendario','interrupcao','visita','carona','encomenda','obra'];
 export const restricted=id=>id==='guardados'||Object.hasOwn(reserve,id);
 export const residentTabs=['inicio','faturas','avisos','mais'];
-export const labels={despesaspagas:'Despesas pagas',...life,...reserve,vida:'Vida no Pontal',ocorrencia:'Ocorrências',guardados:'Recursos guardados',documentos:'Atas e documentos',pagamentos:'Pagamentos e recibos'};
+export const labels={despesaspagas:'Despesas pagas',...life,...reserve,vida:'Vida no Pontal',ocorrencia:'Falar com a administração',guardados:'Recursos guardados',documentos:'Atas e documentos',pagamentos:'Pagamentos e recibos'};
 const aliases={
  instalar:'instalar instalação aplicativo colocar ícone celular tela inicial inicio adicionar atalho',
  documentos:'ata atas assembleia reunião documentos orientações',
@@ -40,10 +40,24 @@ export function matchesRecipient({name,lots},input){
  });
  return normalize(name||'').includes(normalize(input));
 }
+export function noticeConfirmation(title,audience,ids,owners,lotsFor){
+ if(!['all','selected'].includes(audience)||audience==='selected'&&!ids.length)throw Error('Escolha quem deve receber o aviso.');
+ const selected=ids.map(id=>{
+  const owner=owners.find(person=>person.id===id);
+  if(!owner)throw Error('A lista de destinatários mudou. Confira a seleção.');
+  const lots=lotsFor(id).map(l=>l.number);
+  return owner.name+(lots.length?' · Lote(s) '+lots.join(' / '):'');
+ });
+ const destination=audience==='all'?'TODOS os condôminos':selected.length===1?selected[0]:
+  selected.length+' destinatários selecionados'+(selected.length<=4?'\n'+selected.join('\n'):'');
+ return 'Publicar “'+title+'” no mural para '+destination+'?\n\nO Pontal não enviará mensagens pelo WhatsApp.';
+}
 export function matches(id,label,input,{admin=false}={}){
  const query=normalize(input).replace(/[?!.,]/g,'').trim();
  if(lotQuery(query)||/^(?:onde fica |localizar |buscar )?(?:o |meu )?lote$/.test(query))return id==='mapalotes';
  if(/\batas?\b/.test(query))return id==='documentos';
+ if(/^(?:(?:ver|abrir|consultar|baixar) (?:a )?)?(?:conta|fatura) (?:de )?(?:luz|energia)(?: do condominio)?$/.test(query))return id===(admin?'documentos':'consumo');
+ if(/^(?:falar com (?:o |a )?(?:sindico|administracao)|reclamar|pedir ajuda|preciso de ajuda)$/.test(query))return id==='ocorrencia';
  if(/\b(perdi|achei|encontrei)\b/.test(query))return id==='achado';
  if(/^(?:meu recibo|recibo|ja paguei|o que eu paguei)$/.test(query))return id===(admin?'financeiro':'pagamentos');
  if(query==='o que o condominio pagou')return id==='despesaspagas';
@@ -69,7 +83,7 @@ export function menu(items,{owner,online,person,tech,prefs,compact=false}){
  const profile=person?linkButton('pessoal','Meu cadastro','personalprofile'):'';
  const election=owner&&person&&online?'<a data-entry data-id="eleicoes" href="eleicoes.html">Eleições</a>':'';
  return `<section class="card resident-directory simple-menu${compact?' home-search':''}" data-search-admin="${!owner}">
- <label class="field">O que você procura?<input id="resident-search" type="search" placeholder="Lote 4, Pix, recibo…" autocomplete="off"></label>
+ <label class="field">O que você procura?<input id="resident-search" type="search" placeholder="${owner?'Lote 4, Pix, recibo…':'Novo aviso, fatura, recebimento…'}" autocomplete="off"></label>
  <button type="button" class="btn light" data-clear-search hidden>Limpar busca</button>
  <p id="search-status" role="status" hidden>Não encontrei. Tente outra palavra.</p>
  ${group('Atalhos',(online?linkButton('instalar','Colocar na tela inicial','installapp'):'')+(!owner?linkButton('adminpix','Faturas e Pix','admin-bills'):''))}
