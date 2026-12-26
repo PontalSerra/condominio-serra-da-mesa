@@ -61,12 +61,12 @@ export function closingGuide(p,calc,{h,brl,expenses,reviews,approved,demo,step,f
   ['Coletar leituras',closed?'Competência fechada':missing.length+' campo(s) em aberto',action('rondacenter','Abrir ronda de leituras')+action('guide-field','Abrir grade de leituras','','general_curr')],
   ['Corrigir pendências',closed?'Competência fechada':(missing.length+corrections.length)+' item(ns)',closed?'':missing.map(x=>action('guide-field',x.label,x.owner,x.field)).join('')+corrections.join('')||'Nenhuma pendência de cálculo.'],
   ['Conferir despesas e rateios',expenses.length+' despesa(s) vigente(s)',(closed?'':action('newexpense','Lançar despesa')+action('guide-settings','Conferir regras de rateio'))+expenses.map(e=>`<div>${h(e.title)} · ${brl(e.amount)} ${e.receipt_name?action('receipt-guide','Ver comprovante',e.id):closed?'Sem comprovante':action('guide-receipt','Anexar comprovante',e.id)}</div>`).join('')],
-  ['Revisar faturas',closed?'Emitidas':(eligible.length-pending.length)+' de '+eligible.length+' conferidas',closed?action('nav','Consultar faturas emitidas','mensagens'):pending.map(r=>action('reviewinvoice',r.owner.name,r.owner.id)).join('')||'Faturas conferidas nesta sessão.'],
+  ['Revisar faturas',closed?'Emitidas':(eligible.length-pending.length)+' de '+eligible.length+' conferidas',closed?action('nav','Consultar faturas emitidas','envios'):pending.map(r=>action('reviewinvoice',r.owner.name,r.owner.id)).join('')||'Faturas conferidas nesta sessão.'],
   ['Conselho Fiscal',latest?councilApprovalCount(latest)+' de 3 conselheiros aprovaram':'Sem planilha enviada',
     councilStampsHtml(councilApprovalDocument(latest),h)+(latest?action('govreview','Consultar planilha e baixar PDF',latest.id):'')+
     (closed?'':action('govreviewsubmit','Enviar versão ao Conselho'))+action('guide-council','Abrir painel do Conselho')],
   ['Emitir faturas',closed?'Emitidas':eligible.length+' faturas · '+brl(total),`<p>Vencimento ${h(fmtDate(p.due_date))}</p>`+(closed?'':canIssue?action('closemonth','Revisar e emitir faturas'):'<p>Aguardando duas aprovações da planilha atual.</p>')],
-  ['Enviar faturas',closed?'Disponíveis para envio':'Após a emissão',closed?action('nav','Revisar PDFs e envios','mensagens'):'As opções de envio ficam disponíveis depois da emissão.']
+  ['Enviar faturas',closed?'Disponíveis para envio':'Após a emissão',closed?action('nav','Revisar PDFs e envios','envios'):'As opções de envio ficam disponíveis depois da emissão.']
  ];
  const initial=step|| (closed?7:missing.length||corrections.length?2:pay.length?3:pending.length?4:canIssue?6:5);
  return `<section class="card closing-guide"><h2>Fechamento em sete etapas</h2>${stages.map(([name,state,body],i)=>`<details data-guide-step="${i+1}" ${initial===i+1?'open':''}><summary>${i+1}. ${name}<small>${h(state)}</small></summary><div class="actions">${body}</div></details>`).join('')}</section>`;

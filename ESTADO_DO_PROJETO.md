@@ -1,3 +1,7 @@
+## 0.3.127 · Avisos e envio de faturas (melhoria 186 — em revisão)
+
+Primeira entrega da fase 4. Na administração, Mais → Avisos começa por Novo aviso. O envio individual fica na fatura. O envio por competência fica em Fechamento → Enviar faturas. A consulta do morador continua somente para leitura. Revisão visual iniciada nos botões e formulários de uso comum. Sem migração. A versão pública continua em 0.3.126 até a autorização de publicação.
+
 ## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — publicada em 24/12/2026)
 
 Terceira etapa da avaliação do primeiro uso. O cadastro distingue gravação de instalação e oferece retomada. Acesso ao mapa no Início, localização por lote, nome ou rancho, busca compartilhada, Pix com total e recibo na fatura paga. Sem migração. Publicação autorizada após os testes e confirmada no GitHub Pages #160.

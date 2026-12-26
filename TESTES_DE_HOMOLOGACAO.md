@@ -1,3 +1,7 @@
+## 0.3.127 · Avisos e envio de faturas (melhoria 186 — em revisão)
+
+Conferir o mural sem competência financeira. Criar aviso geral e direcionado, pesquisar lote e nome, manter a seleção ao filtrar e verificar o bloqueio sem destinatários. Testar a visão do condômino sem ações administrativas. Conferir o envio do PDF individual e a preparação de dois meses no mesmo arquivo. Repetir em iPhone real a escolha da conversa e do anexo antes de enviar. Testes automáticos usam dados fictícios. Reversão pela versão 0.3.126, sem migração.
+
 ## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — publicada em 24/12/2026)
 
 Testes locais de busca, subdivisões e grupos, seleção e quitação, regressão de recebimentos e financeiro. GitHub Actions #59 aprovado com 396 testes, verificação de sintaxe, geração do aplicativo e três roteiros no navegador com dados fictícios. Conferidos os quatro temas na instalação e o Pix de 320 a 1.280 px, em três tamanhos de texto. Conferir em iPhone e Android físicos a instalação nativa e o retorno ao app. Reversão da interface pela versão 0.3.125, sem migração.

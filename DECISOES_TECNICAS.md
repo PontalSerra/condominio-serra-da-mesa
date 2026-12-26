@@ -1,3 +1,7 @@
+## 0.3.127 · Avisos e envio de faturas (melhoria 186 — em revisão)
+
+Separar o mural administrativo (mensagens) dos PDFs e lembretes de cobrança (envios). Manter as permissões e o filtro de público do mural. Cada destinatário corresponde a um cadastro de responsável, incluindo seus lotes agrupados. Reutilizar a geração de PDF e o compartilhamento nativo. Preparar um arquivo não prova o envio. Não alterar regras financeiras, permissões nem recursos guardados.
+
 ## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — publicada em 24/12/2026)
 
 Gravar salva o cadastro. Somente instalação detectada, abertura como aplicativo ou confirmação explícita do ícone permite concluir. A declaração local não altera a medição de abertura pelo ícone. A busca usa destinos do perfil e dados autorizados da planta. Seleção de Pix guarda só identificadores na sessão e recalcula pelo razão. O recibo usa o recebimento de quitação existente.

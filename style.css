@@ -374,11 +374,24 @@ input[type=file]{width:100%;font-size:13px;padding:9px;border:1px dashed #a4b6b5
 @media screen {
  body :is(button,.btn[href]):not(:disabled),body .touch-face{
   --button-edge:color-mix(in srgb,currentColor 34%,#203238);
-  box-shadow:inset 0 2px 1px #fff9,inset 0 -2px 1px #0003,0 4px 0 var(--button-edge),0 8px 0 var(--button-edge),0 10px 6px #001c2754;
+  box-shadow:inset 0 2px 1px #fff9,inset 0 -2px 1px #0003,0 3px 0 var(--button-edge),0 5px 5px #001c2730;
   transition:transform 165ms ease-out,box-shadow 165ms ease-out;touch-action:manipulation;
  }
  body :is(button,.btn[href]):not(:disabled):is(:active,.touch-down),body .touch-face.touch-down{
-  transform:translateY(7px);box-shadow:inset 0 3px 5px #001c2755,0 1px 0 var(--button-edge),0 2px 2px #001c2733;transition-duration:32ms;
+  transform:translateY(2px);box-shadow:inset 0 3px 5px #001c2755,0 1px 0 var(--button-edge),0 2px 2px #001c2733;transition-duration:32ms;
+ }
+ .main .actions,.modal .actions{align-items:center;gap:12px}
+ :is(.main,.modal) .actions .btn,.modal form .btn[type=submit]{
+  min-height:44px;max-width:100%;white-space:normal;line-height:1.35;
+  overflow-wrap:anywhere;text-align:center
+ }
+ .modal :is(input,select,textarea,summary):focus-visible,.main summary:focus-visible{
+  outline:3px solid var(--ink);outline-offset:2px
+ }
+ @media(max-width:760px){
+  .modal .field :is(input,select,textarea){font-size:16px;min-height:44px;min-width:0;max-width:100%}
+  .modal .field :is(input[type=checkbox],input[type=radio]){min-height:0}
+  .modal form .actions>.btn[type=submit]:only-child{width:100%}
  }
  .touch-preferences{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 16px}
  .touch-preferences label{display:flex;align-items:center;gap:8px}
@@ -1279,3 +1292,32 @@ dialog.lot-person-viewer::backdrop{background:#102a29e8}
 .payment-selection summary{cursor:pointer;padding:10px 0}
 #select-payment-form output{display:block;font-size:1.15em;font-weight:bold}
 #select-payment-form .btn,.invoice-action .btn,.payment-selection .btn{width:100%;white-space:normal}
+
+/* Mural e envio de faturas */
+.notice-board>.btn,.invoice-delivery>.btn,#notice-form>.btn{min-height:46px;width:100%;font-size:1rem}
+.notice-entry{padding-block:18px;overflow-wrap:anywhere}
+.notice-entry+.notice-entry{border-top:1px solid var(--line)}
+.notice-entry h2{font-size:1.15rem;margin-bottom:6px}
+.notice-entry .pill{margin-top:8px}
+.notice-entry p{white-space:pre-wrap;line-height:1.5;margin:12px 0}
+.notice-entry .remove-notice{color:#9d2c3a}
+[data-theme="dark"] .notice-entry .remove-notice{color:#ffb8c2}
+#notice-form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:7px}
+#notice-form .field{display:grid;gap:6px;font-size:1rem;font-weight:700;margin:0}
+#notice-form .field> :is(input,textarea,select){min-height:44px;width:100%;font-size:1rem;min-width:0}
+#notice-form [hidden]{display:none!important}
+#notice-form :is(fieldset,label,details,.note){min-width:0;overflow-wrap:anywhere}
+#notice-form fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0}
+#notice-form .note{line-height:1.45;margin:0}
+#notice-form summary{cursor:pointer;min-height:44px;padding-block:11px}
+#notice-form ul{padding-inline-start:20px}
+.notice-options{max-height:32dvh;overflow:auto;overscroll-behavior:contain}
+.notice-options label{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 4px;cursor:pointer}
+.notice-options label+label{border-top:1px solid var(--line)}
+.notice-options input{width:22px;height:22px;flex:none;accent-color:var(--dark2)}
+.notice-options label:has(:checked){background:var(--soft);font-weight:700}
+.invoice-delivery{margin:12px 0 18px}
+.invoice-delivery :is(p,.pdf-actions){width:100%;margin:0;overflow-wrap:anywhere}
+@media(max-width:520px){
+ .notice-entry .actions .btn,.invoice-delivery .pdf-actions .btn{width:100%}
+}
