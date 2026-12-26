@@ -1,6 +1,6 @@
-## 0.3.127 · Avisos e envio de faturas (melhoria 186 — em revisão)
+## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 
-Primeira entrega da fase 4. Na administração, Mais → Avisos começa por Novo aviso. O envio individual fica na fatura. O envio por competência fica em Fechamento → Enviar faturas. A consulta do morador continua somente para leitura. Revisão visual iniciada nos botões e formulários de uso comum. Sem migração. A versão pública continua em 0.3.126 até a autorização de publicação.
+Primeira entrega da fase 4. Na administração, Mais → Avisos começa por Novo aviso. O envio individual fica na fatura. O envio por competência fica em Fechamento → Enviar faturas. A consulta do morador continua somente para leitura. Revisão visual iniciada nos botões e formulários de uso comum. Sem migração. Publicação autorizada e concluída no GitHub Pages #162, após a aprovação de 400 testes e dos três roteiros de navegador no fluxo #61.
 
 ## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — publicada em 24/12/2026)
 

@@ -1,6 +1,6 @@
-## 0.3.127 · Avisos e envio de faturas (melhoria 186 — em revisão)
+## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 
-Conferir o mural sem competência financeira. Criar aviso geral e direcionado, pesquisar lote e nome, manter a seleção ao filtrar e verificar o bloqueio sem destinatários. Testar a visão do condômino sem ações administrativas. Conferir o envio do PDF individual e a preparação de dois meses no mesmo arquivo. Repetir em iPhone real a escolha da conversa e do anexo antes de enviar. Testes automáticos usam dados fictícios. Reversão pela versão 0.3.126, sem migração.
+Fluxo #61 aprovado com 400 testes, geração e três roteiros de navegador. GitHub Pages #162 concluído em 26/12/2026. Conferir o mural sem competência financeira. Criar aviso geral e direcionado, pesquisar lote e nome, manter a seleção ao filtrar e verificar o bloqueio sem destinatários. Testar a visão do condômino sem ações administrativas. Conferir o envio do PDF individual e a preparação de dois meses no mesmo arquivo. Repetir em iPhone real a escolha da conversa e do anexo antes de enviar. Testes automáticos usam dados fictícios. Reversão pela versão 0.3.126, sem migração.
 
 ## 0.3.126 · Instalação, mapa, busca e Pix (melhoria 185 — publicada em 24/12/2026)
 

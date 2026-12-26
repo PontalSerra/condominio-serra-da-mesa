@@ -1,4 +1,4 @@
-## 0.3.127 · Avisos e envio de faturas (melhoria 186 — em revisão)
+## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 
 Separar o mural administrativo (mensagens) dos PDFs e lembretes de cobrança (envios). Manter as permissões e o filtro de público do mural. Cada destinatário corresponde a um cadastro de responsável, incluindo seus lotes agrupados. Reutilizar a geração de PDF e o compartilhamento nativo. Preparar um arquivo não prova o envio. Não alterar regras financeiras, permissões nem recursos guardados.
 

@@ -1,4 +1,4 @@
-## 0.3.127 · Avisos e envio de faturas (melhoria 186 — em revisão)
+## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 
 Avisos ganhou seleção por toque, pesquisa por nome ou lote e conferência do público. O mural identifica a data e a vigência da urgência. A fatura individual tem opção de enviar ou baixar o PDF. Corrigida a seleção de vários meses em Faturas e Pix. Os botões têm relevo mais discreto e as ações dos formulários usam espaçamento para toque.
 
