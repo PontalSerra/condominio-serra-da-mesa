@@ -156,3 +156,35 @@
  [data-theme=retro] #payment-targets{max-height:14rem}
  [data-theme=retro] #payment-targets option{white-space:normal;overflow-wrap:anywhere;padding:6px}
 }
+/* Os limites relativos acompanham o tamanho de letra escolhido no navegador. */
+@media screen {
+ [data-theme=retro] .shell .nav button{min-width:0;overflow-wrap:anywhere;white-space:normal}
+ [data-theme=retro] .shell .nav button.active:focus-visible{outline-color:var(--petroleo);outline-offset:-5px}
+ [data-theme=retro] :is(.day-plan>header,.modal>header,.modal .bill,.theme-preferences,.touch-preferences){overflow-wrap:anywhere}
+ [data-theme=retro] .theme-preferences{grid-template-columns:minmax(0,1fr)}
+ [data-theme=retro] .touch-preferences label{flex-wrap:wrap;min-width:0;max-width:100%}
+ [data-theme=retro] .modal .touch-preferences [data-text-size]{white-space:nowrap}
+ /* Somente a fatura aberta no aplicativo. As folhas para impressão e PDF mantêm a diagramação original. */
+ [data-theme=retro] .modal #fatura-impressao .bill-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+ [data-theme=retro] .modal #fatura-impressao :is(.balance-row,.bill-total,.bill-head){flex-wrap:wrap;gap:8px}
+ [data-theme=retro] .modal #fatura-impressao :is(.foot,.bill-community-address){font-size:.94rem}
+ [data-theme=retro] .modal #fatura-impressao .bill-grid h3{font-size:1rem}
+ @media(max-width:760px){
+  html[data-theme=retro]{scroll-padding-bottom:calc(8rem + env(safe-area-inset-bottom))}
+  html[data-theme=retro] .shell .main{padding-bottom:calc(max(150px,8rem) + env(safe-area-inset-bottom))}
+ }
+ @media(max-width:760px) and (max-width:22em){
+  html[data-theme=retro] .shell:not(.resident-shell) .nav.mobile{grid-template-columns:1fr 1.6fr 1fr}
+  html[data-theme=retro] .shell:not(.resident-shell) .main{padding-bottom:calc(max(170px,8rem) + env(safe-area-inset-bottom))}
+ }
+ @media(max-width:760px) and (max-width:17em){
+  [data-theme=retro] .modal>header h2{font-size:min(1.42em,14vw)}
+  [data-theme=retro] .main>.top h1{font-size:min(1.6rem,11vw)}
+  html[data-theme=retro] .modal .touch-preferences [data-text-size]{font-size:min(var(--letra,1.0625rem),12vw)!important}
+  html[data-theme=retro] .shell.resident-shell .nav.mobile{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-theme=retro] .shell.resident-shell .main{padding-bottom:calc(max(170px,8rem) + env(safe-area-inset-bottom))}
+  html[data-theme=retro] .shell:not(.resident-shell) .nav.mobile button{font-size:min(var(--legenda,.91rem),6vw)!important}
+  html[data-theme=retro] #period-select{font-size:min(var(--letra,1.0625rem),8vw)!important;padding-inline:6px}
+  [data-theme=retro] .resident-invoice .resident-amount{font-size:min(1.95rem,14vw)}
+ }
+}

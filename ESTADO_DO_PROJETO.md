@@ -1,6 +1,6 @@
 ## 0.3.129 · Fase 5.2 em revisão · 26/12/2026
 
-Melhoria 185 em revisão. O tema Retrô é opcional e fica salvo neste aparelho. No Início, toque em A+ para ajustar a letra e o tema. Também é possível buscar “retrô” ou “vintage” e usar Mais → Tela e som. Nenhuma escolha anterior muda. Falta experimentar com moradores em aparelhos reais.
+Melhoria 185 em revisão. O tema Retrô é opcional e fica salvo neste aparelho. No Início, toque em A+ para ajustar a letra e o tema. Também é possível buscar “retrô” ou “vintage” e usar Mais → Tela e som. Nenhuma escolha anterior muda. Em 27/12, a revisão de acessibilidade corrigiu casos de ampliação e navegação por teclado. A prévia privada do visual usa exemplos fictícios sem ligação com o banco ou pagamentos. Falta experimentar com moradores em aparelhos reais.
 
 A versão pública continua na 0.3.128. As melhorias 94 e 184 estão em andamento. O painel destaca até três prioridades, o Conselho vê a versão a conferir e a ronda permite confirmar a série do medidor pela foto.
 

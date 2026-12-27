@@ -1425,7 +1425,7 @@ Object.assign(residentNavIcons,{
  pagamentos:residentShortcutIcon('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h3"/>'),
  carteirinha:residentShortcutIcon('<rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M4 16c2-4 6-4 8 0m2-7h5m-5 4h5"/>')
 });
-let backSearch=null,modalOrigin=null,mapTarget='';
+let backSearch=null,modalOrigin=null,pendingModalOrigin=null,mapTarget='';
 function sizeControl(){
  return '<button type="button" class="btn outline size-control" data-action="text-size" aria-label="Ajustar tamanho da letra e tema">A+</button>';
 }
@@ -1563,7 +1563,10 @@ function portalNotices(){
  return `<section class="card notice-board">${noticeList(scopedAnnouncements())}</section>`;
 }
 function showModal(title,body,wide=false){const root=$('#modal-root');if(!root)return;
- if(!root.firstChild)modalOrigin=document.activeElement;
+ if(!root.firstChild){
+  const focused=document.activeElement;
+  modalOrigin=focused===document.body&&pendingModalOrigin?.isConnected?pendingModalOrigin:focused;
+ }
  if(root.firstChild){const pages=document.createDocumentFragment();while(root.firstChild)pages.append(root.firstChild);modalTrail.push(pages);}
  root.innerHTML=`<div class="modal-back" id="modal-back"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><header><h2>${h(title)}</h2>${backArrow}</header>${body}</div></div>`;modalOpen=true;
  const shell=$('#app .shell');if(shell)shell.inert=true;
@@ -1579,7 +1582,11 @@ function showModal(title,body,wide=false){const root=$('#modal-root');if(!root)r
 function hideModal(){modalTrail.length=0;const root=$('#modal-root');if(root)root.innerHTML='';modalOpen=false;
  const shell=$('#app .shell');if(shell)shell.inert=false;
  const previous=modalOrigin;modalOrigin=null;
- if(previous?.isConnected)requestAnimationFrame(()=>{if(!modalOpen&&previous.isConnected&&!document.querySelector('dialog[open]'))previous.focus({preventScroll:true})});
+ if(previous?.isConnected)requestAnimationFrame(()=>{
+  if(modalOpen||!previous.isConnected||document.querySelector('dialog[open]'))return;
+  previous.focus({preventScroll:true});
+  if(previous.matches(':focus-visible'))previous.scrollIntoView({block:'nearest',inline:'nearest'});
+ });
 }
 function documentActions(source,title){
  if(!source.querySelector('.pontal-document-mark')){
@@ -2943,7 +2950,10 @@ async function scanCouncil(){
 }
 async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el)return;const action=el.dataset.action,id=el.dataset.id;
  if(registrationGate&&action!=='logout')return;
- if(el.dataset.busy)return;el.dataset.busy='1';const oldDisabled=el.disabled;if('disabled' in el)el.disabled=true;try{
+ if(el.dataset.busy)return;
+ // Desativar temporariamente o botão tira dele o foco do teclado.
+ if(!modalOpen&&el===document.activeElement)pendingModalOrigin=el;
+ el.dataset.busy='1';const oldDisabled=el.disabled;if('disabled' in el)el.disabled=true;try{
  if(action==='solar-phone')return await openSolarPhone();
  if(action.startsWith('wa-')){
   assertAdmin();if(DEMO)return;
@@ -3135,7 +3145,10 @@ case 'copy':await copyText(el.dataset.text);break;case 'whatsapp':{
  case 'export':exportData(el.dataset.type);break;case 'copygroup':copyGroup();break;case 'downloadwa':downloadWhatsappQueue();break;case 'noticewa':downloadNoticeQueue(id);break;case 'importxlsx':if(DEMO)throw Error('A importação de planilhas reais exige o banco autenticado. A demonstração utiliza somente exemplos fictícios.');importXlsx();break;
  case 'toggle':if(!DEMO)throw Error('Alternância disponível somente na demonstração.');archivePeriodId=null;role=role==='admin'?'owner':'admin';if(role==='owner'){currentOwnerId=store.owners[0]?.id;active='inicio'}else active='dashboard';render();break;
  case 'logout':await signOutCurrent();break;
- }}catch(err){fail(err)}finally{delete el.dataset.busy;if('disabled' in el)el.disabled=oldDisabled}
+ }}catch(err){fail(err)}finally{
+  if(pendingModalOrigin===el)pendingModalOrigin=null;
+  delete el.dataset.busy;if('disabled' in el)el.disabled=oldDisabled;
+ }
 }
 function authLayout(content,guided=false){$('#app').innerHTML=`<div class="login"><div class="login-art"><div class="login-brand">PONTAL DA SERRA</div><img class="login-lake" src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre o lago da Serra da Mesa" width="360" height="360"><div><h1>Seu condomínio, em dia.</h1><p>Água, energia, faturas e avisos. Cada responsável consulta seus próprios dados.</p></div><small>Serra da Mesa · Niquelândia / Goiás</small></div><div class="login-form"><div class="login-box"><div class="auth-brand">${documentMark}</div><p class="login-community-address">${h(PONTAL_ADDRESS)}</p>${content}${guided?'':'<p><a href="instalar.html" target="_blank" rel="noopener">Como instalar e criar meu acesso</a></p>'}</div></div></div>`;}
 function renderLogin(error='',email=''){authLayout(`<div class="eyebrow">Acesso reservado</div><h2>Entre na sua conta</h2><p class="muted">Use seu e-mail e sua senha.</p>${error?`<div class="note alert">${h(error)}</div>`:''}<form id="login-form"><div class="field"><label for="login-email">E-mail</label><input id="login-email" type="email" name="email" value="${h(email)}" required autocomplete="username"></div><div class="field"><label for="login-password">Senha</label><input id="login-password" type="password" name="password" required autocomplete="current-password"></div><button class="btn primary" type="submit">Entrar</button></form><p><a href="recuperar-acesso.html">Esqueci minha senha</a></p>${supportsPasskeys()?'<p><button class="btn outline" data-action="passkeylogin">Entrar com digital, Face ID ou PIN</button><small>Se já ativado neste aparelho.</small></p>':''}<p><button class="btn light" data-action="signupview">Primeiro acesso — criar minha conta</button></p><p><button class="btn light" data-action="rondasignup">Sou responsável pelas leituras</button></p>`);}

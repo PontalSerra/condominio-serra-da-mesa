@@ -75,3 +75,11 @@ test('Quando a gravação está bloqueada, avisa e mantém a escolha na sessão'
  assert.equal(d.ui.theme,'garden');assert.equal(d.notice.hidden,false);
  assert.match(d.notice.textContent,/salvar/);
 });
+
+test('Retrô tem a mesma folha de estilo de tela no aplicativo e na demonstração',async()=>{
+ for(const page of ['index.html','demonstracao.html']){
+  const html=await readFile(new URL('../'+page,import.meta.url),'utf8');
+  assert.match(html,/<link rel="stylesheet" href="retro\.css" media="screen">/);
+  assert.ok(html.indexOf('href="retro.css"')>html.indexOf('href="style.css"'));
+ }
+});
