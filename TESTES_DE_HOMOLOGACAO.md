@@ -1,12 +1,17 @@
-## 0.3.130 · Temas e prioridades da fase 5.3 em revisão · 27/12/2026
+## 0.3.130 · Temas e prioridades da fase 5.3 · Publicada em 27/12/2026
 
-Em 27/12 passaram as verificações de sintaxe, 481 testes automatizados e a construção local. A geração da prévia única conserva os avisos anteriores de import.meta do PDF.js. Testes com dados fictícios e banco isolado, sem movimentação financeira, envio externo ou alteração de medidores reais.
+A [validação nº 69](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52056717768) executou 481 testes, todos aprovados, sem exclusões. A verificação da sintaxe, a geração do aplicativo e os três roteiros do navegador no GitHub também passaram. O conteúdo integrado em `a0c83e5` é idêntico ao da revisão testada.
+
+Na verificação após a publicação, o painel online e **Mais → Verificar atualização** indicaram 0.3.130. Na demonstração do site, foram selecionadas as 12 combinações de tema e iluminação. O Futurístico foi conferido visualmente nos dois períodos e permaneceu no modo noturno após a recarga. Ao final, foram restaurados o tema e a iluminação anteriores. A conferência não envolveu emissão de convites, importação em produção nem gravação de leituras reais.
+
+Nos ensaios locais, passaram as verificações de sintaxe, 481 testes automatizados e a construção do aplicativo. A geração da prévia única conserva os avisos anteriores de import.meta do PDF.js. Testes com dados fictícios e banco isolado, sem movimentação financeira, envio externo ou alteração de medidores reais.
 
 - scripts/test-iluminacao-browser.mjs em Chromium verificou Início e Painel, A+, dois perfis, seis temas, dois períodos, seis larguras de 320 a 1366 px e três tamanhos de letra. Foram 1.296 verificações de tela e 1.248 medições de contraste em fundos sólidos com mínimo de 5,91 para 1 nessa amostra. Não inclui todo texto sobre imagens ou gradientes nem certifica acessibilidade integral. Conferir a virada em outro fuso, o modo fixo e a impressão sem o robô. Os testes de Retrô verificam ampliação, teclado e identidade do tema.
 - Em HTTPS local, uma atualização com CSS incompleto foi rejeitada. Os 153 recursos anteriores permaneceram disponíveis. A atualização íntegra instalou 158 recursos preservando Jardim e letra extra grande. O aplicativo reabriu sem rede em Retrô diurno fixo e voltou ao automático noturno. As duas imagens do Futurístico também abriram com o servidor desligado.
 - Busca por convite e visualização dos papéis em perfis distintos, incluindo cancelamento e ausência de vínculo. Nenhum dado adicional na mensagem compartilhável. Exercitar ainda recibo, cadastro, recuperação, mapa, destaques, avisos, prioridades e o relatório por lote.
 - Importação com registros fictícios. Conferir a competência e a aba base, comparar linhas, ignorar campos vazios, bloquear identificação ambígua e mudanças concorrentes. No ensaio em navegador com uma substituição, sem as duas confirmações não houve gravação. Depois delas, mudou somente a leitura de energia atual.
 - Ronda sem internet com série existente. Conferir foto, correção, duplicidade, autorização vencida, mudança de cadastro e retomada sem duplicação. O reconhecimento usou placas sintéticas.
+- 04.3 · No teste isolado da busca publicada, “convite” e “quero convidar” apontaram para Meu cadastro ou Pessoas, conforme o perfil, sem indicar convite ao familiar sem permissão. “Adicionar familiar” e “adicionar um familiar” não retornaram o destino. Incluir essas formas na próxima revisão e repetir a verificação de acesso.
 - Em campo, observar o primeiro uso com moradores em iPhone e Android. Conferir letra ampliada, visibilidade sob sol forte e à noite, retorno à tela e retomada da ronda com equipamentos físicos. Usar dados de teste para simular os convites e a importação e não realizar pagamentos de teste.
 
 ## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026

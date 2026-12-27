@@ -1,4 +1,6 @@
-## 0.3.130 · Temas e prioridades da fase 5.3 em revisão · 27/12/2026
+## 0.3.130 · Temas e prioridades da fase 5.3 · Publicada em 27/12/2026
+
+O pacote publicado usa o cache `pontal-serra-app-v03130`, com 158 recursos. A instalação confere os arquivos antes da ativação. A versão anterior pode continuar em uma janela aberta até a atualização. Não há etapa de migração de banco nesta entrega.
 
 A chave local pontal_theme guarda a identidade do tema. A escolha anterior de um tema é preservada. O antigo auto e a ausência de escolha usam Sol, antes a identidade diurna padrão. A nova chave pontal_lighting aceita auto, day ou night. Sem opção explícita, usa auto. O horário é calculado localmente com as coordenadas já usadas pelo Pontal.
 

@@ -1,4 +1,6 @@
-## 0.3.130 · Temas e prioridades da fase 5.3 em revisão · 27/12/2026
+## 0.3.130 · Temas e prioridades da fase 5.3 · Publicada em 27/12/2026
+
+A atualização preserva as preferências de tema dos usuários. Se aparecer o aviso de nova versão, salve o que estiver preenchendo e toque em **Atualizar aplicativo**.
 
 186 e 187 · Claro, Escuro, Sol, Jardim, Retrô e o novo Futurístico têm variações diurna e noturna. A opção Automática acompanha o sol do Pontal sem trocar de tema. O menu mostra qual iluminação está ativa e permite fixá-la neste aparelho. O Futurístico apresenta um robô e a paisagem do lago com torres, drones e braços mecânicos. A arte é exclusiva da tela.
 
