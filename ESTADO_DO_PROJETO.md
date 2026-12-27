@@ -1,6 +1,8 @@
-## 0.3.132 · Revisão da usabilidade · Em homologação em 27/12/2026
+## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 
 Melhoria 94 · Retomados os 47 itens da fase 5.3 que pediam ajuste ou comprovação. Os quatro ajustes iniciados nas versões 0.3.130 e 0.3.131 foram preservados. A interface foi revista do cadastro à ronda e ao fechamento. Ver [matriz dos 130 critérios](AUDITORIA_USABILIDADE_0_3_132.md). As verificações em celulares, no condomínio e em serviços externos continuam separadas.
+
+A [revisão 45](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/45) foi publicada na [execução nº 173 do GitHub Pages](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52113692133), revisão 9ab6840. O painel técnico online e Mais → Verificar atualização confirmaram a versão 0.3.132. Em Mais, buscar “convite” retornou Pessoas no perfil administrativo. Nenhum convite foi emitido ou revogado.
 
 ## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 

@@ -1,8 +1,8 @@
-## 0.3.132 · Revisão da usabilidade · Em homologação em 27/12/2026
+## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 
-A [validação nº 75](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52111307268) de 27/12/2026 passou com 494 testes, 720 buscas, 1.296 verificações de tela e 24 verificações adicionais da arte. O fluxo de restauração recuperou os dados fictícios em outra instância. Ao reabrir o aplicativo sem rede, a foto pendente foi preservada e a reconexão confirmou um único envio. Foram verificados os dois caminhos para a explicação da fatura e a troca do anexo. As verificações seguintes ampliam a cobertura da chave virtual e da referência da ata de eleição.
+A [validação nº 77](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52113427382) passou com 494 testes e nenhuma falha. Foram 720 buscas e 1.320 verificações de tela, incluindo as 24 da arte. O navegador testou a chave virtual, o vídeo com movimento reduzido, a verificação do QR após perda de rede, a consulta de saldo, os dois caminhos de explicação da fatura, o cadastro de fornecedor, a troca do anexo e as indicações anteriores. A foto pendente sobreviveu ao fechamento da página e à reabertura offline. A reconexão produziu uma confirmação e a fila ficou vazia. O ensaio em banco isolado incluiu a apuração e a referência à ata, além de uma restauração independente de dados fictícios.
 
-Testes com dados sintéticos em Node, banco PGlite, Chromium em 320, 360, 390, 430, 768 e 1366 pixels e três tamanhos de texto. Abrir o Pix e rever o saldo, incluir fornecedor sem perder a conta, buscar uma indicação na página seguinte, revisar o cadastro e conferir filtros. Ensaiar restauração em instância independente e retorno da ronda após perda de rede. Nenhuma cobrança, mensagem, votação ou operação real faz parte da validação. Ver [escopo e pendências](AUDITORIA_USABILIDADE_0_3_132.md).
+Testes com dados sintéticos em Node, banco PGlite, Chromium em 320, 360, 390, 430, 768 e 1366 pixels e três tamanhos de texto. Nenhuma cobrança, mensagem, votação ou operação real faz parte da validação. Ver [escopo e pendências](AUDITORIA_USABILIDADE_0_3_132.md).
 
 ## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 

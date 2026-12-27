@@ -1,6 +1,8 @@
-## 0.3.132 · Revisão da usabilidade · Em homologação em 27/12/2026
+## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 
 Cadastro e vínculo, retorno do Pix, comparação do mês, busca de profissionais e votação. Na administração, conferência de regras, anexos e saldos, recebimentos por duas datas, fornecedores, energia solar, provisões, atas e mudanças na planilha do Conselho. Na ronda, filtros e público da publicação. No suporte, uso pelo ícone, lembretes e priorização local.
+
+A [revisão 45](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/45) foi publicada na [execução nº 173 do GitHub Pages](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52113692133), revisão 9ab6840. O painel técnico online e Mais → Verificar atualização confirmaram a versão 0.3.132. Em Mais, buscar “convite” retornou Pessoas no perfil administrativo. Nenhum convite foi emitido ou revogado.
 
 ## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 

@@ -1,6 +1,6 @@
-## 0.3.132 · Revisão da usabilidade · Em homologação em 27/12/2026
+## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 
-Sem migração, alteração de acesso ou revisão dos cálculos. A simulação usa cópias das regras e a função de cálculo existente. O Conselho compara os dados permitidos por vínculo e, na ausência de identificadores, por lotes inequívocos. A urgência guarda somente referências por conta no aparelho. A indicação do WhatsApp consulta o resumo sem fazer disparos. O ensaio de restauração comprova somente a base sintética quando passa. Para reverter, restaurar os arquivos da interface e o pacote de cache de 0.3.131. Preservar a fila local, preferências e registros confirmados.
+Sem migração, alteração de acesso ou revisão dos cálculos. A simulação usa cópias das regras e a função de cálculo existente. O Conselho compara os dados permitidos por vínculo e, na ausência de identificadores, por lotes inequívocos. A urgência guarda somente referências por conta no aparelho. A indicação do WhatsApp consulta o resumo sem fazer disparos. O ensaio de restauração abrange somente a base sintética. Para reverter, restaurar os arquivos da interface e o pacote de cache de 0.3.131. Preservar a fila local, preferências e registros confirmados.
 
 ## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 
