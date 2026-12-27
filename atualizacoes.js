@@ -6,7 +6,7 @@ export function watchUpdates({navigator:nav=globalThis.navigator,window:win=glob
  const show=(text,action,label)=>{const box=banner();box.replaceChildren();const span=doc.createElement('span');span.textContent=text;box.append(span);if(action){const button=doc.createElement('button');button.className='btn sm primary';button.textContent=label;button.onclick=action;box.append(button);}};
  const reload=()=>{if(dirty()&&!win.confirm('Há alterações ainda não salvas. Deseja descartá-las e atualizar?'))return false;reloading=true;win.location.reload();return true;};
  const apply=()=>{if(!registration?.waiting)return;if(dirty()&&!win.confirm('Há alterações ainda não salvas. Deseja descartá-las e atualizar?'))return;requested=true;show('Aplicando atualização…');registration.waiting.postMessage({type:'ACTIVATE_UPDATE'});};
- const checkWaiting=()=>{if(registration?.waiting)show('Uma nova versão está pronta.',apply,'Atualizar aplicativo');};
+ const checkWaiting=()=>{if(registration?.waiting&&(registration.active||nav.serviceWorker?.controller))show('Uma nova versão está pronta.',apply,'Atualizar aplicativo');};
  doc.addEventListener('input',e=>{if(e.target.form&&!e.target.readOnly)e.target.form.dataset.dirty='true';});
  doc.addEventListener('change',e=>{if(e.target.form&&!e.target.readOnly)e.target.form.dataset.dirty='true';});
  // Na primeira instalação, o navegador passa a controlar a própria página

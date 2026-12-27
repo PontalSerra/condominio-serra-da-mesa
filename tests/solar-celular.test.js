@@ -18,11 +18,15 @@ test('Dados incompletos não viram pagamentos zerados',()=>{
 });
 test('Central aberta com os 18 relatórios e seletores',()=>{
  const fn=app.slice(app.indexOf('function solarPhoneButton()'),app.indexOf('function settingsView()',app.indexOf('function reportsView()')));
- const ui={DEMO:false,archiveOptions,lotOptions,labelMonth:String,adminAllowed:()=>true,collectorScreen:false,reportIncludeNames:false,receiptMonthControl:()=>'',REPORTS:{},h:String,orderedOwners:()=>[],periodId:'1',invoiceExportMonths:()=>[],invoiceDefaultMonth:()=>'',invoiceExportRows:()=>'',store:{payments:[]},readinessView:()=>''};
+ const ui={DEMO:false,todayISO:()=>'2026-12-26',archiveOptions,lotOptions,labelMonth:String,adminAllowed:()=>true,collectorScreen:false,reportIncludeNames:false,receiptMonthControl:()=>'',REPORTS:{},h:String,orderedOwners:()=>[],periodId:'1',archivePeriodId:null,invoiceExportMonths:()=>[],invoiceDefaultMonth:()=>'',invoiceExportRows:()=>'',store:{payments:[]},readinessView:()=>'preparacao-operacional'};
  const html=new Function(...Object.keys(ui),fn+';return reportsView()')(...Object.values(ui));
  assert.equal(new Set([...html.matchAll(/data-action="adminreport" data-id="([^"]+)"/g)].map(m=>m[1])).size,18);
  for(const key of ['report-owner','report-identification','monthlyreport','solar-phone','finance-report','invoice-export-month','invoice-export-group','2025-12'])assert.ok(html.includes(key));
  assert.ok(!html.includes('<details'));
+ ui.archivePeriodId='2025-08';
+ const archived=new Function(...Object.keys(ui),fn+';return reportsView()')(...Object.values(ui));
+ assert.match(html,/preparacao-operacional/);
+ assert.doesNotMatch(archived,/data-action="monthlyreport"|preparacao-operacional/);
 });
 test('Consulta atual, sem exibição após troca de perfil ou falha de rede',async()=>{
  const fn=app.slice(app.indexOf('async function openSolarPhone()'),app.indexOf('function reportsView()'));

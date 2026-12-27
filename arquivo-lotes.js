@@ -33,7 +33,7 @@ const warning='FATURA HISTÓRICA — 2025';
 const note='Este documento destina-se exclusivamente à consulta e conferência dos valores apurados na época. Não constitui comprovante de pagamento, reconhecimento de dívida ou instrumento de cobrança.';
 const notice=()=>`<p class="archive-notice"><strong>${warning}</strong>${note}</p>`;
 export function archiveOptions({h,labelMonth}){
- return `<optgroup label="Histórico de 2025"><option value="2025">Todos os meses de 2025</option>${Array.from({length:12},(_,i)=>ym(12-i)).map(m=>`<option value="${m}">${h(labelMonth(m))}</option>`).join('')}</optgroup>`;
+ return `<optgroup label="Arquivo de 2025 · apenas consulta"><option value="arquivo:2025">Arquivo de 2025 · todos os meses</option>${Array.from({length:12},(_,i)=>ym(12-i)).map(m=>`<option value="arquivo:${m}">${h(labelMonth(m))} · apenas consulta</option>`).join('')}</optgroup>`;
 }
 export function lotOptions(groups,h){
  return [...new Set(groups.map(groupKey).filter(Boolean))].sort(sortLots).map(key=>`<option value="${h(key)}">${h(groupLabel(key.split('/')))}</option>`).join('');

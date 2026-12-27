@@ -212,7 +212,7 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
    <input type="search" aria-label="Buscar lote, rancho ou nome" placeholder="Lote, rancho ou nome" autocomplete="off" data-map-find>
    ${own.length?'<button class="btn outline" type="button" data-map-mine>Meu lote</button>':''}</div>
    <div role="status" data-map-status hidden></div>
-   <div class="plan-controls"><label>Localizar lote<select data-lot-pick><option value="">Escolha o número</option></select></label>
+   <div class="plan-controls"><label>Localizar lote<select data-lot-pick><option value="">Nº do lote</option></select></label>
    <div class="plan-zoom" role="group" aria-label="Tamanho da planta"><button type="button" data-zoom="-1" aria-label="Diminuir planta" disabled>−</button><output>100%</output><button type="button" data-zoom="1" aria-label="Ampliar planta">+</button></div></div>
    <p class="plan-hint">Toque em um lote para ver as fotos, os nomes e o rancho.</p>
    <div class="plan-frame"><div class="plan-scroll" tabindex="0" aria-label="Planta ampliável, com rolagem"><div class="plan-sheet"></div></div>
@@ -270,7 +270,7 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
    opening++;
    const match=filtered&&results.length===1?results[0]:null;
    selected=match?.key||'';mark();
-   pick.replaceChildren(new Option(results.length?'Escolha o número':'Nenhum lote encontrado',''),
+   pick.replaceChildren(new Option(results.length?'Nº do lote':'Nenhum lote encontrado',''),
     ...results.map(g=>new Option(title(g),g.key)));
    pick.value=selected;
    status.hidden=!filtered;

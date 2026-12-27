@@ -1,4 +1,4 @@
-xlsx 0.18.5
+xlsx 0.20.3
 Licença: Apache-2.0
 
                                  Apache License

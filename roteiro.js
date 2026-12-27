@@ -10,7 +10,7 @@ export function reviewQueue(reviews,audits){
   const rows=months.get(r.period_id)||[];rows.push(r);months.set(r.period_id,rows);
  }
  return [...months].map(([month,versions])=>{
-  const r=versions[0],audit=audits.get(r.id);
+  const r=versions[0],audit=r.can_audit?audits.get(r.id):undefined;
   const returned=r.decisions.some(d=>d.decision==='return');
   const approved=councilCanClose(r)||r.closed===true;
   const differs=(audit?.issues||0)>0||(audit?.exceptions||0)>0;

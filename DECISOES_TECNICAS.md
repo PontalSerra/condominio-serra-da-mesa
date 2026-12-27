@@ -1,3 +1,13 @@
+## 0.3.128 · Fase 5 de usabilidade (candidata em revisão, 26/12/2026)
+
+Manter as permissões, os recursos guardados e as regras de cobrança e rateio. O mês do arquivo permanece distinto do período operacional. Ocultar lembretes correntes e a memória de cálculo do mês ativo na consulta histórica. Usar o mesmo contato de cobrança na tabela, no arquivo CSV e na conversa assistida. Na falta do telefone do representante designado, impedir que a mensagem abra no contato do titular.
+
+Reconsultar contas e baixas antes de salvar a despesa paga. Comparar datas, valores em centavos e descrição ou fornecedor. A revisão permite despesas legítimas semelhantes. A proteção contra toque repetido no formulário não garante exclusão mútua entre dispositivos diferentes.
+
+A migração 20261226234100_achados_foto_obrigatoria.sql confere a definição da função instalada antes de alterar apenas o trecho que grava a foto. Interromper se a definição não for compatível. A migração não altera políticas de acesso nem apaga anúncios legados. Para reverter a mudança da função, usar o mesmo arquivo com a constante reverter definida como true, conferindo a definição instalada. Para a interface, voltar ao código e cache da 0.3.127. O instalador legado não inclui a migração. A aplicação da migração é separada.
+
+Atualizar o SheetJS de 0.18.5 para 0.20.3 com o pacote oficial disponível em https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz, integridade fixada em package-lock.json e distribuição local em vendor. Não carregar planilhas de um serviço externo no navegador. Conferir o pacote local com npm audit, os relatórios e o teste de leitura no navegador.
+
 ## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 
 Separar o mural administrativo (mensagens) dos PDFs e lembretes de cobrança (envios). Manter as permissões e o filtro de público do mural. Cada destinatário corresponde a um cadastro de responsável, incluindo seus lotes agrupados. Reutilizar a geração de PDF e o compartilhamento nativo. Preparar um arquivo não prova o envio. Não alterar regras financeiras, permissões nem recursos guardados.

@@ -216,6 +216,13 @@ export function buildCouncilAudit({period_id:ym, captured_on:capturedOn, workshe
   };
 }
 
+export function auditSummary({compared, inputs, owners, allocations, referenceOnly}) {
+  return {
+    issues: compared.issues.length + compared.values.length + inputs.length + referenceOnly.length,
+    exceptions: owners.reduce((n, owner) => n + owner.differences, 0) + allocations.length,
+  };
+}
+
 export function councilAuditHtml(audit,{h,brl}) {
   const {compared,inputs,owners,allocations,referenceOnly} = audit;
   const list = items => '<ul>'+items.map(item => '<li>'+h(item)+'</li>').join('')+'</ul>';

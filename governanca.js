@@ -2,6 +2,8 @@ import {institutionalMark} from './marca-documentos.js';
 import { fillGovernancePortraits } from './conselho-inicial.js';
 import { PORTRAITS_BUCKET } from './cadastro-pessoal.js';
 import { STATUTE_HASH, STATUTE_TEXT } from './estatuto-texto.js';
+import { reviewQueue } from './roteiro.js';
+import { councilApprovalCount } from './carimbos-conselho.js';
 
 export const STATUTE_PDF = './assets/Estatuto_Pontal_da_Serra.pdf';
 
@@ -104,6 +106,31 @@ export function statuteSeat(item, demo = false) {
   return item.my_seats[0];
 }
 
+export function mountStatuteIndex(host) {
+  const index = host?.querySelector('[data-statute-index]');
+  if (!index) return;
+  const menu = index.querySelector('nav');
+  menu.replaceChildren();
+  for (const heading of host.querySelectorAll('.statute-text > h3')) {
+    const match = heading.textContent.match(/^(CAPÍTULO|ANEXO) ([IVXLCDM]+)\s*[-–—]\s*(.+)$/u);
+    if (!match) continue;
+    const [, type, number, title] = match;
+    const topic = title.replace(/^D[AO]S? /, '').toLocaleLowerCase('pt-BR');
+    const button = host.ownerDocument.createElement('button');
+    button.type = 'button';
+    button.dataset.entry = '';
+    button.textContent = `${type === 'ANEXO' ? 'Anexo ' : ''}${number} · ${topic.charAt(0).toLocaleUpperCase('pt-BR')}${topic.slice(1)}`;
+    button.onclick = () => {
+      index.open = false;
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start'});
+    };
+    menu.append(button);
+  }
+  index.hidden = !menu.childElementCount;
+}
+
 function statuteView(items, available, { h, fmtDate, admin, demo, today }) {
   const current = items.find(item => !item.closed_at);
   const approved = items.find(item => item.result?.status === 'approved');
@@ -125,6 +152,8 @@ function statuteView(items, available, { h, fmtDate, admin, demo, today }) {
   return `<section class="card statute-panel">
     <div class="sect no-print"><div><h2>Estatuto do Pontal da Serra</h2><p>${status}</p></div>
       <div class="actions">${statuteLink()}<a class="btn outline" href="${STATUTE_PDF}" download>Baixar PDF do Estatuto</a></div></div>
+    <details class="no-print" data-statute-index hidden><summary>Índice por assunto</summary>
+      <nav class="service-grid" aria-label="Capítulos e anexos do Estatuto"></nav></details>
     <article class="statute-text" lang="pt-BR" aria-label="Texto integral do Estatuto">${institutionalMark}${STATUTE_TEXT}</article>
     <div class="statute-actions no-print">
       ${open ? `<p>Aprovação com ${h(current.minimum_yes)} de ${h(current.eligible)} votos habilitados.</p>` : ''}
@@ -217,6 +246,49 @@ export function governanceView(view, data, opts) {
     ${sections.map(([title, items]) => `<h3>${title}</h3>${items.length ? items.map(item => deliberationCard(item, opts)).join('') : '<p class="muted">Nenhum registro.</p>'}`).join('')}</section>`;
 }
 
+export function reviewDecisionContext(reviews, audits, id) {
+  const group = reviewQueue(reviews, audits).find(row => row.versions[0].id === id);
+  const review = group?.versions[0];
+  if (review?.can_review !== true || review.current !== true || review.closed) {
+    throw Error('Planilha indisponível para decisão. Confira a versão atual no painel do Conselho.');
+  }
+  const {month, versions, audit} = group;
+  const heading = `Competência ${month.split('-').reverse().join('/')} · Versão ${versions.length}`;
+  const returns = review.decisions.filter(d => d.decision === 'return').length;
+  const warnings = !audit || audit.issues > 0 || audit.exceptions > 0;
+  const pending = !review.can_audit ? 'Conferência dos cálculos indisponível para esta conta.'
+    : !audit ? 'Pendências ainda não verificadas. Use “Conferir cálculos” no painel do Conselho.'
+    : !warnings ? 'A conferência não identificou pendências nesta versão.'
+    : `Pontos a conferir na planilha e nos dados: ${audit.issues}. Diferenças em relação à regra geral: ${audit.exceptions}.`;
+  return {id, month, version:versions.length, heading, returns, warnings, pending, approvals:councilApprovalCount(review)};
+}
+
+export function reviewDecisionPrompt(subject, fields, displayed) {
+  if (displayed.reviewId !== subject.id || fields.entry !== subject.id || displayed.period !== subject.month || displayed.version !== String(subject.version)) {
+    throw Error('A versão da planilha mudou. Volte ao painel do Conselho e confira a versão atual.');
+  }
+  if (!['approve','return'].includes(fields.decision)) throw Error('Escolha a decisão do Conselho.');
+  const returning = fields.decision === 'return';
+  if (returning && !fields.note?.trim()) throw Error('Indique o item e o ajuste necessário para a devolução.');
+  const action = returning ? 'Devolver a planilha para ajuste' : 'Aprovar a planilha';
+  return `${action}?\n${subject.heading}\n\n${subject.pending}\n\nSua decisão será registrada uma única vez nesta versão.`;
+}
+
+export function bindReviewDecision(form) {
+  const {decision, note} = form.elements;
+  const validate = () => note.setCustomValidity(note.required && !note.value.trim() ? 'Indique o item e o ajuste necessário.' : '');
+  const update = () => {
+    const returning = decision.value === 'return';
+    note.required = returning;
+    validate();
+    form.querySelector('[data-review-note]').textContent = returning ? 'Ajuste necessário (obrigatório)' : 'Observação (opcional)';
+    form.querySelector('[type=submit]').textContent = returning ? 'Devolver para ajuste' : decision.value === 'approve' ? 'Aprovar planilha' : 'Registrar decisão';
+  };
+  decision.addEventListener('change', update);
+  note.addEventListener('input', validate);
+  update();
+}
+
 export function governanceForm(action, subject, { h, accounts = [], syndicLots = [], terms = [], today = new Date().toISOString().slice(0, 10) }) {
   if (action === 'govopen') {
     const statute = subject === 'statute', poll = subject === 'poll';
@@ -260,10 +332,14 @@ export function governanceForm(action, subject, { h, accounts = [], syndicLots =
       ${submit('Publicar demonstrativo')}</form>`;
   }
   if (action === 'govreviewdecision') {
-    return `<form id="governance-form" data-operation="review">
-      <input type="hidden" name="entry" value="${h(subject)}">
+    return `<form id="governance-form" data-operation="review" data-review-id="${h(subject.id)}" data-period="${h(subject.month)}" data-version="${h(subject.version)}">
+      <input type="hidden" name="entry" value="${h(subject.id)}">
+      <strong>${h(subject.heading)}</strong>
+      <div>Aprovações: ${subject.approvals} de 3 · Devoluções: ${subject.returns}. O fechamento exige duas aprovações.</div>
+      <div class="note${subject.warnings ? ' alert' : ''}">${h(subject.pending)}</div>
       ${field('Decisão', '<select name="decision" required><option value="">Escolha</option><option value="approve">Aprovar planilha</option><option value="return">Devolver para ajuste</option></select>')}
-      ${field('Observação, obrigatória na devolução', '<textarea name="note" maxlength="1500"></textarea>')}
+      <label class="field"><span data-review-note>Observação (opcional)</span><textarea name="note" rows="3" maxlength="1500" aria-describedby="review-guidance"></textarea></label>
+      <div id="review-guidance">Para devolver, informe o item e o que o síndico precisa corrigir. A decisão não fecha o mês nem emite faturas.</div>
       ${submit('Registrar decisão')}</form>`;
   }
   if (action === 'govstatutedecline') {

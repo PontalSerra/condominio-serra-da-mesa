@@ -4,6 +4,31 @@ export function accountIds(owner,members=[]){return [...new Set([owner.login_use
 export function accountBadge(owner,members,h){const n=accountIds(owner,members).length;return n?`<span class="pill green">${n} conta${n===1?'':'s'} vinculada${n===1?'':'s'}</span>`:'<span class="pill gray">Sem conta vinculada</span>';}
 export function inviteStatus(invite,now=Date.now()){return invite.redeemed_at?'Vínculo concluído':invite.revoked?'Revogado':new Date(invite.expires_at).getTime()<=now?'Expirado':'Aguardando vínculo';}
 
+export function inviteSummary({name,owner,lots,label,phone='',invites=[]}){
+ const clean=value=>String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
+ if(!clean(name))throw Error('Informe o nome de quem vai receber o convite.');
+ const active=invites.some(item=>inviteStatus(item)==='Aguardando vínculo'&&clean(item.recipient_label)===clean(name));
+ const where=lots.length?(lots.length===1?'Lote ':'Lotes ')+lots.join(' / '):'Sem lote vinculado';
+ const effect=phone?'Este convite não muda o contato de cobrança nem o representante para votação.':
+ 'Confira os representantes de cobrança e votação em Pessoas após o vínculo.';
+ return ['Gerar convite para '+name.trim()+'?',label+(phone?' · '+phone:''),owner.name+' · '+where,effect,
+  active?'Já há um convite válido com este nome. Gerar outro mantém o anterior válido.':''].filter(Boolean).join('\n');
+}
+export function representativeSummary(owner,info,fields,lots){
+ if(!owner||!info?.can_manage||info.owner_id!==owner.id)throw Error('Confira o cadastro antes de continuar.');
+ const person=id=>info.users.find(u=>u.user_id===id)?.full_name||'Vínculo pendente';
+ const label=id=>id?person(id):owner.login_user_id?'Padrão · '+person(owner.login_user_id):'Sem representante definido';
+ const lines=[];
+ for(const [key,role] of [['billing_user_id','Cobrança'],['voting_user_id','Votação']]){
+  const before=info[key]||'',after=fields[key];
+  if(typeof after!=='string'||after&&!info.users.some(u=>u.user_id===after))throw Error('Confira os dois representantes antes de salvar.');
+  if(before!==after)lines.push(role+' — '+label(before)+' → '+label(after));
+ }
+ if(!lines.length)return '';
+ return ['Salvar as alterações de '+owner.name+'?',lots.length?'Lote(s) '+lots.join(' / '):'',...lines,
+  'As votações abertas e a responsabilidade financeira permanecem como estão.'].filter(Boolean).join('\n');
+}
+
 export function mountInviteWhatsApp(root){
  const invitation=root.querySelector('textarea.invite-copy[readonly]');
  const copy=root.querySelector('[data-action="copy"]');

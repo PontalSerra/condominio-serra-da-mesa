@@ -93,23 +93,27 @@ export function financialOverview(data,range,today){
  return {...overview,bank:{initial,incoming,outgoing,closing:initial+incoming-outgoing}};
 }
 
-function periodOverview(data,range,today){
- const {from,to}=range;
- if(!validFinancialRange(from,to,today))throw Error('Informe um período válido até hoje.');
- const inside=date=>date>=from&&date<=to;
+// A conferência de despesas usa o mesmo saldo do Caixa, sem o filtro do relatório.
+export function financialEntries(data,today){
  const suppliers=new Map((data.finance_suppliers||[]).map(row=>[row.id,row]));
  const paymentsByEntry=new Map();
  for(const payment of data.finance_settlements||[]){
   if(!paymentsByEntry.has(payment.entry_id))paymentsByEntry.set(payment.entry_id,[]);
   paymentsByEntry.get(payment.entry_id).push(payment);
  }
- const entries=(data.finance_entries||[]).map(row=>{
+ return (data.finance_entries||[]).map(row=>{
   const payments=(paymentsByEntry.get(row.id)||[]).sort((a,b)=>b.settled_on.localeCompare(a.settled_on));
   const settled=payments.filter(p=>!p.reversed_at&&p.settled_on<=today).reduce((total,p)=>total+cents(p.amount),0);
   return {...row,supplier:suppliers.get(row.supplier_id)?.name||'',payments,settled,
    balance:row.cancelled_at?0:Math.max(cents(row.amount)-settled,0)};
  }).sort((a,b)=>a.due_on.localeCompare(b.due_on)||a.description.localeCompare(b.description,'pt-BR'));
+}
 
+function periodOverview(data,range,today){
+ const {from,to}=range;
+ if(!validFinancialRange(from,to,today))throw Error('Informe um período válido até hoje.');
+ const inside=date=>date>=from&&date<=to;
+ const entries=financialEntries(data,today);
  const ownerDebts=(data.owners||[]).map(owner=>{
   const ledger=ownerLedger(data,owner.id,today),open=ledger.rows.filter(row=>row.remaining>0);
   const credit=cents(ledger.credit);
@@ -399,7 +403,7 @@ export function financialView(data,section,overview,ui){
   return tabs+`<section class="card"><div class="sect"><h2>${label}</h2><button class="btn primary" data-action="finance-new" data-id="${section}">${button}</button></div>
    ${entriesTable(rows,overview,ui)}</section>`+(receiving?`<section class="card"><div class="sect"><div><h2>Saldos dos condôminos</h2><p>Posição em ${h(fmtDate(overview.today))}.</p></div>
    <div class="actions"><button class="btn outline" data-action="finance-section" data-id="owner-debts">Ver débitos por condômino</button>
-   <button class="btn outline" data-action="finance-section" data-id="receipts">Registrar recebimento</button></div></div></section>`:'');
+   <button class="btn outline" data-action="paymentnew">Registrar recebimento</button></div></div></section>`:'');
  }
  const metrics=[['Entradas no período',overview.incoming],['Saídas no período',overview.outgoing],['Resultado do período',overview.result],
   ['Total a pagar',overview.totalPayable],['Total a receber',overview.totalReceivable]];
@@ -414,11 +418,68 @@ export function financialView(data,section,overview,ui){
   ${cashTable(overview.movements,ui)}</section>`;
 }
 
+const expenseWords=text=>new Set(String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ .toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!['dos','das','com','para','ltda','eireli','pagamento','pix'].includes(w)));
+function similarWords(words,text){
+ const other=expenseWords(text);
+ const shared=[...other].filter(w=>words.has(w));
+ return shared.length>=2||shared.length===1&&(words.size===1||other.size===1);
+}
+
+// Conta aberta pode ter vencido há meses. Para baixas já realizadas, use a
+// data real e uma janela curta para não misturar parcelas ou meses diferentes.
+export function paidExpenseMatches(entries,{description,date,amount},today){
+ const words=expenseWords(description),value=cents(amount),day=Date.parse(date);
+ const distance=d=>Math.abs(Date.parse(d)-day)/86400000;
+ const matches=[];
+ for(const entry of entries){
+  if(entry.direction!=='payable'||entry.cancelled_at)continue;
+  const supplier=similarWords(words,entry.supplier);
+  const text=supplier||similarWords(words,entry.description);
+  const payments=entry.payments.filter(p=>!p.reversed_at&&p.settled_on<=today);
+  const paid=payments.find(p=>cents(p.amount)===value&&p.settled_on===date)
+   ||payments.find(p=>text&&cents(p.amount)===value&&distance(p.settled_on)<=7);
+  const days=Math.min(distance(entry.issued_on),distance(entry.due_on));
+  const sameAmount=entry.balance===value||cents(entry.amount)===value;
+  const open=entry.balance>0&&((sameAmount&&(text||days<=3))||(text&&days<=7));
+  if(!paid&&!open)continue;
+  const canSettle=entry.balance>=value&&entry.issued_on<=date;
+  const score=(paid?8:0)+(text?4:0)+(sameAmount?2:0)+(days===0?1:0);
+  matches.push({entry,paid,canSettle,score});
+ }
+ return matches.sort((a,b)=>b.score-a.score||b.entry.due_on.localeCompare(a.entry.due_on));
+}
+
+export function paidExpenseReview(matches,draft,{h,brl,fmtDate,today}){
+ const value=brl(draft.amount),date=h(fmtDate(draft.date));
+ return `<p><strong>${value} em ${date}</strong> · ${h(draft.description)} · ${h(draft.category)}</p>
+  <p class="note" role="status">Encontramos lançamentos parecidos. Confira antes de registrar outra saída.</p>
+  ${matches.map(({entry,paid,canSettle})=>`<section class="card">
+   <h3>${h(entry.description)}</h3>
+   <p>${h(entry.supplier||'Sem fornecedor')} · ${h(entry.category)} · <strong>${h(status(entry,today))}</strong></p>
+   <p>Total ${brl(entry.amount)} · Vencimento ${h(fmtDate(entry.due_on))}<br>Saldo em aberto <strong>${amount(entry.balance,brl)}</strong></p>
+   ${paid?`<p class="note alert"><strong>Já há um pagamento de ${value} em ${h(fmtDate(paid.settled_on))}.</strong> Se for o mesmo, saia sem registrar.</p>`:''}
+   <details><summary>Conferir a conta e as baixas</summary>
+    <p>Lançada em ${h(fmtDate(entry.issued_on))}</p>
+    ${entry.payments.filter(p=>!p.reversed_at&&p.settled_on<=today).map(p=>`<p>${brl(p.amount)} em ${h(fmtDate(p.settled_on))}${p.reference?' · '+h(p.reference):''}</p>`).join('')||'<p>Nenhum pagamento registrado.</p>'}
+   </details>
+   ${canSettle?`<p>A baixa mantém a descrição e a categoria desta conta. Saldo após o pagamento <strong>${amount(entry.balance-cents(draft.amount),brl)}</strong>.</p>
+    <button class="btn primary" type="submit" name="settle" value="${h(entry.id)}">${paid?'Confirmar outra baixa':'Dar baixa'} de ${value} nesta conta</button>`:
+    entry.balance>0?`<p>${entry.issued_on>draft.date?'O pagamento é anterior ao lançamento.':'O pagamento supera o saldo em aberto.'} Confira os dados.</p>`:''}
+  </section>`).join('')}
+  <div class="actions">
+   <button type="button" class="btn outline" data-pontal-back>Voltar para corrigir</button>
+   <button type="button" class="btn outline" data-action="finance-paid-dismiss">Sair sem registrar</button>
+  </div>
+  <p>É uma despesa diferente? Uma nova saída de ${value} será registrada em ${date}.</p>
+  <button type="submit" name="newExpense" class="btn outline">Sim, registrar nova despesa</button>`;
+}
+
 export function paidExpenseForm({h,today}){
  return `<form id="paid-expense-form">
   <p class="note">Use a data real do pagamento. Despesas anteriores a 01/01/2027 ficam no histórico e não reduzem o saldo de abertura.</p>
   <p>Os moradores verão a descrição, categoria, data, valor e comprovante. Oculte dados pessoais e bancários desnecessários antes de anexar.</p>
-  <p>Se a despesa já está em Contas a pagar, abra a conta e toque em Registrar pagamento.</p>
+  <p>Inclua o nome do fornecedor na descrição, se souber. Antes de salvar, o Caixa verifica se a despesa já foi lançada.</p>
   <label class="field">O que foi pago?<input name="description" placeholder="Ex.: Torneira para a portaria" minlength="3" maxlength="200" required></label>
   <div class="form-grid two"><label class="field">Valor pago (R$)<input type="number" name="amount" min="0.01" max="9999999999.99" step="0.01" required></label>
    <label class="field">Data do pagamento<input type="date" name="settled_on" value="${h(today)}" max="${h(today)}" required></label></div>

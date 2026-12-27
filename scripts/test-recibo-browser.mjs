@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright-core';
 const root=new URL('../',import.meta.url);
 const types={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png',webp:'image/webp',jpg:'image/jpeg',woff:'font/woff',woff2:'font/woff2',mp4:'video/mp4'};
@@ -98,11 +100,15 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  const el=s=>page.locator(s).first(), nav=id=>el('.nav.mobile [data-id="'+id+'"]').click();
  const menu=id=>el('.simple-menu:not(.home-search) [data-id="'+id+'"]').click();
- const check=async s=>{for(const width of [320,390,430,768,1280]){
+ const check=async s=>{for(const width of [320,360,390,430,768,1280]){
   await page.setViewportSize({width,height:844});
   const dims=await el(s).evaluate(el=>[el.scrollWidth,el.clientWidth]);
   assert(dims[0]<=dims[1]+3,s+' '+width+' overflow '+dims);
  }await page.setViewportSize({width:390,height:844});};
+ await check('.task-shortcuts');
+ await el('.task-shortcuts [data-action=paymentnew]').click();
+ await el('#payment-form').waitFor();
+ await modal.locator('header button').first().click();
  await nav('mais');await menu('mensagens');
  assert.equal(await page.locator('#period-select,[data-action="invoicepack"],[data-action="downloadwa"]').count(),0);
  await el('[data-action="noticenew"]').click();
@@ -112,6 +118,8 @@ try{
  await form.locator('[name=body]').fill('Mensagem de teste');
  await form.locator('select[name=audience]').selectOption('selected');
  assert.equal(await form.locator('[type=submit]').isDisabled(),true);
+ assert.ok(await form.locator('.notice-extra summary').isVisible());
+ assert.ok(!(await form.locator('[data-audience-list]').locator('..').isVisible()));
  await form.locator('[type=search]').fill('lote 5');
  await form.locator('[type=checkbox]:visible').first().check();
  await form.locator('[type=search]').fill('outra');
@@ -129,6 +137,7 @@ try{
  assert.equal(await el('.notice-entry h2').innerText(),'Feliz Natal');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('pontal_da_serra_demo_v031')).announcements);
  assert.deepEqual(saved[0].target_owner_ids,[owner]);
+ assert.match(confirmations.at(-1),/TITULAR FICTÍCIO.*4 \/ 5/);
  await check('.notice-board');
  console.log('Mural, destinatários e tamanhos OK');
  await el('[data-action="noticenew"]').click();
@@ -137,7 +146,21 @@ try{
  assert.equal(await form.locator('#notice-picker').isVisible(),false);
  await form.locator('[type=submit]').click();
  await page.getByRole('heading',{name:'Teste geral'}).waitFor();
+ assert.match(confirmations.at(-1),/TODOS os condôminos/);
  await el('[data-action=toggle]').evaluate(e=>e.click());
+ await nav('faturas');
+ const settled=el('.history-invoice [data-action=paymentreceipt][data-id="'+paid+'"]');
+ await settled.waitFor();
+ for(const width of [320,360,390,430,768,1280]){
+  await page.setViewportSize({width,height:844});
+  assert.ok(await page.locator('.history-invoice').evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+3)),'Histórico cortado em '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
+ await settled.click();
+ await receipt.locator('.pdf-actions').waitFor();
+ assert.equal(await modal.locator('[data-action=paymentadjust]').count(),0);
+ await modal.locator('header button').first().click();
+ console.log('Recibo diretamente no histórico individual, sem ajustes administrativos OK');
  await nav('avisos');
  assert.equal(await page.locator('.notice-entry').count(),2);
  assert.equal(await page.locator('[data-action="noticenew"],[data-action="notice-remove"],[data-action="noticewa"]').count(),0);
@@ -169,4 +192,66 @@ try{
  await el('.modal .pdf-actions').waitFor();
  assert.deepEqual(errors,[]);
  console.log('Faturas e Pix com dois meses OK');
+ // Exercitar o arquivo em uma sessão independente da fatura corrente e dos recibos.
+ const archive=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ await archive.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ await archive.addInitScript(seed=>localStorage.setItem('pontal_da_serra_demo_v031',JSON.stringify(seed)),
+  {...seed,historical_invoices:[{id:'old',period_id:'2025-08',owner_id:owner,original_amount:30,remaining_amount:30,due_date:'2025-08-20'}]});
+ const past=await archive.newPage();
+ past.on('pageerror',e=>errors.push(e.message));
+ await past.goto(origin+'/');
+ await past.locator('.task-shortcuts [data-id=envios]').click();
+ await past.locator('#period-select').selectOption('history:2025-08');
+ await past.locator('[data-action=invoicepack][data-id="2025-08"]').waitFor();
+ assert.equal(await past.locator('[data-action=downloadwa]').count(),0);
+ assert.equal(await past.locator('[data-action=invoice][data-id="history:old"]').count(),1);
+ await past.locator('#period-select').selectOption('2025-11');
+ await past.locator('[data-action=invoicepack][data-id="2025-11"]').waitFor();
+ assert.equal(await past.locator('[data-action=downloadwa]').count(),1);
+ const excel=await past.evaluate(async()=>{
+  const {loadSheets}=await import('/planilhas.js');
+  const x=await loadSheets(),book=x.utils.book_new();
+  x.utils.book_append_sheet(book,x.utils.aoa_to_sheet([['Lote','Valor'],['9-A',123.45]]),'Conferência');
+  const bytes=x.write(book,{type:'array',bookType:'xlsx'});
+  const result=x.read(bytes,{type:'array'}).Sheets['Conferência'];
+  return [x.version,result.A2.v,result.B2.v];
+ });
+ assert.deepEqual(excel,['0.20.3','9-A',123.45]);
+ console.log('Excel local · exportação e leitura de lote, acento e valor numérico OK');
+ await archive.close();
+ console.log('Envios por competência e retorno do histórico OK');
+ await page.reload({waitUntil:'domcontentloaded'});await nav('financeiro');
+ await el('[data-action="finance-section"][data-id="payable"]').click();
+ await el('[data-action="finance-new"][data-id="payable"]').click();
+ const payable=el('#finance-entry-form'),expense=el('#paid-expense-form'),review=el('#paid-expense-review');
+ await payable.locator('[name=description]').fill('Manutenção da bomba');
+ await payable.locator('[name=category]').fill('Serviços');
+ await payable.locator('[name=amount]').fill('100.30');
+ await payable.locator('[type=submit]').click();
+ await el('[data-action="finance-section"][data-id="summary"]').click();
+ await el('[data-action="finance-paid-expense"]').click();
+ await expense.locator('[name=description]').fill('Manutencao da bomba');
+ await expense.locator('[name=amount]').fill('100.30');
+ await expense.locator('[name=receipt]').setInputFiles({name:'teste.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-teste')});
+ await expense.locator('[type=submit]').click();await review.waitFor();await check('.modal');
+ await review.locator('[data-pontal-back]').click();
+ assert.equal(await expense.locator('[name=receipt]').evaluate(input=>input.files[0].name),'teste.pdf');
+ await expense.locator('[type=submit]').click();
+ await page.evaluate(()=>{
+  const write=Storage.prototype.setItem;
+  window.settlementsWritten=0;
+  Storage.prototype.setItem=function(key,value){
+   if(key==='pontal_da_serra_demo_v031'&&JSON.parse(value).finance_settlements?.length)window.settlementsWritten++;
+   return write.call(this,key,value);
+  };
+ });
+ await review.locator('[name=settle]').evaluate(btn=>{btn.click();btn.click();});
+ await el('[data-action="finance-correct"][data-kind="settlement"]').waitFor();
+ const cash=await page.evaluate(()=>JSON.parse(localStorage.getItem('pontal_da_serra_demo_v031')));
+ assert.equal(await page.evaluate(()=>window.settlementsWritten),1);
+ assert.equal(cash.finance_entries.length,1);assert.equal(cash.finance_settlements.length,1);
+ assert.equal(cash.finance_settlements[0].entry_id,cash.finance_entries[0].id);
+ assert.equal(cash.finance_settlements[0].receipt_name,'teste.pdf');assert.deepEqual(errors,[]);
+ console.log('Despesa repetida, retorno com comprovante e baixa única OK');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
+execFileSync(process.execPath,[fileURLToPath(new URL('../tests/vida-pontal-browser.cjs',import.meta.url))],{stdio:'inherit',timeout:120000});

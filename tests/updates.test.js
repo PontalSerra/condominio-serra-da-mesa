@@ -24,3 +24,12 @@ test('175 · uma atualização aceita é aplicada até em aba aberta sem control
  f.events.controllerchange();
  assert.equal(f.stats().reloads,1);
 });
+test('a primeira instalação não oferece uma atualização inexistente enquanto aguarda ativação',async()=>{
+ const f=fixture(null);
+ f.registration.active=null;
+ await f.updater.start();
+ assert.equal(f.elements.has('app-update'),false);
+ f.registration.active={};
+ await f.updater.check();
+ assert.equal(f.elements.has('app-update'),true);
+});
