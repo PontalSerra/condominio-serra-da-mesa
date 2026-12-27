@@ -2525,7 +2525,6 @@ async function savePaidExpense(form,review,choice){
   check();
   return savePaidExpense(form,review,choice);
  }
- if(file&&!settle&&!confirm('Salvar a despesa de '+brl(amount)+' e mostrar este arquivo aos condôminos?\n'+file.name+'\nCancele para trocar o arquivo.'))return;
  form.expenseAttempt=JSON.stringify(draft);
  if(settle)return settleFinancialEntry(form,settle,check);
  const id=form.dataset.entryId||=uuid();
@@ -2575,7 +2574,6 @@ async function settleFinancialEntry(form,entry=findFinancialEntry(form.dataset.e
  if(!(amount>0)||Math.round(amount*100)>entry.balance||!validFinancialRange(entry.issued_on,fields.settled_on,todayISO()))
   throw Error('Confira a data e o valor da baixa.');
  const id=form.dataset.entryId||=uuid(),file=form.elements.receipt.files[0];
- if(file&&!confirm('Confirmar baixa de '+brl(amount)+'?\n'+file.name+'\n'+(entry.direction==='payable'?'Visível aos condôminos.':'Acesso da administração.')+' Cancele para trocar o arquivo.'))return;
  const {receipt_path,receipt_name}=await financeReceipt(form,file,entry.direction==='payable');
  check();
  if(DEMO){

@@ -585,7 +585,16 @@ test('ronda delegada contém coleta, conferência, publicação isolada e expira
  assert.equal(await check(userA,mine[0].path),true);
  assert.equal(await check(collector,mine[0].path),false);
  assert.equal(await check(unrelated,mine[0].path),false);
- assert.equal(await check(userB,mine[0].path),false);
+ // O teste de casa independente também vinculou B ao lote A.
+ assert.equal(await check(userB,mine[0].path),true);
+ await db.exec('BEGIN');
+ try{
+  const shared=await db.query('DELETE FROM public.financial_links WHERE lot_id=$1 AND owner_id=$2 RETURNING lot_id',[lotA,ownerB]);
+  assert.equal(shared.rows.length,1);
+  assert.equal((await db.query('select count(*)::int as n from public.lots where owner_id=$1',[ownerB])).rows[0].n,1);
+  assert.equal(await check(userB,mine[0].path),false);
+  assert.deepEqual(await photos(userB),[]);
+ }finally{await db.exec('ROLLBACK');}
  await db.query("UPDATE pontal_ronda.rounds SET published_at=now()-interval '31 days' WHERE period_id=$1",[month]);
  assert.equal(await check(userA,mine[0].path),false);
  assert.deepEqual(await photos(userA),[]);

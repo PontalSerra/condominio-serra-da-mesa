@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 const root=new URL('../',import.meta.url);
-const types={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png',webp:'image/webp',woff:'font/woff',woff2:'font/woff2'};
+const types={mp4:'video/mp4',html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png',webp:'image/webp',woff:'font/woff',woff2:'font/woff2'};
 const server=createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://localhost').pathname;
@@ -388,7 +388,48 @@ try{
   }
  }
  console.log('0.3.132 · retorno do Pix, fornecedor, indicações anteriores, prioridade e revisão do cadastro validados.');
+ // Vídeo real do Pontal. A verificação do som nos alto-falantes é de campo.
+ await demo.emulateMedia({reducedMotion:'reduce'});
+ await demo.evaluate(async()=>{
+  document.querySelector('#modal-root').replaceChildren();
+  const {showTucunare}=await import('./tucunare.js');
+  window.film=showTucunare('entrada');
+ });
+ await demo.locator('.film-welcome').click();
+ await demo.waitForFunction(()=>{const v=document.querySelector('.tucunare-film video');return v&&!v.paused&&v.currentTime>0&&!v.muted;});
+ await demo.locator('.film-sound').click();
+ assert.equal(await demo.locator('.tucunare-film video').evaluate(v=>v.muted),true);
+ await demo.locator('.film-skip').click();
+ await demo.locator('dialog.tucunare-film').waitFor({state:'detached'});
  await demo.close();
+ // Uma sessão separada abre a URL do QR com verificador inteiramente fictício.
+ const scanner=await browser.newContext({serviceWorkers:'block'});
+ try{
+  await scanner.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+  const check=await scanner.newPage();check.setDefaultTimeout(7500);
+  await check.route('**/vendor/supabase.js',r=>r.fulfill({contentType:'text/javascript',body:`
+   export function createClient(){
+    return {rpc:async(name,args)=>{
+     if(name!=='pontal_verify_member_card'||args.p_token!=='00000000-0000-4000-8000-000000000132')throw Error('Código inesperado');
+     window.checks=(window.checks||0)+1;
+     return {data:{valid:true,message:'Consulta de teste',issued_on:'2026-12-27',number:'P-132'}};
+    }};
+   }`}));
+  await check.goto(origin+'/verificar-carteirinha.html#invalido');
+  await check.getByText(/Abra esta página pelo QR/).waitFor();
+  const link=origin+'/verificar-carteirinha.html#00000000-0000-4000-8000-000000000132';
+  await check.goto(origin+'/convite.html');
+  await check.goto(link);
+  await check.getByText('REGISTRO ATIVO').waitFor();
+  assert.equal(await check.evaluate(()=>location.hash),'');
+  await scanner.setOffline(true);
+  await check.getByText(/Sem conexão/).waitFor();
+  assert.equal(await check.getByText('REGISTRO ATIVO').count(),0);
+  await scanner.setOffline(false);
+  await check.getByText('REGISTRO ATIVO').waitFor();
+  assert.ok(await check.evaluate(()=>window.checks>=2));
+  console.log('0.3.132 · Pular e silenciar com redução de movimento, QR inválido e consulta renovada em sessão isolada.');
+ }finally{await scanner.close();}
  assert.deepEqual(errors,[]);
  console.log('Convite, cadastro, confirmação, retorno, conta de leitura, recuperação e guia validados com autenticação fictícia.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
