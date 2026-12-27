@@ -59,8 +59,8 @@ try{
  }));
  // Desliga a rede antes de abrir o worker. Os modelos vêm apenas do cache local.
  await page.context().setOffline(true);
- const detect=(label,reading)=>page.evaluate(async([label,reading])=>{
-  const {detectarSeries}=await import('./ronda-reconhecer.js');
+ await page.evaluate(()=>{
+  window.desenharPlaca=(label,reading)=>{
   const canvas=document.createElement('canvas');canvas.width=1120;canvas.height=695;
   const ctx=canvas.getContext('2d');
   ctx.fillStyle='#eee';ctx.fillRect(0,0,1120,695);
@@ -68,12 +68,79 @@ try{
   ctx.fillStyle='#bdced0';ctx.fillRect(80,150,900,236);
   ctx.fillStyle='#151b1b';ctx.font='98px monospace';ctx.fillText(reading+' kWh',106,300);
   ctx.font='bold 58px sans-serif';ctx.fillText(label,90,540);
+   return canvas;
+  };
+ });
+ const detect=(label,reading)=>page.evaluate(async([label,reading])=>{
+  const {detectarSeries}=await import('./ronda-reconhecer.js');
+  const canvas=window.desenharPlaca(label,reading);
   const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',.82));
   return detectarSeries(blob);
  },[label,reading]);
  assert.deepEqual(await detect('SERIAL 58273649','104589'),['58273649']);
  assert.deepEqual(await detect('SERIAL 58273649','109205'),['58273649']);
  assert.deepEqual(await detect('','58273649'),[]);
+ page.on('dialog', d=>d.accept());
+ await page.evaluate(async()=>{
+  const {mountCollector}=await import('./ronda.js');
+  const {queueGet}=await import('./ronda-local.js');
+  const user='pessoa-ficticia';
+  window.nextRound=async(period,serial_number,reading)=>{
+  const label='SERIAL 58273649';
+  const canvas=window.desenharPlaca(label,reading);
+  const ctx=canvas.getContext('2d');
+
+   // Duas densidades na mesma placa. A miniatura parece boa em ambas,
+   // mas a captura na primeira ainda não atende ao teste de nitidez.
+   window.nitidez=height=>{
+    ctx.fillStyle='#151b1b';
+    for(let x=212;x<680;x+=11)ctx.fillRect(x,181,4,height);
+   };
+   window.nitidez(period==='2027-01'?23:33);
+   navigator.mediaDevices.getUserMedia=async()=>{
+    const stream=canvas.captureStream(12);
+    let t=setInterval(()=>{if(!stream.active)clearInterval(t);ctx.fillRect(0,0,2,2)},100);
+    return stream;
+   };
+   document.body.innerHTML='<main></main>';
+   window.fila=()=>queueGet(user,period);
+   await mountCollector(document.querySelector('main'),{user,sb:{},offline:{user,period,targets:[
+    {meter_id:'outro',kind:'energy',label:'Energia 9-A',lot_number:'9-A',code:'FIC-A',serial_number:'00582734'},
+    {meter_id:'correto',kind:'energy',label:'Energia 9-B',lot_number:'9-B',code:'FIC-B',serial_number}]}});
+  };
+  await nextRound('2027-01','','104589');
+ });
+ const disparar=async(first=false)=>{
+  await page.locator('[data-ronda=unidentified]').click();
+  await page.waitForFunction(()=>document.querySelector('video')?.videoWidth>0);
+  if(first){
+   await page.locator('.ronda-shot:not([disabled])').click();
+   await page.getByText(/Não deu para ver bem/).waitFor();
+   await page.waitForTimeout(1750);
+   assert.doesNotMatch(await page.locator('.ronda-instruction').innerText(),/Pode fotografar agora/);
+   await page.evaluate(()=>window.nitidez(33));
+  }
+  await page.getByText('Pode fotografar agora.',{exact:true}).waitFor();
+  await page.locator('.ronda-shot:not([disabled])').click();
+
+ };
+ await disparar(true);
+ const first=page.locator('[data-first-meter]');
+ assert.equal(await first.locator('[name=serial]').inputValue(),'58273649');
+ await first.locator('[name=meter]').selectOption('correto');
+ await first.getByRole('button').click();
+ await page.locator('.round-home').waitFor();
+ const learned=await page.evaluate(async()=>(await window.fila())[0].learnSeries);
+ assert.equal(learned,'58273649');
+ await page.evaluate(async s=>window.nextRound('2027-02',s,'109205'),learned);
+ await disparar();
+ await page.getByText(/reconhecido pela série/).waitFor();
+ assert.match(await page.locator('[data-match]').innerText(),/Lote 9-B/);
+ assert.equal(await page.evaluate(async()=>(await window.fila())[0].unknown),true);
+ await page.getByRole('button',{name:'Confirmar medidor'}).click();
+ await page.locator('.round-home').waitFor();
+ assert.equal(await page.evaluate(async()=>(await window.fila())[0].meter),'correto');
+ console.log('Vínculo em duas rondas sintéticas sem QR no modo avião. Lotes 9-A e 9-B com energia e consumos diferentes. Acertou 9-B após ler duas vezes a série da imagem sintética e aguardou a confirmação.');
  assert.equal(downloads.length,2);
  console.log('Leitor local reconheceu o mesmo número de série com dois consumos diferentes e ignorou o visor isolado. Modelo e motor carregados uma vez.');
 }finally{await browser?.close();server.close();}

@@ -28,10 +28,14 @@ export function assessFrame(data,width,height){
  return '';
 }
 
-async function compressedFrame(video){
+function capturePreview(video){
  const {canvas,ctx}=imageFrame(video,1500);
  const check=ctx.getImageData(0,0,canvas.width,canvas.height);
- const warning=assessFrame(check.data,check.width,check.height);
+ return {canvas,warning:assessFrame(check.data,check.width,check.height)};
+}
+
+async function compressedFrame(video){
+ const {canvas,warning}=capturePreview(video);
  if(warning)return {warning};
  let blob;
  for(const quality of [.88,.79,.69,.62]){
@@ -84,10 +88,18 @@ export async function runCamera(host,{findMeter,label,capture,cancel,unidentifie
    const {canvas,ctx}=imageFrame(video,meter?380:720);
    const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
    if(meter){
-    const hint=assessFrame(frame.data,frame.width,frame.height);
+    let hint=assessFrame(frame.data,frame.width,frame.height);
     steady=hint?0:steady+1;
-    if(!hint&&steady===3&&announced!=='Pode fotografar agora.')say('Pode fotografar agora.');
-    if(hint&&Date.now()-lastHint>6500){lastHint=Date.now();say(hint);}
+    // A miniatura estabiliza a orientação. Só liberar o aviso depois de
+    // verificar a resolução usada no disparo, sem comprimir a cada quadro.
+    if(steady===3&&announced!=='Pode fotografar agora.'){
+     hint=capturePreview(video).warning;
+     if(!hint)say('Pode fotografar agora.');
+     else steady=0;
+    }
+    if(hint&&(announced==='Pode fotografar agora.'||Date.now()-lastHint>6500)){
+     lastHint=Date.now();say(hint);
+    }
     return;
    }
    let codes=[];
@@ -108,7 +120,7 @@ export async function runCamera(host,{findMeter,label,capture,cancel,unidentifie
   try{
    const capturedAt=new Date();
    const result=await compressedFrame(video);
-   if(result.warning){say(result.warning);return;}
+   if(result.warning){steady=0;lastHint=Date.now();say(result.warning);return;}
    await capture(meter.unknown?null:meter,result.blob,capturedAt);
    stop();
   }catch(error){say(error.message);}finally{busy=false;shot.disabled=!meter;}
