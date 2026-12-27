@@ -1,4 +1,4 @@
-## 0.3.128 · Fase 5 de usabilidade (candidata em revisão, 26/12/2026)
+## 0.3.128 · Fase 5 de usabilidade (publicada em 26/12/2026)
 
 Manter as permissões, os recursos guardados e as regras de cobrança e rateio. O mês do arquivo permanece distinto do período operacional. Ocultar lembretes correntes e a memória de cálculo do mês ativo na consulta histórica. Usar o mesmo contato de cobrança na tabela, no arquivo CSV e na conversa assistida. Na falta do telefone do representante designado, impedir que a mensagem abra no contato do titular.
 
@@ -7,6 +7,10 @@ Reconsultar contas e baixas antes de salvar a despesa paga. Comparar datas, valo
 A migração 20261226234100_achados_foto_obrigatoria.sql confere a definição da função instalada antes de alterar apenas o trecho que grava a foto. Interromper se a definição não for compatível. A migração não altera políticas de acesso nem apaga anúncios legados. Para reverter a mudança da função, usar o mesmo arquivo com a constante reverter definida como true, conferindo a definição instalada. Para a interface, voltar ao código e cache da 0.3.127. O instalador legado não inclui a migração. A aplicação da migração é separada.
 
 Atualizar o SheetJS de 0.18.5 para 0.20.3 com o pacote oficial disponível em https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz, integridade fixada em package-lock.json e distribuição local em vendor. Não carregar planilhas de um serviço externo no navegador. Conferir o pacote local com npm audit, os relatórios e o teste de leitura no navegador.
+
+Resolver a rota válida do perfil antes de compor o Início e ligar a busca. Cobrir a entrada direta na sessão, inclusive se a rota inicial pertencer à administração. Para decidir se há um atalho para recibo, adotar o mesmo valor líquido da consulta. O histórico de pagamentos não muda.
+
+Na instalação, ler todas as respostas antes de gravar o pacote. Em Chromium, esperar as demais transferências sem consumir as respostas sem hash impediu a conclusão. Manter a verificação de integridade dos arquivos versionados e a confirmação do usuário para ativar a atualização. Não oferecer atualização se ainda não houver uma instalação ativa.
 
 ## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 

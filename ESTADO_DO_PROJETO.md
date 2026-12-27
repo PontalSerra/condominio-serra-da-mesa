@@ -1,8 +1,8 @@
-## 0.3.128 · Fase 5 de usabilidade (candidata em revisão, 26/12/2026)
+## 0.3.128 · Fase 5 de usabilidade (publicada em 26/12/2026)
 
-A versão publicada continua na 0.3.127 (fase 4). Esta revisão da fase 5 parte de bfa61c0 e mantém os fluxos de Avisos e Enviar faturas. O trabalho reúne as nove pendências identificadas na leitura do primeiro uso e ajustes de navegação. O controle mantém em aberto a revisão nº 94 e os itens relacionados de estorno, foto em Achados e perdidos e tema automático. Não concluir registros com base no rascunho.
+A [revisão 41](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/41) foi integrada em `d05e464` e publicada no [GitHub Pages](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52030754779). A migração de foto obrigatória foi aplicada e conferida. Preservados os anúncios antigos, as permissões e as regras financeiras.
 
-Para publicar, conferir os testes desta candidata, a compatibilidade da função de Achados e perdidos e a autorização de publicação. A migração de foto está somente preparada. Não foi aplicado SQL em produção.
+A melhoria nº 94 acompanha o primeiro uso por perfil. A entrada direta, a busca, o mapa, a consulta de faturas, os recibos e a atualização foram testados em navegador. A avaliação de facilidade e satisfação com moradores continua aberta. Ver TESTES_DE_HOMOLOGACAO.md para o roteiro. Permanecem a verificação em aparelhos físicos, o compartilhamento nativo e o risco de duas pessoas registrarem a mesma despesa simultaneamente em aparelhos diferentes.
 
 ## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 

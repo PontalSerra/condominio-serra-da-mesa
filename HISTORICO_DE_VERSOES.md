@@ -1,8 +1,10 @@
-## 0.3.128 · Fase 5 de usabilidade (candidata em revisão, 26/12/2026)
+## 0.3.128 · Fase 5 de usabilidade (publicada em 26/12/2026)
 
 O morador encontra a conta de luz no consumo, recibos no histórico de faturas, busca de documentos e índice do estatuto. Achados e perdidos pede uma foto ao salvar e mantém a anterior na edição. A escolha manual de tema continua disponível junto do ajuste por horário.
 
 A administração pode registrar recebimento, criar aviso ou abrir envios no Início. Mural e cobranças permanecem separados. A conferência mostra público, competência, contato de cobrança e efeitos dos vínculos nos respectivos fluxos. O Caixa sinaliza despesas parecidas e oferece baixar a conta existente. Conselho e ronda indicam o que será decidido ou aplicado.
+
+A busca funciona desde a primeira abertura do morador e há um único controle de tamanho da letra. O painel administrativo agrupa os atalhos e reserva espaço para o fechamento. O modo escuro destaca os campos e a busca. O mapa acomoda o seletor em celulares estreitos. A tela de contato permite enviar e acompanhar uma ocorrência. A importação solar identifica a natureza dos lançamentos em português. Correção da instalação e do aviso indevido de atualização.
 
 ## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 

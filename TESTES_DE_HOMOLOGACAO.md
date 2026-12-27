@@ -1,13 +1,31 @@
-## 0.3.128 · Fase 5 de usabilidade (candidata em revisão, 26/12/2026)
+## 0.3.128 · Fase 5 de usabilidade (publicada em 26/12/2026)
 
-Na avaliação local após a revisão crítica, 437 testes passaram com dados fictícios. A verificação de sintaxe e a geração do aplicativo concluíram. Consultar o resultado de GitHub Actions associado ao último commit da revisão para os roteiros de navegador. O banco temporário em memória exercita a migração, a repetição e a reversão. Não houve conexão de teste com dados de produção.
+O [fluxo 64](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52030553252) verificou a revisão `8d78769`. Foram 439 testes aprovados, verificação de sintaxe, geração e três roteiros em Chrome. Na verificação local, também foram exercitados os roteiros de comunidade, mapa de moradores e destaques. Os cenários automatizados usaram dados de exemplo e serviços simulados. As verificações de layout incluíram larguras de 320, 360, 390, 430, 768 e 1280 ou 1366 px, conforme o roteiro, e três tamanhos de letra nas rotas principais.
 
-- Na administração, abrir o formulário de recebimento diretamente, conferir o aviso restrito e o geral, mudar de mês em Envios e voltar. Confirmar que o contato exibido coincide com o CSV e a conversa. Verificar o bloqueio sem telefone do representante.
-- Confirmar em Relatórios o valor líquido do recibo após devolução, a ausência de recibos anulados e a separação das faturas de 2025 dos documentos de consulta. Conferir exportação e leitura do Excel. Verificar que a mudança de perfil descarta o resultado de consultas iniciadas na área anterior.
-- No Caixa, cancelar uma revisão de duplicidade, conferir o anexo preservado e dar baixa com toque repetido. Confirmar uma só baixa. Verificar o caso de parcela ou valor acima do saldo.
-- Com perfis distintos, conferir convites, cobrança e voto, documentos publicados e rascunhos, recibos, consumo sem leitura, bloqueio de ações administrativas e recursos guardados. Conferir autoria e edição de anúncio com foto antiga.
-- No Conselho, conferir competência, versão e motivo da devolução. Na ronda, distinguir aplicar de publicar. Confirmar em aparelho a interrupção da conexão, a volta e a sincronização sem repetição.
-- Antes da liberação, verificar a instalação e a atualização do cache em iPhone e Android, a abertura com som, o retorno do e-mail, o QR em outro aparelho e a folha nativa de compartilhamento de PDF. Usar contas autorizadas e arquivos fictícios, sem envio a terceiros. Revisar as prévias de importação de leituras e de energia solar. Registrar pendências reais antes de encerrar a avaliação.
+- A entrada direta do morador com a rota padrão da administração reproduziu 25 opções abertas, duas ações A+ e busca inativa. Após a correção, uma ação A+, nenhuma opção de busca antes de digitar e um único destino para “recibo”. A volta do mapa preserva “lote 4”. O Início oculta o atalho específico quando o único pagamento está anulado.
+- Com dois lotes, uma fatura em aberto e outra quitada, a partir do Início, um toque abre o mapa ou a fatura, dois geram o Pix ou abrem o recibo. Na administração, um toque abre Novo aviso, Registrar recebimento ou Enviar faturas. Contagem de ações em cenário controlado, sem pagamento nem envio real.
+- A consulta do Caixa e os relatórios foram testados com estorno, devolução e baixa concorrente no envio do comprovante. A prévia de leituras foi cancelada sem gravar. A prévia solar tratou dois lotes como uma cota e bloqueou chaves repetidas.
+- Na ronda, uma foto ficou na fila local durante a interrupção da conexão. A conta errada não a enviou. Após a retomada e a perda simulada da resposta de confirmação, houve um único envio. Câmera, autenticação e servidor simulados.
+- Em HTTPS local, a instalação limpa da 0.3.128 guardou 143 recursos, sem aviso de atualização indevida. A troca a partir de uma 0.3.127 com instalação simulada concluiu e o aplicativo reabriu sem rede. Também foi exercitada a retomada de uma instalação antiga interrompida, fechando e reabrindo o navegador com o mesmo perfil. A migração da foto, sua repetição e a reversão foram testadas em banco temporário.
+
+Depois da publicação, na sessão do navegador conectado ao site, o botão Atualizar aplicativo mudou a versão exibida de 0.3.127 para 0.3.128. Conferidos os atalhos da administração. Em Minha área, a busca por “recibo” retornou Pagamentos e recibos. A consulta por lote abriu o mapa com os lotes vinculados agrupados. Voltar preservou a busca. Consulta limpa e painel administrativo restaurado. Nenhuma operação financeira ou comunicação externa foi realizada.
+
+### Avaliação de primeiro uso com pessoas
+
+Meta proposta para a próxima rodada da melhoria nº 94. Usar uma base de demonstração com dados fictícios. Convidar pessoas com níveis diferentes de familiaridade com celular. Entregar um objetivo por vez, sem nomear os botões. Evitar ajudar antes de a pessoa pedir. Usar a versão instalada no próprio sistema móvel quando possível. Registrar os resultados por tarefa e perfil, sem identificar a pessoa.
+
+| Perfil | Pedido em linguagem cotidiana | Resultado observável |
+| --- | --- | --- |
+| Morador | Mostre onde fica o seu terreno. | Identifica todos os lotes vinculados e volta ao início. |
+| Morador | Quanto falta pagar e como você pagaria? | Confere valor, mês e vencimento e chega ao Pix sem pagar. |
+| Morador | Mostre como provar que pagou o mês anterior. | Abre o recibo certo e distingue o mês já pago. |
+| Morador | A luz da área comum apagou. Como avisaria a administração? | Encontra a ocorrência, identifica quem a recebe e sabe como acompanhar. |
+| Administração | Prepare um aviso para duas famílias. | Confere o público e cancela sem publicar. |
+| Administração | Um depósito apareceu no extrato. Como você o registraria? | Encontra o recebimento correto e confere titular, competência e valor antes de salvar. |
+
+Em cada tentativa, anotar primeira escolha, desvios, tempo, pedidos de ajuda, conclusão e nota de facilidade de 1 a 5. Perguntar “O que você esperava encontrar aqui?” no ponto de dúvida e “O que foi agradável ou cansativo?” ao concluir. Proposta de meta por tarefa em dez tentativas do perfil correspondente, distribuídas entre iPhone e Android, com pelo menos nove conclusões sem ajuda, mediana de facilidade de pelo menos 4 em 5 e nenhum erro de titular, destinatário, valor ou competência. Repetir as tarefas problemáticas com pessoas que ainda não as conhecem. As metas não são resultados.
+
+Pendências de aparelho físico incluem vídeo e som, retorno do e-mail, instalação, QR em outro aparelho, compartilhamento nativo de PDF pelo WhatsApp e ronda em campo. A prévia offline gerada ainda emite avisos de import.meta na biblioteca PDF.js.
 
 ## 0.3.127 · Avisos e envio de faturas (melhoria 186 — publicada em 26/12/2026)
 
