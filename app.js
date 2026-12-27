@@ -5,7 +5,9 @@ import {archivePanel,mountArchive,lotOptions,archiveOptions,groupKey} from './ar
 import {mountPaid} from './despesas-pagas.js';
 import {solarPicture,mountSolarPicture} from './solar-celular.js';
 import {mountLotMap} from './mapa-lotes.js';
-import {registryName,referenceName,household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
+import {mapFile,lotFile,accountFile} from './cadastro.js';
+import {cadastroImpacto} from './cadastro-impacto.js';
+import {matchesPerson,registryName,referenceName,household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
 import {loadSheets} from './planilhas.js';
 import {readMonthlyBook,planReadings,readingsPreview,importState,commitReadings} from './importacao-leituras.js';
 import {life,reserve,services,restricted,labels,matchesRecipient,noticeConfirmation,menu,serviceGrid,setupSearch,trapDialog,residentTabs} from './experiencia.js';
@@ -67,7 +69,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.132';
+const VERSION='0.3.133';
 let receiptOwnerFilter='',showReceiptReversals=false,receiptPaidMonth='',receiptBillMonth='';
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -700,8 +702,8 @@ function render(initialQuery=null){
  mountMonthlyPdfs($('#app'));
  bindPixSelection($('#select-payment-form'));
  const mapHost=$('#lot-map-view');
- if(mapHost&&active==='mapalotes')void showCommunityLotMap(mapHost);
- else if(mapHost&&adminAllowed())void showLotMap(mapHost);
+ if(mapHost&&active==='mapalotes')mapHost.mapReady=showCommunityLotMap(mapHost);
+ else if(mapHost&&adminAllowed())mapHost.mapReady=showLotMap(mapHost);
  const communityHost=$('#community-services');
  if(communityHost)mountCommunity(communityHost,{sb,admin:adminAllowed(),user:remoteUser?.id||'demo',h,brl,fmtDate,today:todayISO(),events:store.community_items,conecta:false,initial:active,back:goBack});
  for(const panel of document.querySelectorAll('[data-guide-step]')){
@@ -1055,7 +1057,7 @@ function readingsView(p){
  <tr><th scope="row">Medidor geral de energia</th><td>—</td>${pair(['general_prev','general_curr'],[p.general_prev,p.general_curr],'Medidor geral em kWh')}<td colspan="3">—</td></tr>
  <tr><th scope="row">Energia da bomba (kWh)</th><td>—</td>${pair(['pump_prev','pump_curr'],[p.pump_prev,p.pump_curr],'Bomba em kWh')}<td colspan="3">—</td></tr>
  <tr><th scope="row">Casa do caseiro</th><td>—</td>${pair(['caretaker_energy_prev','caretaker_energy_curr'],[p.caretaker_energy_prev,p.caretaker_energy_curr],'Energia do caseiro')}${pair(['caretaker_water_prev','caretaker_water_curr'],[p.caretaker_water_prev,p.caretaker_water_curr],'Água do caseiro')}</tr>
- ${orderedOwners().map(o=>{const r=activeReadings(o.id)||{};return `<tr><td><div class="owner-identity">${userPortrait(o.login_user_id)}<strong>${h(o.name)}</strong></div></td><td>${h(ownLots(o.id).map(x=>x.number).join(', '))}</td>${pair(['energy_prev','energy_curr'],[r.energy_prev,r.energy_curr],'Energia de '+o.name,o.id)}${pair(['water_prev','water_curr'],[r.water_prev,r.water_curr],'Água de '+o.name,o.id)}</tr>`;}).join('')}
+ ${orderedOwners().map(o=>{const r=activeReadings(o.id)||{};return `<tr><td><div class="owner-identity">${userPortrait(o.login_user_id)}${registryLink(o.id,o.name)}</div></td><td>${h(ownLots(o.id).map(x=>x.number).join(', '))}</td>${pair(['energy_prev','energy_curr'],[r.energy_prev,r.energy_curr],'Energia de '+o.name,o.id)}${pair(['water_prev','water_curr'],[r.water_prev,r.water_curr],'Água de '+o.name,o.id)}</tr>`;}).join('')}
  </tbody></table></div><details class="reading-options"><summary>Opções de cálculo e observações</summary><div class="form-grid two">
  ${field('water_divisor','Unidades brutas por m³ de água',p.water_divisor,'number',closed,'min="0.001" step="0.001"')}
  ${field('solar_per_lot','Solar legado por responsável (R$)',p.solar_per_lot,'number',closed,'step="0.01" min="0"')}
@@ -1125,8 +1127,148 @@ async function loadCaretakerCard(profile){
  }
 }
 function peopleContext(){
- return {store,ownerships,accessOverview,portraitProfiles,directory:peopleDirectory,ownLots,h,brl,fmtDate,feeDue,balance:ownerBalance,demo:DEMO,ready:release0316,userPortrait,registryPhoto};
+ const iconStatus=userId=>technicalArea()&&!DEMO?store.appUsage?.accounts?.find(a=>a.user_id===userId)?.used_mobile_app:null;
+ return {store,ownerships,accessOverview,portraitProfiles,iconStatus,directory:peopleDirectory,ownLots,h,brl,fmtDate,feeDue,balance:ownerBalance,demo:DEMO,ready:release0316,userPortrait,registryPhoto};
 }
+// Ficha por identificador. O mapa público não recebe dados extras.
+function mapRegistry(){
+ const actor=remoteUser?.id,scope=role,selected=currentOwnerId;
+ const get=entry=>!actor||actor!==remoteUser?.id||scope!==role||selected!==currentOwnerId||registrationGate||collectorScreen?
+  null:mapFile({admin:adminAllowed(),role,ownerId:currentOwnerId,userId:actor,store},entry);
+ return {
+  lotAction:entry=>get(entry)?.label||'',
+  async openLot(entry){
+   const found=get(entry);
+   if(!found)return;
+   if(adminAllowed())showRegistryLot(found.id);
+   else if(profileOwner().id===selected)await showPersonalProfile();
+  }
+ };
+}
+
+function registryLink(id,name){
+ if(!id||!adminAllowed()||!store.owners.some(o=>o.id===id))return h(name);
+ return `<button type="button" class="registry-jump" data-action="members" data-id="${h(id)}" aria-label="Abrir ficha de ${h(name)}">${h(name)} <span aria-hidden="true">›</span></button>`;
+}
+function showRegistryLot(id){
+ assertAdmin();
+ const lot=store.lots.find(l=>l.id===id);
+ if(!lot)throw Error('Lote indisponível. Consulte a lista atualizada.');
+ if(returnToCard('cadastroLote',id))return;
+ const ctx=peopleContext();
+ showModal('Lote '+lot.number,lotFile(lot,store,{h,brl,groupFor:o=>household(o,ctx)}));
+}
+function showRegistryAccount(id){
+ assertAdmin();
+ const owner=store.owners.find(o=>o.id===id);
+ if(!owner)throw Error('Cadastro indisponível.');
+ const today=todayISO();
+ showModal('Faturas, pagamentos e consumo',accountFile(store,owner,{h,brl,fmtDate,labelMonth,divisorAgua,invoiceBadge,
+  bills:allOwnerInvoices(id),ledger:ownerLedger(store,id,today),today}));
+}
+
+// Voltar ao mesmo lote ou responsável não deve empilhar cópias da ficha.
+function returnToCard(key,id){
+ const i=modalTrail.findIndex(page=>page.querySelector('.person-file')?.dataset[key]===id);
+ if(i<0)return false;
+ const root=$('#modal-root');
+ const [fragment]=modalTrail.splice(i);
+ root.replaceChildren(fragment);
+ restoreDialog(root);
+ return true;
+}
+function restoreDialog(root){
+ trapDialog(root);
+ const panel=root.querySelector('.modal');
+ if(panel?.pontalScroll!=null){panel.scrollTop=panel.pontalScroll;delete panel.pontalScroll;}
+}
+function saveViewState(root){
+ const panel=root.querySelector('.modal')||root,card=panel.querySelector('.person-file');
+ const filters=[...panel.querySelectorAll('#person-search,#support-search,#support-filter,[data-owner-filter],[data-debt-order],[data-debt-months],#debt-finder')].map(el=>[el.id?'#'+el.id:el.hasAttribute('data-debt-order')?'[data-debt-order]':el.hasAttribute('data-debt-months')?'[data-debt-months]':'[data-owner-filter]',el.value]);
+ const detailKey=d=>d.dataset.account||d.querySelector(':scope > summary')?.textContent.trim();
+ const expanded=[...panel.querySelectorAll('details[open]')].map(detailKey);
+ const top=panel.pontalScroll??panel.scrollTop;
+ const scrolls=[...panel.querySelectorAll('.table-wrap')].map(r=>[r.scrollLeft,r.scrollTop]);
+ return {
+  person:card?.dataset.owner,lot:card?.dataset.cadastroLote,account:card?.dataset.cadastroResumo,
+  support:!!panel.querySelector('#support-search'),image:!!panel.querySelector('#debt-image-panel'),
+  restore(element){
+   if(!element)return;
+   for(const [selector,value] of filters){
+    const input=element.querySelector(selector);
+    if(!input||input.value===value)continue;
+    input.value=value;
+    input.dispatchEvent(new Event(input.tagName==='SELECT'?'change':'input',{bubbles:true}));
+   }
+   for(const d of element.querySelectorAll('details'))if(expanded.includes(detailKey(d)))d.open=true;
+   element.querySelectorAll('.table-wrap').forEach((r,i)=>{if(scrolls[i])r.scrollTo(...scrolls[i]);});
+   element.scrollTop=top;
+  }
+ };
+}
+// Guarde os campos de leitura modificados, por responsável e competência.
+// Nunca reemita os lançamentos ou copie um valor para outra linha pela posição.
+function readingDraft(){
+ const form=$('#readings-form');
+ if(!form||!dirtyForm(document.querySelector('.shell')))return ()=>{};
+ const key=el=>JSON.stringify([el.dataset.owner,el.dataset.col,el.name]);
+ const edited=new Map([...form.elements].filter(el=>el.matches('input,textarea')&&
+  (el.type==='checkbox'?el.checked!==el.defaultChecked:el.value!==el.defaultValue))
+  .map(el=>[key(el),el.type==='checkbox'?el.checked:el.value]));
+ return ()=>{
+  const target=$('#readings-form');
+  if(!target||target.dataset.period!==form.dataset.period)return;
+  for(const el of target.elements){
+   if(el.disabled||!edited.has(key(el)))continue;
+   const v=edited.get(key(el));
+   if(el.type==='checkbox')el.checked=v;else el.value=v;
+   target.dataset.pontalEdited='true';
+  }
+  showReadingTotals(target);
+ };
+}
+async function returnAfterRegistryEdit(){
+ const pages=modalTrail.map(saveViewState),actor=remoteUser?.id,scope=role,working=workingProfile;
+ const main=$('.shell'),restoreReadings=readingDraft();
+ const parent=main&&saveViewState(main),pos=[window.scrollX,window.scrollY],area=active;
+ const map=$('#lot-map-view')?.captureMap?.();
+ hideModal();
+ await refresh();
+ const valid=()=>actor===remoteUser?.id&&role===scope&&working===workingProfile&&active===area&&!registrationGate&&!collectorScreen&&!!$('.shell');
+ if(!valid())return;
+ parent?.restore($('.shell'));
+ restoreReadings();
+ const host=$('#lot-map-view');
+ if(host&&map){
+  await host.mapReady;
+  if(!valid()||!host.isConnected||modalOpen)return;
+  const entry=pages.find(p=>p.lot);
+  const number=entry&&store.lots.find(l=>l.id===entry.lot)?.number;
+  await host.restoreMap?.({...map,lot:number??map.lot});
+ }
+ for(const page of pages){
+  if(!valid()||!adminAllowed())break;
+  if(page.support&&technicalArea())showSupportAccess();
+  else if(page.image)showDebtPicture();
+  else if(page.person)showMembers(page.person);
+  else if(page.lot)showRegistryLot(page.lot);
+  else if(page.account)showRegistryAccount(page.account);
+  else continue;
+  page.restore($('#modal-root .modal'));
+ }
+ if(valid())window.scrollTo(...pos);
+}
+
+async function saveRegistryRecord(table,row){
+ assertAdmin();
+ const review=cadastroImpacto(store,table,row,periodId,brl);
+ if(review&&!confirm(review))return;
+ await saveRow(table,row);
+ await returnAfterRegistryEdit();
+ message(table==='lots'?'Lote salvo.':'Condômino salvo.');
+}
+
+
 function ownerRegistry(){
  const ctx=peopleContext(),groups=orderedOwners().map(o=>household(o,ctx));
  const requests=profileEditRequests.map(r=>`<div class="balance-row"><div><strong>${h(registryName(r.name))}</strong><div>${h(r.reason)}</div><small>${h(r.owner_name)} · ${fmtDate(r.requested_at)}</small></div><button class="btn sm light" data-action="profiledata" data-owner="${h(r.owner_id)}" data-id="${h(r.user_id)}">Analisar pedido</button></div>`).join('');
@@ -1166,7 +1308,7 @@ async function showLotMap(host){
  }
  const photoPaths=new Map(portraitProfiles.map(p=>[p.user_id,p.photo_path]));
  for(const group of ownerships)for(const p of group.users||[])if(p.photo_path&&!photoPaths.get(p.user_id))photoPaths.set(p.user_id,p.photo_path);
- return mountLotMap(host,{doc:store.community_items.find(d=>d.lot_map_layout&&d.published===false),lots:store.lots,people,h,showModal,ranchError:!!ranchError,ownerGroup,
+ return mountLotMap(host,{...mapRegistry(),doc:store.community_items.find(d=>d.lot_map_layout&&d.published===false),lots:store.lots,people,h,showModal,ranchError:!!ranchError,ownerGroup,
   renewPhotos:()=>loadPortraitUrls([...photoPaths.values()]),photo:p=>portraitUrls.get(photoPaths.get(p.id))
  });
 }
@@ -1191,7 +1333,7 @@ async function showCommunityLotMap(host){
    for(const row of result.data||[])if(row.signedUrl)photos.set(row.path,row.signedUrl);
    expires=Date.now()+14*60*1000;
   }
-  await mountLotMap(host,{plan:data?.plan,lots,target,mine:role==='owner'&&currentOwnerId?ownLots(currentOwnerId).map(l=>l.number):[],people:l=>l.people||[],h,showModal,renewPhotos,photo:p=>photos.get(p.photo_path)});
+  await mountLotMap(host,{...mapRegistry(),plan:data?.plan,lots,target,mine:role==='owner'&&currentOwnerId?ownLots(currentOwnerId).map(l=>l.number):[],people:l=>l.people||[],h,showModal,renewPhotos,photo:p=>photos.get(p.photo_path)});
  }catch(e){if(valid())host.textContent=e.message;}
 }
 function lotRegistry(){
@@ -1201,7 +1343,7 @@ function lotRegistry(){
  const toggle=canMap?`<button type="button" class="btn outline" data-action="lot-map-mode" aria-pressed="${map}">${map?'Ver em lista':'Ver no mapa'}</button>`:'';
  if(map)return `<section class="card plan-page"><div class="sect"><h2>Mapa dos lotes</h2>${toggle}</div><div id="lot-map-view"></div></section>`;
  return `<section class="card"><div class="sect"><h2>Cadastro de lotes</h2>${toggle}<button class="btn primary" data-action="lotnew">＋ Novo lote</button><span class="mini muted">Inclui 9-A, 9-B, 18-A e 18-B quando cadastrados</span></div>
- <div class="table-wrap people-table"><table aria-label="Lotes"><thead><tr><th>Lote</th><th>Responsável financeiro</th><th>Construção</th><th>Energia solar</th><th>Ações</th></tr></thead>${[...store.lots].sort((a,b)=>a.number.localeCompare(b.number,'pt-BR',{numeric:true})).map(l=>`<tbody><tr class="people-record"><td class="people-name lot-heading"><strong>Lote ${h(l.number)}</strong>${registryPhoto(ownersById.get(l.owner_id)?.login_user_id)}</td><td data-field="Responsável financeiro"><span>${h(registryName(ownersById.get(l.owner_id)?.name)||'—')}</span></td><td data-field="Construção">${l.built?'<span class="pill green">Sim</span>':'<span class="pill gray">Vazio</span>'}</td><td data-field="Energia solar"><span>${l.solar_opt_in?'Participa':'Não'}</span></td><td class="people-tools lot-tools"><div><button class="btn sm light" data-action="lotedit" data-id="${l.id}">Editar</button> <button class="btn sm outline" data-action="lotaccess" data-id="${l.id}">Coproprietários</button> <button class="btn sm light" data-action="financiallink" data-id="${l.id}">Casa independente</button></div></td></tr></tbody>`).join('')}</table></div></section>
+ <div class="table-wrap people-table"><table aria-label="Lotes"><thead><tr><th>Lote</th><th>Responsável financeiro</th><th>Construção</th><th>Energia solar</th><th>Ações</th></tr></thead>${[...store.lots].sort((a,b)=>a.number.localeCompare(b.number,'pt-BR',{numeric:true})).map(l=>`<tbody><tr class="people-record"><td class="people-name lot-heading"><button type="button" class="registry-jump" data-action="cadastro-lote" data-id="${h(l.id)}" aria-label="Abrir ficha do lote ${h(l.number)}">Lote ${h(l.number)} <span aria-hidden="true">›</span></button>${registryPhoto(ownersById.get(l.owner_id)?.login_user_id)}</td><td data-field="Responsável financeiro"><span>${registryLink(l.owner_id,registryName(ownersById.get(l.owner_id)?.name)||'—')}</span></td><td data-field="Construção">${l.built?'<span class="pill green">Sim</span>':'<span class="pill gray">Vazio</span>'}</td><td data-field="Energia solar"><span>${l.solar_opt_in?'Participa':'Não'}</span></td><td class="people-tools lot-tools"><div><button class="btn sm light" data-action="lotedit" data-id="${l.id}">Editar</button> <button class="btn sm outline" data-action="lotaccess" data-id="${l.id}">Coproprietários</button> <button class="btn sm light" data-action="financiallink" data-id="${l.id}">Casa independente</button></div></td></tr></tbody>`).join('')}</table></div></section>
  <div class="note alert" style="margin-top:15px">Se duas pessoas são proprietárias do mesmo lote, use um responsável por cobrança conjunta. Para duas casas independentes com cobranças separadas, use Casa independente. O segundo coproprietário pode ser autorizado a consultar os dados daquele lote, sem acesso às cobranças pessoais do titular. O vínculo de acesso é feito pelo convite individual gerado em Pessoas.</div>`}
 function paymentsView(){return `<div class="sect"><p>Registre pagamentos conferidos no extrato.</p><button class="btn primary" data-action="paymentnew">＋ Registrar recebimento</button></div>
  <section class="card admin-report"><h2>Recebimentos</h2><div class="form-grid"><label class="field">Condômino<select id="receipt-owner-filter"><option value="">Todos os condôminos</option>${orderedOwners().map(o=>`<option value="${h(o.id)}" ${o.id===receiptOwnerFilter?'selected':''}>${h(o.name)} · Lote(s) ${h(ownLots(o.id).map(l=>l.number).join(', '))}</option>`).join('')}</select></label><label class="field">Mês do recebimento<input type="month" id="receipt-paid-month" value="${h(receiptPaidMonth)}"></label>
@@ -1225,7 +1367,7 @@ function paymentHistoryHtml(ownerId,admin=false){
  const archived=audit.length?`<details class="no-print"><summary>Consultar auditoria dos cancelamentos</summary><div class="table-wrap"><table><thead><tr><th>Data</th><th>Responsável</th><th>Valor</th><th>Justificativa</th></tr></thead><tbody>${audit.map(e=>`<tr><td>${fmtDate(e.effective_on)}</td><td>${h(store.owners.find(o=>o.id===e.owner_id)?.name)}</td><td>${brl(e.amount)}</td><td>${h(e.reason)}<small>Registro ${h(e.id)} · ${h(e.created_at)} · ${h(e.created_by)}</small></td></tr>`).join('')}</tbody></table></div></details>`:'';
  return installments+`<div class="table-wrap payment-history"><table><thead><tr><th>Data</th>${admin?'<th>Responsável</th>':''}<th>Descrição / referência</th><th>Valor recebido</th><th>Ações / situação</th></tr></thead><tbody>${original.filter(p=>(admin&&showReceiptReversals)||paymentNet(store,p,today)>0).map(p=>{
  const net=paymentNet(store,p,today),events=adjustments.filter(e=>e.payment_id===p.id&&['refund','cancel'].includes(e.kind)).sort((a,b)=>a.effective_on.localeCompare(b.effective_on)||a.id.localeCompare(b.id));
- return `<tr><td>${fmtDate(p.paid_at)}</td>${admin?`<td>${h(store.owners.find(o=>o.id===p.owner_id)?.name)}</td>`:''}<td>${h(p.method)}${p.reference?' · '+h(p.reference):''}${(allocated.get(p.id)||[]).map(a=>`<small>Abateu ${a.period?h(labelMonth(a.period)):'saldo anterior'} · ${brl(a.amount)}</small>`).join('')}</td><td class="amount">${brl(net)}${events.some(e=>e.kind==='refund')?`<small>Antes da devolução · ${brl(asMoney(p.amount-(corrections.get(p.id)||0)))}</small>`:''}</td><td><button class="btn sm light no-print" data-action="paymentreceipt" data-id="${h(p.id)}">${admin?(net<=0?'Consultar estorno e anexo':'Recibo e anexo'):'Abrir recibo'}</button> ${admin&&net>0?`<button class="btn sm outline" data-action="paymentadjust" data-id="${h(p.id)}">Cancelar / devolver</button>`:net===0?'Integralmente estornado':'Registrado'}</td></tr>${(admin&&showReceiptReversals?events:[]).map(e=>`<tr><td>${fmtDate(e.effective_on)}</td>${admin?'<td></td>':''}<td>${e.kind==='refund'?'Devolução efetiva':'Cancelamento de registro'}: ${h(e.reason)}${e.reference?' · '+h(e.reference):''}<div class="mini muted">Registro ${h(e.id)} · ${h(e.created_at||'')} · responsável ${h(e.created_by||'')}</div></td><td class="amount">− ${brl(e.amount)}</td><td>Histórico preservado</td></tr>`).join('')}`;
+ return `<tr><td>${fmtDate(p.paid_at)}</td>${admin?`<td>${registryLink(p.owner_id,store.owners.find(o=>o.id===p.owner_id)?.name)}</td>`:''}<td>${h(p.method)}${p.reference?' · '+h(p.reference):''}${(allocated.get(p.id)||[]).map(a=>`<small>Abateu ${a.period?h(labelMonth(a.period)):'saldo anterior'} · ${brl(a.amount)}</small>`).join('')}</td><td class="amount">${brl(net)}${events.some(e=>e.kind==='refund')?`<small>Antes da devolução · ${brl(asMoney(p.amount-(corrections.get(p.id)||0)))}</small>`:''}</td><td><button class="btn sm light no-print" data-action="paymentreceipt" data-id="${h(p.id)}">${admin?(net<=0?'Consultar estorno e anexo':'Recibo e anexo'):'Abrir recibo'}</button> ${admin&&net>0?`<button class="btn sm outline" data-action="paymentadjust" data-id="${h(p.id)}">Cancelar / devolver</button>`:net===0?'Integralmente estornado':'Registrado'}</td></tr>${(admin&&showReceiptReversals?events:[]).map(e=>`<tr><td>${fmtDate(e.effective_on)}</td>${admin?'<td></td>':''}<td>${e.kind==='refund'?'Devolução efetiva':'Cancelamento de registro'}: ${h(e.reason)}${e.reference?' · '+h(e.reference):''}<div class="mini muted">Registro ${h(e.id)} · ${h(e.created_at||'')} · responsável ${h(e.created_by||'')}</div></td><td class="amount">− ${brl(e.amount)}</td><td>Histórico preservado</td></tr>`).join('')}`;
  }).join('')||`<tr><td colspan="${admin?5:4}">Nenhum pagamento.</td></tr>`}</tbody></table></div>`+archived;
 }
 function announcementsView(){
@@ -1290,8 +1432,20 @@ async function openDebtImage(){
  if(ok===false||!adminAllowed()||collectorScreen||remoteUser?.id!==actor)throw Error('Não foi possível atualizar os saldos administrativos.');
  if(active!==section||(origin&&!origin.isConnected))return;
  if(missingFeatures.length)throw Error('A consulta financeira está incompleta. Confira a conexão antes de gerar o relatório.');
+ showDebtPicture();
+}
+function showDebtPicture(){
+ assertAdmin();
+ const actor=remoteUser?.id;
  showModal('Relatório de inadimplência',`<section id="debt-image-panel"><div class="form-grid two"><label class="field">Ordenação<select data-debt-order><option value="name" ${sortMode==='name'?'selected':''}>Nome (A–Z)</option><option value="lot" ${sortMode==='lot'?'selected':''}>Número do lote</option></select></label><label class="field">Competências<select data-debt-months><option value="4" selected>Últimas quatro</option><option value="3">Últimas três (compacto)</option></select></label></div><p class="mini muted">Apenas débitos vencidos. Uso administrativo: compartilhe somente com destinatário autorizado.</p><label class="mini"><input type="checkbox" data-debt-authorize> Confirmo que o destinatário está autorizado a receber os dados.</label><div class="actions"><button type="button" class="btn primary" data-debt-share hidden disabled style="display:none">Compartilhar foto</button><button type="button" class="btn outline" data-debt-save disabled>Salvar imagem</button></div><p class="mini muted">No WhatsApp, envie como foto, não como documento. Se necessário, salve a imagem em Fotos/Galeria e escolha-a em Fotos no WhatsApp.</p><p role="status"></p><img alt="Relatório de inadimplência" style="display:block;width:100%;height:auto;max-height:calc(100dvh - 210px);object-fit:contain;margin:auto"></section>`,true);
  const host=$('#modal-root #debt-image-panel');
+ // A lista navegável fica fora da imagem e da exportação para o WhatsApp.
+ const list=document.createElement('details');
+ list.className='registry-debt-list no-print';
+ list.innerHTML='<summary>Consultar cadastro por nome ou lote</summary>'+personList(orderedOwners().map(o=>household(o,peopleContext())),peopleContext());
+ list.querySelector('#person-search').id='debt-finder';
+ list.querySelector('#person-empty').id='debt-empty';
+ host.after(list);
  mountDelinquencyPicture(host,(order,count)=>delinquencyReport(store,todayISO(),{sortMode:order,monthCount:count,lotLookup:id=>ownLots(id).map(l=>l.number)}),{authorized:()=>adminAllowed()&&!collectorScreen&&remoteUser?.id===actor});
 }
 function receiptButtons(){
@@ -1610,7 +1764,10 @@ function showModal(title,body,wide=false){const root=$('#modal-root');if(!root)r
   const focused=document.activeElement;
   modalOrigin=focused===document.body&&pendingModalOrigin?.isConnected?pendingModalOrigin:focused;
  }
- if(root.firstChild){const pages=document.createDocumentFragment();while(root.firstChild)pages.append(root.firstChild);modalTrail.push(pages);}
+ if(root.firstChild){const pages=document.createDocumentFragment();
+  const panel=root.querySelector('.modal');
+  if(panel)panel.pontalScroll=panel.scrollTop;
+  while(root.firstChild)pages.append(root.firstChild);modalTrail.push(pages);}
  root.innerHTML=`<div class="modal-back" id="modal-back"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><header><h2>${h(title)}</h2>${backArrow}</header>${body}</div></div>`;modalOpen=true;
  const shell=$('#app .shell');if(shell)shell.inert=true;
  trapDialog(root);
@@ -1676,7 +1833,7 @@ function showOwnerForm(id){const o=store.owners.find(x=>x.id===id)||{id:uuid(),n
  <div class="actions"><button class="btn primary" type="submit">Salvar condômino</button>${Number(o.opening_balance)>0?`<button class="btn outline" type="button" data-action="openingbreakdown" data-id="${h(o.id)}">Discriminar meses do saldo anterior</button>`:""}<button class="btn outline" type="button" data-action="closemodal">Cancelar</button></div></form>`)}
 function showLotForm(id){const l=store.lots.find(x=>x.id===id)||{id:uuid(),number:'',owner_id:store.owners[0]?.id||'',built:false,solar_opt_in:false};showModal(id?'Editar lote':'Cadastrar lote',`<form id="lot-form"><input name="id" type="hidden" value="${l.id}"><div class="form-grid two">${field('number','Número do lote (ex.: 9-A)',l.number)}${field('monthly_fee','Taxa deste lote (R$; vazio = padrão)',l.monthly_fee??'','number',false,'min="0" step="0.01"')}<div class="field"><label>Responsável pela cobrança</label><select name="owner_id">${orderedOwners().map(o=>`<option value="${o.id}" ${o.id===l.owner_id?'selected':''}>${h(o.name)}</option>`).join('')}</select></div>
  <div class="field"><label><input name="built" type="checkbox" ${l.built?'checked':''}> Há construção / rancho no lote</label></div><div class="field"><label><input name="solar_opt_in" type="checkbox" ${l.solar_opt_in?'checked':''}> Participa do investimento solar</label></div></div>
- <p class="formhelp">Se houver mais de um lote do mesmo titular com construção, apenas um deles gera taxa cheia (R$ 75); os demais geram R$ 35.</p><div class="actions" style="margin-top:15px"><button class="btn primary" type="submit">Salvar lote</button></div></form>`)}
+ <p class="formhelp">A taxa segue as regras vigentes do responsável e do lote. Confira o impacto antes de salvar.</p><div class="actions" style="margin-top:15px"><button class="btn primary" type="submit">Salvar lote</button></div></form>`)}
 function showNewMonth(){const recommended=store.periods.length?nextYm([...store.periods].sort((a,b)=>b.id.localeCompare(a.id))[0].id):monthToday();showModal('Abrir novo mês',`<form id="newmonth-form"><div class="field"><label>Competência do novo mês</label><input type="month" required name="id" value="${recommended}"></div>
  <p class="note" style="margin-top:14px">O vencimento é no dia 20 do mês seguinte ao consumo. Se o dia 20 cair no sábado ou domingo, a fatura vence na segunda-feira seguinte. As leituras anteriores serão preenchidas com as últimas leituras atuais disponíveis. Nenhum mês anterior será apagado.</p><button type="submit" class="btn primary" style="margin-top:18px">Criar novo mês</button></form>`)}
 function showMembers(id){
@@ -1690,7 +1847,7 @@ function showMembers(id){
    const weight=c.allocationGroups[key]?.weights?.[o.id]||0;
    return `<div><dt>${h(label)}</dt><dd>${weight>0?weight+' cota(s)':'Não participa'} · ${!rule||rule.settings?.[key]?.mode==='auto'?'Padrão':'Regra individual'}</dd></div>`;
  }).join('')}</dl></details>`:'';
- if($('#modal-root .person-file')&&$('#modal-root .person-file')?.dataset.owner!==id)hideModal();
+ if(returnToCard('owner',id))return;
  showModal(group.numbers.length?(group.numbers.length>1?'Lotes ':'Lote ')+group.numbers.join(', '):'Cadastro de pessoas',personFile(group,ctx,info));
  const file=$('#modal-root .person-file'),actor=remoteUser?.id;
  if(file&&!DEMO)mountPersonFields(file,{h,fmtDate,
@@ -2833,14 +2990,14 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
   if(!confirm(summary))return;
   const {error}=await sb.rpc('pontal_set_owner_roles',{p_owner:ownerId,p_billing:d.billing_user_id||null,p_voting:d.voting_user_id||null});
   if(error)throw Error(error.message);
-  hideModal();await refresh();message('Representantes atualizados para as próximas consultas.');return;
+  await returnAfterRegistryEdit();message('Representantes atualizados para as próximas consultas.');return;
  }
  if(form.id==='select-payment-form'){await generateSelectedPayment([...form.querySelectorAll('[name=debt_id]:checked')].map(x=>x.value));return;}
  if(form.id==='profile-edit-request-form'){
   if(profileOwner().id!==form.dataset.owner)throw Error('Cadastro não autorizado.');
   const {error}=await sb.rpc('pontal_request_profile_edit',{p_owner:form.dataset.owner,p_reason:getForm(form).reason});
   if(error)throw Error(error.message);
-  await showPersonalProfile();message('Pedido enviado à administração.');return;
+  if(modalTrail.length)await goBack();else hideModal();await showPersonalProfile();message('Pedido enviado à administração.');return;
  }
  if(form.id==='ranch-form'){await saveRanch(form);return;}
  if(form.id==='identity-documents-form'){await saveIdentityDocuments(form);return;}
@@ -2951,9 +3108,9 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
   case 'newmonth-form':await newMonth(form);break;
   case 'readings-form':await saveReadings(form);break;
   case 'owner-form':{const d=getForm(form);if(!d.name?.trim())throw Error('Informe o nome');d.whatsapp=String(d.whatsapp||'').replace(/\D/g,'');d.monthly_fee=d.monthly_fee===''?null:asMoney(d.monthly_fee);if(d.monthly_fee!==null&&d.monthly_fee<0)throw Error('Taxa negativa');d.opening_balance=asMoney(d.opening_balance);if(d.opening_balance!==asMoney(store.owners.find(o=>o.id===d.id)?.opening_balance)){d.opening_balance_source='Saldo informado manualmente pelo síndico em '+todayISO();d.opening_breakdown=[];}d.is_syndic=store.owners.find(o=>o.id===d.id)?.is_syndic??false;d.active=form.elements.active.checked;d.opening_balance_reviewed=form.elements.opening_balance_reviewed.checked;d.login_user_id=d.login_user_id.trim()||null;
-     await saveRow('owners',d);hideModal();await refresh();message('Condômino salvo.');break}
+     await saveRegistryRecord('owners',d);break}
   case 'lot-form':{const d=getForm(form);if(!d.number.trim())throw Error('Informe o lote');d.number=normalizeLot(d.number);d.monthly_fee=d.monthly_fee===''?null:asMoney(d.monthly_fee);d.built=form.elements.built.checked;d.solar_opt_in=form.elements.solar_opt_in.checked;
-     await saveRow('lots',d);hideModal();await refresh();message('Lote salvo.');break}
+     await saveRegistryRecord('lots',d);break}
   case 'payment-adjust-form':await submitPaymentAdjustment(form);break;
   case 'opening-breakdown-form':await submitOpeningBreakdown(form);break;
   case 'payment-form':{const titular=store.owners.find(o=>o.id===form.elements.owner_id.value);if(!titular)throw Error('Escolha o titular do recebimento.');updatePaymentReference(form);const d=getForm(form);if(asMoney(d.amount)<=0)throw Error('Valor precisa ser positivo');if(!d.paid_at||d.paid_at>todayISO())throw Error('Informe uma data de recebimento até hoje');d.id=form.dataset.entryId||(form.dataset.entryId=uuid());d.amount=asMoney(d.amount);const requestId=d.payment_request_id||null,request=(store.payment_requests||[]).find(r=>r.id===requestId);d.debt_targets=request?request.debt_targets:[...form.elements.debt_targets.selectedOptions].map(x=>x.value);d.payment_request_id=requestId;
@@ -2985,12 +3142,12 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
    break;
   }
   case 'access-invite-form':{const d=getForm(form);await issueAccessInvite(d.owner_id,d.recipient_label);break}
-  case 'member-form':{const d=getForm(form);if(!/^[0-9a-f-]{36}$/i.test(d.user_id))throw Error('UID inválido');if(DEMO){store.owner_members.push({owner_id:d.owner_id,user_id:d.user_id});saveDemo()}else{const {error}=await sb.from('owner_members').insert(d);if(error)throw Error(error.message)}hideModal();await refresh();message('Acesso adicional autorizado.');break}
+  case 'member-form':{const d=getForm(form);if(!/^[0-9a-f-]{36}$/i.test(d.user_id))throw Error('UID inválido');if(DEMO){store.owner_members.push({owner_id:d.owner_id,user_id:d.user_id});saveDemo()}else{const {error}=await sb.from('owner_members').insert(d);if(error)throw Error(error.message)}await returnAfterRegistryEdit();message('Acesso adicional autorizado.');break}
   case 'lotaccess-form':{const d=getForm(form);if(!d.owner_id)throw Error('Selecione um coproprietário');
    const lot=store.lots.find(l=>l.id===d.lot_id),owner=store.owners.find(o=>o.id===d.owner_id);
    if(!owner||!lot||owner.id===lot.owner_id)throw Error('Confira o lote e o coproprietário.');
    if(!confirm('Autorizar '+owner.name+' a consultar o lote '+lot.number+'?\nEsse acesso não cria cobrança separada e não dá acesso às faturas do outro titular.'))return;
-   if(DEMO){store.lot_access.push(d);saveDemo()}else{const {error}=await sb.from('lot_access').insert(d);if(error)throw Error(error.message)}hideModal();await refresh();message('Coproprietário autorizado.');break}
+   if(DEMO){store.lot_access.push(d);saveDemo()}else{const {error}=await sb.from('lot_access').insert(d);if(error)throw Error(error.message)}await returnAfterRegistryEdit();message('Coproprietário autorizado.');break}
   case 'notice-form':{
    assertAdmin();
    const d=getForm(form),title=d.title.trim(),body=d.body.trim();
@@ -3228,6 +3385,9 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='primary-invite'){primaryInvite(id);return;}
  if(action==='linked-invite'){assertAdmin();await showHouseholdInvite(id);return;}
  if(action==='householdinvite'){await showHouseholdInvite();return;}
+ if(action==='cadastro-lote'){showRegistryLot(id);return;}
+ if(action==='cadastro-extrato'){showRegistryAccount(id);return;}
+ if(action==='members'&&el.closest('dialog.owner-debt-dialog'))el.closest('dialog').close();
  if(action==='profiledata'){await showOwnerProfile(el.dataset.owner,id);return;}
  if(action==='setprimary'){await setPrimaryAccount(el.dataset.owner,id);return;}
  if(action==='govstatuteapprove'){await recordStatuteVote(id,'yes');return;}
@@ -3269,7 +3429,7 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  case 'removehomologation':await removeHomologation();break;
  case 'simulatemonth':showSimulation();break;case 'reopenmonth':showReopen();break;case 'checkupdate':await updates.check();break;case 'phone-already':rememberInstall();if(pendingSetup())finishSetupDialog();else hideModal();break;
  case 'finish-setup':if(installedHere||phoneStandalone()){setPendingSetup(false);hideModal();message('Boas-vindas ao Pontal!');}break;
- case 'installapp':if($('#modal-root'))await startPhoneInstall(phonePlatform());else showInstallInstructions();break;case 'monthlyreport':showMonthlyReport(id);break;case 'adminreport':showAdminReport(id);break;case 'debt-image':await openDebtImage();break;case 'reportxlsx':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked){await loadSheets();const bytes=writePontalWorkbook(reportWorkbook(openedReport,window.XLSX),window.XLSX);downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}break;case 'reportcsv':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked)downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.csv',reportCSV(openedReport),'text/csv;charset=utf-8');break;case 'paymentreceipt':showPaymentReceipt(id);break;case 'nav':if(!['dashboard','cobrancas','relatorios','envios'].includes(id))archivePeriodId=null;if(id==='financeiro'&&active!=='financeiro')financeSection='summary';active=id;if(id==='carteirinha')await loadMemberCard();render();window.scrollTo(0,0);if(id==='carteirinha'&&memberCard)await showFullMemberCard();break;case 'reviewinvoice':reviewInvoice(id);break;case 'approveinvoice':await approveInvoice(id);break;case 'allocationrule':showAllocationRule(id,el.dataset.rule);break;case 'privateimport':preparePrivateImport();break;case 'privatecommit':await commitPrivateImport();break;case 'accessinvite':await showAccessInviteForm(id);break;case 'refreshaccess':if(el.dataset.owner)hideModal();await reloadAccessData(true);if(el.dataset.owner&&adminAllowed())showMembers(el.dataset.owner);break;case 'revokeinvite':if(confirm('Revogar este convite ainda não utilizado?')){const {error}=await sb.rpc('pontal_revoke_invite',{p_invite:id});if(error)throw Error(error.message);hideModal();await reloadAccessData(true);}break;case 'signupview':renderSignup();break;case 'loginview':renderLogin();break;case 'financiallink':showFinancialLink(id);break;case 'feerule':showFeeRule(id);break;case 'solarnew':showSolarParticipant();break;case 'solarpayment':showSolarTransaction(id);break;case 'solarcancel':showSolarCorrection(id);break;case 'solarstatement':showSolarStatement(id);break;case 'solarimport':if(DEMO)throw Error('A importação de dados reais exige o banco autenticado.');importSolar();break;case 'solarcommit':await commitSolarImport();break;case 'ownerchoose':if(!accessibleOwners().some(o=>o.id===id))throw Error('Cadastro não autorizado');currentOwnerId=id;if(individualMode)rememberedPersonalOwner=id;render();break;case 'newmonth':showNewMonth();break;case 'ownernew':showOwnerForm();break;case 'owneredit':showOwnerForm(id);break;case 'members':showMembers(id);break;case 'lotaccess':showLotAccess(id);break;case 'lotnew':showLotForm();break;case 'lotedit':showLotForm(id);break;case 'paymentnew':showPaymentForm();break;case 'paymentadjust':showPaymentAdjustment(id);break;case 'openingbreakdown':showOpeningBreakdown(id);break;case 'newexpense':showExpenseForm();break;case 'newpayout':showPayoutForm();break;case 'receipt':await openReceipt(el.dataset.kind,id);break;case 'noticenew':showNoticeForm();break;case 'removemember':if(!confirm('Retirar o acesso adicional?'))break;if(DEMO){store.owner_members=store.owner_members.filter(m=>!(m.owner_id===el.dataset.owner&&m.user_id===id));saveDemo()}else{const {error}=await sb.from('owner_members').delete().match({owner_id:el.dataset.owner,user_id:id});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'removelotaccess':if(!confirm('Retirar o acesso ao lote?'))break;if(DEMO){store.lot_access=store.lot_access.filter(m=>!(m.lot_id===id&&m.owner_id===el.dataset.owner));saveDemo()}else{const {error}=await sb.from('lot_access').delete().match({lot_id:id,owner_id:el.dataset.owner});if(error)throw Error(error.message)}hideModal();await refresh();break;case 'closemodal':if(allowLeave())hideModal();break;case 'closemonth':await closeMonth();break;case 'invoice':showInvoice(id);break;case 'printinvoice':await printInvoice(id,el);break;case 'invoicepack':await downloadInvoicePack(id,el);break;case 'invoiceemail':await openInvoiceEmail(id);break;
+ case 'installapp':if($('#modal-root'))await startPhoneInstall(phonePlatform());else showInstallInstructions();break;case 'monthlyreport':showMonthlyReport(id);break;case 'adminreport':showAdminReport(id);break;case 'debt-image':await openDebtImage();break;case 'reportxlsx':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked){await loadSheets();const bytes=writePontalWorkbook(reportWorkbook(openedReport,window.XLSX),window.XLSX);downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}break;case 'reportcsv':if(!adminAllowed())throw Error('Acesso administrativo necessário');if(openedReport&&!openedReport.blocked)downloadText('Pontal_'+(openedReport.filenamePeriod||openedReport.period)+'_'+openedReport.kind+'.csv',reportCSV(openedReport),'text/csv;charset=utf-8');break;case 'paymentreceipt':showPaymentReceipt(id);break;case 'nav':if(!['dashboard','cobrancas','relatorios','envios'].includes(id))archivePeriodId=null;if(id==='financeiro'&&active!=='financeiro')financeSection='summary';active=id;if(id==='carteirinha')await loadMemberCard();render();window.scrollTo(0,0);if(id==='carteirinha'&&memberCard)await showFullMemberCard();break;case 'reviewinvoice':reviewInvoice(id);break;case 'approveinvoice':await approveInvoice(id);break;case 'allocationrule':showAllocationRule(id,el.dataset.rule);break;case 'privateimport':preparePrivateImport();break;case 'privatecommit':await commitPrivateImport();break;case 'accessinvite':await showAccessInviteForm(id);break;case 'refreshaccess':if(el.dataset.owner)hideModal();await reloadAccessData(true);if(el.dataset.owner&&adminAllowed())showMembers(el.dataset.owner);break;case 'revokeinvite':if(confirm('Revogar este convite ainda não utilizado?')){const {error}=await sb.rpc('pontal_revoke_invite',{p_invite:id});if(error)throw Error(error.message);hideModal();await reloadAccessData(true);}break;case 'signupview':renderSignup();break;case 'loginview':renderLogin();break;case 'financiallink':showFinancialLink(id);break;case 'feerule':showFeeRule(id);break;case 'solarnew':showSolarParticipant();break;case 'solarpayment':showSolarTransaction(id);break;case 'solarcancel':showSolarCorrection(id);break;case 'solarstatement':showSolarStatement(id);break;case 'solarimport':if(DEMO)throw Error('A importação de dados reais exige o banco autenticado.');importSolar();break;case 'solarcommit':await commitSolarImport();break;case 'ownerchoose':if(!accessibleOwners().some(o=>o.id===id))throw Error('Cadastro não autorizado');currentOwnerId=id;if(individualMode)rememberedPersonalOwner=id;render();break;case 'newmonth':showNewMonth();break;case 'ownernew':showOwnerForm();break;case 'owneredit':showOwnerForm(id);break;case 'members':showMembers(id);break;case 'lotaccess':showLotAccess(id);break;case 'lotnew':showLotForm();break;case 'lotedit':showLotForm(id);break;case 'paymentnew':showPaymentForm();break;case 'paymentadjust':showPaymentAdjustment(id);break;case 'openingbreakdown':showOpeningBreakdown(id);break;case 'newexpense':showExpenseForm();break;case 'newpayout':showPayoutForm();break;case 'receipt':await openReceipt(el.dataset.kind,id);break;case 'noticenew':showNoticeForm();break;case 'removemember':if(!confirm('Retirar o acesso adicional?'))break;if(DEMO){store.owner_members=store.owner_members.filter(m=>!(m.owner_id===el.dataset.owner&&m.user_id===id));saveDemo()}else{const {error}=await sb.from('owner_members').delete().match({owner_id:el.dataset.owner,user_id:id});if(error)throw Error(error.message)}await returnAfterRegistryEdit();break;case 'removelotaccess':if(!confirm('Retirar o acesso ao lote?'))break;if(DEMO){store.lot_access=store.lot_access.filter(m=>!(m.lot_id===id&&m.owner_id===el.dataset.owner));saveDemo()}else{const {error}=await sb.from('lot_access').delete().match({lot_id:id,owner_id:el.dataset.owner});if(error)throw Error(error.message)}await returnAfterRegistryEdit();break;case 'closemodal':if(allowLeave()){if(el.closest('#lot-form,#owner-form')&&modalTrail.length)await goBack();else hideModal();}break;case 'closemonth':await closeMonth();break;case 'invoice':showInvoice(id);break;case 'printinvoice':await printInvoice(id,el);break;case 'invoicepack':await downloadInvoicePack(id,el);break;case 'invoiceemail':await openInvoiceEmail(id);break;
  case 'invoice-mail-prepare':{const label=el.textContent;try{await prepareInvoiceEmail(invoiceMailPlan,el);}finally{if(el.isConnected)el.textContent=label;}break;}
  case 'invoice-mail-connect':await connectInvoiceMailUi();break;
  case 'invoice-mail-disconnect':invoiceMailSession=null;renderInvoiceMail(invoiceMailPlan);break;
@@ -3429,13 +3589,18 @@ function profileOwner(){
 }
 
 async function showPersonalProfile(){
- const owner=profileOwner();
+ const owner=profileOwner(),actor=remoteUser?.id,scope=role,selected=currentOwnerId,area=active,
+  working=workingProfile,origin=$('#modal-root .modal'),shell=$('.shell');
+ const valid=()=>remoteUser?.id===actor&&role===scope&&selected===currentOwnerId&&active===area&&workingProfile===working&&
+   origin===$('#modal-root .modal')&&shell===$('.shell')&&profileOwner()?.id===owner.id;
  const principal=DEMO||owner.login_user_id===remoteUser?.id;
  const result=DEMO?{data:{}}:await sb.rpc('pontal_my_profile');
+ if(!valid())return;
  if(result.error)throw Error('A atualização do cadastro ainda não está disponível.');
  const profile=result.data||{};
  const info=ownerships.find(o=>o.owner_id===owner.id);
  const linked=linkedPeopleHtml(info?.users?.filter(p=>p.user_id!==remoteUser?.id));
+ const myLots=permittedLots(owner.id).map(l=>'Lote '+h(l.number)).join(' · ');
  const ranch=role==='owner'&&!DEMO?`<p>Rancho: ${h(myRanch?.name||'Sem nome específico')}</p><p><button class="btn outline" data-action="edit-ranch">Alterar nome do rancho</button></p>`:'';
  const invite=workingProfile!=='family'&&info?.can_manage&&!DEMO?'<p class="actions"><button class="btn outline" data-action="householdinvite">Adicionar pessoa autorizada / coproprietário</button></p>':'';
  if(!DEMO&&profileComplete(profile)&&(!accountIsAdmin||individualMode)){
@@ -3444,16 +3609,17 @@ async function showPersonalProfile(){
    return;
   }
   const {data:edit,error}=await sb.rpc('pontal_profile_edit_info',{p_owner:owner.id});
+  if(!valid())return;
   if(error)throw Error(error.message);
   if(edit.status!=='approved'){
    const request=edit.status==='requested'
     ?`<p class="note">Aguardando autorização · Pedido de ${fmtDate(edit.requested_at)}. ${h(edit.reason)}</p>`
     :`<form id="profile-edit-request-form" data-owner="${h(owner.id)}"><div class="field"><label for="profile-edit-reason">O que precisa ser alterado?</label><textarea name="reason" id="profile-edit-reason" required minlength="3" maxlength="500"></textarea></div><button class="btn primary" type="submit">Solicitar autorização</button></form>`;
-   showModal('Meu cadastro',`<p><strong>${h(registryName(profile.full_name))}</strong></p>${personalFields(profile,{h,fmtDate})}<p>As alterações precisam de autorização do síndico ou do técnico.</p>${request}${ranch}${linked}${invite}`);
+   showModal('Meu cadastro',`<p><strong>${h(registryName(profile.full_name))}</strong></p><p>${myLots}</p>${personalFields(profile,{h,fmtDate})}<p>As alterações precisam de autorização do síndico ou do técnico.</p>${request}${ranch}${linked}${invite}`);
    return;
   }
  }
- if(profile.photo_path){const {data:link}=await sb.storage.from(PORTRAITS_BUCKET).createSignedUrl(profile.photo_path,900);if(link?.signedUrl)portraitUrls.set(profile.photo_path,link.signedUrl);}
+ if(profile.photo_path){const {data:link}=await sb.storage.from(PORTRAITS_BUCKET).createSignedUrl(profile.photo_path,900);if(!valid())return;if(link?.signedUrl)portraitUrls.set(profile.photo_path,link.signedUrl);}
  const form=profileForm(profile,{h,principal,demo:DEMO,lots:permittedLots(owner.id).map(l=>l.number),
    defaultPhone:principal?owner.whatsapp:'',ownership:ownerships.find(o=>o.owner_id===owner.id)});
  showModal('Meu cadastro',form+ranch+linked+invite);
@@ -3499,7 +3665,7 @@ async function savePersonalProfile(form){
    throw Error(error.message);
  }
  if(newPhoto&&oldPhoto)await bucket.remove([oldPhoto]).catch(()=>{});
- const completing=profileRequired;hideModal();if(accountIsAdmin&&profileRequired)individualMode=true;active=profileRequired?'inicio':'carteirinha';await refresh();if(completing&&!profileRequired&&!identityRequired&&!ranchRequired)return installAfterSignup();if(active==='carteirinha'&&role==='owner'&&memberCard&&!identityRequired&&!ranchRequired)await showFullMemberCard();message(identityRequired?'Dados salvos. Agora envie seu documento.':ranchRequired?'Dados salvos. Agora informe o nome do rancho.':'Cadastro atualizado.');
+ const completing=profileRequired;if(!completing&&active==='mapalotes'){await returnAfterRegistryEdit();message('Cadastro atualizado.');return;}hideModal();if(accountIsAdmin&&profileRequired)individualMode=true;active=profileRequired?'inicio':'carteirinha';await refresh();if(completing&&!profileRequired&&!identityRequired&&!ranchRequired)return installAfterSignup();if(active==='carteirinha'&&role==='owner'&&memberCard&&!identityRequired&&!ranchRequired)await showFullMemberCard();message(identityRequired?'Dados salvos. Agora envie seu documento.':ranchRequired?'Dados salvos. Agora informe o nome do rancho.':'Cadastro atualizado.');
 }
 
 function renderRequiredIdentity(){
@@ -3837,10 +4003,11 @@ async function showOwnerProfile(ownerId,userId){
  assertAdmin();
  const actor=remoteUser?.id,origin=$('#modal-root')?.firstChild;
  if(DEMO)throw Error('Dados pessoais não são gravados na demonstração.');
- const [profileResult,editResult,identityResult]=await Promise.all([
+ const [profileResult,editResult,identityResult,target]=await Promise.all([
   sb.rpc('pontal_owner_profile',{p_owner:ownerId,p_user:userId}),
   release0316?sb.rpc('pontal_profile_edit_info',{p_owner:ownerId,p_user:userId}):null,
   sb.rpc('pontal_identity_documents',{p_user:userId}),
+  actor!==userId?sb.rpc('pontal_ficha_conferencia',{p_owner:ownerId,p_user:userId}):null
  ]);
  if(profileResult.error||editResult?.error)throw Error((profileResult.error||editResult.error).message);
  const profile=profileResult.data||{},edit=editResult?.data;
@@ -3867,14 +4034,47 @@ async function showOwnerProfile(ownerId,userId){
   ?`<p class="note">Alteração autorizada em ${fmtDate(edit.approved_at)}. Válida para um salvamento.</p>`
   :edit?`${edit.reason?`<p class="note"><strong>Pedido de ${fmtDate(edit.requested_at)}</strong><br>${h(edit.reason)}</p>`:''}<button class="btn primary" data-action="profileauthorize" data-owner="${h(ownerId)}" data-id="${h(userId)}">Autorizar uma alteração</button>`:'';
  if(actor!==remoteUser?.id||!adminAllowed()||origin!==$('#modal-root')?.firstChild)return;
- showModal('Dados cadastrais',`${profile.full_name?`<p><strong>${h(registryName(profile.full_name))}</strong></p>${personalFields(profile,{h,fmtDate})}${photo}${identityLinks}`:'<p>Esta pessoa ainda não preencheu o cadastro.</p>'}${status}${edit?`<h3>Histórico cadastral</h3>${history?`<ul>${history}</ul>`:'<p>Nenhuma alteração registrada.</p>'}`:''}`,true);
+ const review=target?.data;
+ const editable=actor!==userId&&review?.revision&&profile.updated_at&&review.updated_at===profile.updated_at;
+ const correction=editable?'<button type="button" class="btn primary" data-profile-correct>Editar dados em conferência</button><div data-file-editor></div>':
+  target?.error?'<p role="status">Edição da conferência indisponível. Consulte a autorização de alteração.</p>':'';
+ const panel=showModal('Dados cadastrais',`${profile.full_name?`<p><strong>${h(registryName(profile.full_name))}</strong></p>${personalFields(profile,{h,fmtDate})}${photo}${identityLinks}${correction}`:'<p>Esta pessoa ainda não preencheu o cadastro.</p>'}${status}${edit?`<h3>Histórico cadastral</h3>${history?`<ul>${history}</ul>`:'<p>Nenhuma alteração registrada.</p>'}`:''}`,true);
+ const editButton=panel?.querySelector('[data-profile-correct]');
+ if(editButton)editButton.onclick=async()=>{
+  const valid=()=>panel.isConnected&&actor===remoteUser?.id&&adminAllowed()&&!registrationGate&&!collectorScreen;
+  if(!valid()||editButton.disabled)return;
+  const editor=panel.querySelector('[data-file-editor]');
+  const cancel=()=>{editor.replaceChildren();editButton.disabled=false;editButton.focus();};
+  editButton.disabled=true;
+  try{
+   assertAdmin();
+   let snapshot=null;
+   if(review.waiting){
+    const result=await sb.rpc('pontal_decidir_correcao',{p_account:userId,p_rev:review.revision,p_action:'consultar',p_snapshot:null});
+    if(result.error||!result.data?.snapshot)throw Error('Reabra a conferência para consultar a correção atual.');
+    snapshot=result.data.snapshot;
+   }
+   if(!valid())return;
+   mountReviewEditor(editor,{...profile,waiting:review.waiting},async changes=>{
+    if(!valid())throw Error('Reabra a ficha.');
+    assertAdmin();
+    const result=await sb.rpc('pontal_editar_conferencia',{p_account:userId,p_rev:review.revision,p_changes:changes,p_snapshot:snapshot});
+    if(result.error)throw Error(result.error.message);
+    if(!valid())return;
+    await returnAfterRegistryEdit();
+    if(adminAllowed()&&actor===remoteUser?.id)await showOwnerProfile(ownerId,userId);
+    message('Dados atualizados. A aprovação continua separada.');
+   },cancel);
+  }catch(error){if(valid()){cancel();fail(error);}}
+ };
+
 }
 
 async function authorizeProfileEdit(ownerId,userId){
  assertAdmin();
  const {error}=await sb.rpc('pontal_authorize_profile_edit',{p_owner:ownerId,p_user:userId});
  if(error)throw Error(error.message);
- await refresh();await showOwnerProfile(ownerId,userId);message('Uma alteração foi autorizada para esta conta.');
+ await returnAfterRegistryEdit();if(adminAllowed())await showOwnerProfile(ownerId,userId);message('Uma alteração foi autorizada para esta conta.');
 }
 
 async function setPrimaryAccount(ownerId,userId){
@@ -3971,7 +4171,7 @@ async function goBack(){
  if(document.getElementById('member-card-viewer')){closeFullMemberCard();return true;}
  const sub=document.querySelector('#ronda-collector [data-ronda="cancel"]');if(sub){sub.click();return true;}
  if(modalOpen&&$('#modal-root .modal')){
-  if(modalTrail.length){$('#modal-root').replaceChildren(modalTrail.pop());trapDialog($('#modal-root'));}else hideModal();
+  if(modalTrail.length){$('#modal-root').replaceChildren(modalTrail.pop());restoreDialog($('#modal-root'));}else hideModal();
   return true;
  }
  if(active!=='mapalotes'&&lotMapMode&&document.querySelector('.plan-page')){
@@ -4052,12 +4252,13 @@ async function boot(){try{
   }else{archivePeriodId=null;periodId=selected;}
   render();
  }if(e.target.id==='expense-repeat'){const w=$('#expense-end-wrap');if(w)w.hidden=e.target.value==='once'}});
- document.addEventListener('input',e=>{if(e.target.matches('[data-meter-reading],#readings-form [name=water_unit_confirmed],#readings-form [name=water_divisor]'))showReadingTotals(e.target.form);if(e.target.id==='person-search'){
+ document.addEventListener('input',e=>{if(e.target.matches('[data-meter-reading],#readings-form [name=water_unit_confirmed],#readings-form [name=water_divisor]'))showReadingTotals(e.target.form);if(['person-search','debt-finder'].includes(e.target.id)){
+  const container=e.target.closest('.registry-directory,.registry-debt-list');if(!container)return;
   const text=searchable(e.target.value);let count=0;
-  for(const row of document.querySelectorAll('.registry-list [data-finder]')){
-   row.hidden=!row.dataset.finder.includes(text);if(!row.hidden)count++;
+  for(const row of container.querySelectorAll('.registry-list [data-finder]')){
+   row.hidden=!matchesPerson(row.dataset,text);if(!row.hidden)count++;
   }
-  $('#person-empty').hidden=count>0;
+  container.querySelector('#person-empty,#debt-empty').hidden=count>0;
  }
  if(e.target.matches('[data-owner-filter]')){const text=e.target.value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu,'');for(const row of e.target.closest('section').querySelectorAll('tbody tr'))row.hidden=!row.textContent.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu,'').includes(text);}});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(document.getElementById('member-card-viewer'))closeFullMemberCard();else if(modalOpen&&allowLeave())goBack();}});
@@ -4368,7 +4569,7 @@ async function saveFinancialLink(form){
  if(!lot||!owner||lot.owner_id===owner.id||store.financial_links.some(l=>l.lot_id===lot.id&&l.owner_id===owner.id))throw Error('Confira o lote e o responsável pela outra casa.');
  if(!confirm('Vincular casa independente no lote '+lot.number+' a '+owner.name+'?\nTaxa cadastrada de '+brl(d.monthly_fee)+' por mês.\n'+(form.elements.built.checked?'Casa construída.':'Sem construção.')+'\nEste vínculo tem cobrança separada.'))return;
  await saveRow('financial_links',{id:form.dataset.entryId||(form.dataset.entryId=uuid()),lot_id:d.lot_id,owner_id:d.owner_id,built:form.elements.built.checked,monthly_fee:asMoney(d.monthly_fee)});
- hideModal();await refresh();message('Responsabilidade independente vinculada.');
+ await returnAfterRegistryEdit();message('Responsabilidade independente vinculada.');
 }
 function showFeeRule(ownerId){
  assertAdmin();const o=store.owners.find(o=>o.id===ownerId);if(!o)return;
@@ -4531,7 +4732,7 @@ function configApi(){return {store,periodId,activePeriod,orderedOwners,ownLots,h
 function allocationRulesView(){return allocationPanel(configApi());}
 function allocationGroupSummary(calc){return groupSummary(configApi(),calc);}
 function showAllocationRule(ownerId,ruleId){assertAdmin();const current=effectiveRule(store.allocation_rules,ownerId,periodId);if(!ruleId&&current?.start_period===periodId)ruleId=current.id;const view=ruleForm(configApi(),ownerId,ruleId);showModal(view.title,view.body,true);}
-async function saveAllocationRule(form){assertAdmin();const rule=parseRuleForm(form,configApi());if(!confirm(rulePreview(store,rule,'allocation_rules',periodId,brl)))return;await saveRow('allocation_rules',rule);hideModal();if(guideReturn){active='cobrancas';guideReturn=false;}await refresh();message('Regra salva. Participantes, cotas e prévias atualizados.');}
+async function saveAllocationRule(form){assertAdmin();const rule=parseRuleForm(form,configApi());if(!confirm(rulePreview(store,rule,'allocation_rules',periodId,brl)))return;await saveRow('allocation_rules',rule);if(guideReturn&&!modalTrail.length){active='cobrancas';guideReturn=false;}await returnAfterRegistryEdit();message('Regra salva. Participantes, cotas e prévias atualizados.');}
 
 let pendingPrivateImport=null;
 function privateImportView(){return `<section class="card"><h2>Importar dados reais</h2><p>Selecione o arquivo privado preparado a partir das planilhas. Os dados são enviados somente ao banco autenticado; não inclua esse arquivo nos arquivos públicos do site.</p><button class="btn primary" data-action="privateimport">Selecionar importação privada</button>${(store.import_batches||[]).map(batch=>`<details style="margin-top:14px"><summary>Importação registrada — ${h(batch.source_name)}</summary><ul>${(batch.report?.notes||[]).map(note=>`<li>${h(note)}</li>`).join('')}</ul></details>`).join('')}</section>`;}
@@ -4586,7 +4787,7 @@ function showOpeningBreakdown(id){assertAdmin();const o=store.owners.find(o=>o.i
 async function submitOpeningBreakdown(form){assertAdmin();const d=getForm(form),parts=[];for(let i=0;Object.hasOwn(d,'period_'+i);i++){const period=d['period_'+i],value=d['amount_'+i];if(!period&&!value)continue;if(!validMonth(period)||!isNum(value)||num(value)<=0)throw Error('Confira mês e valor de cada linha');parts.push({period,amount:asMoney(value)});}
  const o=store.owners.find(o=>o.id===form.dataset.owner),first=ownerInvoices(o.id)[0]?.period_id;if(!parts.length||new Set(parts.map(p=>p.period)).size!==parts.length||parts.some(p=>first&&p.period>=first)||asMoney(sum(parts,p=>p.amount))!==asMoney(o.opening_balance)||!d.reason.trim())throw Error('A composição deve somar o saldo inicial, com meses distintos anteriores à primeira fatura e fonte informada');
  if(DEMO){o.opening_breakdown=parts;o.opening_breakdown_note=d.reason;saveDemo();}else{const {error}=await sb.rpc('pontal_set_opening_breakdown',{p_owner:o.id,p_parts:parts,p_reason:d.reason});if(error)throw Error(error.message);}
- hideModal();await refresh();message('Composição do saldo inicial registrada.');
+ await returnAfterRegistryEdit();message('Composição do saldo inicial registrada.');
 }
 
 async function loadPortraits() {

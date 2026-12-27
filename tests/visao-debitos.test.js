@@ -30,9 +30,10 @@ test('concilia importação, mantém crédito separado e sinaliza saldo sem data
   periods:[{id:'2026-12',revision_open:true}],
  };
  const view = debtOverview(data,'2026-12-30');
- assert.deepEqual(view.owners[0],{name:'Ana',overdue:[],upcoming:[{date:'2026-12-31',balance:3600}],undated:1200,underRevision:4000,credit:0});
+ assert.deepEqual(view.owners[0],{id:'a',name:'Ana',overdue:[],upcoming:[{date:'2026-12-31',balance:3600}],undated:1200,underRevision:4000,credit:0});
  assert.equal(view.owners[1].credit,500);
  const ui = {h:String,brl:String};
+ assert.match(ownerDebtView(view,ui),/data-action="members" data-id="a">Abrir ficha/);
  assert.match(ownerDebtView(view,ui),/data-debt-status="check"/);
  assert.match(ownerDebtView(view,ui),/data-debt-status="current"/);
  assert.match(dueSoonContent(view,ui),/2026-12-31/);

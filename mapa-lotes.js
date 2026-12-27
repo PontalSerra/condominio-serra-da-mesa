@@ -141,7 +141,15 @@ export function miniLotPlan(plan,key,h){
  return `<svg class="person-mini-plan" viewBox="${x-margin} ${y-margin} ${w+margin*2} ${height+margin*2}" role="img" aria-label="Localização ${keys.length>1?'dos lotes':'do lote'} ${h(numberList(keys))} destacada em vermelho"><polygon points="${poly(plan.road)}" fill="#d7c5a7"/>${shapes}<polyline points="${poly(plan.lakeSide)}" fill="none" stroke="#538d92" stroke-width="${lineWidth*1.3}"/>${arrow}</svg>`;
 }
 
-export function lotDetails(group, people, photo, h) {
+function actionLabel(lotAction,lot){
+ if(typeof lotAction!=='function')return '';
+ try{
+  const label=lotAction(lot);
+  return typeof label==='string'?label.trim():'';
+ }catch{return '';} // Falha na avaliação não concede acesso nem bloqueia a planta comunitária.
+}
+
+export function lotDetails(group, people, photo, h, lotAction) {
  const split=subdivided(group),joined=combined(group);
  const sections=(joined?group.lots.slice(0,1):group.lots).map(lot=>{
   const residents=people(lot), names=new Set();
@@ -152,10 +160,16 @@ export function lotDetails(group, people, photo, h) {
    return `<div class="plan-person">${src?`<button type="button" class="plan-face-button" data-map-photo="${index}" data-photo-lot="${h(lot.number)}" aria-label="Ampliar foto de ${h(name)}"><img alt="" class="plan-face" referrerpolicy="no-referrer" src="${h(src)}"></button>`:'<span class="plan-face-missing" aria-label="Foto ainda não cadastrada">♙</span>'}<strong>${h(name)}</strong></div>`;
   }).join('');
   const ranches=[...new Set(residents.map(p=>p.ranch).filter(Boolean))];
-  const built=(joined?group.lots:[lot]).filter(l=>typeof l.built==='boolean').map(l=>`<div class="plan-field"><span>Construção no cadastro${joined?' · Lote '+h(l.number):''}</span><b>${l.built?'Sim':'Não'}</b></div>`).join('');
+  const lots=joined?group.lots:[lot];
+  const built=lots.filter(l=>typeof l.built==='boolean').map(l=>`<div class="plan-field"><span>Construção no cadastro${joined?' · Lote '+h(l.number):''}</span><b>${l.built?'Sim':'Não'}</b></div>`).join('');
+  // A união visual das parcelas não estende a autorização de um lote aos demais.
+  const actions=lots.map(item=>{
+   const label=actionLabel(lotAction,item);
+   return label?`<button type="button" class="btn outline" data-map-file="${group.lots.indexOf(item)}">${h(label)} · Lote ${h(item.number)}</button>`:'';
+  }).join('');
   return `<section class="plan-record">${split&&!joined?`<h3>Lote ${h(lot.number)}</h3>`:''}
   ${records||'<p>Proprietário ainda sem cadastro.</p>'}
-  ${ranches.map(r=>`<div class="plan-field"><span>Nome do rancho</span><b>${h(r)}</b></div>`).join('')}${built}</section>`;
+  ${ranches.map(r=>`<div class="plan-field"><span>Nome do rancho</span><b>${h(r)}</b></div>`).join('')}${built}${actions?`<div class="file-buttons">${actions}</div><p role="alert" data-map-file-error hidden></p>`:''}</section>`;
  }).join('');
  return `<div class="plan-details">
  ${split?(joined?'<p>As divisas internas dos lotes subdivididos ainda precisam ser conferidas.</p>':'<p>As partes ocupam o mesmo lote no desenho antigo. A divisa entre elas ainda precisa ser conferida.</p>'):''}
@@ -193,7 +207,7 @@ export function findMapGroups(groups,people,query){
  return groups.filter(g=>g.lots.some(l=>people(l).some(p=>[p.ranch,p.lotName,p.name].some(value=>mapText(value).includes(term)))));
 }
 
-export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mine=[],people,renewPhotos,photo,h,showModal,ranchError,ownerGroup}) {
+export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mine=[],people,renewPhotos,photo,h,showModal,ranchError,ownerGroup,lotAction,openLot}) {
  const layout=doc?.lot_map_layout, plan=communityPlan||layout?.plan;
  const validDoc=communityPlan!=null || (doc && doc.published===false && doc.document_path && layout?.path===doc.document_path);
  if(!validDoc || !plan ||
@@ -248,7 +262,29 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
    if(locate)sheet.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
    try{await renewPhotos();}catch{}
    if(turn!==opening||!host.isConnected)return;
-   const panel=showModal(heading(group),lotDetails(group,people,photo,h));
+   const panel=showModal(heading(group),lotDetails(group,people,photo,h,typeof openLot==='function'?lotAction:null));
+   if(panel&&typeof openLot==='function'&&typeof lotAction==='function'){
+    for(const button of panel.querySelectorAll('[data-map-file]')){
+     const lot=group.lots[Number(button.dataset.mapFile)];
+     const error=button.closest('.plan-record').querySelector('[data-map-file-error]');
+     button.onclick=async()=>{
+      if(button.disabled||!button.isConnected||!host.isConnected||!lot)return;
+      button.disabled=true;error.hidden=true;
+      try{
+       if(!actionLabel(lotAction,lot)){
+        error.textContent='A ficha não está disponível para este acesso.';
+        error.hidden=false;
+        return;
+       }
+       // A ficha é empilhada sobre a consulta, preservando busca, zoom e seleção.
+       await openLot(lot);
+      }catch{
+       error.textContent='Não foi possível abrir a ficha. Volte ao mapa e tente novamente.';
+       error.hidden=false;
+      }finally{button.disabled=false;}
+     };
+    }
+   }
    panel?.addEventListener('click',async event=>{
     const trigger=event.target.closest('[data-map-photo]');
     if(!trigger||trigger.disabled)return;
@@ -292,6 +328,16 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
    host.querySelector('[data-zoom="-1"]').disabled=scale<=1;
    host.querySelector('[data-zoom="1"]').disabled=scale>=3;
   }
+  host.captureMap=()=>({selected,query:search.value,scale,left:scroll.scrollLeft,top:scroll.scrollTop,
+   lot:groups.find(g=>g.key===selected)?.lots[0]?.number});
+  host.restoreMap=async state=>{
+   if(!host.isConnected)return;
+   search.value=state.query;
+   search.oninput();
+   const group=groups.find(g=>g.lots.some(l=>l.number===state.lot));
+   zoomAt(state.scale,0,0,-state.left,-state.top);
+   if(group)await open(group.key);
+  };
   host.onclick=e=>{
    const lot=e.target.closest('[data-map-lot]');
    if(lot){open(lot.dataset.mapLot);return;}

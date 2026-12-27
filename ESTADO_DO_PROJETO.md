@@ -1,3 +1,9 @@
+## 0.3.133 · Cadastro unificado de pessoas e lotes · Em homologação
+
+Melhoria em revisão no [rascunho 46](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/46). O cadastro reúne as consultas sem consolidar contas independentes. A versão em uso permanece a 0.3.132. Nenhuma migração ou edição de moradores na base real nesta etapa.
+
+Antes de liberar, validar em ambiente isolado as permissões, o retorno a partir do mapa e a edição em celular. Conferir backup e restauração, obter autorização para implantação, aplicar a migração com as dependências verificadas e só então liberar a interface. Após publicar, conferir a versão no aparelho e a atualização do aplicativo instalado.
+
 ## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 
 Melhoria 94 · Retomados os 47 itens da fase 5.3 que pediam ajuste ou comprovação. Os quatro ajustes iniciados nas versões 0.3.130 e 0.3.131 foram preservados. A interface foi revista do cadastro à ronda e ao fechamento. Ver [matriz dos 130 critérios](AUDITORIA_USABILIDADE_0_3_132.md). As verificações em celulares, no condomínio e em serviços externos continuam separadas.
