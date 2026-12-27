@@ -193,7 +193,10 @@ test('voto, Estatuto, gestão, demonstrativo e Minha área respeitam identidade 
  assert.equal(final.yes,1);
  await assert.rejects(()=>ballot(admin,project,ownerB,'yes'),/encerrada/);
  assert.deepEqual(await close(project),final);
- assert.equal((await read(userA)).deliberations.find(d=>d.id===project).assisted_seats.length,0);
+ const published=(await read(userA)).deliberations.find(d=>d.id===project);
+ assert.equal(published.assisted_seats.length,0);
+ assert.equal(published.minutes_ref,'Ata fictícia');
+ assert.equal(published.result.yes,final.yes);
 
  await db.query('UPDATE public.owners SET login_user_id=NULL WHERE id=$1',[ownerA]);
  await db.query('DELETE FROM public.owner_members WHERE owner_id=$1 AND user_id<>$2',[ownerA,userA]);

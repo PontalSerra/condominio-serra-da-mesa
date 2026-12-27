@@ -398,6 +398,18 @@ try{
  await demo.locator('[data-action=invoice][data-id=a2]').click();
  assert.equal(await demo.locator('#modal-root [data-action=paydebt]').count(),0);
  assert.equal(await demo.locator('.invoice-action [data-action=paymentreceipt]').count(),1);
+ await demo.locator('#modal-root [data-pontal-back]').click();
+ await demo.locator('[data-action=invoice][data-id=a1]').click();
+ const summary=demo.locator('#modal-root [data-action=bill-breakdown]');
+ await summary.locator('xpath=ancestor::details[1]/summary').click();
+ await summary.click();
+ assert.equal(await demo.locator('#modal-root [data-bill-details]').evaluate(el=>el.open),true);
+ await demo.locator('#modal-root [data-action=understand-bill]').click();
+ assert.equal(await demo.locator('#explanation-period').inputValue(),'2026-10');
+ const compare=demo.locator('[data-invoice-explanation] [data-action=bill-breakdown]');
+ await compare.locator('xpath=ancestor::details[1]/summary').click();
+ await compare.click();
+ assert.equal(await demo.evaluate(()=>document.activeElement.hasAttribute('data-bill-details')),true);
  await demo.evaluate(()=>window.checkAdmin('supplier'));
  const account=demo.locator('#finance-entry-form');
  await account.locator('[name=description]').fill('Reparo de teste');

@@ -38,7 +38,7 @@ import {bankDay,reservePreview,checkBankDivision,bankPreview,comparePreview,open
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
-import {receiptSummary,proofField,validateProof,saveBankProof,mountBankProof,fetchReceiptContext,paymentAllocationPreview} from './recebimentos.js';
+import {matchesReceiptMonth,receiptSummary,proofField,validateProof,saveBankProof,mountBankProof,fetchReceiptContext,paymentAllocationPreview} from './recebimentos.js';
 import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices,invoiceHasPaidStamp,paymentReceiptInvoices} from './saldos.js';
 import {competenceHtml,competenceText,dueParts,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
@@ -1216,10 +1216,7 @@ function paymentHistoryHtml(ownerId,admin=false){
  for(const item of byOwner.flatMap(v=>v.allocations||[])){
   const list=allocated.get(item.payment_id)||[];list.push(item);allocated.set(item.payment_id,list);
  }
- const match=(p)=>!admin||(!receiptPaidMonth||p.paid_at?.slice(0,7)===receiptPaidMonth)&&
-  (!receiptBillMonth||allocated.get(p.id)?.some(a=>a.period===receiptBillMonth)||
-   (p.debt_targets||[]).some(id=>id==='opening:'+receiptBillMonth||store.invoices.some(i=>i.id===id&&i.owner_id===p.owner_id&&i.period_id===receiptBillMonth))||
-   (store.historical_payment_links||[]).some(a=>a.payment_id===p.id&&a.period===receiptBillMonth));
+ const match=p=>!admin||matchesReceiptMonth(store,p,receiptPaidMonth,receiptBillMonth,allocated.get(p.id));
  const original=store.payments.filter(p=>(!ownerId||p.owner_id===ownerId)&&match(p)).slice().sort((a,b)=>(admin?compareOwnerRows(a,b):0)||b.paid_at.localeCompare(a.paid_at));
  const today=todayISO(),adjustments=(store.payment_adjustments||[]).filter(e=>e.effective_on<=today);
  const corrections=new Map();
@@ -2335,7 +2332,7 @@ function portalExplanation(){
  const months=[...new Set([...allOwnerInvoices(currentOwnerId).map(i=>i.period_id),...existingMonths,...(store.month_explanations||[]).filter(x=>x.owner_id===currentOwnerId).map(x=>x.period_id),...store.community_items.filter(c=>c.published&&c.period_id).map(c=>c.period_id)])];
  const chosen=months.includes(periodId)?periodId:months.slice().sort().at(-1),report=reportFor(chosen);
  const bill=allOwnerInvoices(currentOwnerId).find(i=>i.period_id===chosen);
- return `<section class="card no-print"><h2>Entenda sua fatura</h2><p>Escolha a competência para acompanhar a conta geral, a bomba, o caseiro e os critérios de sua cobrança.</p>${months.length?`<label for="explanation-period">Competência</label><select id="explanation-period" class="btn outline">${months.slice().sort().reverse().map(m=>`<option value="${m}" ${m===chosen?'selected':''}>${h(labelMonth(m))}</option>`).join('')}</select>`:''}</section>${monthlyDocumentsHtml(store.community_items,chosen||periodId,false,{h,fmtDate})}${bill?compareInvoice(bill,bill.historical):''}${report?reportMarkup(report):`<div class="note">${h(reportLoadError||'A administração ainda não publicou a explicação deste mês. Ela pode disponibilizar uma prévia antes do fechamento. Após qualquer alteração nos custos, a prévia precisa ser publicada novamente. Suas leituras continuam disponíveis em Consumo.')}</div>`}`;
+ return `<section class="card no-print"><h2>Entenda sua fatura</h2><p>Escolha a competência para acompanhar a conta geral, a bomba, o caseiro e os critérios de sua cobrança.</p>${months.length?`<label for="explanation-period">Competência</label><select id="explanation-period" class="btn outline">${months.slice().sort().reverse().map(m=>`<option value="${m}" ${m===chosen?'selected':''}>${h(labelMonth(m))}</option>`).join('')}</select>`:''}</section>${monthlyDocumentsHtml(store.community_items,chosen||periodId,false,{h,fmtDate})}<div data-invoice-explanation>${bill?compareInvoice(bill,bill.historical):''}${report?`<div data-bill-details tabindex="-1">${reportMarkup(report)}</div>`:`${bill?invoiceReadings(bill):''}`+`<div class="note">${h(reportLoadError||'A administração ainda não publicou a explicação deste mês. Ela pode disponibilizar uma prévia antes do fechamento. Após qualquer alteração nos custos, a prévia precisa ser publicada novamente. Suas leituras continuam disponíveis em Consumo.')}</div>`}</div>`;
 }
 function showMonthlyReport(month){const report=reportFor(month);if(!report)throw Error('Não há demonstrativo disponível para esta competência.');const owner=adminAllowed()?$('#report-owner')?.value:currentOwnerId;showModal('Memória de cálculo do mês',reportMarkup(report,owner||null),true);}
 function showAdminReport(kind){if(!adminAllowed())throw Error('Acesso administrativo necessário');if(!REPORTS[kind])throw Error('Relatório inválido');const owner=$('#report-owner')?.value;if(kind==='statement'&&!owner)throw Error('Selecione o responsável no campo abaixo dos relatórios.');const built=adminReport(store,kind,kind==='receipts'?receiptMonth:archivePeriodId||periodId,todayISO(),owner,{includeNames:kind==='worksheetMobile'&&reportIncludeNames});openedReport={...(kind==='worksheetMobile'?built:sortedReport(built)),kind};showTableReport(openedReport.title,openedReport,kind==='worksheetMobile'?'':sortControl());}
@@ -3149,8 +3146,13 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
   await manageFeatures($('#feature-manager'),{sb,h,labels:areaNames,fmtDate,onSaved:refreshHomeFeatures});return;
  }
  if(action==='bill-breakdown'){
-  const details=el.closest('[role=dialog]')?.querySelector('[data-bill-details]');
-  if(details){details.open=true;details.querySelector('summary').focus();details.scrollIntoView({block:'start'});}
+  const scope=el.closest('[role=dialog]')||el.closest('[data-invoice-explanation]');
+  const details=scope?.querySelector('[data-bill-details]');
+  if(details){
+   if(details.tagName==='DETAILS')details.open=true;
+   (details.querySelector(':scope > summary')||details).focus({preventScroll:true});
+   details.scrollIntoView({block:'start'});
+  }
   return;
  }
  if(action==='understand-bill'){

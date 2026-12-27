@@ -1,6 +1,22 @@
 import {ownerLedger} from './saldos.js';
 /* Recebimentos pela data do depósito, independentes da competência da fatura. */
 const cents=v=>Math.round((Number(v||0)+Number.EPSILON)*100);
+// Em caso de cancelamento integral, o razão pode não ter abatimento líquido.
+// Mantemos a referência original somente quando o pagamento identifica a dívida.
+export function matchesReceiptMonth(data,p,paidMonth,billMonth,allocations=[]){
+ if(paidMonth&&p.paid_at?.slice(0,7)!==paidMonth)return false;
+ if(!billMonth||allocations.some(a=>a.period===billMonth))return true;
+ const targets=new Set(p.debt_targets||[]);
+ for(const link of data.historical_payment_links||[]){
+  if(link.payment_id!==p.id)continue;
+  for(const item of link.allocations||[])targets.add(item.debt_id);
+ }
+ if(targets.has('opening:'+billMonth))return true;
+ const same=i=>i.owner_id===p.owner_id&&i.period_id===billMonth;
+ return (data.invoices||[]).some(i=>same(i)&&(targets.has(i.id)||i.snapshot?.imported_debt_id&&targets.has('history:'+i.snapshot.imported_debt_id)))||
+  (data.historical_invoices||[]).some(i=>same(i)&&targets.has('history:'+i.id));
+}
+
 export function receiptSummary(data,month,asOf='9999-12-31'){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw Error('Mês dos recebimentos inválido.');
  const payments=(data.payments||[]).filter(p=>!p.adjustment_id&&p.paid_at<=asOf),byId=new Map(payments.map(p=>[p.id,p]));

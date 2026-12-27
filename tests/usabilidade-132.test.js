@@ -80,3 +80,14 @@ test('26.3 · distinção entre ativo, suspenso, limite e consulta sem resposta'
  assert.match(reminderChannel({enabled:true,stats:[{mills:10000}]}),/Limite mensal/);
  assert.match(reminderChannel({enabled:true,stats:[]}),/ativo agora/);
 });
+
+test('14.5 · meses independentes, com vínculo de origem mesmo em estorno integral histórico',async()=>{
+ const {matchesReceiptMonth}=await import('../recebimentos.js');
+ const payment={id:'pay',owner_id:'a',paid_at:'2026-11-25'};
+ const data={historical_invoices:[{id:'old',owner_id:'a',period_id:'2026-09'}],historical_payment_links:[{payment_id:'pay',allocations:[{debt_id:'history:old',amount:15}]}]};
+ assert.equal(matchesReceiptMonth(data,payment,'2026-11','2026-09'),true);
+ assert.equal(matchesReceiptMonth(data,payment,'2026-10','2026-09'),false);
+ assert.equal(matchesReceiptMonth(data,payment,'','2026-11'),false);
+ assert.equal(matchesReceiptMonth(data,payment,'','2026-10',[{period:'2026-10'}]),true);
+ assert.equal(matchesReceiptMonth(data,{...payment,owner_id:'b'},'','2026-09'),false);
+});
