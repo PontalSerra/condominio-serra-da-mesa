@@ -31,8 +31,12 @@ test('03.2 · cliente simulado registra, lista, cancela e remove a chave sem ace
  await assert.rejects(signInPasskey(client),/não foi confirmada/);
  await removePasskey(client,'test-key');
  assert.deepEqual(await listPasskeys(client),[]);
- client.auth.registerPasskey=async()=>({error:{name:'NotAllowedError'}});
- await assert.rejects(registerPasskey(client));
+ for(const error of [{name:'NotAllowedError'},new DOMException('Cancelado','AbortError')]){
+  client.auth.registerPasskey=async()=>({error});
+  await assert.rejects(registerPasskey(client),/cancelada.*senha/);
+  client.auth.signInWithPasskey=async()=>({error});
+  await assert.rejects(signInPasskey(client),/cancelada.*senha/);
+ }
 });
 test('13.4 · simular taxa e cotas, sem alterar a base nem a prévia original',()=>{
  const data=fixture(),p=period();data.periods=[p];
