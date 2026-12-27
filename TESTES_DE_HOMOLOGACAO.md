@@ -1,3 +1,10 @@
+## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
+
+- Repetidos a verificação de sintaxe, os 462 testes originais e 11 roteiros de navegador. Com a nova verificação de acesso, os 463 testes passaram.
+- Em banco local, testar a chave desligada e ligada, reaplicação da migração, vínculo principal, copropriedade, convite sem titularidade, conta de caseiro, cadastro inativo, vínculo retirado, sessão ausente e privilégios da fonte. A identidade informada no corpo da consulta não deve substituir a da sessão verificada.
+- Em produção, na área individual de uma conta com vínculo próprio, reabrir Mais → Relatórios e testar a seleção dos meses de janeiro a novembro de 2026. Os 11 fechamentos abriram com lote, rubricas, total e situação, sem coluna de nomes. O teste não abrangeu o compartilhamento do PDF em aparelhos físicos.
+- Na validação de primeiro uso, incluir um titular sem cargo de administração e um coproprietário. Acompanhar a troca de mês, a leitura com fonte maior e o retorno à tela anterior. Não expor dados reais em gravações ou exemplos.
+
 ## 0.3.129 · Fase 5.2 publicada em 27/12/2026
 
 Testes locais com dados fictícios. 462 testes automatizados passaram. A verificação de sintaxe e a construção passaram. A prévia empacotada conserva os avisos de import.meta do PDF.js. Os roteiros de navegador usam Chromium. Não representam observação de moradores nem testes em celulares físicos.

@@ -16,10 +16,13 @@ test('consulta compartilhada exige conta vinculada e devolve somente o relatóri
   if(key==='anon'){
    const token=options.global.headers.Authorization.slice(7);
    return {auth:{getUser:async()=>({data:{user:token==='bad'?null:{id:token}}})},
-    rpc:async name=>({data:name==='pontal_has_my_area'?token!=='unlinked':{caretaker:token==='caretaker'}})};
+    rpc:async name=>({data:name==='pontal_has_my_area'?token!=='unlinked':
+      name==='pontal_monthly_closing_is_released'?released&&token!=='guest':{caretaker:token==='caretaker'}})};
   }
   privilegedReads++;
-  return {rpc:async name=>{assert.equal(name,'pontal_monthly_closing_source');return {data:released?data:null};}};
+  return {rpc:async (name,params)=>{assert.equal(name,'pontal_monthly_closing_source');
+   assert.ok(['member','revoked'].includes(params.p_viewer));
+   return {data:released&&params.p_viewer==='member'?data:null};}};
  };
  const handle=monthlyClosingHandler(createClient,{url:'https://fixture.invalid',anonKey:'anon',serviceKey:'server',today:()=> '2026-12-04'});
  const request=(token,body={})=>handle(new Request('https://fixture.invalid',{method:'POST',
@@ -31,7 +34,10 @@ test('consulta compartilhada exige conta vinculada e devolve somente o relatóri
  assert.equal(privilegedReads,0);
  assert.equal((await request('member')).status,423);
  released=true;
- const first=await request('member');
+ assert.equal((await request('guest',{p_viewer:'member'})).status,423);
+ assert.equal(privilegedReads,0);
+ assert.equal((await request('revoked',{p_viewer:'member'})).status,423);
+ const first=await request('member',{p_viewer:'guest'});
  assert.equal(first.status,200);
  assert.equal(first.headers.get('Cache-Control'),'private, no-store');
  const firstBody=await first.json();

@@ -1,3 +1,9 @@
+## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
+
+A melhoria 70 libera o resumo mensal por lote no botão já existente. O complemento altera apenas a permissão no servidor e a função de consulta. A versão da interface continua em 0.3.129. Para atualizar uma tela que estava aberta durante a liberação, sair de Relatórios e entrar novamente.
+
+A revisão técnica dos 130 critérios da melhoria 94 está concluída. A fase 5.3 segue em validação prática com moradores, administração e caseiro.
+
 ## 0.3.129 · Fase 5.2 publicada em 27/12/2026
 
 A publicação incluiu a migração de séries dos medidores. O cadastro físico e a primeira coleta continuam a cargo da administração e do caseiro.

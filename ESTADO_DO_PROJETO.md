@@ -1,3 +1,9 @@
+## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
+
+Melhoria 70. O relatório mensal por lote está liberado em Minha área → Mais → Relatórios → Fechamento dos lotes para titulares e coproprietários vinculados a cadastros ativos. Convidados e contas de caseiro não recebem essa permissão. A consulta não exibe nomes.
+
+Melhoria 94. A auditoria técnica da fase 5.3 comparou os 130 critérios de 26 áreas da 0.3.127 com a 0.3.129. São 83 atendidos tecnicamente, 38 parciais e 9 a verificar. A validação em campo continua aberta. Priorizar a apresentação de responsáveis no convite, a conferência de leituras antes de importar e a alternativa para o medidor já vinculado quando a foto falha.
+
 ## 0.3.129 · Fase 5.2 publicada em 27/12/2026
 
 A [revisão 42](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/42) foi integrada em `4d33e44` e [publicada no GitHub Pages](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52050918892). A versão 0.3.129 foi conferida no endereço oficial, com acesso ao painel de prioridades, à Central de Relatórios por assunto e ao ajuste de letra e tema.

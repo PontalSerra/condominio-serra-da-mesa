@@ -21,13 +21,16 @@ export function monthlyClosingHandler(createClient,{url,anonKey,serviceKey,today
   try{
    const member=createClient(url,anonKey,{auth,global:{headers:{Authorization:authorization}}});
    const verified=await member.auth.getUser(token);
-   if(verified.error||!verified.data?.user)return json({error:'Sessão inválida.'},401);
+   if(verified.error||!verified.data?.user?.id)return json({error:'Sessão inválida.'},401);
    const [area,ronda]=await Promise.all([member.rpc('pontal_has_my_area'),member.rpc('pontal_ronda_access')]);
    if(area.error||ronda.error||area.data!==true||ronda.data?.caretaker===true)return json({error:'Consulta disponível na área do condômino.'},403);
    const body=await req.json().catch(()=>null);
    if(!body||(body.period!=null&&(typeof body.period!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(body.period))))return json({error:'Competência inválida.'},400);
+   const visibility=await member.rpc('pontal_monthly_closing_is_released');
+   if(visibility.error)throw visibility.error;
+   if(visibility.data!==true)return json({error:'Fechamento dos lotes aguardando liberação.'},423);
    const server=createClient(url,serviceKey,{auth});
-   const {data,error}=await server.rpc('pontal_monthly_closing_source');
+   const {data,error}=await server.rpc('pontal_monthly_closing_source',{p_viewer:verified.data.user.id});
    if(error)throw error;
    if(data===null)return json({error:'Fechamento dos lotes aguardando liberação.'},423);
    const periods=closingPeriods(data);

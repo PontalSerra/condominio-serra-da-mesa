@@ -1,3 +1,7 @@
+## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
+
+A consulta compartilhada do fechamento apresenta lote, energia, água, condomínio, rateios, total e situação, sem nomes. Acesso pela área individual de titulares e coproprietários de cadastros ativos, sem estender a consulta a convidados ou ao caseiro. Novas competências correntes aparecem depois do fechamento e da emissão das faturas. Preserva-se o histórico já disponível. A liberação não altera saldos, cobranças, pagamentos, extratos, vínculos ou permissões administrativas.
+
 ## 0.3.117 · Mapa dos lotes e identificação ampliada
 
 Melhoria 178. A consulta comunitária do mapa não altera cadastros, vínculos, responsáveis, regras de cobrança, faturas nem acesso a dados financeiros.

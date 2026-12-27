@@ -1,3 +1,9 @@
+## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
+
+A migração `20261227041001_pontal_fechamento_condominos.sql` centraliza a permissão em `pontal_private.monthly_closing_allowed(uuid)`. A tela verifica a própria sessão. A função `monthly-closing` v8 valida a identidade e somente o serviço pode pedir a fonte com o identificador verificado. O banco revalida a permissão na leitura. A antiga fonte sem identificador perde o acesso do serviço. Nenhuma alteração em `pontal_has_my_area` ou nas outras consultas.
+
+Em uma instalação nova, manter a chave de liberação desligada ao aplicar a migração após a 0.3.24 e a Ronda. Publicar a função com verificação de JWT e confirmar os perfis antes de ativar a consulta. Para suspender, definir `released=false` na linha única de `pontal_private.monthly_closing_release`. Manter a suspensão ao reverter o servidor e só reabrir com a verificação de titularidade em vigor.
+
 ## 0.3.129 · Fase 5.2 publicada em 27/12/2026
 
 - Em 27/12, a migração isolada foi aplicada antes de publicar a interface. Confirmados o índice único, os privilégios e a recusa das duas funções sem usuário autenticado. A validação em campo foi programada para o uso real.
