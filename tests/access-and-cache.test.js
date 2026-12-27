@@ -35,7 +35,7 @@ test('service worker não ativa pacote novo com script antigo no cache HTTP',asy
  handlers.install(event); await assert.rejects(pending,/versão anterior de .\/app\.js/);assert.equal(commits.size,0);
  stale='report-pdf.js';handlers.install(event);await assert.rejects(pending,/versão anterior de .\/report-pdf\.js/);assert.equal(commits.size,0);
  stale='style.css';handlers.install(event);await assert.rejects(pending,/versão anterior de .\/style\.css/);assert.equal(commits.size,0);
- for(const path of ['temas.js','iluminacao.css','futuro.css','assets/futuro/robo.svg','assets/futuro/serra.svg','importacao-leituras.js','ronda.js','gestao-acessos.js']){
+ for(const path of ['experiencia.js','temas.js','iluminacao.css','futuro.css','assets/futuro/robo.svg','assets/futuro/serra.svg','importacao-leituras.js','ronda.js','gestao-acessos.js']){
   stale=path;handlers.install(event);await assert.rejects(pending,/versão anterior/);assert.equal(commits.size,0);
  }
  stale=null;handlers.install(event);await pending;

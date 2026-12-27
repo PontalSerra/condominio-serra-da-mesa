@@ -1,3 +1,7 @@
+## 0.3.131 · Busca de convites em revisão · 27/12/2026
+
+O filtro e o rótulo do atalho usam a mesma função de reconhecimento. As ações adicionar, incluir e cadastrar precisam estar associadas a um vínculo. Assim, a busca por “adicionar atalho” continua levando à instalação. A permissão depende do cadastro ativo selecionado e do perfil. Sem alteração de banco. A reversão da interface deve restaurar o pacote e o cache da 0.3.130.
+
 ## 0.3.130 · Temas e prioridades da fase 5.3 · Publicada em 27/12/2026
 
 O pacote publicado usa o cache `pontal-serra-app-v03130`, com 158 recursos. A instalação confere os arquivos antes da ativação. A versão anterior pode continuar em uma janela aberta até a atualização. Não há etapa de migração de banco nesta entrega.

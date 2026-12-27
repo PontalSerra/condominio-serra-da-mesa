@@ -1,3 +1,7 @@
+## 0.3.131 · Busca de convites em revisão · 27/12/2026
+
+A versão publicada continua sendo a 0.3.130. Na revisão do critério 04.3, a busca em Início e Mais também reconhece “adicionar familiar” e expressões semelhantes. A administração chega a Pessoas e o morador com permissão chega a Meu cadastro. O resultado da busca não gera convites.
+
 ## 0.3.130 · Temas e prioridades da fase 5.3 · Publicada em 27/12/2026
 
 A [revisão 43](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/43) foi integrada em `a0c83e5`. O [GitHub Pages nº 169](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52097782548) publicou a versão 0.3.130. O painel online e o comando **Mais → Verificar atualização** confirmaram essa versão.

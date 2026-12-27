@@ -53,7 +53,12 @@ export function noticeConfirmation(title,audience,ids,owners,lotsFor){
   selected.length+' destinatários selecionados'+(selected.length<=4?'\n'+selected.join('\n'):'');
  return 'Publicar “'+title+'” no mural para '+destination+'?\n\nO Pontal não enviará mensagens pelo WhatsApp.';
 }
-const invitationSearch=input=>/\b(?:convites?|convidar)\b/.test(normalize(input));
+function invitationSearch(input){
+ const term=normalize(input);
+ if(/\b(?:convites?|convidar)\b/.test(term))return true;
+ // O verbo sozinho também aparece em "adicionar atalho" e outros serviços.
+ return /\b(?:adicionar|incluir|cadastrar)\s+(?:(?:um|uma|meu|minha|novo|nova)\s+)?(?:familiar(?:es)?|dependentes?|coproprietari[ao]s?|pessoa autorizada)\b/.test(term);
+}
 export function matches(id,label,input,{admin=false,canInvite=false}={}){
  const query=normalize(input).replace(/[?!.,]/g,'').trim();
  if(lotQuery(query)||/^(?:onde fica |localizar |buscar )?(?:o |meu )?lote$/.test(query))return id==='mapalotes';

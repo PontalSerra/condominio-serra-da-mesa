@@ -1,3 +1,7 @@
+## 0.3.131 · Busca de convites em revisão · 27/12/2026
+
+Melhoria 94 · Critério 04.3. Na busca de convites, incluídas formas de pedir o cadastro de familiar, dependente, coproprietário ou pessoa autorizada. Mantidos o fluxo de confirmação, os limites de convites e os perfis de acesso.
+
 ## 0.3.130 · Temas e prioridades da fase 5.3 · Publicada em 27/12/2026
 
 A atualização preserva as preferências de tema dos usuários. Se aparecer o aviso de nova versão, salve o que estiver preenchendo e toque em **Atualizar aplicativo**.
