@@ -36,6 +36,51 @@ try{
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  const origin='http://127.0.0.1:'+server.address().port;
  await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ // Autenticador virtual local. Não usa chaves, contas ou serviços de moradores.
+ const virtual=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const here=origin.replace('127.0.0.1','localhost');
+  await virtual.route('**/*',r=>r.request().url().startsWith(here+'/')?r.continue():r.abort());
+  const page=await virtual.newPage();
+  const cdp=await virtual.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  const {authenticatorId}=await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{
+   protocol:'ctap2',transport:'internal',hasResidentKey:true,hasUserVerification:true,
+   isUserVerified:true,automaticPresenceSimulation:true
+  }});
+  await page.goto(here+'/convite.html');
+  const result=await page.evaluate(async()=>{
+   const auth=await import('/seguranca.js');
+   const challenge=()=>crypto.getRandomValues(new Uint8Array(32));
+   const testUser={name:'teste@example.invalid',displayName:'Conta de teste',id:challenge()};
+   let registered,signal;
+   const client={auth:{
+    registerPasskey:async()=>{
+     try{
+      const credential=await navigator.credentials.create({signal,publicKey:{challenge:challenge(),rp:{name:'Teste local do Pontal'},user:testUser,
+       pubKeyCredParams:[{type:'public-key',alg:-7}],timeout:12000,authenticatorSelection:{userVerification:'required'}}});
+      registered=credential;return {data:{id:credential.id}};
+     }catch(error){return {error};}
+    },
+    signInWithPasskey:async()=>{
+     const credential=await navigator.credentials.get({publicKey:{challenge:challenge(),timeout:12000,userVerification:'required',allowCredentials:[{id:registered.rawId,type:'public-key'}]}});
+     return {data:credential?.id===registered.id?{session:{test:true},user:{name:testUser.name}}:null};
+    },
+    passkey:{list:async()=>({data:registered?[{id:registered.id}]:[]}),delete:async({passkeyId})=>{if(registered?.id===passkeyId)registered=null;return {};}}
+   }};
+   const created=await auth.registerPasskey(client);
+   const connected=(await auth.signInPasskey(client)).session.test;
+   signal=AbortSignal.abort();
+   let canceled='';
+   try{await auth.registerPasskey(client);}catch(e){canceled=e.message;}
+   await auth.removePasskey(client,created.id);
+   return {supported:auth.supportsPasskeys(),connected,canceled,count:(await auth.listPasskeys(client)).length};
+  });
+  assert.equal(result.supported,true);assert.equal(result.connected,true);
+  assert.match(result.canceled,/cancelada.*senha/);assert.equal(result.count,0);
+  await cdp.send('WebAuthn.removeVirtualAuthenticator',{authenticatorId});
+  console.log('03.2 · chave virtual do Chromium, entrada, cancelamento e remoção na conta simulada.');
+ }finally{await virtual.close();}
  // Cache/PWA e IndexedDB reais em uma sessão separada. A fila só usa um serviço fictício.
  const cold=await browser.newContext({serviceWorkers:'allow',viewport:{width:360,height:800}});
  try{

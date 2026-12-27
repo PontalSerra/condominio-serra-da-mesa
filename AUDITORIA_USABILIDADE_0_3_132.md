@@ -2,7 +2,7 @@
 
 27/12/2026 · Revisão técnica da fase 5.3. A classificação na terceira coluna reflete a 0.3.129. Dos 130 critérios originais, 83 já tinham implementação localizada, 38 eram parciais e 9 pediam verificação. Quatro ajustes vieram com 0.3.130 e 0.3.131. Esta matriz descreve a intervenção e o alcance de cada teste. A presença de código não comprova facilidade de uso por uma pessoa nova.
 
-Revisão em homologação. Acompanhar as verificações da solicitação de integração.
+A [validação nº 75](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52111307268) de 27/12/2026 passou com 494 testes, 720 buscas, 1.296 verificações de tela e 24 verificações adicionais da arte. O fluxo de restauração recuperou os dados fictícios em outra instância. Ao reabrir o aplicativo sem rede, a foto pendente foi preservada e a reconexão confirmou um único envio. Foram verificados os dois caminhos para a explicação da fatura e a troca do anexo. As verificações seguintes ampliam a cobertura da chave virtual e da referência da ata de eleição.
 
 Nos ensaios isolados, o responsável técnico pela execução automatizada é o fluxo Pontal Conecta validation no GitHub Actions. O teste 26.5 copia a base fictícia, restaura em outro banco e confere cadastros e vínculos. A restauração de uma cópia real do provedor permanece sem comprovação.
 
@@ -19,15 +19,15 @@ Nos ensaios isolados, o responsável técnico pela execução automatizada é o 
 | 02.4 | Enviar a identidade | Presente | Mantido no escopo da auditoria anterior. |
 | 02.5 | Finalizar o cadastro | A verificar | Banco isolado com perfis distintos, manutenção da pendência, correção, aprovação e desbloqueio. |
 | 03.1 | Instalar no celular | Presente | Mantido no escopo da auditoria anterior. |
-| 03.2 | Entrar com biometria | A verificar | Cliente de autenticação simulado. Falta cadastrar, cancelar e excluir uma chave em aparelho compatível e retornar pela senha. |
+| 03.2 | Entrar com biometria | A verificar | Cliente simulado e exercício com autenticador virtual. Repetir o cadastro, cancelamento, remoção e retorno pela senha no aparelho físico. |
 | 03.3 | Ler com conforto | Presente | Mantido no escopo da auditoria anterior. |
-| 03.4 | Assistir à abertura | A verificar | Automação da abertura e preferências. Conferir áudio, redução de movimento e Pular pelo ícone em aparelho físico. |
+| 03.4 | Assistir à abertura | A verificar | Reprodução com áudio habilitado, silêncio e Pular em Chromium com movimento reduzido. Conferir som e retorno pelo ícone em aparelho físico. |
 | 03.5 | Sair ou atualizar | Presente | Mantido no escopo da auditoria anterior. |
 | 04.1 | Entender a situação | Presente | Mantido no escopo da auditoria anterior. |
 | 04.2 | Reconhecer o perfil | Parcial | Vínculo exibido no Início a partir de dados disponíveis para a conta. |
 | 04.3 | Alterar dados ou convidar | Parcial | 0.3.130 e 0.3.131 · busca de convite e de adicionar familiar por perfil. |
 | 04.4 | Apresentar a carteirinha | Presente | Mantido no escopo da auditoria anterior. |
-| 04.5 | Verificar o QR Code | A verificar | QR em teste automatizado. Conferir leitura em segundo aparelho e perda de rede. |
+| 04.5 | Verificar o QR Code | A verificar | Decodificação do QR, URL em outra sessão, perda de rede, nova consulta e QR inválido. Conferir leitura em segundo aparelho. |
 | 05.1 | Chegar ao mapa | Presente | Mantido no escopo da auditoria anterior. |
 | 05.2 | Localizar uma pessoa | Presente | Mantido no escopo da auditoria anterior. |
 | 05.3 | Entender a planta | Presente | Mantido no escopo da auditoria anterior. |
@@ -77,7 +77,7 @@ Nos ensaios isolados, o responsável técnico pela execução automatizada é o 
 | 14.2 | Conferir a destinação | Presente | Mantido no escopo da auditoria anterior. |
 | 14.3 | Emitir a via oficial | Presente | Mantido no escopo da auditoria anterior. |
 | 14.4 | Corrigir erro ou devolver | Presente | Mantido no escopo da auditoria anterior. |
-| 14.5 | Localizar um recebimento antigo | Parcial | Filtros de pagamento e competência separados, ajustes junto da origem. |
+| 14.5 | Localizar um recebimento antigo | Parcial | Filtros por entrada e competência, estornos agrupados e consulta de origem histórica totalmente estornada. |
 | 15.1 | Lançar uma despesa já paga | Presente | Mantido no escopo da auditoria anterior. |
 | 15.2 | Agendar uma conta | Parcial | Cadastro de fornecedor abre sobre a conta em edição e retorna com a seleção. |
 | 15.3 | Prorrogar, pagar ou corrigir | Presente | Mantido no escopo da auditoria anterior. |
@@ -115,7 +115,7 @@ Nos ensaios isolados, o responsável técnico pela execução automatizada é o 
 | 21.5 | Compartilhar a posição do grupo | Parcial | Imagem diferencia recebimentos de cotas e saldo em banco. |
 | 22.1 | Identificar a administração | Presente | Mantido no escopo da auditoria anterior. |
 | 22.2 | Registrar mandato | Parcial | Composição e datas antes de gravar. |
-| 22.3 | Preparar e encerrar eleição | A verificar | Votos, encerramento e ata fictícia em base isolada. |
+| 22.3 | Preparar e encerrar eleição | A verificar | Votação e apuração com contas sintéticas em banco isolado. Verificação da referência à ata em deliberação e eleição. O teste coletivo em celulares continua em campo. |
 | 22.4 | Apresentar proposta e apurar | Parcial | Apuração destacada e indicação de quem encerra. |
 | 22.5 | Publicar uma decisão | Parcial | Texto da decisão, ata e público para conferência. |
 | 23.1 | Encontrar o mês pendente | Presente | Mantido no escopo da auditoria anterior. |
@@ -127,7 +127,7 @@ Nos ensaios isolados, o responsável técnico pela execução automatizada é o 
 | 24.2 | Saber qual é o próximo medidor | Presente | Mantido no escopo da auditoria anterior. |
 | 24.3 | Resolver etiqueta ilegível | Parcial | 0.3.130 · série já vinculada por digitação. |
 | 24.4 | Enviar e acompanhar fotos | A verificar | Ronda em navegador isolado, restauração de rede, foto única e confirmação. Repetir em campo. |
-| 24.5 | Retomar ou terminar | A verificar | Retomada da fila local em navegador. Conferir encerramento completo do aplicativo instalado sem rede e sincronização no celular. |
+| 24.5 | Retomar ou terminar | A verificar | Página fechada e reaberta sem rede, cache instalado e fila em IndexedDB. Envio único após reconexão. Repetir no dispositivo de coleta. |
 | 25.1 | Preparar medidores | Presente | Mantido no escopo da auditoria anterior. |
 | 25.2 | Delegar a coleta | Presente | Mantido no escopo da auditoria anterior. |
 | 25.3 | Abrir e conferir a coleta | Parcial | Contagens e filtros para foto faltante e conferência pendente. |
