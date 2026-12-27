@@ -47,7 +47,7 @@ test('Referência do Pontal em UTC no verão, no inverno e em 29/02',()=>{
  }
 });
 test('Respeita preferências antigas e novas até voltar ao automático',()=>{
- for(const value of ['light','garden','sun','dark']){
+ for(const value of ['light','garden','retro','sun','dark']){
   const d=setup(value);
   assert.equal(d.ui.theme,value);
   assert.equal(d.next(),undefined);

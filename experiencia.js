@@ -6,6 +6,7 @@ export const restricted=id=>id==='guardados'||Object.hasOwn(reserve,id);
 export const residentTabs=['inicio','faturas','avisos','mais'];
 export const labels={despesaspagas:'Despesas pagas',...life,...reserve,vida:'Vida no Pontal',ocorrencia:'Falar com a administração',guardados:'Recursos guardados',documentos:'Atas e documentos',pagamentos:'Pagamentos e recibos'};
 const aliases={
+ tema:'retrô vintage aparência cores tema temas claro escuro sol jardim tela e som trocar mudar escolher estilo visual',
  instalar:'instalar instalação aplicativo colocar ícone celular tela inicial inicio adicionar atalho',
  documentos:'ata atas assembleia reunião documentos orientações',
  estatuto:'regras regulamento convenção',carteirinha:'qr code identificação carteira digital',solar:'cota energia solar',
@@ -86,7 +87,7 @@ export function menu(items,{owner,online,person,tech,prefs,compact=false}){
  <label class="field">O que você procura?<input id="resident-search" type="search" placeholder="${owner?'Lote 4, Pix, recibo…':'Novo aviso, fatura, recebimento…'}" autocomplete="off"></label>
  <button type="button" class="btn light" data-clear-search hidden>Limpar busca</button>
  <p id="search-status" role="status" hidden>Não encontrei. Tente outra palavra.</p>
- ${group('Atalhos',(online?linkButton('instalar','Colocar na tela inicial','installapp'):'')+(!owner?linkButton('adminpix','Faturas e Pix','admin-bills'):''))}
+ ${group('Atalhos',linkButton('tema','Tema do aplicativo','theme-options')+(online?linkButton('instalar','Colocar na tela inicial','installapp'):'')+(!owner?linkButton('adminpix','Faturas e Pix','admin-bills'):''))}
  ${groupIds(owner?'Minhas contas':'Administração',owner?['pagamentos','consumo','explicacao','solar','faturas']:['leituras','relatorios','mensagens','envios','solar','financeiro','cadastros','cobrancas'])}
  ${group('Meu acesso',profile+link('carteirinha')+linkButton('letras','Tamanho da letra','text-size')+(online?linkButton('seguranca','Digital ou Face ID','security'):''))}
  ${group('Condomínio',['despesaspagas','vida','ocorrencia','documentos','gestao','estatuto','projetos','relatorios','avisos'].filter(id=>owner||id!=='relatorios').map(link).join('')+election)}
@@ -110,7 +111,7 @@ export function setupSearch(host,restore){
   for(const item of entries){
    const id=item.dataset.id;
    if(id==='mapalotes')item.dataset.lot=lotQuery(term.replace(/[?!.,]/g,''));
-   const redundant=compact||id==='instalar'||id==='adminpix'||Object.hasOwn(life,id)||['avisos','faturas','cadastros','cobrancas','financeiro'].includes(id);
+   const redundant=compact||id==='tema'||id==='instalar'||id==='adminpix'||Object.hasOwn(life,id)||['avisos','faturas','cadastros','cobrancas','financeiro'].includes(id);
    item.hidden=term?!hits.includes(item):redundant;
   }
   for(const group of groups)group.hidden=!group.querySelector('[data-entry]:not([hidden])');

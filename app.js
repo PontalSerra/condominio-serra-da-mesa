@@ -1427,7 +1427,7 @@ Object.assign(residentNavIcons,{
 });
 let backSearch=null,modalOrigin=null,mapTarget='';
 function sizeControl(){
- return '<button type="button" class="btn outline size-control" data-action="text-size" aria-label="Ajustar tamanho da letra">A+</button>';
+ return '<button type="button" class="btn outline size-control" data-action="text-size" aria-label="Ajustar tamanho da letra e tema">A+</button>';
 }
 function residentMenu(items,compact=false){
  return menu(items,{owner:role==='owner',online:!DEMO,person:role==='owner'&&!!currentOwnerId,tech:!DEMO&&technicalArea(),compact,prefs:compact?'':themeMenu()+preferenciasDeToque()+(DEMO?'':filmPreferences())});
@@ -1661,7 +1661,7 @@ function paymentTargetOptions(ownerId){return openDebts(ownerId).map(d=>`<option
 function paymentRequestOptions(ownerId){return '<option value="">Sem solicitação identificada</option>'+[...(store.payment_requests||[])].filter(r=>r.owner_id===ownerId).sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(r=>`<option value="${h(r.id)}">${h(r.code)} · ${brl(r.amount)}</option>`).join('');}
 function paymentPeriodOptions(ownerId){
  const months=[...new Set(openDebts(ownerId).map(d=>d.period).filter(validMonth))].sort().reverse();
- return '<option value="">Selecione a competência</option>'+months.map(month=>`<option value="${month}">${h(labelMonth(month))}</option>`).join('');
+ return '<option value="">Escolha o mês</option>'+months.map(month=>`<option value="${month}">${h(labelMonth(month))}</option>`).join('');
 }
 function updatePaymentReference(form){
  const ownerId=form.elements.owner_id.value;
@@ -2970,8 +2970,9 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  }
  if(action==='conecta-directory'&&showConecta()){active='diretorio';render();const panel=document.querySelector('pontal-resident-directory details');if(panel)panel.open=true;return;}
 
- if(action==='text-size'){
-  showModal('Tamanho da letra',preferenciaDeLetras()+'<p>Escolha o tamanho mais confortável para ler. A mudança fica salva neste aparelho.</p><button class="btn primary" data-action="closemodal">Concluir</button>');return;
+ if(action==='theme-options'||action==='text-size'){
+  const options=action==='text-size'?preferenciaDeLetras()+themeMenu():themeMenu()+preferenciaDeLetras();
+  showModal('Letra e tema',options+'<button class="btn primary" data-action="closemodal">Concluir</button>');return;
  }
  if(action==='nav'){
   if(restricted(id)&&(DEMO||!technicalArea()))return;

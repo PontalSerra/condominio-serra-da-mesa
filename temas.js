@@ -1,4 +1,4 @@
-const themes={auto:'Automático',light:'Claro',dark:'Escuro',sun:'Sol',garden:'Jardim'};
+const themes={auto:'Automático',light:'Claro',dark:'Escuro',sun:'Sol',garden:'Jardim',retro:'Retrô'};
 const key='pontal_theme';
 const storageWarning='O tema foi aplicado, mas este aparelho não conseguiu salvar a escolha.';
 let preference='auto', timer, unsaved=false;
@@ -46,6 +46,7 @@ function displayTheme(){
  for(const menu of document.querySelectorAll('[data-theme-select]')){
   if(menu.value!==preference)menu.value=preference;
  }
+ for(const note of document.querySelectorAll('[data-retro-note]'))note.hidden=preference!=='retro'||unsaved;
  for(const notice of document.querySelectorAll('[data-theme-notice]')){
   notice.hidden=!unsaved;
   notice.textContent=unsaved?storageWarning:'';
@@ -63,7 +64,8 @@ export function useTheme(value){
 }
 export function themeMenu(){
  return `<div class="theme-preferences no-print"><label class="theme-menu"><span>Tema</span><select data-theme-select aria-label="Aparência do aplicativo">${Object.entries(themes).map(([id,label])=>`<option value="${id}" ${id===preference?'selected':''}>${label}</option>`).join('')}</select></label>
- <div class="mini muted">O modo automático acompanha o nascer e o pôr do sol no Pontal. Sol de dia e Escuro à noite.</div>
+ <div class="mini muted theme-cycle">O modo automático acompanha o nascer e o pôr do sol no Pontal. Sol de dia e Escuro à noite.</div>
+ <div data-retro-note ${preference==='retro'&&!unsaved?'':'hidden'}>A escolha fica neste aparelho. Para mudar, toque em A+ no Início.</div>
  <span role="status" data-theme-notice ${unsaved?'':'hidden'}>${unsaved?storageWarning:''}</span></div>`;
 }
 export function initTheme(){

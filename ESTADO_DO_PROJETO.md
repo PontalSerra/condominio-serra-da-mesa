@@ -1,5 +1,7 @@
 ## 0.3.129 · Fase 5.2 em revisão · 26/12/2026
 
+Melhoria 185 em revisão. O tema Retrô é opcional e fica salvo neste aparelho. No Início, toque em A+ para ajustar a letra e o tema. Também é possível buscar “retrô” ou “vintage” e usar Mais → Tela e som. Nenhuma escolha anterior muda. Falta experimentar com moradores em aparelhos reais.
+
 A versão pública continua na 0.3.128. As melhorias 94 e 184 estão em andamento. O painel destaca até três prioridades, o Conselho vê a versão a conferir e a ronda permite confirmar a série do medidor pela foto.
 
 A primeira ronda ainda exige configurar os medidores físicos. Em Leituras, entre na ronda por foto e toque em Começar cadastro. Confira cada posição de água e energia, inclusive em lotes vazios, e os medidores comuns. Só marque ausências confirmadas. O cadastro guiado sugere o próximo local e gera o código da etiqueta. A série dos medidores individuais pode ficar para a primeira foto. Para troca de aparelho, aposente o cadastro antigo e registre o novo.
