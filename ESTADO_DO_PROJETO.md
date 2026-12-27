@@ -1,12 +1,14 @@
-## 0.3.129 · Fase 5.2 em revisão · 26/12/2026
+## 0.3.129 · Fase 5.2 publicada em 27/12/2026
 
-Melhoria 185 em revisão. O tema Retrô é opcional e fica salvo neste aparelho. No Início, toque em A+ para ajustar a letra e o tema. Também é possível buscar “retrô” ou “vintage” e usar Mais → Tela e som. Nenhuma escolha anterior muda. Em 27/12, a revisão de acessibilidade corrigiu casos de ampliação e navegação por teclado. A prévia privada do visual usa exemplos fictícios sem ligação com o banco ou pagamentos. Falta experimentar com moradores em aparelhos reais.
+A [revisão 42](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/42) foi integrada em `4d33e44` e [publicada no GitHub Pages](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52050918892). A versão 0.3.129 foi conferida no endereço oficial, com acesso ao painel de prioridades, à Central de Relatórios por assunto e ao ajuste de letra e tema.
 
-A versão pública continua na 0.3.128. As melhorias 94 e 184 estão em andamento. O painel destaca até três prioridades, o Conselho vê a versão a conferir e a ronda permite confirmar a série do medidor pela foto.
+Melhoria 185 publicada. O tema Retrô é opcional e fica salvo neste aparelho. No Início, toque em A+ para ajustar a letra e o tema. Também é possível buscar “retrô” ou “vintage” e usar Mais → Tela e som. Nenhuma escolha anterior muda. Em 27/12, a revisão de acessibilidade corrigiu casos de ampliação e navegação por teclado. A prévia privada do visual usa exemplos fictícios sem ligação com o banco ou pagamentos. Falta experimentar com moradores em aparelhos reais.
+
+A fase 5.2 da melhoria 94 e a identificação de medidores individuais da melhoria 184 foram publicadas. O painel destaca até três prioridades, o Conselho vê a versão a conferir e a ronda permite confirmar a série do medidor pela foto.
 
 A primeira ronda ainda exige configurar os medidores físicos. Em Leituras, entre na ronda por foto e toque em Começar cadastro. Confira cada posição de água e energia, inclusive em lotes vazios, e os medidores comuns. Só marque ausências confirmadas. O cadastro guiado sugere o próximo local e gera o código da etiqueta. A série dos medidores individuais pode ficar para a primeira foto. Para troca de aparelho, aposente o cadastro antigo e registre o novo.
 
-Antes da publicação, testar a migração isolada em homologação e fazer uma prova de campo. A versão em revisão não cria medidores reais, não abre rondas e não aplica leituras. Para o banco já existente, usar somente supabase/migracao_v0_3_129_medidores.sql quando autorizada a implantação. Para reverter a interface, restaurar o pacote 0.3.128 e seu cache anterior, preservando a fila em cada celular. As funções adicionais são compatíveis com a interface anterior. Não apagar séries registradas nem limpar o armazenamento de um coletor com fotos pendentes.
+Migração supabase/migracao_v0_3_129_medidores.sql já aplicada. A publicação não cadastrou medidores, não abriu rondas e não aplicou leituras. A prova de campo e a avaliação com moradores ocorrerão durante o uso. Para reverter a interface, restaurar o pacote 0.3.128 e seu cache anterior, preservando a fila em cada celular. As funções adicionais são compatíveis com a interface anterior. Não apagar séries registradas nem limpar o armazenamento de um coletor com fotos pendentes.
 
 ## 0.3.128 · Fase 5 de usabilidade (publicada em 26/12/2026)
 

@@ -1,5 +1,6 @@
-## 0.3.129 · Fase 5.2 em revisão · 26/12/2026
+## 0.3.129 · Fase 5.2 publicada em 27/12/2026
 
+- Em 27/12, a migração isolada foi aplicada antes de publicar a interface. Confirmados o índice único, os privilégios e a recusa das duas funções sem usuário autenticado. A validação em campo foi programada para o uso real.
 - 185 · Retrô usa as preferências locais existentes de tema e tamanho de texto. A ilustração de cartão-postal, o letreiro e os demais estilos ficam restritos à tela. As fontes Atkinson Hyperlegible, Bree Serif e Lobster são locais, com licenças em assets/retro. O cache verificado inclui o CSS, a ilustração e quatro arquivos de fonte. A prévia offline incorpora esses recursos. Para sair do Retrô, selecione o tema anterior em A+.
 - 27/12 · O tratamento de cliques preserva o acionador antes do bloqueio contra toque duplo. Ao fechar, recupera o foco se o elemento ainda estiver na tela. A reorganização das colunas da fatura com letra ampliada fica restrita à janela do aplicativo na mídia de tela.
 - O painel reutiliza os títulos e filtros de consultas-caixa.js. Mantém atrasos, vencimentos do dia e os sete dias seguintes em grupos distintos. A competência selecionada rege o fechamento. Os vencimentos consideram a data de hoje. Os atalhos não lançam pagamentos.

@@ -1,4 +1,4 @@
-## 0.3.129 · Fase 5.2 em revisão · 26/12/2026
+## 0.3.129 · Fase 5.2 publicada em 27/12/2026
 
 Testes locais com dados fictícios. 462 testes automatizados passaram. A verificação de sintaxe e a construção passaram. A prévia empacotada conserva os avisos de import.meta do PDF.js. Os roteiros de navegador usam Chromium. Não representam observação de moradores nem testes em celulares físicos.
 
@@ -10,9 +10,13 @@ Testes locais com dados fictícios. 462 testes automatizados passaram. A verific
 - Executar scripts/test-prioridades-browser.mjs, scripts/test-ronda-browser.mjs e scripts/test-placa-browser.mjs com Node, playwright-core e CHROME_BIN. O teste da placa usa o leitor real em JPEGs sintéticos, desliga a rede após o preparo e varia o consumo mantendo a mesma série. Em duas rondas simuladas sem etiqueta, o leitor reencontrou o lote 9-B ao lado do 9-A. A captura com baixa nitidez ficou sem a indicação de fotografar até a imagem melhorar. O teste do fluxo simula câmera, reconhecimento e servidor para reproduzir conflitos, reconexão, repetição e troca de competência.
 - Em PostgreSQL local com dados fictícios, verificar reaplicação, autoria, validade da delegação, foto efetivamente recebida e não retirada, duplicidade de série, divergência da etiqueta e competência encerrada. O teste local não mede concorrência de várias conexões.
 
-### Prova de campo pendente
+### Verificação da publicação em 27/12/2026
 
-1. Usar um ambiente de homologação e aparelhos iPhone e Android. Preparar a rota com internet e aguardar o aviso do leitor. Incluir hidrômetros e relógios de energia parecidos, lotes contíguos e dois lotes do mesmo titular. Não transferir dados de teste ao fechamento real.
+Passaram a [validação automática](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52049757547) e a [publicação](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52050918892). Conferidos o número 0.3.129 no painel online, Prioridades, Relatórios por assunto e o tema Retrô em A+. As quantidades de leituras, faturas e pagamentos permaneceram iguais após a migração e a publicação.
+
+### Prova de campo durante o uso
+
+1. Verificar a operação em iPhone e Android. Manter os ensaios com dados fictícios em ambiente isolado. Na operação real, usar apenas dados conferidos. Preparar a rota com internet e aguardar o aviso do leitor. Incluir hidrômetros e relógios de energia parecidos, lotes contíguos e dois lotes do mesmo titular. Não transferir dados de teste ao fechamento real.
 2. Fotografar placa e visor na primeira visita. Confirmar lote, tipo e série com e sem QR. Repetir com sombra, reflexo e placa parcialmente encoberta. Registrar recusas e sugestões incorretas separadamente. Bloquear o piloto diante de vínculo incorreto.
 3. Sincronizar, preparar outra competência no mesmo aparelho e em outro autorizado. Repetir em ordem diferente, sem sinal e com o visor alterado. Confirmar nova foto, perda de rede no envio, recuperação da fila e ausência de duplicidade.
 4. Observar síndico, conselheiro, morador e caseiro sem instrução prévia. Medir conclusão sem ajuda, toques, retornos e dúvidas. Verificar se sabem dizer o que foi salvo e o que ainda depende de confirmação.

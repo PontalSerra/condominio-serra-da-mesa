@@ -1,4 +1,6 @@
-## 0.3.129 · Fase 5.2 em revisão · 26/12/2026
+## 0.3.129 · Fase 5.2 publicada em 27/12/2026
+
+A publicação incluiu a migração de séries dos medidores. O cadastro físico e a primeira coleta continuam a cargo da administração e do caseiro.
 
 O novo tema opcional Retrô (185) traz uma ilustração inspirada na Serra da Mesa, letreiro de época, botões em relevo e texto de alto contraste. O botão A+ reúne as escolhas de letra e tema no Início. A busca também encontra o tema por “retrô” ou “vintage”. O seletor de mês no recebimento ficou mais curto. A revisão de 27/12 ajusta a tela de fatura, os controles e a barra inferior com letras ampliadas. O foco do teclado volta ao botão depois de fechar a janela. A demonstração também carrega o tema.
 
