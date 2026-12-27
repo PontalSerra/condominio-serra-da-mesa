@@ -46,13 +46,13 @@ export function lotFile(lot,store,ctx){
 
 // Operações de consulta sobre a mesma base que alimenta faturas e recibos.
 // Uma leitura por responsável, inclusive quando a fatura agrupa vários lotes.
-export function accountFile(store,owner,{h,brl,fmtDate,labelMonth,divisorAgua,bills,ledger,today}){
+export function accountFile(store,owner,{h,brl,fmtDate,labelMonth,divisorAgua,invoiceBadge,bills,ledger,today}){
  const id=owner.id;
  const button=(action,id,label)=>`<button type="button" class="btn sm outline" data-action="${action}" data-id="${h(id)}">${label}</button>`;
  const items=bills.filter(i=>i.owner_id===id).map(i=>{
   const row=ledger.rows.find(r=>r.id===i.id);
   return `<div class="file-record"><div><strong>${h(labelMonth(i.period_id))}</strong>
-   <small>${row?'Em aberto · '+brl(row.remaining):'Consultar fatura'}</small></div>${button('invoice',i.id,'Abrir fatura')}</div>`;
+   ${invoiceBadge(row,i)}${row?.remaining>0?'<small>Saldo · '+brl(row.remaining)+'</small>':''}</div>${button('invoice',i.id,'Abrir fatura')}</div>`;
  }).join('');
  const receipts=store.payments.filter(p=>p.owner_id===id&&paymentNet(store,p,today)>0)
   .sort((a,b)=>b.paid_at.localeCompare(a.paid_at)).map(p=>

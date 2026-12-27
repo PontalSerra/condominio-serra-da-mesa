@@ -592,7 +592,34 @@ try{
   const saved=await registry.evaluate(()=>JSON.parse(localStorage.getItem('pontal_da_serra_demo_v031')));
   assert.equal(saved.invoices[0].current_amount,110,'Fatura fechada preservada');
   assert.equal(saved.lots.find(l=>l.number==='4').monthly_fee??null,null,'Lote vizinho da mesma ficha preservado');
-  console.log('Cadastro unificado · lote exato, duas entradas, resumo, edição, retorno e reabertura em 320 e 390 px.');
+  await back.click();
+  await lotTitle.waitFor();
+  await back.click();
+  await modal.waitFor({state:'detached'});
+  await registry.locator('.nav.mobile [data-id=mais]').click();
+  await registry.locator('.resident-directory [data-action=nav][data-id=leituras]').click();
+  const readings=registry.locator('#readings-form[data-period="2026-12"]');
+  const energy=readings.locator('[data-owner=a][data-col=energy_curr]');
+  assert.equal(Number(await energy.inputValue()),10);
+  await energy.fill('13');
+  const notes=readings.locator('textarea[name=notes]');
+  await notes.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.matches('details'))p.open=true;});
+  await notes.fill('Texto pendente');
+  await readings.locator('[data-action=members][data-id=a]').click();
+  await person.locator('[data-action=owneredit]').click();
+  const whatsapp='00900000000';
+  await modal.locator('#owner-form [name=whatsapp]').fill(whatsapp);
+  await modal.locator('#owner-form [type=submit]').click();
+  await person.waitFor();
+  await back.click();
+  await modal.waitFor({state:'detached'});
+  assert.equal(await notes.inputValue(),'Texto pendente','Rascunho das observações mantido');
+  assert.equal(Number(await energy.inputValue()),13,'A leitura pendente deve continuar em tela');
+  const updated=await registry.evaluate(()=>JSON.parse(localStorage.getItem('pontal_da_serra_demo_v031')));
+  assert.equal(updated.meter_readings.find(m=>m.owner_id==='a'&&m.period_id==='2026-12').energy_curr,10,'Salvar o contato não salva a leitura');
+  assert.equal(updated.owners.find(o=>o.id==='a').whatsapp,whatsapp);
+  assert.equal(updated.lots.find(l=>l.number==='5').monthly_fee,42.5);
+  console.log('Cadastro unificado · lote exato, duas entradas, resumo, edição, leitura pendente e retorno em 320 e 390 px.');
  }finally{await registrySession.close();}
  // Uma sessão separada abre a URL do QR com verificador inteiramente fictício.
  const scanner=await browser.newContext({serviceWorkers:'block'});

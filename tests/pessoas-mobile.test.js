@@ -5,10 +5,11 @@ import vm from 'node:vm';
 import {registryName} from '../pessoas.js';
 
 const source=await readFile(new URL('../app.js',import.meta.url),'utf8');
-const views=source.slice(source.indexOf('function lotRegistry()'),source.indexOf('function paymentHistoryHtml('));
+const link=source.slice(source.indexOf('function registryLink('),source.indexOf('function showRegistryLot('));
+const views=link+source.slice(source.indexOf('function lotRegistry()'),source.indexOf('function paymentHistoryHtml('));
 const owners=[{id:'o1',name:'Titular A'},{id:'o2',name:'Titular B'}];
 const lots=owners.map((o,i)=>({id:'l'+i,owner_id:o.id,number:String(i+1)}));
-const context={store:{owners,lots},h:String,adminAllowed:()=>false,DEMO:true,registryPhoto:()=>'',registryName};
+const context={store:{owners,lots},h:String,adminAllowed:()=>true,DEMO:true,registryPhoto:()=>'',registryName};
 for(const [view,rows,actions,field] of [
  ['lotRegistry',lots,['lotedit','lotaccess','financiallink'],'Responsável financeiro']
 ]){
@@ -21,7 +22,8 @@ for(const [view,rows,actions,field] of [
    assert.ok(card.includes('data-field="'+field+'"'));
    assert.ok(card.includes('class="people-tools'));
    assert.ok(card.includes(owners[i].name.toUpperCase()));
-   assert.deepEqual([...card.matchAll(/data-action="(\w+)" data-id="(\w+)"/g)].map(m=>m.slice(1)),actions.map(a=>[a,rows[i].id]));
+   assert.deepEqual([...card.matchAll(/data-action="([\w-]+)" data-id="(\w+)"/g)].map(m=>m.slice(1)),
+    [['cadastro-lote',rows[i].id],['members',owners[i].id],...actions.map(a=>[a,rows[i].id])]);
   });
  });
 }

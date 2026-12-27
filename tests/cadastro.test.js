@@ -35,3 +35,13 @@ test('Contas separadas e identificação de casa independente sem somar recebime
  const html=accountFile(store,store.owners[0],{...ctx,bills:[{id:'privada',owner_id:'B'}],ledger:{rows:[]},fmtDate:String,today:'2026-12-27'});
  assert.match(html,/data-id="meu"/);assert.doesNotMatch(html,/vizinho|privada|100 kWh/i);
 });
+
+test('O resumo usa a situação oficial da fatura, sem apresentar fatura quitada como aberta',()=>{
+ const {store}=scope(),owner=store.owners[0];
+ const bills=['paga','parcial','retificando'].map(id=>({id,owner_id:owner.id,period_id:'2026-12'}));
+ const ledger={rows:[{id:'paga',remaining:0},{id:'parcial',remaining:15}]};
+ const html=accountFile(store,owner,{h:String,brl:String,fmtDate:String,labelMonth:String,bills,ledger,today:'2026-12-27',
+  invoiceBadge:(row,i)=>i.id==='retificando'?'Em retificação':row.remaining?'Pagamento parcial':'Quitada'});
+ assert.match(html,/Quitada/);assert.match(html,/Pagamento parcial/);assert.match(html,/Em retificação/);
+ assert.match(html,/Saldo · 15/);assert.doesNotMatch(html,/Saldo · 0|Em aberto/);
+});

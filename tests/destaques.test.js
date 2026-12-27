@@ -100,6 +100,6 @@ test('180 · rota comunitária existente e destino aceito pelo banco',async()=>{
  assert.match(migration,/CHECK \(destination IN \([^;]*'mapalotes'\)\)/);
  assert.match(experience,/mapalotes:'Mapa dos lotes'/);
  assert.match(app,/case 'mapalotes':return /);
- assert.match(app,/if\(mapHost&&active==='mapalotes'\)void showCommunityLotMap\(mapHost\)/);
+ assert.match(app,/if\(mapHost&&active==='mapalotes'\)mapHost\.mapReady=showCommunityLotMap\(mapHost\)/);
  assert.match(app,/navItems\(\)\.map\(\(\[id\]\)=>id\)\.filter\(id=>!restricted\(id\)\)/);
 });

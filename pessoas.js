@@ -119,7 +119,7 @@ export function personList(groups,{h,directory,registryPhoto}){
  const nodes=groups.map(g=>{
   const {o,people,owners,linked,numbers}=g;
   const access=accessLots(g).map(l=>l.number);
-  const fields=[o.name,...people.flatMap(p=>[p.name,p.fullName,p.kinship,...p.roles.map(r=>r.title)].filter(Boolean))];
+  const fields=[o.name,...[...numbers,...access].map(n=>'lote '+n),...people.flatMap(p=>[p.name,p.fullName,p.kinship,...p.roles.map(r=>r.title)].filter(Boolean))];
   const names=owners.map(p=>`<strong>${h(p.name)}</strong>`+
    p.roles.filter(current).map(r=>`<small class="registry-post">${h(r.title)}</small>`).join('')).join('');
   const photo=registryPhoto?.(o.login_user_id);
@@ -174,17 +174,19 @@ export function personFile(g,ctx,ruleDetails){
  const person=p=>{
   const a=p.account;
   const controls=p.id?`<div class="file-buttons">
-   ${!demo?action('profiledata','Documentos e histórico',p.id):''}
+   ${!demo?action('profiledata','Dados, edição e histórico',p.id):''}
    ${!demo&&!o.login_user_id&&a?.confirmed?action('setprimary','Definir como responsável',p.id):''}
    ${a&&!a.is_admin&&p.member&&!p.primary?action('removemember','Retirar vínculo',p.id,'red'):''}</div>`:'';
   const relationship=p.owner?(owners.length+peers.length>1?'Coproprietário':'Proprietário'):p.kinship?'Familiar · '+p.kinship:'Pessoa autorizada';
   const account=p.id&&!demo?` data-account="${h(p.id)}"`:'';
+  const installed=account?ctx.iconStatus?.(p.id):null;
+  const icon=typeof installed==='boolean'?'<small>'+(installed?'Uso pelo ícone confirmado':'Uso pelo ícone ainda não confirmado')+'</small>':'';
   const phone=p.primary?o.whatsapp:p.contactPhone;
   const details=account?'<div class="person-fields-host" aria-live="polite"></div>':`
    ${phone?`<p>${p.primary?'WhatsApp do cadastro financeiro':'Telefone informado'} <strong>${h(phoneText(phone))}</strong></p>`:''}
    <p>${demo?'Dados pessoais disponíveis apenas na conta real.':'CPF, nascimento, telefone e endereço ficam disponíveis quando a pessoa concluir o cadastro.'}</p>`;
   return `<details class="file-person"${account}><summary><strong>${h(p.name)}</strong><small>${h([relationship,...p.roles.filter(current).map(t=>t.title)].join(' · '))}${p.id?'':' · Sem conta vinculada'}</small></summary>
-   ${p.id?`<div class="file-access">${ctx.userPortrait(p.id)}<div>${a?.email?'E-mail · '+h(a.email):'E-mail indisponível'}<small>${a?.confirmed?'E-mail confirmado':'Confirmação pendente ou indisponível'}</small>${a?.is_admin?'<small>Acesso administrativo</small>':''}</div></div>`:''}
+   ${p.id?`<div class="file-access">${ctx.userPortrait(p.id)}<div>${a?.email?'E-mail · '+h(a.email):'E-mail indisponível'}<small>${a?.confirmed?'E-mail confirmado':'Confirmação pendente ou indisponível'}</small>${a?.is_admin?'<small>Acesso administrativo</small>':''}${icon}</div></div>`:''}
    ${p.fullName&&p.fullName!==p.name?`<p>Nome completo · ${h(p.fullName)}</p>`:''}
    ${details}${controls}${otherFiles(p)}${p.roles.length?`<h4>Cargos e histórico</h4>${rolesHtml(p.roles,h)}`:''}</details>`;
  };

@@ -141,3 +141,13 @@ test('Ficha · ao fechar um nome ou perder autorização, descarta resposta pend
  await second;
  assert.equal(host.innerHTML,'');
 });
+
+test('Uso pelo ícone só aparece quando há confirmação de estado na consulta técnica da pessoa',()=>{
+ const {owner,ctx}=fixture(),group=household(owner,ctx);
+ ctx.store.appUsage={accounts:[{user_id:'p1',used_mobile_app:true}]};
+ assert.doesNotMatch(personFile(group,ctx,''),/Uso pelo ícone/);
+ ctx.iconStatus=id=>id==='p1'?true:id==='p4'?false:null;
+ const html=personFile(group,ctx,'');
+ assert.equal((html.match(/Uso pelo ícone confirmado/g)||[]).length,1);
+ assert.equal((html.match(/Uso pelo ícone ainda não confirmado/g)||[]).length,1);
+});
