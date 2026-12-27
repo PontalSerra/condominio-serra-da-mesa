@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="360" viewBox="0 0 1080 360" fill="none">
+ <defs>
+  <linearGradient id="bruma" x2="0" y2="1">
+   <stop stop-color="#68faff" stop-opacity="0"/><stop offset=".73" stop-color="#5ae6fd" stop-opacity=".25"/><stop offset="1" stop-color="#d7fbeb" stop-opacity=".8"/>
+  </linearGradient>
+  <linearGradient id="serra" x2=".35" y2="1">
+   <stop stop-color="#226787"/><stop offset="1" stop-color="#36bec7"/>
+  </linearGradient>
+  <linearGradient id="metal">
+   <stop stop-color="#113957"/><stop offset=".25" stop-color="#376d8d"/><stop offset=".55" stop-color="#99dfe5"/><stop offset=".6" stop-color="#407b9b"/><stop offset="1" stop-color="#0d2c48"/>
+  </linearGradient>
+  <linearGradient id="vidro" x2=".3" y2="1">
+   <stop stop-color="#349cbb"/><stop offset=".52" stop-color="#125575"/><stop offset="1" stop-color="#061d38"/>
+  </linearGradient>
+  <linearGradient id="lago" x2="0" y2="1">
+   <stop stop-color="#96eedf"/><stop offset=".15" stop-color="#339eae"/><stop offset=".39" stop-color="#136684"/><stop offset=".75" stop-color="#093d59"/><stop offset="1" stop-color="#062d46"/>
+  </linearGradient>
+  <linearGradient id="pista" x2=".9" y2=".35">
+   <stop stop-color="#406783"/><stop offset=".4" stop-color="#0b2c46"/><stop offset="1" stop-color="#1d5474"/>
+  </linearGradient>
+  <radialGradient id="luz">
+   <stop stop-color="#e9ffff"/><stop offset=".22" stop-color="#54ffff" stop-opacity=".88"/><stop offset="1" stop-color="#17faff" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="janelas" width="14" height="20" patternUnits="userSpaceOnUse">
+   <path d="M1 2h5m2 0h5M1 12h4m3 0h4M1 17h5" stroke="#8ef5ff" stroke-width="2"/>
+   <path d="M8 7h4" stroke="#ffad58" stroke-width="2"/>
+  </pattern>
+  <pattern id="ondas" width="199" height="31" patternUnits="userSpaceOnUse">
+   <path d="M4 7h28m5 0h4m32 2h25m11-5h18m18 8h35M24 20h37m5 0h10m46 5h21m8-5h24m-84 3h7" stroke="#a8fbff" stroke-width="1.5" opacity=".56"/>
+   <path d="M0 15h20m57 1h45m50 12h26M25 27h33" stroke="#061b38" stroke-width="3" opacity=".52"/>
+  </pattern>
+  <g id="predio">
+   <path d="M0 0v-55l9-9h18l6 6V0" fill="url(#vidro)"/>
+   <path d="M0-55l9-9h18l-5 5H11l-6 7V0H0" fill="#95e5ee"/>
+   <path d="M22-59l5-5 6 6V0H22" fill="#092335"/>
+   <path d="M8-51h12V0H8z" fill="url(#janelas)"/>
+   <path d="M26-54V-9" stroke="#51dce8" stroke-width="2"/>
+   <path d="M9-69h12v5H9z" fill="#1a4965"/><path d="M12-71h7" stroke="#ffb555" stroke-width="2.4"/>
+  </g>
+  <g id="bairro">
+   <use xlink:href="#predio" transform="scale(.85 .77)"/>
+   <use xlink:href="#predio" transform="translate(33) scale(1 1.28)"/>
+   <use xlink:href="#predio" transform="translate(63) scale(.78 .9)"/>
+   <use xlink:href="#predio" transform="translate(96) scale(.6 .42)"/>
+   <path d="M13 0v-29l6-6h28l6 8V0zm45 0v-18l5-6h42l5 7V0" fill="#0a2a43"/>
+   <path d="M14-28l6-6h25m14 16 5-5h38" stroke="#70f7fa" stroke-width="2"/>
+   <path d="M17-19h31m18 8h37" stroke="#ffb361" stroke-width="3" stroke-dasharray="7 3 2 2"/>
+  </g>
+  <g id="torre">
+   <path d="M-16 0l4-159 8-17h9l6 17 6 159" fill="url(#metal)"/>
+   <path d="M0-216v56m-6-35v35m12-26v26" stroke="#244961" stroke-width="3"/>
+   <circle cy="-215" r="3" fill="#ff9b49"/><circle cy="-215" r="1.5" fill="#fff6b6"/>
+   <path d="M-9-164l9-15 8 15v38H-9" fill="#0e354c"/>
+   <path d="M-3-163H3v30H-3" fill="#78faff"/>
+   <path d="M-23-112l-13-25 3-9 15-9 7 2-4 29 15 11 14-11-4-29 7-2 16 9 3 9-14 25-4 73L34 0h-67l15-39" fill="url(#metal)"/>
+   <path d="M-30-141l5-2 8 20 17 10 17-10 8-20 5 2-7 23-12 14-3 69 12 34h-40l12-34-3-69-12-14" fill="#072640"/>
+   <path d="M-27-140l9 18 14 10v78L-15-3m42-137-9 18-14 10v78L15-3" stroke="#57f4fc" stroke-width="3"/>
+   <path d="M-21-147l7-5-2 18m35-13-6-5 3 18" fill="#d5fcff"/>
+   <path d="M-19-105h38l-1 47h-36z" fill="url(#janelas)" opacity=".75"/>
+   <ellipse cy="-147" rx="47" ry="6" stroke="#4defff" stroke-width="2"/>
+   <path d="M-45-148l15-12h60l15 12-7 11-21 4h-34l-21-4z" fill="url(#metal)"/>
+   <path d="M-45-148h90l-6 9-22 3h-34l-22-3" fill="#08243c"/>
+   <path d="M-41-146h82m-69-11h55" stroke="#92ffff" stroke-width="3"/>
+   <path d="M-32-141h64" stroke="#ffb34a" stroke-width="2.5" stroke-dasharray="8 4"/>
+   <ellipse cy="-146" rx="60" ry="7" fill="url(#luz)" opacity=".65"/>
+   <path d="M-33 0l4-33 8-16 6 2-2 23h34l-2-23 6-2 8 16 4 33" fill="url(#vidro)"/>
+   <path d="M-32-4l9-31m55 31-9-31" stroke="#9bedf8" stroke-width="4"/>
+   <path d="M-23-12h46" stroke="#ffb260" stroke-width="4" stroke-dasharray="8 3"/>
+  </g>
+  <g id="braco">
+   <path d="M-10 0L0-46 44-76l21 6" stroke="#09293e" stroke-width="15"/>
+   <path d="M-15-5l11-44 46-31 24 6" stroke="#94cfe0" stroke-width="5"/>
+   <path d="M-11-8l9-36 45-30" stroke="#30d5de" stroke-width="2.5"/>
+   <g stroke="#123751" stroke-width="4" fill="#6bedef">
+    <circle cy="-46" r="10"/><circle cx="44" cy="-76" r="8"/>
+   </g>
+   <path d="M65-74v14l-5 4v7m5-11 6 4v7" stroke="#142f47" stroke-width="4"/>
+   <path d="M61-64h9" stroke="#ffae55" stroke-width="4"/>
+   <path d="M-31 0l9-19h23L11 0" fill="#082b43"/>
+  </g>
+  <g id="drone">
+   <path d="M-26-3l12 3 10 5h8l10-5 12-3" stroke="#062945" stroke-width="5"/>
+   <path d="M-13-2l5-6H7l6 6-6 10H-7z" fill="url(#metal)" stroke="#0e354a" stroke-width="2"/>
+   <path d="M-8 0H8L5 5H-5z" fill="#062336"/>
+   <path d="M-4 2H4" stroke="#75fcff" stroke-width="3"/>
+   <g fill="#194861" stroke="#96f9ff" stroke-width="1.8">
+    <ellipse cx="-22" cy="-5" rx="12" ry="3.5"/><ellipse cx="22" cy="-5" rx="12" ry="3.5"/>
+   </g>
+   <path d="M-26 0h8m36 0h8" stroke="#ffab48" stroke-width="3"/>
+   <ellipse cy="8" rx="12" ry="6" fill="url(#luz)"/>
+  </g>
+ </defs>
+ <!-- A cor do céu vem do tema. -->
+ <path d="M0 50h1080v178H0z" fill="url(#bruma)"/>
+ <g fill="#aff6ff" opacity=".5">
+  <path d="M354 95l78-6 29-5 101 4-55 3-33 5zm410 5 70-10 114 7-66 3-33-2zM70 135l104-11 116 6z"/>
+  <path d="M429 117h54l79-12h120l-98 4-52 8zM16 154l194-5-81 5z"/>
+ </g>
+ <path d="M0 164l69-19 51 11 58-1 51 17 81-17 34-25 62 8 44-7 47 13 37 25 32 6 47-15 24-21 88-27 73 36 62-9 44 13 50-31 51 13 75-18v131H0" fill="#4aa5be" opacity=".56"/>
+ <path d="M0 113l53 11 26 22 41 15 87 16 26 19 73-3 48-16 30-18 56-5 41 6 12 13 42 16 50-4 43-27 49-10 42 28 58 4 51-19 50-3 46 15 25-4 72-26 49 10v84H0" fill="url(#serra)"/>
+ <path d="M0 120l65 33 24 20 53 11 21 15 71 7 38 20H0zm1080 37-85 19-32 20-72 5-64 23h253zM428 157l-33 16-14 16-80 23h164l74-1-63-30z" fill="#17506b" opacity=".83"/>
+ <path d="M0 214l115-13 33-21 51 13 35 14 26 7 85-11 84 1 40-9 40 16 62 7 93-13 39-5 30 6 105-9 98-14 89-6 55 5v47H0" fill="#184d62"/>
+ <path d="M0 221h1080v139H0z" fill="url(#lago)"/>
+ <path d="M0 217l173-7 55 3 71-4 154 10 80 2 67 4-144 3-182-4L0 236zm1080-2-118-12-44 9-87 6-59 7 97-3 106 9 105-6z" fill="#143f57"/>
+ <path d="M535 226h340m-317 5h74m82 3h72M51 224h169" stroke="#c0ffed" stroke-width="2"/>
+ <!-- Quais das duas margens e torres de comando -->
+ <g opacity=".7">
+  <use xlink:href="#bairro" transform="translate(203 222) scale(.64 .46)"/>
+  <use xlink:href="#bairro" transform="translate(455 221) scale(.86 .46)"/>
+  <use xlink:href="#bairro" transform="translate(795 217) scale(.8 .55)"/>
+  <use xlink:href="#bairro" transform="translate(524 222) scale(.49 .35)"/>
+ </g>
+ <use xlink:href="#torre" transform="translate(171 234) scale(.45)"/>
+ <use xlink:href="#torre" transform="translate(312 238) scale(.53)"/>
+ <use xlink:href="#bairro" transform="translate(205 237) scale(.9 .7)"/>
+ <use xlink:href="#torre" transform="translate(384 239) scale(.79)"/>
+ <use xlink:href="#torre" transform="translate(451 229) scale(.45)"/>
+ <use xlink:href="#bairro" transform="translate(401 235) scale(.82 .61)"/>
+ <use xlink:href="#braco" transform="translate(490 234) scale(.85)"/>
+ <use xlink:href="#braco" transform="translate(318 239) scale(-.74 .75)"/>
+ <use xlink:href="#bairro" transform="translate(322 241) scale(.65 .55)"/>
+ <use xlink:href="#bairro" transform="translate(0 244) scale(1.21 1.26)"/>
+ <use xlink:href="#torre" transform="translate(970 240) scale(.88)"/>
+ <use xlink:href="#torre" transform="translate(829 232) scale(.55)"/>
+ <use xlink:href="#bairro" transform="translate(868 238) scale(.74 .79)"/>
+ <use xlink:href="#braco" transform="translate(915 235) scale(-.86 .94)"/>
+ <use xlink:href="#bairro" transform="translate(990 239) scale(.93 1.19)"/>
+ <path d="M0 231l90 4 50-3 91-4 86 4 65 2 62-5 61 1 47 10-98 3-124 4-148-3L0 257zm1080-2-62 4-88-2-63-2-46 6-50 2 60 5 100 5 149-5z" fill="#08243e"/>
+ <path d="M0 240l161-2 110-6 114 7 119-4 34 4m276-2 50-4 133 5 83-3" stroke="#6affff" stroke-width="2.7" stroke-dasharray="36 4 7 3"/>
+ <path d="M0 246l155-4 130-5 69 6 126-3m348-1 111 4 141-5" stroke="#ffad50" stroke-width="3" stroke-dasharray="5 8 3 3"/>
+ <!-- Reflexos interrompidos pela água -->
+ <path d="M0 247l400-4 138-4-106 17-63 2 46 11-32 56-9-50-31 3-77-16-161 20L0 320zm1080-9-258 2 101 19-12 15 25-8 28 52 20-40 96 21z" fill="#09283f" opacity=".58"/>
+ <g stroke="#5dfafa" stroke-linecap="round">
+  <path d="M346 248h73m-56 5h42m-25 5h28m-40 5h27m-14 5h7m-11 9h18m-25 6h12m4 10h7m-15 10h9m0 14h-4M895 248h131m-86 6h22m-10 6h39m-27 5h14m-27 7h24m-14 12h13m-10 13h12m-16 12h5" stroke-width="3"/>
+  <path d="M212 247h68m-49 5h32m-12 5h24m-41 6h28m-19 8h10M407 246h74m-44 6h12m-19 6h21m-14 7h11m49-20h24m-19 4h8m-14 6h13m-4 5h6M752 244h33m28 5h45m-24 6h15m-9 9h7" stroke-width="2"/>
+ </g>
+ <path d="M296 248h31m-23 6h25m-19 8h15m-11 7h4m-13 8h8m3 7h6M451 246h28m-12 8h16m-9 7h4m-14 6h7m445-16h25m-21 9h19m-11 6h5m-12 9h9m6 11h-5M997 248h35m-26 6h12m-7 9h7" stroke="#ffb348" stroke-width="3"/>
+ <path d="M0 243h1080v117H0z" fill="url(#ondas)" opacity=".64"/>
+ <path d="M610 283l-84 1-117 9 94 1zm80-13 156-3-38 4zm-92 49 190-6-34 4zm196 20 149-3-49 5z" fill="#41bbcd" opacity=".63"/>
+ <!-- Via elevada e luzes de balizamento -->
+ <path d="M0 360C319 281 83 257 316 239h-59C64 251 235 269 0 305v55" fill="#06192f"/>
+ <path d="M-10 357c304-76 83-104 326-118h-59C91 249 233 274-10 291z" fill="url(#pista)"/>
+ <path d="M-10 290c243-17 101-42 267-51M0 350c290-76 73-98 316-111" stroke="#55f7fe" stroke-width="5"/>
+ <path d="M0 309c278-43 61-56 291-70" stroke="#ffac54" stroke-width="4" stroke-dasharray="14 7"/>
+ <path d="M0 331c306-62 47-81 312-92" stroke="#7cf8ff" stroke-width="2"/>
+ <path d="M1080 271c-44-9-132-2-208 17-81 21-204 18-354 72h562z" fill="#082039"/>
+ <path d="M1080 277c-73-10-151 1-215 19-85 24-191 19-306 64h521z" fill="url(#pista)"/>
+ <path d="M1080 271c-44-9-132-2-208 17-81 21-204 18-354 72" stroke="#6fefff" stroke-width="4"/>
+ <path d="M1080 286C899 268 946 340 694 360" stroke="#45d9ee" stroke-width="3"/>
+ <path d="M1080 298C944 287 916 354 778 360" stroke="#ffaf56" stroke-width="5" stroke-dasharray="27 14"/>
+ <path d="M1080 320c-95-8-100 25-185 40" stroke="#79faff" stroke-width="6"/>
+ <g fill="url(#luz)">
+  <ellipse cx="145" cy="299" rx="35" ry="8"/><ellipse cx="190" cy="265" rx="31" ry="8"/>
+  <ellipse cx="932" cy="276" rx="32" ry="8"/><ellipse cx="797" cy="302" rx="45" ry="11"/>
+ </g>
+ <use xlink:href="#drone" transform="translate(516 123) rotate(8) scale(.72)"/>
+ <use xlink:href="#drone" transform="translate(569 106) rotate(-4) scale(.42)"/>
+ <use xlink:href="#drone" transform="translate(224 157) rotate(-9) scale(.52)"/>
+ <use xlink:href="#drone" transform="translate(857 100) rotate(-6) scale(.66)"/>
+</svg>

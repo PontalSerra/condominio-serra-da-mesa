@@ -1,3 +1,9 @@
+## 0.3.130 · Temas e prioridades da fase 5.3 em revisão · 27/12/2026
+
+186 e 187 · Claro, Escuro, Sol, Jardim, Retrô e o novo Futurístico têm variações diurna e noturna. A opção Automática acompanha o sol do Pontal sem trocar de tema. O menu mostra qual iluminação está ativa e permite fixá-la neste aparelho. O Futurístico apresenta um robô e a paisagem do lago com torres, drones e braços mecânicos. A arte é exclusiva da tela.
+
+94 · Melhorias da fase 5.3 na localização do convite, na conferência de representantes, na prévia de importação e na identificação de medidor pela série. Preservados os cálculos, as permissões e o relatório de fechamento por lote da versão anterior. Sem alteração de banco.
+
 ## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
 
 A melhoria 70 libera o resumo mensal por lote no botão já existente. O complemento altera apenas a permissão no servidor e a função de consulta. A versão da interface continua em 0.3.129. Para atualizar uma tela que estava aberta durante a liberação, sair de Relatórios e entrar novamente.

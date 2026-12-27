@@ -99,7 +99,8 @@ try{
  assert.equal(await page.evaluate(()=>localStorage.getItem('pontal_theme')),null);
  assert.equal(await hasArt(admin),false);
  await nav('mais');
- assert.equal(await theme.inputValue(),'auto');
+ assert.equal(await theme.inputValue(),'sun');
+ assert.equal(await page.locator('.settings-compact [data-lighting-select]').inputValue(),'auto');
  assert.match(await theme.locator('option[value="retro"]').innerText(),/Retrô/i);
  await choose('retro');
  await checkArt(page.locator('.settings-compact .theme-preferences'));

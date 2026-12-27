@@ -5,7 +5,7 @@
  --closing-open-bg:#fbedef;
  min-height:0;
 }
-[data-theme="dark"] .closing-phone-report {
+[data-lighting="night"] .closing-phone-report {
  --closing-paid:#b9efd4;
  --closing-paid-bg:#21493e;
  --closing-open:#ffccd2;

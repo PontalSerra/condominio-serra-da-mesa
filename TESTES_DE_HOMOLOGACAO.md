@@ -1,3 +1,14 @@
+## 0.3.130 · Temas e prioridades da fase 5.3 em revisão · 27/12/2026
+
+Em 27/12 passaram as verificações de sintaxe, 481 testes automatizados e a construção local. A geração da prévia única conserva os avisos anteriores de import.meta do PDF.js. Testes com dados fictícios e banco isolado, sem movimentação financeira, envio externo ou alteração de medidores reais.
+
+- scripts/test-iluminacao-browser.mjs em Chromium verificou Início e Painel, A+, dois perfis, seis temas, dois períodos, seis larguras de 320 a 1366 px e três tamanhos de letra. Foram 1.296 verificações de tela e 1.248 medições de contraste em fundos sólidos com mínimo de 5,91 para 1 nessa amostra. Não inclui todo texto sobre imagens ou gradientes nem certifica acessibilidade integral. Conferir a virada em outro fuso, o modo fixo e a impressão sem o robô. Os testes de Retrô verificam ampliação, teclado e identidade do tema.
+- Em HTTPS local, uma atualização com CSS incompleto foi rejeitada. Os 153 recursos anteriores permaneceram disponíveis. A atualização íntegra instalou 158 recursos preservando Jardim e letra extra grande. O aplicativo reabriu sem rede em Retrô diurno fixo e voltou ao automático noturno. As duas imagens do Futurístico também abriram com o servidor desligado.
+- Busca por convite e visualização dos papéis em perfis distintos, incluindo cancelamento e ausência de vínculo. Nenhum dado adicional na mensagem compartilhável. Exercitar ainda recibo, cadastro, recuperação, mapa, destaques, avisos, prioridades e o relatório por lote.
+- Importação com registros fictícios. Conferir a competência e a aba base, comparar linhas, ignorar campos vazios, bloquear identificação ambígua e mudanças concorrentes. No ensaio em navegador com uma substituição, sem as duas confirmações não houve gravação. Depois delas, mudou somente a leitura de energia atual.
+- Ronda sem internet com série existente. Conferir foto, correção, duplicidade, autorização vencida, mudança de cadastro e retomada sem duplicação. O reconhecimento usou placas sintéticas.
+- Em campo, observar o primeiro uso com moradores em iPhone e Android. Conferir letra ampliada, visibilidade sob sol forte e à noite, retorno à tela e retomada da ronda com equipamentos físicos. Usar dados de teste para simular os convites e a importação e não realizar pagamentos de teste.
+
 ## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
 
 - Repetidos a verificação de sintaxe, os 462 testes originais e 11 roteiros de navegador. Com a nova verificação de acesso, os 463 testes passaram.

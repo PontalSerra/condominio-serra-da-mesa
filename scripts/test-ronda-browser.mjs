@@ -242,6 +242,8 @@ try {
  });
  await p.locator('[data-ronda=unidentified]').click();
  await p.locator('.ronda-shot:not([disabled])').click();
+ await p.getByText('Digitar série já cadastrada',{exact:true}).waitFor();
+ assert.doesNotMatch(await p.locator('[data-match]').innerHTML(),/EX-8888/);
  const first=p.locator('[data-first-meter]');
  await first.waitFor();
  const select=first.locator('[name=meter]'),input=first.locator('[name=serial]');
@@ -268,6 +270,85 @@ try {
  await submitFirst.click();
  await p.getByText('Faltam 4 medidores',{exact:true}).waitFor();
  assert.deepEqual(await firstQueue(),[[false,'e9','ABC-0009']]);
+
+ // A leitura falhou em uma rota já cadastrada. Não expor opções de séries
+ // nem deixar uma série repetida parecer única pela foto já recebida.
+ await p.evaluate(async()=>{
+  const {mountCollector}=await import('/ronda.js');
+  const {queueGet}=await import('/ronda-local.js');
+  const user='caseiro-serie-cadastrada',period='2027-04';
+  const meter={kind:'energy',label:'Energia',lot_number:'9-B',code:'Q-009B',serial_number:'ABC-0009',meter_id:'e9'};
+  const targets=[meter,{...meter,kind:'water',code:'Q-009H',meter_id:'w9',label:'Água',serial_number:'H-0099'},
+   {...meter,lot_number:'4',code:'Q-004',meter_id:'dup1',serial_number:'EX-8888'},
+   {...meter,lot_number:'5',code:'Q-005',meter_id:'dup2',serial_number:'EX-8888',photo:{received_at:'hoje'}}];
+  window.routeFixture={user,period,targets};
+  window.readQueue=async()=>(await queueGet(user,period)).map(q=>[q.id,q.blob.size,q.unknown,q.meter,q.learnSeries||'']);
+  window.scanCodes=[];
+  document.body.innerHTML='<main></main>';
+  await mountCollector(document.querySelector('main'),{sb:{},user,offline:window.routeFixture});
+ });
+ await p.locator('[data-ronda=unidentified]').click();
+ await p.locator('.ronda-shot:not([disabled])').click();
+ const registered=p.locator('[data-by-serial]'),typed=registered.locator('input');
+ await registered.waitFor();
+ assert.equal(await p.locator('[data-first-meter], [data-by-serial] select, datalist').count(),0);
+ assert.doesNotMatch(await p.locator('[data-match]').innerHTML(),/ABC-0009|H-0099|EX-8888/);
+ const [[id,bytes,unknown,meter]]=await p.evaluate(()=>readQueue());
+ assert.ok(bytes>1000&&unknown&&meter===null);
+ const unchanged=async()=>assert.deepEqual(await p.evaluate(()=>readQueue()),[[id,bytes,true,null,'']]);
+ const check=registered.getByRole('button',{name:'Conferir série'});
+ for(const [value,error] of [['ABC-009',/não encontrada/],['Q-009B',/não encontrada/],['EX-8888',/mais de um medidor/]]){
+  await typed.fill(value);await check.click();
+  await p.getByText(error).waitFor();
+  await unchanged();
+ }
+ await typed.fill('abc-0009');
+ assert.equal(await p.locator('[data-serial-error]').innerText(),'');
+ const layout=async()=>{
+  for(const width of [320,360,390,430,768,1366]){
+   await p.setViewportSize({width,height:844});
+   for(const size of ['normal','grande','maior']){
+    const fits=await p.evaluate(size=>{
+     document.documentElement.dataset.texto=size;
+     return document.documentElement.scrollWidth<=innerWidth+1&&
+      [...document.querySelectorAll('.round-identify :is(button,input,summary,strong)')].filter(el=>el.getClientRects().length)
+       .every(el=>el.getBoundingClientRect().right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+2);
+    },size);
+    assert.ok(fits,'Digitação e confirmação da série em '+width+' px com letra '+size);
+   }
+  }
+  await p.setViewportSize({width:390,height:844});
+  await p.evaluate(()=>document.documentElement.dataset.texto='normal');
+ };
+ await layout();
+ await check.click();
+ await p.getByText('Lote 9-B · Medidor de energia',{exact:true}).waitFor();
+ await p.getByText('Série cadastrada · ABC-0009',{exact:true}).waitFor();
+ assert.doesNotMatch(await p.locator('[data-match]').innerHTML(),/H-0099|EX-8888/);
+ await unchanged();
+ await layout();
+ await p.getByRole('button',{name:'Corrigir série'}).click();
+ assert.equal(await typed.inputValue(),'abc-0009');
+ await check.click();
+ await p.getByRole('button',{name:'Identificar depois'}).click();
+ await unchanged();
+ await p.locator('[data-ronda=identify]').click();
+ await typed.fill('ABC-0009');await check.click();
+ const confirmMeter=p.getByRole('button',{name:'Confirmar medidor'});
+ await p.evaluate(()=>routeFixture.expires='2000-01-01T00:00:00Z');
+ await confirmMeter.click();
+ await p.getByText(/autorização para a ronda expirou/).waitFor();
+ await unchanged();
+ await p.evaluate(()=>{routeFixture.expires=null;routeFixture.targets[0].serial_number='OUTRA-109';});
+ await confirmMeter.click();
+ await p.getByText(/medidor mudou/).waitFor();
+ await unchanged();
+ await p.evaluate(()=>routeFixture.targets[0].serial_number='ABC-0009');
+ await p.getByRole('button',{name:'Identificar depois'}).click();
+ await p.locator('[data-ronda=identify]').click();
+ await typed.fill('ABC-0009');await check.click();await confirmMeter.click();
+ await p.locator('.round-home').waitFor();
+ assert.deepEqual(await p.evaluate(()=>readQueue()),[[id,bytes,false,'e9','']]);
  assert.deepEqual(errors,[]);
- console.log('Ronda · 6 larguras, 3 fontes, primeiro vínculo manual e por QR, IndexedDB, retorno da conexão e confirmação sem duplicação.');
+ console.log('Ronda · 6 larguras, 3 fontes, primeiro vínculo manual e por QR, série existente digitada sem internet, ambiguidades e mudança de rota, IndexedDB, retorno da conexão e confirmação sem duplicação.');
 }finally{await b.close();server.close();}

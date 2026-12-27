@@ -6,7 +6,7 @@ export const restricted=id=>id==='guardados'||Object.hasOwn(reserve,id);
 export const residentTabs=['inicio','faturas','avisos','mais'];
 export const labels={despesaspagas:'Despesas pagas',...life,...reserve,vida:'Vida no Pontal',ocorrencia:'Falar com a administração',guardados:'Recursos guardados',documentos:'Atas e documentos',pagamentos:'Pagamentos e recibos'};
 const aliases={
- tema:'retrô vintage aparência cores tema temas claro escuro sol jardim tela e som trocar mudar escolher estilo visual',
+ tema:'futurístico futurista futuro robô robôs robótica robotizado retrô vintage aparência cores iluminação automática diurna noturna dia noite modo diurno noturno tema temas claro escuro sol jardim tela e som trocar mudar escolher estilo visual',
  instalar:'instalar instalação aplicativo colocar ícone celular tela inicial inicio adicionar atalho',
  documentos:'ata atas assembleia reunião documentos orientações',
  estatuto:'regras regulamento convenção',carteirinha:'qr code identificação carteira digital',solar:'cota energia solar',
@@ -22,7 +22,7 @@ const aliases={
  barco:'lancha embarcação pescaria passeio saída volta plano de navegação',
  achado:'chave chaves objeto achei achados perdidos perdi encontrei',aniversarios:'aniversários datas do mês',
  ocorrencia:'síndico ajuda problema falar com administração manutenção reclamação comunicar ocorrência ocorrências',
- pessoal:'meu cadastro telefone celular identidade documento cpf endereço corrigir perfil nome',
+ pessoal:'meu cadastro telefone celular identidade documento cpf endereço corrigir meus dados alterar atualizar perfil nome',
  letras:'aumentar diminuir letra tamanho texto fonte enxergar acessibilidade',
  lembretes:'avisos alerta lembrete alarme',financeiro:'quem pagou recibo recebimentos contas pagar receber fornecedor conciliação saldo extrato estorno caixa financeiro registrar recebimento receber dar baixa pagamento despesas comprovante',
  cadastros:'cadastrar convidar dependente cadastro morador pessoas proprietários familiares acesso lotes telefone cadastro convite regras cobrança representantes votação coproprietário caseiro',cobrancas:'fechar mês faturas',
@@ -53,9 +53,11 @@ export function noticeConfirmation(title,audience,ids,owners,lotsFor){
   selected.length+' destinatários selecionados'+(selected.length<=4?'\n'+selected.join('\n'):'');
  return 'Publicar “'+title+'” no mural para '+destination+'?\n\nO Pontal não enviará mensagens pelo WhatsApp.';
 }
-export function matches(id,label,input,{admin=false}={}){
+const invitationSearch=input=>/\b(?:convites?|convidar)\b/.test(normalize(input));
+export function matches(id,label,input,{admin=false,canInvite=false}={}){
  const query=normalize(input).replace(/[?!.,]/g,'').trim();
  if(lotQuery(query)||/^(?:onde fica |localizar |buscar )?(?:o |meu )?lote$/.test(query))return id==='mapalotes';
+ if(invitationSearch(query))return admin?id==='cadastros':canInvite&&id==='pessoal';
  if(/\batas?\b/.test(query))return id==='documentos';
  if(/^(?:(?:ver|abrir|consultar|baixar) (?:a )?)?(?:conta|fatura) (?:de )?(?:luz|energia)(?: do condominio)?$/.test(query))return id===(admin?'documentos':'consumo');
  if(/^(?:falar com (?:o |a )?(?:sindico|administracao)|reclamar|pedir ajuda|preciso de ajuda)$/.test(query))return id==='ocorrencia';
@@ -76,14 +78,14 @@ export function linkButton(id,label,action='nav'){
 export function serviceGrid(items){
  return `<section class="card service-grid">${Object.entries(items).map(([id,name])=>linkButton(id,name)).join('')}</section>`;
 }
-export function menu(items,{owner,online,person,tech,prefs,compact=false}){
+export function menu(items,{owner,online,person,tech,prefs,compact=false,canInvite=false}){
  const names=new Map(items.map(([id,,name])=>[id,name]));
  const link=id=>names.has(id)?linkButton(id,names.get(id)):'';
  const group=(title,content)=>content?`<section data-menu-group><h3>${title}</h3>${content}</section>`:'';
  const groupIds=(title,ids)=>group(title,ids.map(link).join(''));
  const profile=person?linkButton('pessoal','Meu cadastro','personalprofile'):'';
  const election=owner&&person&&online?'<a data-entry data-id="eleicoes" href="eleicoes.html">Eleições</a>':'';
- return `<section class="card resident-directory simple-menu${compact?' home-search':''}" data-search-admin="${!owner}">
+ return `<section class="card resident-directory simple-menu${compact?' home-search':''}" data-search-admin="${!owner}" data-can-invite="${!!(owner&&online&&person&&canInvite)}">
  <label class="field">O que você procura?<input id="resident-search" type="search" placeholder="${owner?'Lote 4, Pix, recibo…':'Novo aviso, fatura, recebimento…'}" autocomplete="off"></label>
  <button type="button" class="btn light" data-clear-search hidden>Limpar busca</button>
  <p id="search-status" role="status" hidden>Não encontrei. Tente outra palavra.</p>
@@ -105,7 +107,10 @@ export function setupSearch(host,restore){
  const filter=()=>{
   const term=search.value.trim();
   const admin=search.closest('[data-search-admin]')?.dataset.searchAdmin==='true';
-  const hits=entries.filter(item=>matches(item.dataset.id,item.textContent,term,{admin}));
+  const canInvite=search.closest('[data-search-admin]')?.dataset.canInvite==='true';
+  const profile=entries.find(item=>item.dataset.id==='pessoal');
+  if(canInvite&&profile)profile.querySelector('span').textContent=invitationSearch(term)?'Meu cadastro · Convidar pessoa':'Meu cadastro';
+  const hits=entries.filter(item=>matches(item.dataset.id,item.textContent,term,{admin,canInvite}));
   const empty=!!term&&!hits.length;clear.hidden=!term;
   host.querySelector('#search-status').hidden=!empty;
   for(const item of entries){

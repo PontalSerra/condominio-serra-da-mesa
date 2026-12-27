@@ -7,6 +7,7 @@ import {solarPicture,mountSolarPicture} from './solar-celular.js';
 import {mountLotMap} from './mapa-lotes.js';
 import {registryName,referenceName,household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
 import {loadSheets} from './planilhas.js';
+import {readMonthlyBook,planReadings,readingsPreview,importState,commitReadings} from './importacao-leituras.js';
 import {life,reserve,services,restricted,labels,matchesRecipient,noticeConfirmation,menu,serviceGrid,setupSearch,trapDialog,residentTabs} from './experiencia.js';
 import {waAction,mountWaPreference} from './whatsapp-pontal.js';
 import {dueGroups,mountQuery} from './consultas-caixa.js';
@@ -64,9 +65,9 @@ import {validatePayload,importPreview,importTables} from './dados-importacao.js'
 import {validInviteCode} from './convite-link.js';
 import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,createAccount,redeem,newInvite,inviteHash,passwordErrors,passwordServiceMessage,maskEmail} from './acesso.js';
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
-import {CATEGORIES,defaultSettings,effectiveRule,ruleErrors,allocationDetail,settingsFromSpreadsheet} from './rateios.js';
+import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.129';
+const VERSION='0.3.130';
 let receiptOwnerFilter='',showReceiptReversals=false;
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1430,7 +1431,8 @@ function sizeControl(){
  return '<button type="button" class="btn outline size-control" data-action="text-size" aria-label="Ajustar tamanho da letra e tema">A+</button>';
 }
 function residentMenu(items,compact=false){
- return menu(items,{owner:role==='owner',online:!DEMO,person:role==='owner'&&!!currentOwnerId,tech:!DEMO&&technicalArea(),compact,prefs:compact?'':themeMenu()+preferenciasDeToque()+(DEMO?'':filmPreferences())});
+ const canInvite=role==='owner'&&release0316&&!DEMO&&workingProfile!=='family'&&ownerships.some(o=>o.owner_id===currentOwnerId&&o.can_manage===true);
+ return menu(items,{owner:role==='owner',online:!DEMO,person:role==='owner'&&!!currentOwnerId,canInvite,tech:!DEMO&&technicalArea(),compact,prefs:compact?'':themeMenu()+preferenciasDeToque()+(DEMO?'':filmPreferences())});
 }
 function servicePage(){
  if(restricted(active)&&(DEMO||!technicalArea()))return '<p>Acesso restrito.</p>';
@@ -2905,28 +2907,53 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
  }catch(err){fail(err)}finally{delete form.dataset.saving;if(button)button.disabled=false}
 }
 function normalizeLot(s){const v=String(s).toUpperCase().replace(/\s+/g,'').replace(/^(\d+)([AB])$/,'$1-$2');return v}
-function parseLots(s){return String(s||'').split(/\s*[/,;]\s*/).map(normalizeLot).filter(Boolean)}
-function importXlsx(){if(role!=='admin')return;const input=document.createElement('input');input.type='file';input.accept='.xlsx,.xls';input.addEventListener('change',async()=>{
- const file=input.files?.[0];if(!file)return;
- try{await loadSheets();
- const wb=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});const sheet=wb.Sheets['PLANILHA NOV'];if(!sheet)throw Error('Não encontrei a aba PLANILHA NOV. Envie a planilha mensal original do síndico.');
- const rows=window.XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});const parsed=rows.slice(2).filter(r=>r[0]&&r[1]&&typeof r[0]==='string'&& !/TOTAL|CONDOM|PLANILHA|CONDÔMINOS/i.test(String(r[0]))).slice(0,80);
- if(!parsed.length)throw Error('Não encontrei nomes e lotes na planilha.');
- const existingOwnerMap=new Map(store.owners.map(o=>[o.name.trim().toUpperCase(),o]));let newOwners=[],newLots=[],seenLots=new Set(store.lots.map(l=>normalizeLot(l.number)));
- const base=wb.Sheets['PLANILHA BASE'];const baseRows=base?window.XLSX.utils.sheet_to_json(base,{header:1,defval:null}):[];const readings=[],allocationRules=[];
- for(const row of parsed){const name=String(row[0]).trim();const lots=parseLots(row[1]);if(!lots.length||!/^\d/.test(lots[0]))continue;
-  let owner=existingOwnerMap.get(name.toUpperCase());if(!owner){owner={id:uuid(),name,whatsapp:'',login_user_id:null,opening_balance:Math.max(0,asMoney(row[9]))};newOwners.push(owner);existingOwnerMap.set(name.toUpperCase(),owner)}
-  const built=num(row[7])>=75;for(const n of lots){if(!seenLots.has(n)){newLots.push({id:uuid(),number:n,owner_id:owner.id,built,solar_opt_in:false});seenLots.add(n)}}
-  const participation=settingsFromSpreadsheet(row);if((participation||isNum(row[7]))&&activePeriod()?.status!=='closed'&&!effectiveRule(store.allocation_rules,owner.id,periodId))allocationRules.push({id:uuid(),owner_id:owner.id,start_period:periodId,end_period:null,settings:participation||defaultSettings(),fee_override:isNum(row[7])?asMoney(row[7]):null,reason:'Lançamentos positivos identificados na planilha '+file.name+'. Participação conferida pelo importador.'});
-  const matching=baseRows.slice(3).find(r=>normalizeLot(String(r[1]||''))===normalizeLot(String(row[1]||'')));
-  if(matching&&activePeriod()?.status!=='closed'){
-    const existing=activeReadings(owner.id)||{};readings.push({id:existing.id||uuid(),owner_id:owner.id,period_id:periodId,energy_prev:isNum(matching[2])?num(matching[2]):null,energy_curr:isNum(matching[3])?num(matching[3]):null,water_prev:isNum(matching[12])?num(matching[12]):null,water_curr:isNum(matching[13])?num(matching[13]):null});
-  }
+function importXlsx(){
+ const period=periodId,actor=remoteUser?.id,profile=workingProfile,source=active;
+ function checkContext(){
+  assertAdmin();
+  if(DEMO||!actor||!accountIsAdmin||actor!==remoteUser?.id||profile!==workingProfile||source!==active)
+   throw Error('Volte à área administrativa e selecione a planilha novamente.');
+  if(archivePeriodId||periodId!==period||activePeriod()?.status!=='draft')throw Error('Selecione uma competência em rascunho e confira o mês da planilha.');
+  if(dirtyForm($('#app .shell')))throw Error('Salve as alterações em tela antes de importar.');
  }
- if(!confirm(`Importar da planilha ${file.name}?\n\n${newOwners.length} proprietários novos, ${newLots.length} lotes novos e ${readings.length} linhas de leituras e ${allocationRules.length} regras de participação. As regras existentes serão preservadas.\n\nSALDOS INICIAIS serão importados da coluna “Débito anterior” somente para novos titulares. Pagamentos e datas não serão importados automaticamente. Confira antes de usar como dado oficial.`))return;
- await saveMany('owners',newOwners);await saveMany('lots',newLots);await saveMany('meter_readings',readings,'period_id,owner_id');await saveMany('allocation_rules',allocationRules);await refresh();message('Importação concluída. Confira todos os dados!');
- }catch(err){fail(err)}
- });input.click()}
+ checkContext();
+ const input=document.createElement('input');input.type='file';input.accept='.xlsx,.xls';
+ input.addEventListener('change',async()=>{
+  const file=input.files?.[0];if(!file)return;
+  try{
+   checkContext();
+   const xlsx=await loadSheets();
+   const book=xlsx.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+   const rows=readMonthlyBook(book,xlsx,period);
+   const original=await importState(sb,period);
+   checkContext();
+   const plan=planReadings(rows,original,file.name,uuid);
+   const dialog=showModal('Conferir importação de leituras',readingsPreview(plan,h),true);
+   const form=dialog.querySelector('[data-reading-import]'),submit=form.querySelector('[type=submit]');
+   form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!submit||submit.disabled||!form.reportValidity())return;
+    const status=form.querySelector('[data-import-status]');
+    const cancel=form.querySelector('[data-action=closemodal]');
+    form.dataset.saving='1';submit.disabled=true;cancel.disabled=true;
+    status.textContent='Reconferindo os valores antes de gravar…';
+    try{
+     await commitReadings(sb,plan,original,()=>{
+      checkContext();
+      if(!dialog.isConnected)throw Error('A prévia foi encerrada.');
+     });
+     hideModal();await refresh();message('Linhas conferidas importadas para '+labelMonth(period)+'.');
+    }catch(error){
+     if(!dialog.isConnected){fail(Error('Confira as leituras e recarregue a página antes de tentar novamente.'));return;}
+     status.textContent=error.message+' A importação foi interrompida. Confira os dados antes de repetir, pois algumas linhas podem ter sido gravadas.';
+     cancel.disabled=false;cancel.textContent='Fechar';delete form.dataset.saving;
+     status.setAttribute('role','alert');
+    }
+   });
+  }catch(error){fail(error);}
+ });
+ input.click();
+}
 function downloadNoticeQueue(id){const a=store.announcements.find(x=>x.id===id);if(!a)return;const text=`*PONTAL DA SERRA — ${a.title.toUpperCase()}*\n\n${a.body}\n\nAdministração do condomínio.`;
  const owners=orderedOwners().filter(o=>a.audience==='all'||(a.target_owner_ids||[]).includes(o.id));
  const rows=[['Condômino','WhatsApp','Assunto','Texto preparado','Link WhatsApp'],...owners.map(o=>{const d=String(o.whatsapp||'').replace(/\D/g,'');const f=d.startsWith('55')?d:'55'+d;return[o.name,o.whatsapp,a.title,text,d.length>=10?`https://wa.me/${f}?text=${encodeURIComponent(text)}`:'SEM NÚMERO']})];
@@ -3436,7 +3463,9 @@ function invitationOwner(id){
 }
 function confirmInvitation(owner,name,label,phone=''){
  const invites=adminAllowed()?accessOverview.find(row=>row.owner_id===owner.id)?.invites||[]:[];
- return confirm(inviteSummary({owner,name,label,phone,invites,lots:ownLots(owner.id).map(l=>l.number)}));
+ const group=ownerships.find(row=>row.owner_id===owner.id);
+ const lots=ownLots(owner.id).map(l=>l.number+(l.independent?' (casa independente)':''));
+ return confirm(inviteSummary({owner,name,label,phone,invites,lots,group}));
 }
 async function showHouseholdInvite(adminId=''){
  const owner=invitationOwner(adminId);

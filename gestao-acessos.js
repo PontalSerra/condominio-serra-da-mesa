@@ -4,14 +4,30 @@ export function accountIds(owner,members=[]){return [...new Set([owner.login_use
 export function accountBadge(owner,members,h){const n=accountIds(owner,members).length;return n?`<span class="pill green">${n} conta${n===1?'':'s'} vinculada${n===1?'':'s'}</span>`:'<span class="pill gray">Sem conta vinculada</span>';}
 export function inviteStatus(invite,now=Date.now()){return invite.redeemed_at?'Vínculo concluído':invite.revoked?'Revogado':new Date(invite.expires_at).getTime()<=now?'Expirado':'Aguardando vínculo';}
 
-export function inviteSummary({name,owner,lots,label,phone='',invites=[]}){
+// Apenas na confirmação de quem convida. O texto compartilhável não recebe o grupo.
+function currentRepresentative(owner,group,key){
+ if(!owner.id||group?.owner_id!==owner.id||group.can_manage!==true)return 'Indisponível';
+ const userId=group[key]===null?owner.login_user_id:group[key];
+ if(userId===null)return 'Sem definição';
+ if(!userId||!Array.isArray(group.users))return 'Indisponível';
+ const person=group.users.find(user=>user.user_id===userId);
+ // A consulta pode preencher full_name com o e-mail da conta ainda sem nome.
+ const name=person?.full_name?.trim().replace(/\s+/g,' ');
+ if(!name||name.includes('@'))return 'Indisponível';
+ return group[key]?name:name+' (padrão)';
+}
+
+export function inviteSummary({name,owner,lots,label,phone='',invites=[],group}){
  const clean=value=>String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
  if(!clean(name))throw Error('Informe o nome de quem vai receber o convite.');
  const active=invites.some(item=>inviteStatus(item)==='Aguardando vínculo'&&clean(item.recipient_label)===clean(name));
  const where=lots.length?(lots.length===1?'Lote ':'Lotes ')+lots.join(' / '):'Sem lote vinculado';
- const effect=phone?'Este convite não muda o contato de cobrança nem o representante para votação.':
- 'Confira os representantes de cobrança e votação em Pessoas após o vínculo.';
- return ['Gerar convite para '+name.trim()+'?',label+(phone?' · '+phone:''),owner.name+' · '+where,effect,
+ const billing=currentRepresentative(owner,group,'billing_user_id');
+ const voting=currentRepresentative(owner,group,'voting_user_id');
+ return ['Gerar convite para '+name.trim()+'?',label+(phone?' · '+phone:''),owner.name+' · '+where,
+  'Contato de cobrança · '+billing,'Representante para votação · '+voting,
+  'Este convite não muda o contato de cobrança nem o representante para votação.',
+  [billing,voting].includes('Indisponível')?'Confira os vínculos no cadastro.':'',
   active?'Já há um convite válido com este nome. Gerar outro mantém o anterior válido.':''].filter(Boolean).join('\n');
 }
 export function representativeSummary(owner,info,fields,lots){

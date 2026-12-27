@@ -132,6 +132,7 @@ try{
  await press('End','[data-text-size]');
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.texto),'maior');
  await press('Tab','.modal [data-theme-select]');
+ await press('Tab','.modal [data-lighting-select]');
  await press('Tab','.modal .primary');
  await press('Tab','.modal [data-pontal-back]');
  await press('Shift+Tab','.modal .primary');
