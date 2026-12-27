@@ -1338,3 +1338,23 @@ dialog.lot-person-viewer::backdrop{background:#102a29e8}
 }
 .ronda-shell .theme-preferences{margin-top:1rem}
 @media(max-width:480px){.history-invoice{flex-direction:column;align-items:stretch}.history-invoice .actions{width:100%}}
+
+/* Contraste dos campos e ações principais no celular */
+@media screen{
+ [data-theme="dark"] .field>label,
+ [data-theme="dark"] :is(#resident-search,[data-map-find])::placeholder{color:var(--muted);opacity:1}
+ .modal .field>label{font-size:var(--letra,1rem);line-height:1.35}
+ .shell .resident-shortcuts{gap:8px;padding:0;background:none;box-shadow:none;border:none}
+ .shell .resident-shortcuts button{border:1px solid var(--line);border-radius:12px;padding:10px 6px;min-height:48px;background:var(--surface,#fff);font-size:.94rem}
+ [data-theme="dark"] .resident-shortcuts svg{color:var(--mint)}
+ .shell .resident-shortcuts button:active{background:var(--soft)}
+}
+@media screen and (min-width:360px) and (max-width:760px){
+ html:not([data-texto=grande]):not([data-texto=maior]) .task-shortcuts:has([data-action=paymentnew]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .task-shortcuts:has([data-action=paymentnew]) .btn:first-child{grid-column:1/-1}
+ .shell .task-shortcuts .btn{padding-inline:8px;overflow-wrap:normal}
+}
+@media screen and (max-width:480px) and (min-height:540px){
+ .plan-page .map-find input{flex-basis:13em}
+ .plan-page .map-find [data-map-mine]{flex:auto}
+}

@@ -194,8 +194,35 @@ try{
    payment_config:[{id:1,pix_enabled:true,pix_key:'teste@example.invalid',pix_name:'TESTE',pix_city:'TESTE'}]};
   localStorage.setItem('pontal_da_serra_demo_v031',JSON.stringify(seed));
  });
+ // Partir da rota inicial da sessão, sem passar pela alternância de demonstração.
+ await demo.route('**/app.js',async route=>{
+  const body=await readFile(new URL('app.js',root),'utf8');
+  await route.fulfill({contentType:'text/javascript',body:body+`
+   window.firstResident=(cancel=false)=>{
+    role='owner';currentOwnerId=store.owners[0].id;active='dashboard';
+    store.payment_adjustments=cancel?[{id:'aj',owner_id:'o',payment_id:'p',kind:'cancel',effective_on:'2026-11-22',amount:90}]:[];
+    render();
+   };
+  `});
+ });
  await demo.goto(origin+'/');
- await demo.locator('[data-action=toggle]').first().evaluate(el=>el.click());
+ await demo.locator('.task-shortcuts').waitFor();
+ await demo.evaluate(()=>window.firstResident(true));
+ assert.equal(await demo.locator('.resident-home').count(),1,'A primeira entrada deve abrir o Início completo');
+ assert.equal(await demo.locator('.size-control:visible').count(),1);
+ assert.equal(await demo.locator('.home-search [data-entry]:visible').count(),0);
+ assert.equal(await demo.locator('.resident-stack > [data-id=pagamentos]').count(),0,'O único pagamento foi anulado');
+ await demo.evaluate(()=>window.firstResident());
+ assert.equal(await demo.locator('.resident-stack > [data-id=pagamentos]').count(),1);
+ await demo.locator('#resident-search').fill('Pedir ajuda');
+ await demo.locator('.home-search [data-id=ocorrencia]').click();
+ const contact=demo.locator('#community-services');
+ await contact.getByRole('button',{name:'Nova ocorrência'}).click();
+ await contact.locator('[name=title]').fill('Iluminação');
+ await contact.getByRole('button',{name:'Enviar à administração'}).click();
+ await contact.getByRole('button',{name:'Acompanhar ocorrência'}).waitFor();
+ await demo.locator('.nav.mobile [data-id=inicio]').click();
+ for(let i=0;i<2;i++)await demo.locator('[data-action=toggle]').first().evaluate(el=>el.click());
  const search=demo.locator('#resident-search');
  await search.fill('lote 4');
  await demo.locator('.home-search [data-id=mapalotes]').click();

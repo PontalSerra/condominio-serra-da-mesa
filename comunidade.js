@@ -1,7 +1,7 @@
 import {optimizeImage} from './otimizar-imagens.js';
 import {commentPanel,mountVidaComments,communityCanComment,removeDemoComments} from './vida-comentarios.js';
 
-const names={aniversarios:'Aniversariantes do mês',calendario:'Consultar calendário por data',agenda:'Agenda do Pontal',interrupcao:'Interrupções programadas',visita:'Visitas ao rancho',carona:'Caronas',encomenda:'Pequenas encomendas',ocorrencia:'Central de ocorrências',obra:'Obras e melhorias',achado:'Achados e perdidos'};
+const names={aniversarios:'Aniversariantes do mês',calendario:'Consultar calendário por data',agenda:'Agenda do Pontal',interrupcao:'Interrupções programadas',visita:'Visitas ao rancho',carona:'Caronas',encomenda:'Pequenas encomendas',ocorrencia:'Falar com a administração',obra:'Obras e melhorias',achado:'Achados e perdidos'};
 const groups={'Calendário':['calendario','agenda','interrupcao','visita'],'Viagens e encomendas':['carona','encomenda'],'Convivência':['aniversarios','achado'],'Administração e manutenção':['ocorrencia','obra']};
 const states={aberto:'Aberto',andamento:'Em andamento',encerrado:'Encerrado'};
 const lostStates={aberto:'Aberto',andamento:'Em andamento',encerrado:'Devolvido / resolvido'};
@@ -34,7 +34,7 @@ export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,co
  function list(){
   const oldEvents=['calendario','agenda'].includes(kind)?events.filter(x=>x.event_date&&(admin||x.published)&&(!date||x.event_date===date)):[];
   host.innerHTML=`<div class="sect"><h2>${names[kind]}</h2>${initial?'':command('home','Voltar à comunidade')}</div>
-   <div class="actions">${canCreate()?command('new',kind==='achado'?'Novo aviso':'Novo registro'):''}<label>Consultar por data <input data-community-date type="date" value="${h(date)}"></label>${date?command('clear','Todas as datas'):''}</div>
+   <div class="actions">${canCreate()?command('new',kind==='achado'?'Novo aviso':kind==='ocorrencia'?'Nova ocorrência':'Novo registro'):''}<label>Consultar por data <input data-community-date type="date" value="${h(date)}"></label>${date?command('clear','Todas as datas'):''}</div>
    ${kind==='achado'&&conecta?'<button class="btn outline" data-action="lost-conecta">Ver publicações no Conecta</button>':''}
    <p role="status"></p>${oldEvents.map(x=>`<article class="community-item"><h3>${h(x.title)}</h3><p>${h(fmtDate(x.event_date))}</p><p>${h(x.body)}</p></article>`).join('')}
    ${records.map(r=>`<article class="community-item"><h3>${h(r.title)}</h3>${kind==='calendario'?'<small>'+h(names[r.kind])+'</small>':''}<p>${h(fmtDate(r.starts_on))}${r.start_time?' '+h(r.start_time.slice(0,5)):''}${r.ends_on!==r.starts_on?' a '+h(fmtDate(r.ends_on)):''}${r.end_time?' até '+h(r.end_time.slice(0,5)):''} · ${(kind==='achado'?lostStates:states)[r.state]}${r.category?' · '+h(kind==='achado'?(lostTypes[r.category]||r.category):r.category):''}</p>
@@ -86,7 +86,7 @@ export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,co
    ${kind==='interrupcao'?`<label>Horário inicial<input name="start_time" type="time" required value="${h(r?.start_time?.slice(0,5)||'')}"></label><label>Horário final<input name="end_time" type="time" required value="${h(r?.end_time?.slice(0,5)||'')}"></label>`:''}
    <label>Descrição<textarea name="details" maxlength="1800" rows="3">${h(r?.details||'')}</textarea></label>
    ${kind==='visita'?select('Quem pode ver','audience',roles,r?.audience||'pessoal'):''}
-   ${kind==='ocorrencia'?'<p>Você e a administração podem acompanhar esta ocorrência.</p>':''}
+   ${kind==='ocorrencia'&&!admin?'<p>Você e a administração podem acompanhar esta ocorrência aqui no Pontal.</p>':''}
    ${r&&(kind!=='ocorrencia'||admin)?select('Situação','state',kind==='achado'?lostStates:states,r.state):''}
    ${kind==='obra'?`<label>Custo (R$)<input name="cost" type="number" min="0" step=".01" value="${h(r?.cost??'')}"></label>${['antes','depois'].map(key=>`<label>Foto · ${key}<input name="${key}" type="file" accept="image/*"></label>`).join('')}`:''}
    ${kind==='achado'?`<div class="lost-photo-field">
@@ -94,7 +94,7 @@ export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,co
     <label>${savedPhoto?'Substituir foto':'Foto do objeto (obrigatória)'}<input name="objeto" type="file" accept="image/*" aria-describedby="lost-photo-help" ${savedPhoto?'':'required'}></label>
     <p id="lost-photo-help" class="muted">${savedPhoto?'Se você não escolher outra foto, a atual será mantida.':(r?'Este aviso ainda não tem foto. ':'')+'Escolha uma imagem da galeria ou tire uma foto.'}</p>
    </div>`:''}
-   <div class="actions"><button class="btn primary" type="submit">Salvar</button>${command('cancel','Cancelar')}</div></form><p role="status"></p>`;
+   <div class="actions"><button class="btn primary" type="submit">${kind==='ocorrencia'&&!r&&!admin?'Enviar à administração':'Salvar'}</button>${command('cancel','Cancelar')}</div></form><p role="status"></p>`;
  }
  async function detail(r){
   const target=host.querySelector('[data-detail="'+r.id+'"]');
@@ -177,7 +177,10 @@ export function mountCommunity(host,{sb,admin,user,h,brl,fmtDate,today,events,co
     for(const phase of ['antes','depois','objeto'])if(data[phase]){row.images=row.images.filter(i=>i.phase!==phase).concat({phase,jpeg:data[phase]});delete row[phase];}
     localStorage.setItem(demoKey,JSON.stringify([row,...rows.filter(x=>x.id!==id)]));
    }
+   const sent=kind==='ocorrencia'&&!editing&&!admin;
+   if(sent){date='';page=0;}
    await load();
+   if(sent&&kind==='ocorrencia'&&host.isConnected)status(records.some(r=>r.id===id)?'Ocorrência enviada. Toque em “Acompanhar ocorrência” para ver o andamento.':'Ocorrência enviada. Consulte a data informada para ver o andamento.');
   }catch(error){status(error.message);}finally{delete f.dataset.saving;buttons.forEach(b=>b.disabled=false);}
  };
  if(initial){

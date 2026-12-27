@@ -506,7 +506,10 @@ async function openReceipt(kind,id){assertAdmin();const list=kind==='payout'?sto
 function compareOwnerRows(a,b){const x=store.owners.find(o=>o.id===a.owner_id)||{name:'',id:a.owner_id},y=store.owners.find(o=>o.id===b.owner_id)||{name:'',id:b.owner_id};return comparePeople({...x,lots:ownLots(x.id).map(l=>l.number)},{...y,lots:ownLots(y.id).map(l=>l.number)},sortMode);}
 function monthlyInvoices(month=periodId){return store.invoices.filter(i=>i.period_id===month).sort(compareOwnerRows)}
 function ownerInvoices(id){return store.invoices.filter(i=>i.owner_id===id).sort((a,b)=>a.period_id.localeCompare(b.period_id))}
-function ownerPayments(id){return store.payments.filter(p=>p.owner_id===id).sort((a,b)=>b.paid_at.localeCompare(a.paid_at))}
+function hasOwnerReceipt(id){
+ const today=todayISO();
+ return store.payments.some(p=>p.owner_id===id&&paymentNet(store,p,today)>0);
+}
 function totalCharges(id,upto=null){return sum(store.invoices.filter(i=>i.owner_id===id&&(!upto||i.period_id<=upto)),i=>i.current_amount)}
 function totalPayments(id,until=null){return sum(paymentMovements(store).filter(p=>p.owner_id===id&&(!until||p.paid_at<=until)),p=>p.amount)}
 function ownerBalance(id,upto=null){return balance(store,id,upto,todayISO())}
@@ -650,10 +653,10 @@ function render(){
  if(!DEMO&&ranchRequired)return renderRequiredRanch();
  const allItems=navItems();
  const owner=role==='owner';
- const home=owner&&active==='inicio';
  const more=['mais','⊞','Mais'];
  const tabs=owner?residentTabs.map(id=>[id,'']):[['dashboard','⌂','Início'],['cobrancas','▤','Fechamento'],['financeiro','▧','Caixa'],['cadastros','♙','Pessoas'],more];
  if(active!=='mais'&&!allItems.some(i=>i[0]===active))active=owner?'inicio':'dashboard';
+ const home=owner&&active==='inicio';
  const selectedTab=tabs.some(([id])=>id===active)?active:['leituras','envios'].includes(active)&&!owner?'cobrancas':'mais';
  const navHtml=mode=>`<nav class="nav ${mode}" aria-label="Navegação principal">${tabs.map(([id,ico])=>`<button data-action="nav" data-id="${id}" class="${selectedTab===id?'active':''}" ${selectedTab===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${residentNavIcons[id]||ico}</span>${h(titleOf(id))}</button>`).join('')}</nav>`;
  rememberPage();
@@ -1380,7 +1383,8 @@ function portalHome(){
  const review=o.opening_balance_reviewed===false||invoices.some(i=>!i.historical&&revising(i.period_id));
  const single=debts.length===1?debts[0]:null;
  const settled=!review&&!debts.length&&balance===0&&invoices.length>0;
- const showReceipts=settled||Boolean(balance<0&&!review&&!debts.length&&ownerPayments(o.id).length);
+ const hasReceipts=hasOwnerReceipt(o.id);
+ const showReceipts=hasReceipts&&!review&&!debts.length&&balance<=0;
  const title=review?'Em conferência':single?.period?'Fatura de '+labelMonth(single.period):debts.length||balance>0?'Saldo em aberto':balance<0?'Crédito disponível':settled?'Tudo em dia':'Aguardando a primeira fatura';
  const total=single?.remaining??Math.abs(balance);
  const first=referenceName(o,remoteUser?.id,memberCard?.full_name).trim().split(/\s+/)[0];
@@ -1396,7 +1400,7 @@ function portalHome(){
  <button class="btn primary" data-action="${single?.id&&!single.opening&&!review?'invoice':'nav'}" data-id="${single?.id&&!single.opening&&!review?h(single.id):showReceipts?'pagamentos':'faturas'}">${showReceipts?'Ver pagamentos e recibos':single&&!review?'Ver fatura e Pix':debts.length&&!review?'Escolher faturas':'Consultar faturas'}</button></section>
  ${residentMenu(navItems(),true)}
  <div class="card resident-shortcuts"><button data-action="nav" data-id="consumo">${residentNavIcons.consumo}Consumo</button><button data-action="nav" data-id="solar">${residentNavIcons.solar}Energia solar</button></div>
- ${!showReceipts&&ownerPayments(o.id).length?'<button type="button" class="btn outline" data-action="nav" data-id="pagamentos">Meus pagamentos e recibos</button>':''}
+ ${!showReceipts&&hasReceipts?'<button type="button" class="btn outline" data-action="nav" data-id="pagamentos">Meus pagamentos e recibos</button>':''}
  <button type="button" class="btn outline" data-action="nav" data-id="despesaspagas">Despesas pagas do condomínio</button>
  <section><div class="sect"><h2>Aviso do condomínio</h2><button class="btn light" data-action="nav" data-id="avisos">Ver todos</button></div>
  ${notice?`<button class="card resident-notice" data-action="nav" data-id="avisos"><b>${h(notice.title)}</b><span>${h(notice.body.length>100?notice.body.slice(0,100).trimEnd()+'…':notice.body)}</span></button>`:urgent.length?'':'<p class="card">Nenhum aviso no momento.</p>'}</section>
@@ -4166,9 +4170,10 @@ async function saveSolarTransaction(form){
  const receipt=await prepareReceipt(form.elements.receipt.files[0]);
  await saveRow('solar_transactions',{id,participant_id:d.participant_id,kind:d.kind,amount,paid_at:d.paid_at,reference:d.reference.trim(),source_key:'manual:'+id,...receipt});hideModal();await refresh();message('Lançamento registrado no investimento.');
 }
+const solarKindLabels={payment:'Pagamento',refund:'Devolução',adjustment:'Ajuste de cota',reversal:'Estorno'};
 function showSolarStatement(id){
  const p=store.solar_participants.find(p=>p.id===id);if(!p||(!adminAllowed()&&p.owner_id!==currentOwnerId))throw Error('Participação não autorizada.');
- const stats=solarBalance(p,store.solar_transactions),labels={payment:'Pagamento',refund:'Devolução',adjustment:'Ajuste de cota'};
+ const stats=solarBalance(p,store.solar_transactions),labels=solarKindLabels;
  const records=store.solar_transactions.filter(t=>t.participant_id===id);
  const audit=adminAllowed()?records.filter(t=>t.kind==='reversal'):[];
  const archived=audit.length?`<details class="no-print"><summary>Consultar auditoria dos cancelamentos</summary>${audit.map(t=>`<p>${fmtDate(t.paid_at)} · ${brl(t.amount)} · ${h(t.reference)}</p>`).join('')}</details>`:'';
@@ -4199,7 +4204,7 @@ function importSolar(){
  }
  if(!ps.length&&!ts.length)errors.push('Planilha sem registros.');
  pendingImport=errors.length?null:{participants,transactions};
- showModal('Conferência da importação solar',`<p>${h(file.name)}</p>${errors.length?`<div class="note alert">${errors.map(e=>`<p>${h(e)}</p>`).join('')}</div>`:`<p>${participants.length} novas participações; ${transactions.length} novos lançamentos; ${ts.length-transactions.length} já importados.</p><div class="table-wrap"><table><thead><tr><th>Responsável</th><th>Data / natureza</th><th>Referência</th><th>Valor</th></tr></thead><tbody>${transactions.map(t=>`<tr><td>${h(store.owners.find(o=>o.id===[...participants,...store.solar_participants].find(p=>p.id===t.participant_id)?.owner_id)?.name)}</td><td>${fmtDate(t.paid_at)} / ${h(t.kind)}</td><td>${h(t.reference)}</td><td>${brl(t.amount)}</td></tr>`).join('')}</tbody></table></div><p>Confira ${brl(sum(transactions.filter(t=>t.kind==='payment'),t=>t.amount))} em pagamentos novos com os comprovantes e a planilha original.</p><button class="btn primary" data-action="solarcommit">Confirmar importação conferida</button>`}`,true);
+ showModal('Conferência da importação solar',`<p>${h(file.name)}</p>${errors.length?`<div class="note alert">${errors.map(e=>`<p>${h(e)}</p>`).join('')}</div>`:`<p>${participants.length} ${participants.length===1?'nova participação':'novas participações'} · ${transactions.length} ${transactions.length===1?'novo lançamento':'novos lançamentos'} · ${ts.length-transactions.length} ${ts.length-transactions.length===1?'já importado':'já importados'}.</p><div class="table-wrap"><table><thead><tr><th>Responsável</th><th>Data / natureza</th><th>Referência</th><th>Valor</th></tr></thead><tbody>${transactions.map(t=>`<tr><td>${h(store.owners.find(o=>o.id===[...participants,...store.solar_participants].find(p=>p.id===t.participant_id)?.owner_id)?.name)}</td><td>${fmtDate(t.paid_at)} · ${h(solarKindLabels[t.kind])}</td><td>${h(t.reference)}</td><td>${brl(t.amount)}</td></tr>`).join('')}</tbody></table></div><p>Confira ${brl(sum(transactions.filter(t=>t.kind==='payment'),t=>t.amount))} em pagamentos novos com os comprovantes e a planilha original.</p><button class="btn primary" data-action="solarcommit">Confirmar importação conferida</button>`}`,true);
  }catch(e){pendingImport=null;fail(e)}});input.click();
 }
 async function commitSolarImport(){

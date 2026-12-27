@@ -90,3 +90,32 @@ test('convite e primeiro acesso compartilham a mesma lista de preparação, sem 
   const source=await fs.readFile(new URL('../'+f,import.meta.url),'utf8');assert.match(source,/registrationPreparationHtml/);
  }
 });
+
+test('a instalação termina de ler todos os arquivos antes de abrir o cache, inclusive os sem hash',async()=>{
+ const script=await fs.readFile(new URL('../sw.js',import.meta.url),'utf8');
+ const scope='https://example.invalid/pontal/',handlers={},unread=new Set(),stored=new Set();
+ const context={URL,Uint8Array,crypto:globalThis.crypto,self:{registration:{scope},addEventListener:(key,fn)=>handlers[key]=fn},
+  caches:{open:async()=>{
+   assert.deepEqual([...unread],[],'Transferências ainda abertas ao tentar gravar o pacote');
+   return {put:async(k,v)=>{assert.ok(!v.bodyUsed);stored.add(k);}};
+  }},
+  fetch:async url=>{
+   const path=url.pathname.slice(new URL(scope).pathname.length)||'index.html';
+   unread.add(path);
+   const response=new Response(await fs.readFile(new URL('../'+path,import.meta.url)));
+   const clone=response.clone.bind(response);
+   response.clone=()=>{
+    const copy=clone(),read=copy.arrayBuffer.bind(copy);
+    copy.arrayBuffer=async()=>{const data=await read();unread.delete(path);return data;};
+    return copy;
+   };
+   return response;
+  }
+ };
+ vm.runInNewContext(script,context);
+ let pending;
+ handlers.install({waitUntil:p=>pending=p});
+ await pending;
+ assert.ok(stored.has(scope+'config.js'));
+ assert.equal(stored.size,vm.runInNewContext('STATIC.length',context));
+});
