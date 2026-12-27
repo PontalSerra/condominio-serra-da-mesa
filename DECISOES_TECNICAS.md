@@ -1,3 +1,13 @@
+## 0.3.133 · Cadastro unificado de pessoas e lotes · Em homologação
+
+Os identificadores de pessoa, grupo de cobrança, lote e casa independente permanecem separados. O número pesquisado é comparado com os lotes do grupo financeiro. O vínculo de consulta fica identificado na ficha e não dá titularidade. A resolução do mapa exige correspondência inequívoca com os dados autorizados da sessão. Os dados pessoais são consultados ao abrir a pessoa, sem ampliar a resposta pública do mapa. O estado de uso pelo ícone é restrito à administração técnica.
+
+A prévia usa o cálculo já existente em uma cópia do cadastro, numa competência automática em rascunho. Ela indica a referência e alerta quando há pendências, outros meses ou planilhas manuais. Não reescreve lançamentos, faturas, cotas ou regras de rateio. Leituras pendentes são mantidas na mesma competência, por identificador do responsável e campo.
+
+A migração supabase/cadastro_unificado_133.sql depende de editar_conferencia_130.sql. A função pública usa os privilégios de quem chama e a função interna exige outro administrador e valida o vínculo. Retorna somente revisão, data e estado da conferência. Reutiliza a rotina existente de gravação. O gatilho de lotes utiliza a auditoria atual.
+
+Para reverter a interface, restaurar os arquivos da versão anterior inclusive o cache. Caso seja necessário desfazer a migração, registrar antes quais objetos já existiam. Remover apenas as funções novas, primeiro a pública e depois a interna. Desfazer o gatilho somente se foi criado por esta migração e houver cobertura de auditoria. Preservar todos os registros de histórico.
+
 ## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 
 Sem migração, alteração de acesso ou revisão dos cálculos. A simulação usa cópias das regras e a função de cálculo existente. O Conselho compara os dados permitidos por vínculo e, na ausência de identificadores, por lotes inequívocos. A urgência guarda somente referências por conta no aparelho. A indicação do WhatsApp consulta o resumo sem fazer disparos. O ensaio de restauração abrange somente a base sintética. Para reverter, restaurar os arquivos da interface e o pacote de cache de 0.3.131. Preservar a fila local, preferências e registros confirmados.

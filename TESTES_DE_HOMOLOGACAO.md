@@ -1,3 +1,16 @@
+## 0.3.133 · Cadastro unificado de pessoas e lotes · Em homologação
+
+A [validação nº 80](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52172172358) passou com 520 testes, nenhum ignorado e nenhuma falha. No navegador, a demonstração usou dados fictícios em 320 e 390 px. A busca exata, a navegação da pessoa ao lote e ao resumo, a edição com prévia, a volta com filtro, a reabertura e a preservação de leituras e observações pendentes foram verificadas. No banco isolado foram testadas a reaplicação da migração, as permissões de consulta e a auditoria da alteração de lote.
+
+Roteiro de homologação em cópia de teste, sem enviar convites ou efetuar baixas reais
+
+1. Na administração, buscar “4”, abrir o grupo dos lotes 4 e 5 e confirmar a distinção para o lote 14. Verificar também 9-A, 9-B, 18-A e 18-B. Procurar um familiar pelo nome.
+2. Pelo mapa, abrir o lote 5, conferir a ficha do titular e retornar. Conferir a busca, o zoom, o número do lote e o nome de referência. Testar no iPhone e no Android.
+3. Comparar antes e depois a taxa dos dois lotes, os pesos do rateio, as cotas solares, os medidores, as cobranças conjuntas e as casas independentes. Cancelar uma prévia. Verificar que a fatura fechada e os recibos continuam intactos.
+4. Deixar leitura e observação em rascunho e editar somente o contato do responsável. Reabrir a tela e confirmar que esses campos não foram gravados junto com o contato.
+5. Testar contas reais de homologação nos perfis técnico, síndico, titular, coproprietário, familiar, conselho e caseiro. Um vizinho não pode abrir a ficha privada nem obter documentos por consulta direta. Verificar a renovação de sessão e a troca de perfil com uma consulta em andamento.
+6. Conferir uma correção em análise, a solicitação de mudança de um cadastro aprovado e a trilha de auditoria de uma edição de lote. A aprovação e a correção são ações distintas.
+
 ## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 
 A [validação nº 77](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52113427382) passou com 494 testes e nenhuma falha. Foram 720 buscas e 1.320 verificações de tela, incluindo as 24 da arte. O navegador testou a chave virtual, o vídeo com movimento reduzido, a verificação do QR após perda de rede, a consulta de saldo, os dois caminhos de explicação da fatura, o cadastro de fornecedor, a troca do anexo e as indicações anteriores. A foto pendente sobreviveu ao fechamento da página e à reabertura offline. A reconexão produziu uma confirmação e a fila ficou vazia. O ensaio em banco isolado incluiu a apuração e a referência à ata, além de uma restauração independente de dados fictícios.

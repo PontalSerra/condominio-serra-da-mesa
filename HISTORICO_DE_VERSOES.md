@@ -1,3 +1,9 @@
+## 0.3.133 · Cadastro unificado de pessoas e lotes · Em homologação
+
+Em Pessoas, a busca por nome, familiar, cargo ou lote abre a ficha do grupo. Nela, é possível percorrer os lotes, consultar vínculos e abrir faturas, pagamentos, leituras e energia solar. Pela lista de lotes ou pelo mapa, a administração chega à mesma ficha. O mapa comunitário mantém as informações já compartilhadas e oferece “Meu cadastro” no vínculo da própria conta.
+
+A administração também pode partir de Leituras, Recebimentos e Débitos. A prévia mostra os efeitos das alterações relevantes antes de salvar. A alteração cadastral não lança pagamentos e não emite faturas.
+
 ## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 
 Cadastro e vínculo, retorno do Pix, comparação do mês, busca de profissionais e votação. Na administração, conferência de regras, anexos e saldos, recebimentos por duas datas, fornecedores, energia solar, provisões, atas e mudanças na planilha do Conselho. Na ronda, filtros e público da publicação. No suporte, uso pelo ícone, lembretes e priorização local.

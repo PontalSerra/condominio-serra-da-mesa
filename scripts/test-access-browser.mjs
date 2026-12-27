@@ -566,8 +566,22 @@ try{
   await person.locator('[data-action=cadastro-lote][data-id=l5]').click();
   await lotTitle.waitFor();
   await checkWidths('Ficha do lote');
+  // O caminho de volta ao mesmo titular reaproveita a ficha que já estava aberta.
+  await modal.locator('[data-action=members][data-id=a]').click();
+  await person.waitFor();
+  await person.locator('[data-action=cadastro-lote][data-id=l5]').click();
+  await lotTitle.waitFor();
   await lotEdit.click();
   assert.equal(await modal.locator('#lot-form [name=number]').inputValue(),'5');
+  await fee.fill('41.25');
+  let cancelPreview='';
+  registry.once('dialog',async dialog=>{cancelPreview=dialog.message();await dialog.dismiss();});
+  await modal.locator('#lot-form [type=submit]').click();
+  assert.match(cancelPreview,/41,25/);
+  assert.equal(Number(await fee.inputValue()),41.25);
+  const cancelled=await registry.evaluate(()=>JSON.parse(localStorage.getItem('pontal_da_serra_demo_v031')));
+  assert.equal(cancelled.lots.find(l=>l.number==='5').monthly_fee??null,null,'Cancelar a prévia não grava a taxa');
+  assert.equal(cancelled.invoices[0].current_amount,110);
   await fee.fill('42.50');
   let preview='';
   registry.once('dialog',async dialog=>{preview=dialog.message();await dialog.accept();});
