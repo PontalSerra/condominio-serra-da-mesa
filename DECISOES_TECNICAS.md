@@ -1,4 +1,4 @@
-## 0.3.133 · Cadastro unificado de pessoas e lotes · Em homologação
+## 0.3.133 · Cadastro unificado de pessoas e lotes · Publicada em 27/12/2026
 
 Os identificadores de pessoa, grupo de cobrança, lote e casa independente permanecem separados. O número pesquisado é comparado com os lotes do grupo financeiro. O vínculo de consulta fica identificado na ficha e não dá titularidade. A resolução do mapa exige correspondência inequívoca com os dados autorizados da sessão. Os dados pessoais são consultados ao abrir a pessoa, sem ampliar a resposta pública do mapa. O estado de uso pelo ícone é restrito à administração técnica.
 
@@ -7,6 +7,8 @@ A prévia usa o cálculo já existente em uma cópia do cadastro, numa competên
 A migração supabase/cadastro_unificado_133.sql depende de editar_conferencia_130.sql. A função pública usa os privilégios de quem chama e a função interna exige outro administrador e valida o vínculo. Retorna somente revisão, data e estado da conferência. Reutiliza a rotina existente de gravação. O gatilho de lotes utiliza a auditoria atual.
 
 Para reverter a interface, restaurar os arquivos da versão anterior inclusive o cache. Caso seja necessário desfazer a migração, registrar antes quais objetos já existiam. Remover apenas as funções novas, primeiro a pública e depois a interna. Desfazer o gatilho somente se foi criado por esta migração e houver cobertura de auditoria. Preservar todos os registros de histórico.
+
+Na implantação, as funções e o gatilho novos ainda não existiam. A migração foi aplicada antes da liberação da interface. As verificações de acesso e de integridade estão em TESTES_DE_HOMOLOGACAO.md.
 
 ## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 

@@ -1,8 +1,10 @@
-## 0.3.133 · Cadastro unificado de pessoas e lotes · Em homologação
+## 0.3.133 · Cadastro unificado de pessoas e lotes · Publicada em 27/12/2026
 
 Em Pessoas, a busca por nome, familiar, cargo ou lote abre a ficha do grupo. Nela, é possível percorrer os lotes, consultar vínculos e abrir faturas, pagamentos, leituras e energia solar. Pela lista de lotes ou pelo mapa, a administração chega à mesma ficha. O mapa comunitário mantém as informações já compartilhadas e oferece “Meu cadastro” no vínculo da própria conta.
 
 A administração também pode partir de Leituras, Recebimentos e Débitos. A prévia mostra os efeitos das alterações relevantes antes de salvar. A alteração cadastral não lança pagamentos e não emite faturas.
+
+A [revisão 46](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/46) foi liberada para todos os perfis na [publicação nº 175](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52184412191), revisão d9c0cce. Permanecem os limites de acesso de cada perfil. O aplicativo oficial confirmou a versão 0.3.133 após Mais → Verificar atualização.
 
 ## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 

@@ -1,6 +1,10 @@
-## 0.3.133 · Cadastro unificado de pessoas e lotes · Em homologação
+## 0.3.133 · Cadastro unificado de pessoas e lotes · Publicada em 27/12/2026
 
-A [validação nº 80](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52172172358) passou com 520 testes, nenhum ignorado e nenhuma falha. No navegador, a demonstração usou dados fictícios em 320 e 390 px. A busca exata, a navegação da pessoa ao lote e ao resumo, a edição com prévia, a volta com filtro, a reabertura e a preservação de leituras e observações pendentes foram verificadas. No banco isolado foram testadas a reaplicação da migração, as permissões de consulta e a auditoria da alteração de lote.
+A [validação final nº 81](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52172519917) passou com 520 testes, nenhum ignorado e nenhuma falha. No navegador, a demonstração usou dados fictícios em 320 e 390 px. A busca exata, a navegação da pessoa ao lote e ao resumo, a edição com prévia, a volta com filtro, a reabertura e a preservação de leituras e observações pendentes foram verificadas. No banco isolado foram testadas a reaplicação da migração, as permissões de consulta e a auditoria da alteração de lote.
+
+O navegador também confirmou que cancelar a prévia preserva a taxa e a fatura. A migração cadastro_unificado_133 foi aplicada. Em transação somente de leitura foram verificados bloqueio para conta comum, autorização do administrador e recusa de vínculo incorreto. A consulta anônima permanece bloqueada e o gatilho de auditoria dos lotes está ativo. A comparação de 12 tabelas antes e depois confirmou a preservação dos dados cadastrais e financeiros.
+
+No ambiente oficial, a administração localizou pela busca numérica a ficha com dois lotes, conferiu a distinção entre lote construído e vazio e abriu o detalhe com Editar lote. O retorno restaurou a ficha conjunta. Sem edição de dados reais. A verificação em aparelhos físicos continua separada.
 
 Roteiro de homologação em cópia de teste, sem enviar convites ou efetuar baixas reais
 

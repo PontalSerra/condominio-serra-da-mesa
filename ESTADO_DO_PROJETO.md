@@ -1,8 +1,10 @@
-## 0.3.133 · Cadastro unificado de pessoas e lotes · Em homologação
+## 0.3.133 · Cadastro unificado de pessoas e lotes · Publicada em 27/12/2026
 
-Melhoria em revisão no [rascunho 46](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/46). O cadastro reúne as consultas sem consolidar contas independentes. A versão em uso permanece a 0.3.132. Nenhuma migração ou edição de moradores na base real nesta etapa.
+A [revisão 46](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/46) foi liberada para todos os perfis na [publicação nº 175](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52184412191), revisão d9c0cce. Permanecem os limites de acesso de cada perfil. O aplicativo oficial confirmou a versão 0.3.133 após Mais → Verificar atualização.
 
-Antes de liberar, validar em ambiente isolado as permissões, o retorno a partir do mapa e a edição em celular. Conferir backup e restauração, obter autorização para implantação, aplicar a migração com as dependências verificadas e só então liberar a interface. Após publicar, conferir a versão no aparelho e a atualização do aplicativo instalado.
+A migração cadastro_unificado_133 foi aplicada. Em transação somente de leitura foram verificados bloqueio para conta comum, autorização do administrador e recusa de vínculo incorreto. A consulta anônima permanece bloqueada e o gatilho de auditoria dos lotes está ativo. A comparação de 12 tabelas antes e depois confirmou a preservação dos dados cadastrais e financeiros.
+
+No ambiente oficial, a administração localizou pela busca numérica a ficha com dois lotes, conferiu a distinção entre lote construído e vazio e abriu o detalhe com Editar lote. O retorno restaurou a ficha conjunta. Sem edição de dados reais. A verificação em aparelhos físicos continua separada.
 
 ## 0.3.132 · Revisão da usabilidade · Publicada em 27/12/2026
 
