@@ -12,6 +12,7 @@ const server=createServer(async(req,res)=>{
   if(path==='/vendor/supabase.js'){
    res.setHeader('content-type','text/javascript');res.end(`
     export function createClient(){
+     if(window.__offlineRonda)return window.__offlineRonda;
      window.__authCalls=[];
      return {auth:{
       getSession:async()=>({data:{session:location.hash.includes('type=recovery')?{user:{id:'test',email:'pessoa@example.invalid'}}:null}}),
@@ -35,6 +36,60 @@ try{
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  const origin='http://127.0.0.1:'+server.address().port;
  await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ // Cache/PWA e IndexedDB reais em uma sessão separada. A fila só usa um serviço fictício.
+ const cold=await browser.newContext({serviceWorkers:'allow',viewport:{width:360,height:800}});
+ try{
+  await cold.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+  const setup=await cold.newPage();
+  await setup.goto(origin+'/convite.html');
+  await setup.evaluate(async()=>{
+   const reg=await navigator.serviceWorker.register('/sw.js');
+   await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Cache da ronda não instalado · '+reg.installing?.state)),20000))]);
+   const {routeSave,queueSave}=await import('/ronda-local.js');
+   const user='coleta-132',period='2027-02';
+   const target={meter_id:'agua',kind:'water',code:'teste',lot_number:'999',label:'Água · Lote 999'};
+   localStorage.setItem('pontal_ronda_offline_account',user);
+   await routeSave({user,period,targets:[target]});
+   const canvas=document.createElement('canvas');
+   const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg'));
+   await queueSave({user,period,id:'foto-132',meter:'agua',captured:new Date().toISOString(),offset:180,blob});
+  });
+  await setup.close();
+  await cold.addInitScript(()=>{
+   window.transfers={uploads:0,confirms:0};
+   window.__offlineRonda={
+    auth:{getUser:async()=>({data:{user:{id:'coleta-132'}}}),onAuthStateChange:()=>({})},
+    rpc:async(name,params)=>{
+     if(!navigator.onLine)throw Error('Sem internet');
+     if(name==='pontal_ronda_receive'){
+      if(params.p_id!=='foto-132'||params.p_meter!=='agua')throw Error('Item inesperado');
+      if(params.p_confirm)window.transfers.confirms++;
+      return {data:{received:!!window.transfers.confirms,path:'teste.jpg'}};
+     }
+     if(name==='pontal_ronda_feed')return {data:{period:'2027-02',round:true,targets:[{meter_id:'agua',kind:'water',lot_number:'999',label:'Água',photo:{received_at:new Date().toISOString()}}]}};
+     if(name==='pontal_ronda_meter_ids')return {data:[]};
+     throw Error('Chamada não prevista '+name);
+    },
+    storage:{from:()=>({upload:async(path,blob)=>{
+     if(!navigator.onLine||!blob?.size||path!=='teste.jpg')throw Error('Upload inesperado');
+     window.transfers.uploads++;return {};
+    }})}
+   };
+  });
+  await cold.setOffline(true);
+  const revisit=await cold.newPage();
+  revisit.setDefaultTimeout(10000);
+  revisit.on('pageerror',e=>console.error('Retorno da ronda',e.message));
+  await revisit.goto(origin+'/',{waitUntil:'domcontentloaded'});
+  await revisit.getByText('Envio pendente',{exact:true}).waitFor();
+  assert.equal(await revisit.evaluate(()=>navigator.onLine),false);
+  assert.deepEqual(await revisit.evaluate(()=>window.transfers),{uploads:0,confirms:0});
+  await cold.setOffline(false);
+  await revisit.getByText('Ronda enviada',{exact:true}).waitFor();
+  assert.equal(await revisit.evaluate(async()=> (await (await import('/ronda-local.js')).queueGet('coleta-132','2027-02')).length),0);
+  assert.deepEqual(await revisit.evaluate(()=>window.transfers),{uploads:1,confirms:1});
+  console.log('24.5 · PWA reaberto sem rede após fechar a página, uma foto confirmada e fila vazia após reconexão.');
+ }finally{await cold.close();}
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const code='a'.repeat(64);

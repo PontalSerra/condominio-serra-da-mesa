@@ -4755,7 +4755,7 @@ async function loadDirectory(){
   status.textContent=(total?total+(total===1?' indicação':' indicações'):'Nenhuma indicação encontrada')+(finished?'.':' entre as já carregadas. Consulte as anteriores abaixo.');
  }
  form.oninput=filter;form.onsubmit=e=>{e.preventDefault();e.stopPropagation();filter();};
- form.onreset=()=>queueMicrotask(filter);
+ form.onreset=event=>{event.preventDefault();form.elements.trade.value='';form.elements.area.value='';filter();form.elements.trade.focus();};
  async function next(){
   if(!valid()||more.disabled||finished)return;
   more.disabled=true;status.textContent='Consultando indicações…';
