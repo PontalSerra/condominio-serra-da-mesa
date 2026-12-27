@@ -1,3 +1,9 @@
+## 0.3.131 · Pontal em 2150 e busca de convites em revisão · 27/12/2026
+
+O roteiro de iluminação verifica o enquadramento da pescaria no Início, no Painel e em A+, o espaço para os controles, a troca entre dia e noite e a ausência da imagem na impressão. O roteiro de acesso inclui a tela de entrada e a ronda. A validação usa dados de demonstração, seis larguras de 320 a 1366 px e três tamanhos de texto no painel, no início e nas preferências. A conferência em aparelhos físicos permanece separada.
+
+Reproduzida a falta de resultado para “adicionar familiar” na 0.3.130. O teste de regressão em tests/experiencia.test.js passou na revisão com a correção. O roteiro scripts/test-access-browser.mjs exercita os resultados no Início e em Mais com titular habilitado, administração, familiar, acesso de consulta e instalação sem suporte a convites. Verificar a limpeza da busca, a ausência de atalhos indevidos e a leitura em seis larguras e três tamanhos de letra. Na avaliação de campo, cancelar antes de gerar o código.
+
 ## 0.3.130 · Temas e prioridades da fase 5.3 · Publicada em 27/12/2026
 
 A [validação nº 69](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52056717768) executou 481 testes, todos aprovados, sem exclusões. A verificação da sintaxe, a geração do aplicativo e os três roteiros do navegador no GitHub também passaram. O conteúdo integrado em `a0c83e5` é idêntico ao da revisão testada.

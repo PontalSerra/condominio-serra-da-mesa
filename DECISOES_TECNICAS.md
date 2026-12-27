@@ -1,3 +1,9 @@
+## 0.3.131 · Pontal em 2150 e busca de convites em revisão · 27/12/2026
+
+O tema Futurístico usa um WebP de 1536 × 1024 com dois panoramas. O celular aproxima a cena da canoa e preserva a linha de pesca. A folha futuro.css se aplica apenas na tela. A prévia avulsa incorpora o WebP. O cache pontal-serra-app-v03131 inclui 157 recursos e verifica a integridade da imagem e da folha de estilo. Os antigos desenhos em SVG deixaram o pacote de instalação.
+
+O filtro e o rótulo do atalho usam a mesma função de reconhecimento. As ações adicionar, incluir e cadastrar precisam estar associadas a um vínculo. Assim, a busca por “adicionar atalho” continua levando à instalação. A permissão depende do cadastro ativo selecionado e do perfil. Sem alteração de banco. A reversão da interface deve restaurar o pacote e o cache da 0.3.130.
+
 ## 0.3.130 · Temas e prioridades da fase 5.3 · Publicada em 27/12/2026
 
 O pacote publicado usa o cache `pontal-serra-app-v03130`, com 158 recursos. A instalação confere os arquivos antes da ativação. A versão anterior pode continuar em uma janela aberta até a atualização. Não há etapa de migração de banco nesta entrega.

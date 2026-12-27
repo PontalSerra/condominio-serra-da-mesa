@@ -122,6 +122,15 @@ try{
  await mobile.route('**/app.js',async route=>{
   const body=await readFile(new URL('app.js',root),'utf8');
   await route.fulfill({contentType:'text/javascript',body:body+`
+   window.invitationMenu=(profile,compact)=>{
+    const admin=profile==='admin';
+    role=admin?'admin':'owner';workingProfile=profile==='family'?'family':null;
+    release0316=profile!=='legacy';
+    ownerships=[{owner_id:currentOwnerId,can_manage:profile!=='readonly'}];
+    const host=document.querySelector('#app');
+    host.innerHTML='<div class="shell '+(admin?'':'resident-shell')+'"><aside class="sidebar"></aside><main class="main">'+residentMenu(navItems(),compact)+'</main></div>';
+    setupSearch(host);
+   };
    window.startFixture=()=>{
     role='owner';currentOwnerId='o';remoteUser={id:'fake'};active='inicio';
     store=freshDemo();for(const key of TABLES)store[key]??=[];
@@ -134,6 +143,30 @@ try{
  });
  await mobile.goto(origin+'/index.html');
  await mobile.locator('#login-form').waitFor();
+ // Prévia da ronda sem conta, câmera ou leitura real. Usar os mesmos cabeçalhos do aplicativo.
+ const initial=await mobile.evaluate(()=>({...document.documentElement.dataset}));
+ for(const selector of ['.login-box','.round-heading']){
+  if(selector==='.round-heading')await mobile.evaluate(async()=>{
+   const {collectorHome}=await import('./ronda.js');
+   document.querySelector('#app').innerHTML=collectorHome({ready:false,demo:true});
+  });
+  for(const width of [320,360,390,430,768,1366]){
+   await mobile.setViewportSize({width,height:844});
+   for(const lighting of ['day','night']){
+    const fits=await mobile.locator(selector).evaluate((el,lighting)=>{
+     Object.assign(document.documentElement.dataset,{theme:'future',lighting});
+     const panorama=getComputedStyle(el,'::before');
+     return panorama.backgroundImage.includes('/assets/futuro/pontal-2150.webp')&&
+      parseFloat(panorama.height)>0&&parseFloat(panorama.width)<=el.clientWidth+1&&
+      document.documentElement.scrollWidth<=innerWidth+1;
+    },lighting);
+    assert.ok(fits,'Capa em '+selector+' '+width+' '+lighting);
+   }
+  }
+ }
+ await mobile.setViewportSize({width:390,height:844});
+ await mobile.evaluate(initial=>Object.assign(document.documentElement.dataset,initial),initial);
+ console.log('24 verificações da pescaria na entrada e na ronda, de dia e à noite.');
  await mobile.evaluate(()=>window.startFixture());
  const setup=mobile.locator('.phone-setup');
  assert.equal(await setup.locator('[data-action=finish-setup]').count(),0);
@@ -179,6 +212,40 @@ try{
  assert.equal(await chosen.count(),0);
  await mobile.locator('[data-map-mine]').click();
  assert.equal(await chosen.count(),1);
+ // Critério 04.3. Usar os menus da sessão fictícia sem acionar a emissão.
+ for(const width of [320,360,390,430,768,1280]){
+  await mobile.setViewportSize({width,height:844});
+  await mobile.evaluate(()=>{
+   for(const profile of ['owner','admin','family','readonly','legacy']){
+    const expected=profile==='owner'?'pessoal':profile==='admin'?'cadastros':null;
+    for(const compact of [true,false]){
+     window.invitationMenu(profile,compact);
+     const host=document.querySelector('#app'),input=host.querySelector('#resident-search');
+     for(const size of ['normal','grande','maior']){
+      document.documentElement.dataset.texto=size;
+      for(const term of ['adicionar familiar','incluir um dependente','cadastrar coproprietária','convite']){
+       input.value=term;
+       input.dispatchEvent(new Event('input',{bubbles:true}));
+       const hits=host.querySelectorAll('[data-entry]:not([hidden])');
+       const info=[profile,compact?'Início':'Mais',innerWidth,size,term].join(' · ');
+       if(!expected){
+        if(hits.length||host.querySelector('#search-status').hidden)throw Error('Opção sem permissão · '+info);
+        continue;
+       }
+       const item=hits[0];
+       if(hits.length!==1||item.dataset.id!==expected||!item.getClientRects().length)throw Error('Destino incorreto · '+info);
+       if(expected==='pessoal'&&(!item.textContent.includes('Convidar pessoa')||item.dataset.action!=='personalprofile'))throw Error('Ação incorreta · '+info);
+       if(expected==='cadastros'&&item.dataset.action!=='nav')throw Error('Ação administrativa incorreta · '+info);
+       if(item.scrollWidth>item.clientWidth+2||item.getBoundingClientRect().right>innerWidth+2)throw Error('Corte do convite · '+info);
+      }
+      host.querySelector('[data-clear-search]').click();
+      if(input.value||host.querySelector('[data-id=pessoal]')?.textContent.includes('Convidar pessoa'))throw Error('Limpeza da busca');
+     }
+    }
+   }
+  });
+ }
+ console.log('04.3 · 720 buscas no Início e em Mais com perfis fictícios, seis larguras e três tamanhos de letra.');
  await mobile.close();
  const demo=await context.newPage();
  demo.on('pageerror',e=>console.error('Demonstração:',e.message));
@@ -260,3 +327,6 @@ try{
  assert.deepEqual(errors,[]);
  console.log('Convite, cadastro, confirmação, retorno, conta de leitura, recuperação e guia validados com autenticação fictícia.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
+
+// Na validação contínua, testar também a apresentação do Início e do A+ nos dois perfis.
+if(process.env.CI)await import('./test-iluminacao-browser.mjs');

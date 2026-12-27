@@ -34,3 +34,21 @@ test('04.3 · convite leva ao cadastro certo e respeita o acesso do perfil',()=>
  for(const key of ['owner','person','online','canInvite'])assert.match(menu([],{...opts,[key]:false}),/data-can-invite="false"/);
  for(const term of ['iluminação','modo noturno','automática','diurna','robôs','futurista','futurístico'])assert.ok(matches('tema','Tema do aplicativo',term));
 });
+
+test('04.3 · adicionar familiar encaminha ao convite apenas quando permitido',()=>{
+ const terms=['adicionar familiar','Adicionar um familiar','Como adicionar uma familiar?',
+  'quero incluir meu dependente','CADASTRAR COPROPRIETÁRIA','incluir familiares','adicionar uma pessoa autorizada'];
+ for(const term of terms){
+  const destinations=(admin,canInvite)=>[
+   ['pessoal','Meu cadastro'],['cadastros','Pessoas'],['instalar','Colocar na tela inicial'],['faturas','Faturas']
+  ].filter(([id,label])=>matches(id,label,term,{admin,canInvite})).map(([id])=>id);
+  assert.deepEqual(destinations(false,true),['pessoal'],term);
+  assert.deepEqual(destinations(true,false),['cadastros'],term);
+  assert.deepEqual(destinations(false,false),[],term);
+ }
+ for(const term of ['adicionar atalho','cadastrar telefone','adicionar despesa familiar','incluir telefone de familiar']){
+  assert.equal(matches('pessoal','Meu cadastro',term,{canInvite:true}),false,term);
+ }
+ assert.ok(matches('instalar','Colocar na tela inicial','adicionar atalho',{canInvite:true}));
+ assert.ok(matches('pessoal','Meu cadastro','meus dados'));
+});
