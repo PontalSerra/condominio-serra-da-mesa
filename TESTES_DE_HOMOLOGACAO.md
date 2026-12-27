@@ -1,3 +1,7 @@
+## 0.3.132 · Revisão da usabilidade · Em homologação em 27/12/2026
+
+Testes previstos com dados sintéticos em Node, banco PGlite, Chromium em 320, 360, 390, 430, 768 e 1366 pixels e três tamanhos de texto. Abrir o Pix e rever o saldo, incluir fornecedor sem perder a conta, buscar uma indicação na página seguinte, revisar o cadastro e conferir filtros. Ensaiar restauração em instância independente e retorno da ronda após perda de rede.  Nenhuma cobrança, mensagem, votação ou operação real faz parte da validação. Ver [escopo e pendências](AUDITORIA_USABILIDADE_0_3_132.md).
+
 ## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 
 A [validação nº 71](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52100305735) aprovou os 482 testes, a geração, 1.296 verificações de tela, 24 verificações na entrada e na ronda e 720 buscas simuladas. O menor contraste em 1.280 medições sobre fundos sólidos foi 5,91 para 1. Não há diferenças de arquivo entre o pacote testado e o integrado. O aplicativo foi atualizado da 0.3.130 para a 0.3.131 no navegador. Conferidas as duas capas e o resultado Pessoas na busca por “adicionar familiar” em Início e Mais na administração. Restauradas as escolhas anteriores sem emitir convites.

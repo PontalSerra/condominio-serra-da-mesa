@@ -265,6 +265,23 @@ try{
  await demo.route('**/app.js',async route=>{
   const body=await readFile(new URL('app.js',root),'utf8');
   await route.fulfill({contentType:'text/javascript',body:body+`
+   window.checkAdmin=async task=>{
+    hideModal();role='admin';store.finance_suppliers||=[];
+    if(task==='supplier')return openFinancialAction('finance-new','payable');
+    if(task==='notes'){
+     store.improvement_notes=[1,2].map(n=>({id:'t'+n,user_id:'DEMO',title:'Teste '+n,note_number:n+100,problem:'Exemplo',status:n===1?'pending':'in_progress',created_at:'2026-12-24'}));
+     return showNotes();
+    }
+    if(task==='directory'){
+     store.professionalReferrals=Array.from({length:51},(_,i)=>({id:'u'+i,name:'Serviço '+i,trade:i===50?'Elétrica':'Pintura',area:'Goiás',phone:'00000000000'}));
+     showModal('Teste','<div id="professional-directory"></div>');return loadDirectory();
+    }
+    if(task==='profile'){
+     const {profileForm,bindPortrait}=await import('./cadastro-pessoal.js');
+     const dialog=showModal('Cadastro',profileForm({},{h,lots:['4','5'],principal:true,demo:true}));
+     bindPortrait(dialog.querySelector('form'));
+    }
+   };
    window.firstResident=(cancel=false)=>{
     role='owner';currentOwnerId=store.owners[0].id;active='dashboard';
     store.payment_adjustments=cancel?[{id:'aj',owner_id:'o',payment_id:'p',kind:'cancel',effective_on:'2026-11-22',amount:90}]:[];
@@ -308,6 +325,9 @@ try{
  await selection.locator('[type=submit]').click();
  const pix=demo.locator('.payment-selection');
  await pix.locator('summary').click();
+ await pix.locator('[data-check-balance]').click();
+ await pix.getByText(/Não repita o pagamento/).waitFor();
+ assert.equal(await demo.locator('.payment-selection').count(),1);
  for(const width of [320,360,390,430,768,1280]){
   await demo.setViewportSize({width,height:844});
   for(const size of ['normal','grande','maior']){
@@ -323,10 +343,58 @@ try{
  await demo.locator('[data-action=invoice][data-id=a2]').click();
  assert.equal(await demo.locator('#modal-root [data-action=paydebt]').count(),0);
  assert.equal(await demo.locator('.invoice-action [data-action=paymentreceipt]').count(),1);
+ await demo.evaluate(()=>window.checkAdmin('supplier'));
+ const account=demo.locator('#finance-entry-form');
+ await account.locator('[name=description]').fill('Reparo de teste');
+ await account.locator('[name=amount]').fill('74.28');
+ await account.locator('[data-action=finance-inline-supplier]').click();
+ await demo.locator('#finance-supplier-form [name=name]').fill('Fornecedor fictício');
+ await demo.locator('#finance-supplier-form [type=submit]').click();
+ await account.waitFor();
+ assert.equal(await account.locator('[name=description]').inputValue(),'Reparo de teste');
+ assert.equal(await account.locator('[name=amount]').inputValue(),'74.28');
+ assert.equal(await account.locator('[name=supplier_id] option:checked').textContent(),'Fornecedor fictício');
+ await demo.evaluate(()=>window.checkAdmin('directory'));
+ const directory=demo.locator('#professional-directory');
+ await directory.locator('[name=trade]').fill('eletrica');
+ await directory.locator('[name=area]').fill('goias');
+ await directory.locator('[data-directory-more]').click();
+ await directory.getByText('Serviço 50',{exact:true}).waitFor();
+ assert.equal(await directory.locator('article:visible').count(),1);
+ await directory.getByRole('button',{name:'Limpar busca'}).click();
+ await demo.waitForFunction(()=>document.querySelectorAll('[data-directory-items]>article:not([hidden])').length===51);
+ await demo.evaluate(()=>window.checkAdmin('notes'));
+ await demo.locator('[data-note-id=t2] [data-prioritize]').click();
+ await demo.locator('[data-note-priority]').selectOption('high');
+ assert.match(await demo.locator('[data-note-list]').innerText(),/Nº 102/);
+ assert.doesNotMatch(await demo.locator('[data-note-list]').innerText(),/Nº 101/);
+ await demo.evaluate(()=>window.checkAdmin('notes'));
+ assert.equal(await demo.locator('[data-note-id]').first().getAttribute('data-note-id'),'t2');
+ await demo.locator('[data-note-filter]').selectOption('pending');
+ assert.equal(await demo.locator('[data-note-id]:visible').count(),1);
+ await demo.evaluate(()=>window.checkAdmin('profile'));
+ await demo.locator('#profile-phone').fill('00000000000');
+ await demo.locator('[name=address_street]').fill('Rua Exemplo');
+ await demo.locator('[name=address_number]').fill('12');
+ await demo.locator('[data-review-edit=phone]').click();
+ assert.equal(await demo.evaluate(()=>document.activeElement.id),'profile-phone');
+ assert.match(await demo.locator('.profile-review').innerText(),/Rua Exemplo, 12/);
+ assert.match(await demo.locator('.profile-review').innerText(),/4, 5/);
+ for(const width of [320,360,390,430,768,1366]){
+  await demo.setViewportSize({width,height:844});
+  for(const size of ['normal','grande','maior']){
+   await demo.evaluate(s=>document.documentElement.dataset.texto=s,size);
+   assert(await demo.locator('.profile-review').evaluate(el=>el.scrollWidth<=el.clientWidth+3),'Revisão excede a tela '+width+' '+size);
+  }
+ }
+ console.log('0.3.132 · retorno do Pix, fornecedor, indicações anteriores, prioridade e revisão do cadastro validados.');
  await demo.close();
  assert.deepEqual(errors,[]);
  console.log('Convite, cadastro, confirmação, retorno, conta de leitura, recuperação e guia validados com autenticação fictícia.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 
 // Na validação contínua, testar também a apresentação do Início e do A+ nos dois perfis.
-if(process.env.CI)await import('./test-iluminacao-browser.mjs');
+if(process.env.CI){
+ await import('./test-iluminacao-browser.mjs');
+ await import('./test-ronda-browser.mjs');
+}

@@ -75,7 +75,7 @@ function resultText(item, h) {
   return `${results[totals.status]} · ${h(totals.yes)} a favor · ${h(totals.no)} contra · ${h(totals.abstain)} abstenções · ${h(totals.present)} de ${h(totals.eligible)} participantes`;
 }
 
-function deliberationCard(item, { h, fmtDate, admin, hideOwnVote = false }) {
+function deliberationCard(item, { h, fmtDate, admin, represented = false, hideOwnVote = false }) {
   const id = h(item.id);
   const open = openNow(item);
   const title = item.kind === 'poll' ? 'Enquete consultiva' : item.title;
@@ -89,6 +89,7 @@ function deliberationCard(item, { h, fmtDate, admin, hideOwnVote = false }) {
     <p><strong>${resultText(item, h)}</strong></p>
     ${item.minutes_ref ? `<p>Ata: ${h(item.minutes_ref)}</p>` : ''}
     ${item.effective_on ? `<p>Vigência registrada: ${h(fmtDate(item.effective_on))}</p>` : ''}
+    ${!hideOwnVote&&open&&!item.my_seats?.length?`<p class="note">${represented?'Seu cadastro indica outra pessoa para representar o grupo.':'Esta conta tem acesso para consulta nesta votação.'} Em caso de dúvida, peça à administração a conferência do lote e do representante. Não informe sua escolha.</p>`:''}
     ${hideOwnVote ? '' : item.my_seats.map(seat => seat.receipt
       ? `<p>${h(seat.name)} · ${h(voteLabels[seat.vote])} · Comprovante <code>${h(seat.receipt)}</code></p>`
       : open ? button('govvote', `Registrar manifestação — ${h(seat.name)}`, id + ':' + h(seat.owner_id)) : '').join('')}
@@ -237,14 +238,15 @@ export function governanceView(view, data, opts) {
 
   const projects = entries.filter(item => item.kind !== 'statute');
   const sections = [
-    ['Apresentados e em votação', projects.filter(item => !item.closed_at)],
+    ['Apresentados e em votação', projects.filter(openNow)],
+    ['Aguardando apuração', projects.filter(item=>!item.closed_at&&!openNow(item))],
     ['Projetos aprovados', projects.filter(item => item.result?.status === 'approved')],
     ['Outros resultados', projects.filter(item => item.closed_at && item.result?.status !== 'approved')],
   ];
   return `<section class="card"><div class="sect"><h2>Projetos e enquetes</h2>
     <div class="actions">${admin && data.available ? button('govopen', 'Apresentar projeto', 'project') + button('govopen', 'Nova enquete', 'poll') : ''}</div></div>
     ${notice}${demo ? '<p class="note">Registros de demonstração salvos neste navegador.</p>' : ''}
-    ${sections.map(([title, items]) => `<h3>${title}</h3>${items.length ? items.map(item => deliberationCard(item, opts)).join('') : '<p class="muted">Nenhum registro.</p>'}`).join('')}</section>`;
+    ${sections.map(([title, items]) => `<h3>${title}</h3>${items.length ? (title==='Aguardando apuração'?(admin?'<p>Confira a ata e use Encerrar e apurar em cada proposta.</p>':'<p>A administração deve encerrar a contagem e publicar o resultado.</p>'):'')+items.map(item => deliberationCard(item, opts)).join('') : '<p class="muted">Nenhum registro.</p>'}`).join('')}</section>`;
 }
 
 export function reviewDecisionContext(reviews, audits, id) {
@@ -354,7 +356,10 @@ export function governanceForm(action, subject, { h, accounts = [], syndicLots =
   const hiddenId = `<input type="hidden" name="entry" value="${h(item.id)}">`;
   if (action === 'govclose') {
     return `<form id="governance-form" data-operation="close">${hiddenId}
-      <p>${h(item.title)}</p>${field('Referência à ata', `<input name="minutes" maxlength="500" ${item.kind === 'poll' ? '' : 'required'}>`)}
+      <h3>Confira o que os moradores verão</h3>
+      <strong>${h(item.title)}</strong><p class="community-text">${h(item.body||'')}</p>
+      <p>O resultado será calculado ao encerrar. A referência da ata ficará visível para quem consulta esta proposta. Os votos individuais ficam fora deste resumo.</p>
+      ${field('Referência à ata', `<input name="minutes" maxlength="500" ${item.kind === 'poll' ? '' : 'required'}>`)}
       ${statute ? field('Data de vigência registrada em ata, se o Estatuto for aprovado', '<input name="effective" type="date">') : ''}
       ${submit('Apurar e guardar resultado')}</form>`;
   }

@@ -498,7 +498,7 @@ async function backup(sb,data,divisor){
  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(table),'Leituras');
  files.push({name:'Leituras.xlsx',bytes:writePontalWorkbook(book,XLSX)});
  const zip=URL.createObjectURL(photoZip(files)),a=document.createElement('a');
- a.href=zip;a.download='Pontal_Ronda_'+data.period+'.zip';a.click();
+ a.href=zip;a.download=roundArchiveName(data);a.click();
  setTimeout(()=>URL.revokeObjectURL(zip),3000);
 }
 
@@ -541,8 +541,28 @@ export function meterSetup(feed){
  return {total:positions.length,missing};
 }
 
+export function roundArchiveName(data){
+ const published=data.round?.published_at;
+ const stage=published?'publicada_'+new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(published)):'antes_da_publicacao';
+ return 'Pontal_Ronda_'+data.period+'_'+stage+'.zip';
+}
+export function roundPhotoState(t){
+ if(t.absence_reason)return 'excused';
+ if(!t.photo?.received_at)return 'missing';
+ return !t.photo.reviewed_at?'unchecked':'checked';
+}
+export function roundAudience(targets){
+ const visible=targets.filter(t=>t.photo?.reviewed_at&&t.photo.received_at&&!t.photo.deleted_at&&!t.photo.retired_at&&!t.absence_reason);
+ const lotPhotos=visible.filter(t=>t.lot_number!=null&&String(t.lot_number).trim()&&individualMeter(t));
+ const rows=sortTargets(lotPhotos).map(t=>`<li>Lote ${h(t.lot_number)} · ${h(kinds[t.kind])} · Só contas vinculadas a este lote e administração</li>`);
+ const common=visible.filter(t=>!lotPhotos.includes(t));
+ return `<p>Fotos de ${lotPhotos.length} medidor(es) de lote. Cada morador verá apenas as fotos aprovadas dos lotes a que tem acesso, por 30 dias. A permissão de coletar fotos, por si só, não dá acesso às fotos publicadas.</p>
+  ${rows.length?'<ul>'+rows.join('')+'</ul>':'<p>Nenhuma foto individual será exibida.</p>'}
+  ${common.length?'<p>Somente administração · '+common.map(t=>h(t.label||kinds[t.kind])).join(', ')+'</p>':''}
+  <p>As fotos sem conferência e as ausências justificadas não são publicadas.</p>`;
+}
 export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,divisorAgua=()=>null}){
- let feed,pane='review';
+ let feed,pane='review',photoFilter='all';
  const get=async()=>{
   const data=await rpc(sb,'feed',{p_period:period||null});
   if(data.targets.some(t=>t.photo)){
@@ -560,6 +580,11 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
   const active=feed.targets.filter(t=>!t.absence_reason);
   const received=active.filter(t=>t.photo?.received_at).length, reviewed=active.filter(t=>t.photo?.reviewed_at).length;
   const {total,missing}=meterSetup(feed);
+  const visibleTargets=feed.targets.filter(t=>photoFilter==='all'||roundPhotoState(t)===photoFilter);
+  const filters=[['all','Todos'],['missing','Sem foto'],['unchecked','A conferir']].map(([key,label])=>{
+   const count=feed.targets.filter(t=>key==='all'||roundPhotoState(t)===key).length;
+   return button('filter',label+' ('+count+')',key,key===photoFilter?'primary':'outline');
+  }).join('');
   const setup=!r&&missing.length?`<section class="meter-setup"><h3>Preparar a primeira ronda</h3>
    <p>${total-missing.length} de ${total} posições conferidas. Indique onde há medidor, inclusive nos lotes vazios. A série pode ser confirmada na primeira foto.</p>
    <p>Próximo cadastro · <strong>${h(missing[0].label)}</strong></p>
@@ -585,8 +610,10 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
     ${r.applied_at&&!r.published_at?button('publish','Publicar fotos aos moradores','','primary'):''}
     ${expiry?`<p class="note ${expiry-Date.now()<604800000?'alert':''}">${expiry>Date.now()?'Fotos disponíveis até '+h(datestr(expiry))+' (Brasília). Baixe o backup antes do prazo.':'Prazo das fotos encerrado. O histórico numérico permanece disponível.'}</p>`:''}
     ${button('backup','Baixar backup do mês')}${button('refresh','Atualizar ronda')}
+    <div class="actions" aria-label="Filtrar fotos">${filters}</div>
+    ${visibleTargets.length?'':'<p role="status">Nenhum medidor neste filtro. Use Todos para voltar.</p>'}
     <div class="table-wrap report-scroll"><table><thead><tr><th>Medidor</th><th>Foto e captura</th><th>Leituras</th><th>Conferência</th></tr></thead><tbody>
-    ${sortTargets(feed.targets).map(t=>{
+    ${sortTargets(visibleTargets).map(t=>{
      const f=t.photo,retained=f?.received_at&&!f.deleted_at&&(!expiry||expiry>Date.now());
      return `<tr><td><strong>${h(t.label)}</strong><small>${h(t.lot_number?'Lote '+t.lot_number:kinds[t.kind])}</small></td>
       <td>${retained?button('photo','Ampliar foto',t.meter_id,'sm outline'):t.absence_reason?'Ausência justificada':f?.received_at?'Prazo encerrado':f?'Envio pendente':'Aguardando foto'}${f?`<small>Captura ${h(capturedTime(f))} · ${h(f.captured_name||f.captured_by)}</small>`:''}</td>
@@ -615,6 +642,9 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
  mount(host,async(action,id)=>{
   const target=feed.targets.find(t=>t.meter_id===id);
   const meter=feed.meters.find(m=>m.id===id);
+  if(action==='filter'&&['all','missing','unchecked'].includes(id)){
+   photoFilter=id;render();host.querySelector('[data-ronda="filter"][data-id="'+id+'"]')?.focus();return;
+  }
   if(action==='pane'){pane=id;render();}
   if(action==='cancel'){render();}
   if(action==='refresh'){await refresh();}
@@ -725,7 +755,13 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
     await transfer('apply',snapshot);await onApplied?.();
    },preview.submitLabel);
   }
-  if(action==='publish'&&confirm('Publicar as fotos aprovadas de '+feed.period.split('-').reverse().join('/')+' para os moradores vinculados por 30 dias?')){await transfer('publish');await refresh();}
+  if(action==='publish'&&feed.round?.applied_at&&!feed.round.published_at){
+   const month=feed.period;
+   form('Conferir fotos · '+h(month.split('-').reverse().join('/')),roundAudience(feed.targets),async()=>{
+    if(feed.period!==month||feed.round.published_at)throw Error('A ronda mudou. Confira novamente.');
+    await transfer('publish');
+   },'Publicar fotos por 30 dias');
+  }
  });
  await refresh();
 }

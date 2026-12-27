@@ -127,8 +127,8 @@ test('piloto respeita a janela, separa visitas de logins e restringe o relatóri
   assert.equal((await report(resident)).events.filter(e=>e.event==='visit').length,1);
   assert.equal((await report(resident)).events.some(e=>e.event.startsWith('app:')),false);
   const html=usageReportHtml(after,String);
-  assert.match(html,/Instalação confirmada/);
-  assert.match(html,/Instalação não confirmada/);
+  assert.match(html,/Uso pelo ícone confirmado/);
+  assert.match(html,/Uso pelo ícone ainda não confirmado/);
   assert.match(html,/1 de 2 contas/);
   await db.exec('CREATE OR REPLACE FUNCTION public.pontal_minha_conta_tecnica() RETURNS boolean LANGUAGE sql STABLE AS $$SELECT false$$;');
   assert.ok((await report()).accounts.every(a=>a.used_mobile_app===null));

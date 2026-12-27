@@ -132,7 +132,7 @@ export function usageReportHtml(report, h) {
   const accessed=eligible.filter(a=>usageGroup(a)==='access').length;
   const waiting=eligible.length-confirmed-accessed;
   const installation = a => typeof a.used_mobile_app !== 'boolean' ? '' :
-    `<br><span class="pill usage-install${a.used_mobile_app ? ' green' : ''}">${a.used_mobile_app?'Instalação confirmada':usageGroup(a)==='access'?'Instalação não confirmada · com acesso':'Sem acesso desde 16/12/2026 · Instalação não confirmada'}</span>`;
+    `<br><span class="pill usage-install${a.used_mobile_app ? ' green' : ''}">${a.used_mobile_app?'Uso pelo ícone confirmado':usageGroup(a)==='access'?'Uso pelo ícone ainda não confirmado · com acesso':'Sem acesso desde 16/12/2026 · Uso pelo ícone ainda não confirmado'}</span>`;
   const accountRows = accounts.map(account => `<tr>
     <td><button class="btn sm light" data-action="usage-history" data-id="${h(account.user_id)}" data-name="${h(account.name)}" data-pdf-text>${h(account.name)}</button>${installation(account)}</td>
     <td>${h(account.visits)}</td><td>${h(account.logins)}</td><td>${h(account.logouts)}</td>
@@ -162,11 +162,11 @@ export function usageReportHtml(report, h) {
     </section>
     <section class="card">
       <h3>Uso por morador</h3>
-      ${hasStatus ? `<p><strong>Uso do aplicativo instalado em ${confirmed} de ${eligible.length} contas.</strong></p>
+      ${hasStatus ? `<p><strong>Abertura pelo ícone em ${confirmed} de ${eligible.length} contas.</strong></p>
       <ul><li><strong>${confirmed}</strong> com uso pelo ícone confirmado</li><li><strong>${accessed}</strong> com acesso sem confirmação</li><li><strong>${waiting}</strong> sem acesso registrado desde 16/12/2026</li></ul>
-      <p>A contagem de acessos considera o período desde 16/12/2026, horário de Brasília. A confirmação aparece quando o morador usa o Pontal instalado no celular. Sem confirmação, a instalação é desconhecida. A remoção do ícone não é detectada.</p>` : ''}
+      <p>A contagem de acessos considera o período desde 16/12/2026, horário de Brasília. A última atividade inclui o navegador. O registro pelo ícone confirma que o aplicativo foi usado dessa forma em algum momento. Remover o ícone não apaga esse registro.</p>` : ''}
       <p>Uma nova visita começa ao abrir o app ou voltar após 30 minutos fora. Saídas são registradas pelo botão Sair da conta.</p>
-      <div class="table-wrap"><table class="usage-accounts"><thead><tr><th>Morador</th><th>Visitas</th><th>Logins</th><th>Saídas</th><th>Última atividade</th></tr></thead>
+      <div class="table-wrap"><table class="usage-accounts"><thead><tr><th>Morador</th><th>Visitas</th><th>Logins</th><th>Saídas</th><th>Última atividade observada</th></tr></thead>
       <tbody>${accountRows || '<tr><td colspan="5">Nenhuma visita registrada.</td></tr>'}</tbody></table></div>
     </section></div>`;
 }

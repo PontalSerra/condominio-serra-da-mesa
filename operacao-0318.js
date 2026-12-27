@@ -38,12 +38,18 @@ export function repaintManualTotals(form,brl) {
  }
 }
 
-export function directoryHtml(items,{h,admin,user,enabled}){
+export function directoryHtml(items,{h,admin,user,enabled,onlyItems=false}){
+ if(onlyItems)return items.map(r=>`<article class="community-item"><strong>${h(r.name)}</strong> <span class="pill">${h(r.trade)}</span><p>${h(r.area||'')}${r.area&&r.notes?' · ':''}${h(r.notes||'')}</p>
+ <div class="actions"><a class="btn outline" href="tel:${h(r.phone)}">Ligar · ${h(r.phone)}</a><a class="btn outline" href="https://wa.me/${h(r.phone.length>11?r.phone:'55'+r.phone)}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+ ${admin||r.created_by===user?`<button type="button" data-action="referral-remove" data-id="${h(r.id)}" class="btn light">Retirar indicação</button>`:''}</div>${commentPanel('referral',r.id,h,enabled)}</article>`).join('');
  return `<section class="card"><div class="sect"><div><h2>Indicações de profissionais</h2><p>Contatos recomendados pela comunidade.</p></div>
  ${enabled?'<button type="button" class="btn primary" data-action="referral-new">＋ Indicar profissional</button>':''}</div>
- ${items.map(r=>`<article class="community-item"><strong>${h(r.name)}</strong> <span class="pill">${h(r.trade)}</span><p>${h(r.area||'')}${r.area&&r.notes?' · ':''}${h(r.notes||'')}</p>
- <div class="actions"><a class="btn outline" href="tel:${h(r.phone)}">Ligar · ${h(r.phone)}</a><a class="btn outline" href="https://wa.me/${h(r.phone.length>11?r.phone:'55'+r.phone)}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
- ${admin||r.created_by===user?`<button type="button" data-action="referral-remove" data-id="${h(r.id)}" class="btn light">Retirar indicação</button>`:''}</div>${commentPanel('referral',r.id,h,enabled)}</article>`).join('')||'<p class="muted">Ainda não há indicações.</p>'}</section>`;
+ <form data-directory-filters>
+ <div class="form-grid"><label class="field">Serviço ou nome<input type="search" name="trade" placeholder="Ex. eletricista"></label>
+ <label class="field">Onde atende<input type="search" name="area" placeholder="Cidade ou bairro"></label></div>
+ <button type="reset" class="btn light">Limpar busca</button></form>
+ <p role="status" data-directory-status></p><div data-directory-items>${directoryHtml(items,{h,admin,user,enabled,onlyItems:true})}</div>
+ <button class="btn outline" type="button" data-directory-more hidden>Ver indicações anteriores</button></section>`;
 }
 export function referralForm(){
  return `<form id="referral-form"><label class="field">Nome do profissional<input name="name" required minlength="2" maxlength="100"></label>

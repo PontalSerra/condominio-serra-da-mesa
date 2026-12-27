@@ -1,3 +1,7 @@
+## 0.3.132 · Revisão da usabilidade · Em homologação em 27/12/2026
+
+Melhoria 94 · Retomados os 47 itens da fase 5.3 que pediam ajuste ou comprovação. Os quatro ajustes iniciados nas versões 0.3.130 e 0.3.131 foram preservados. A interface foi revista do cadastro à ronda e ao fechamento. Ver [matriz dos 130 critérios](AUDITORIA_USABILIDADE_0_3_132.md). As verificações em celulares, no condomínio e em serviços externos continuam separadas.
+
 ## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 
 Aprovada a nova arte do tema Futurístico para a versão 0.3.131. A canoa voa rente ao lago, com o androide pescando um tucunaré. A paisagem acompanha a iluminação escolhida em A+ ou Mais. As duas iluminações foram conferidas no aplicativo publicado.

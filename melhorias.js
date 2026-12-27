@@ -88,6 +88,37 @@ export function notesHtml(notes,{h,fmtDate}){
   return `<details class="community-item"><summary><strong>Entregas da versão ${h(version)}</strong> · ${h(date)}</summary><ul>${results.map(result=>`<li><strong>${h(result.title)}</strong><p>${h(result.resolution)}</p></li>`).join('')}</ul></details>`;
  }).join('');
 
- const cards=notes.slice().sort(recentFirst).map(n=>`<article class="community-item improvement-item status-${NOTE_COLORS[n.status]||'yellow'}"><span class="pill ${NOTE_COLORS[n.status]||'yellow'}">${h(NOTE_STATUS[n.status])}</span><h3>${n.note_number?'Nº '+h(n.note_number)+' · ':''}${h(n.title)}</h3><p class="community-text">${h(n.problem)}</p><p class="mini muted">${h(n.app_version)} • ${h(n.context)} • Registro em ${h(fmtDate(n.created_at||n.updated_at))}</p>${n.status==='done'?`<p><strong>Versão ${h(n.resolved_version)}</strong> · ${h(fmtDate(n.resolved_at||n.updated_at))}</p>`:''}<p class="community-text">${h(n.resolution||(pending(n)?'Aguardando implementação.':'Motivo ainda não registrado.'))}</p><div class="actions"><button class="btn sm outline" data-action="noteedit" data-id="${h(n.id)}">Abrir / editar</button><button class="btn sm light" data-action="notecopy" data-id="${h(n.id)}">Copiar solicitação</button><button class="btn sm outline" data-action="notedelete" data-id="${h(n.id)}">Excluir</button></div></article>`).join('');
- return `<h3>Minhas melhorias</h3><p>Anote sugestões e acompanhe o motivo da pendência ou o resultado da implementação.</p><div class="actions"><button class="btn primary" data-action="notenew">＋ Anotar melhoria</button><button class="btn outline" data-action="notecopyall" ${canCopy?'':'disabled'}>Copiar pendentes para o ChatGPT</button></div>${cards||'<p class="note">Nenhuma melhoria anotada nesta conta.</p>'}${releases}`;
+ const cards=notes.slice().sort(recentFirst).map(n=>`<article data-note-id="${h(n.id)}" data-note-status="${h(n.status)}" class="community-item improvement-item status-${NOTE_COLORS[n.status]||'yellow'}"><span class="pill ${NOTE_COLORS[n.status]||'yellow'}">${h(NOTE_STATUS[n.status])}</span><h3>${n.note_number?'Nº '+h(n.note_number)+' · ':''}${h(n.title)}</h3><p class="community-text">${h(n.problem)}</p><p class="mini muted">${h(n.app_version)} • ${h(n.context)} • Registro em ${h(fmtDate(n.created_at||n.updated_at))}</p>${n.status==='done'?`<p><strong>Versão ${h(n.resolved_version)}</strong> · ${h(fmtDate(n.resolved_at||n.updated_at))}</p>`:''}<p class="community-text">${h(n.resolution||(pending(n)?'Aguardando implementação.':'Motivo ainda não registrado.'))}</p><div class="actions"><button class="btn sm outline" type="button" data-prioritize aria-pressed="false">Marcar como urgente</button><button class="btn sm outline" data-action="noteedit" data-id="${h(n.id)}">Abrir / editar</button><button class="btn sm light" data-action="notecopy" data-id="${h(n.id)}">Copiar solicitação</button><button class="btn sm outline" data-action="notedelete" data-id="${h(n.id)}">Excluir</button></div></article>`).join('');
+ return `<h3>Minhas melhorias</h3><p>Anote sugestões e acompanhe o motivo da pendência ou o resultado da implementação.</p><div class="actions"><button class="btn primary" data-action="notenew">＋ Anotar melhoria</button><button class="btn outline" data-action="notecopyall" ${canCopy?'':'disabled'}>Copiar pendentes para o ChatGPT</button></div>${cards?`<div class="form-grid"><label class="field">Situação<select data-note-filter><option value="">Todas</option>${Object.entries(NOTE_STATUS).map(([id,name])=>`<option value="${id}">${h(name)}</option>`).join('')}</select></label>
+ <label class="field">Prioridade neste aparelho<select data-note-priority><option value="">Todas</option><option value="high">Urgentes</option><option value="normal">Normais</option></select></label></div>
+ <p class="mini muted" role="status" data-note-count></p><section data-note-list>${cards}</section>`:'<p class="note">Nenhuma melhoria anotada nesta conta.</p>'}${releases}`;
+}
+
+export function bindNoteFilters(dialog,account){
+ const list=dialog?.querySelector('[data-note-list]');
+ if(!list)return;
+ const key='pontal-notes-urgent:'+account,rows=[...list.children],status=dialog.querySelector('[data-note-filter]'),priority=dialog.querySelector('[data-note-priority]');
+ let urgent=new Set(),persistent=true;
+ try{urgent=new Set(JSON.parse(localStorage.getItem(key)||'[]'));}catch{persistent=false;}
+ function apply(){
+  let count=0;
+  for(const row of [...rows].sort((a,b)=>Number(urgent.has(b.dataset.noteId))-Number(urgent.has(a.dataset.noteId)))){
+   const high=urgent.has(row.dataset.noteId),toggle=row.querySelector('[data-prioritize]');
+   toggle.setAttribute('aria-pressed',String(high));
+   toggle.textContent=high?'Urgente · retirar prioridade':'Marcar como urgente';
+   row.hidden=!!((status.value&&status.value!==row.dataset.noteStatus)||(priority.value&&priority.value!==(high?'high':'normal')));
+   if(!row.hidden)count++;
+   list.append(row);
+  }
+  dialog.querySelector('[data-note-count]').textContent=(count?count+' de '+rows.length+' melhorias.':'Nenhuma melhoria com esses filtros.')+(persistent?'':' A prioridade vale só nesta tela.');
+ }
+ for(const row of rows)row.querySelector('[data-prioritize]').onclick=event=>{
+  const id=row.dataset.noteId,control=event.currentTarget;
+  if(urgent.has(id))urgent.delete(id);else urgent.add(id);
+  try{localStorage.setItem(key,JSON.stringify([...urgent]));}catch{persistent=false;}
+  apply();
+  (row.hidden?priority:control).focus({preventScroll:true});
+ };
+ status.onchange=priority.onchange=apply;
+ apply();
 }

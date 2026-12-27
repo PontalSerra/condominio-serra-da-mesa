@@ -584,6 +584,8 @@ test('ronda delegada contém coleta, conferência, publicação isolada e expira
  const check=(user,path)=>asUser(user,()=>db.query('SELECT public.pontal_ronda_photo_access($1,false) AS r',[path])).then(r=>r.rows[0].r);
  assert.equal(await check(userA,mine[0].path),true);
  assert.equal(await check(collector,mine[0].path),false);
+ assert.equal(await check(unrelated,mine[0].path),false);
+ assert.equal(await check(userB,mine[0].path),false);
  await db.query("UPDATE pontal_ronda.rounds SET published_at=now()-interval '31 days' WHERE period_id=$1",[month]);
  assert.equal(await check(userA,mine[0].path),false);
  assert.deepEqual(await photos(userA),[]);
@@ -1985,4 +1987,30 @@ test('conselho libera somente a versão atual com duas contas distintas e guarda
  await db.exec('SET ROLE anon');
  try{await assert.rejects(()=>db.query('select public.pontal_council_review_list()'),/permission denied/);}
  finally{await db.exec('RESET ROLE');}
+});
+
+test('26.3 · lembrete mensal só aparece para a conta que o criou',async()=>{
+ const id='70000000-0000-4000-8000-013200000003';
+ const today=(await db.query('select pontal_alertas.today()::text as d')).rows[0].d;
+ await asUser(admin,()=>db.query("select public.pontal_alertas_criar($1,'Teste mensal','Conferir conta','monthly',$2,'self',null,false)",[id,today]));
+ const received=who=>asUser(who,()=>db.query("select public.pontal_alertas_receber() as msgs")).then(r=>JSON.stringify(r.rows[0].msgs).includes(id));
+ assert.equal(await received(admin),true);
+ assert.equal(await received(userA),false);
+ assert.equal(await received(userB),false);
+ await asUser(admin,()=>db.query("select public.pontal_alertas_ativar($1,false)",[id]));
+ assert.equal(await received(admin),false);
+});
+
+test('26.5 · cópia da base de testes e restauração independente com cadastros e vínculos',async()=>{
+ const snapshot=async instance=>(await instance.query('select o.id, o.name, l.id as lot_id, l.number from public.owners o left join public.lots l on l.owner_id=o.id order by o.id,l.id')).rows;
+ const before=await snapshot(db);
+ assert.ok(before.length>=2);
+ const image=await db.dumpDataDir('gzip');
+ const recovered=new PGlite({loadDataDir:image});
+ try{
+  assert.deepEqual(await snapshot(recovered),before);
+  assert.equal((await recovered.query("select relrowsecurity from pg_class where oid='public.owners'::regclass")).rows[0].relrowsecurity,true);
+  await recovered.exec("create table public.only_in_recovery(id int primary key)");
+  assert.equal((await db.query("select to_regclass('public.only_in_recovery') as copy")).rows[0].copy,null);
+ } finally {await recovered.close();}
 });
