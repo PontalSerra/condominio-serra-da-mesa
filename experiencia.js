@@ -20,7 +20,7 @@ const aliases={
  mapalotes:'mapa planta croqui localização lote rancho proprietários quem é quem fotos moradores',
  barco:'lancha embarcação pescaria passeio saída volta plano de navegação',
  achado:'chave chaves objeto achei achados perdidos perdi encontrei',aniversarios:'aniversários datas do mês',
- ocorrencia:'síndico ajuda problema falar com administração manutenção reclamação comunicar ocorrência',
+ ocorrencia:'síndico ajuda problema falar com administração manutenção reclamação comunicar ocorrência ocorrências',
  pessoal:'meu cadastro telefone celular identidade documento cpf endereço corrigir perfil nome',
  letras:'aumentar diminuir letra tamanho texto fonte enxergar acessibilidade',
  lembretes:'avisos alerta lembrete alarme',financeiro:'quem pagou recibo recebimentos contas pagar receber fornecedor conciliação saldo extrato estorno caixa financeiro registrar recebimento receber dar baixa pagamento despesas comprovante',

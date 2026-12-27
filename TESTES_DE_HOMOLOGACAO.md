@@ -1,8 +1,9 @@
 ## 0.3.128 · Fase 5 de usabilidade (candidata em revisão, 26/12/2026)
 
-Na preparação local, 433 testes passaram com dados fictícios. A verificação de sintaxe e a geração do aplicativo concluíram. Consultar o resultado de GitHub Actions associado ao último commit da revisão para os roteiros de navegador. O banco temporário em memória exercita a migração, a repetição e a reversão. Não houve conexão de teste com dados de produção.
+Na avaliação local após a revisão crítica, 437 testes passaram com dados fictícios. A verificação de sintaxe e a geração do aplicativo concluíram. Consultar o resultado de GitHub Actions associado ao último commit da revisão para os roteiros de navegador. O banco temporário em memória exercita a migração, a repetição e a reversão. Não houve conexão de teste com dados de produção.
 
 - Na administração, abrir o formulário de recebimento diretamente, conferir o aviso restrito e o geral, mudar de mês em Envios e voltar. Confirmar que o contato exibido coincide com o CSV e a conversa. Verificar o bloqueio sem telefone do representante.
+- Confirmar em Relatórios o valor líquido do recibo após devolução, a ausência de recibos anulados e a separação das faturas de 2025 dos documentos de consulta. Conferir exportação e leitura do Excel. Verificar que a mudança de perfil descarta o resultado de consultas iniciadas na área anterior.
 - No Caixa, cancelar uma revisão de duplicidade, conferir o anexo preservado e dar baixa com toque repetido. Confirmar uma só baixa. Verificar o caso de parcela ou valor acima do saldo.
 - Com perfis distintos, conferir convites, cobrança e voto, documentos publicados e rascunhos, recibos, consumo sem leitura, bloqueio de ações administrativas e recursos guardados. Conferir autoria e edição de anúncio com foto antiga.
 - No Conselho, conferir competência, versão e motivo da devolução. Na ronda, distinguir aplicar de publicar. Confirmar em aparelho a interrupção da conexão, a volta e a sincronização sem repetição.

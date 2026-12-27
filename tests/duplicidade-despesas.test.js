@@ -161,3 +161,16 @@ test('Correções após resposta perdida não são descartadas e a validação d
  await assert.rejects(f.run(),/pagamento anterior/);
  assert.equal(f.uploads.length,1);assert.equal(f.calls.length,1);
 });
+
+test('Reconfere o Caixa quando outra pessoa faz a baixa durante o envio do comprovante',async()=>{
+ const f=fixture();await f.run();
+ f.sb.storage.from=()=>({upload:async path=>{
+  f.uploads.push(path);f.data.finance_settlements.push(payment);return {error:null};
+ }});
+ await f.confirm();
+ assert.match(f.review.innerHTML,/Quitada/);
+ assert.doesNotMatch(f.review.innerHTML,/name="settle"/);
+ assert.equal(f.calls.length,0);assert.equal(f.uploads.length,1);
+ await assert.rejects(f.confirm(),/saldo disponível/);
+ assert.equal(f.calls.length,0);
+});

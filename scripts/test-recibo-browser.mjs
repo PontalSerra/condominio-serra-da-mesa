@@ -148,6 +148,19 @@ try{
  await page.getByRole('heading',{name:'Teste geral'}).waitFor();
  assert.match(confirmations.at(-1),/TODOS os condôminos/);
  await el('[data-action=toggle]').evaluate(e=>e.click());
+ await nav('faturas');
+ const settled=el('.history-invoice [data-action=paymentreceipt][data-id="'+paid+'"]');
+ await settled.waitFor();
+ for(const width of [320,360,390,430,768,1280]){
+  await page.setViewportSize({width,height:844});
+  assert.ok(await page.locator('.history-invoice').evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+3)),'Histórico cortado em '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
+ await settled.click();
+ await receipt.locator('.pdf-actions').waitFor();
+ assert.equal(await modal.locator('[data-action=paymentadjust]').count(),0);
+ await modal.locator('header button').first().click();
+ console.log('Recibo diretamente no histórico individual, sem ajustes administrativos OK');
  await nav('avisos');
  assert.equal(await page.locator('.notice-entry').count(),2);
  assert.equal(await page.locator('[data-action="noticenew"],[data-action="notice-remove"],[data-action="noticewa"]').count(),0);
@@ -195,6 +208,16 @@ try{
  await past.locator('#period-select').selectOption('2025-11');
  await past.locator('[data-action=invoicepack][data-id="2025-11"]').waitFor();
  assert.equal(await past.locator('[data-action=downloadwa]').count(),1);
+ const excel=await past.evaluate(async()=>{
+  const {loadSheets}=await import('/planilhas.js');
+  const x=await loadSheets(),book=x.utils.book_new();
+  x.utils.book_append_sheet(book,x.utils.aoa_to_sheet([['Lote','Valor'],['9-A',123.45]]),'Conferência');
+  const bytes=x.write(book,{type:'array',bookType:'xlsx'});
+  const result=x.read(bytes,{type:'array'}).Sheets['Conferência'];
+  return [x.version,result.A2.v,result.B2.v];
+ });
+ assert.deepEqual(excel,['0.20.3','9-A',123.45]);
+ console.log('Excel local · exportação e leitura de lote, acento e valor numérico OK');
  await archive.close();
  console.log('Envios por competência e retorno do histórico OK');
  await page.reload({waitUntil:'domcontentloaded'});await nav('financeiro');

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {paymentNet} from '../saldos.js';
+import {archiveOptions} from '../arquivo-lotes.js';
 import {matches,noticeConfirmation} from '../experiencia.js';
 import {inviteSummary,representativeSummary} from '../gestao-acessos.js';
 
@@ -31,7 +33,7 @@ test('Busca por tarefa distingue documentos, consumo, atendimento, avisos e envi
   assert.deepEqual(search(q,true),['documentos']);
  }
  for(const admin of [true,false]){
-  for(const q of ['Falar com o síndico','Falar com a administração','Pedir ajuda','Reclamar!'])
+  for(const q of ['Falar com o síndico','Falar com a administração','Pedir ajuda','Reclamar!','Ocorrências'])
    assert.deepEqual(search(q,admin),['ocorrencia']);
   assert.deepEqual(search('já paguei',admin),[admin?'financeiro':'pagamentos']);
  }
@@ -140,4 +142,48 @@ test('WhatsApp assistido, tabela e CSV usam o telefone do representante de cobra
  group.users[0].phone='';assert.match(render(),/disabled>Preparar mensagem/);assert.equal(ui.rows[1].at(-1),'');
  group.users=[];assert.match(render(),/Confira o representante/);assert.equal(ui.rows[1][3],'');
  ui.ownerships=[];assert.match(render(),/disabled>Preparar mensagem/);assert.equal(ui.rows[1].at(-1),'');
+});
+
+test('Relatórios mostra o valor líquido na data de pagamento e exclui o recibo anulado',()=>{
+ const store={owners,payments:['inteiro','parcial','anulado'].map(id=>({id,paid_at:'2026-10-10',amount:'100',owner_id:'a'})),
+ payment_adjustments:[
+  {payment_id:'inteiro',effective_on:'2027-01-01',amount:1,kind:'refund'},
+  {payment_id:'parcial',effective_on:'2026-10-30',amount:40,kind:'refund'},
+  {payment_id:'anulado',effective_on:'2026-10-11',amount:100,kind:'cancel'}]};
+ const ctx={store,paymentNet,todayISO:()=>'2026-12-15',receiptMonth:'2026-10',brl:String,labelMonth:String,h:String,fmtDate:String};
+ const html=run('receiptButtons','reportsView',ctx);
+ assert.match(html,/2026-10 por data de pagamento/);
+ assert.match(html,/data-id="parcial"[^<]+ · 60</);assert.match(html,/data-id="inteiro"[^<]+ · 100</);
+ assert.doesNotMatch(html,/anulado/);
+ ctx.receiptMonth='2026-11';assert.equal(run('receiptButtons','reportsView',ctx),'');
+});
+
+test('Arquivo de consulta e fatura de 2025 com o mesmo mês permanecem separados ao filtrar lote',()=>{
+ const options=archiveOptions({h:String,labelMonth:String});
+ assert.match(options,/value="arquivo:2025-04"/);assert.doesNotMatch(options,/value="2025-04"/);
+ const elements={'#invoice-export-month':{value:'2025-04'},'#invoice-export-group':{value:'4'},
+  '#invoice-export-results':{querySelector:()=>({})},'#invoice-receipts':{style:{}},'#invoice-export-help':{}};
+ let opened;
+ const ctx={DEMO:false,$:id=>elements[id],store:{lots:[{number:'4'},{number:'5'}]},archivePanel:()=>'consulta',
+  mountDocumentaryInvoices:(_,lots,opts)=>{opened=[lots[0].number,lots.length,opts.month]},
+  invoiceExportRows:(month,group)=>month+' lote '+group};
+ const render=()=>run('refreshInvoiceLookup','openAdminBills',ctx);
+ render();assert.equal(elements['#invoice-export-results'].innerHTML,'2025-04 lote 4');assert.equal(opened,undefined);
+ elements['#invoice-export-month'].value='arquivo:2025-04';render();
+ assert.deepEqual(opened,['4',1,'2025-04']);assert.equal(elements['#invoice-export-results'].innerHTML,'consulta');
+});
+
+test('Troca de perfil, tela ou vínculo descarta resposta tardia de um documento',async()=>{
+ const fragment=app.slice(app.indexOf('function currentScreen()'),app.indexOf('async function signOutCurrent()'));
+ for(const field of ['role','currentOwnerId','active','shell','registrationGate','remoteUser','document','none']){
+  const shell={isConnected:true},item={id:'1',document_path:'exemplo',published:true};
+  const ui={remoteUser:{id:'a'},role:'admin',currentOwnerId:'a',active:'documentos',collectorScreen:false,
+   registrationGate:null,$:()=>shell,adminAllowed:()=>ui.role==='admin',DEMO:false,store:{community_items:[item]},h:String,
+   sb:{storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'teste'}})})}},showModal:()=>{ui.open=true}};
+  const result=vm.runInNewContext(fragment+"\nopenCommunityDocument('1')",ui);
+  if(field==='shell')shell.isConnected=false;
+  else if(field==='document')ui.store.community_items=[];
+  else if(field!=='none')ui[field]=field==='remoteUser'?{id:'b'}:'outra';
+  await result;assert.equal(!!ui.open,field==='none',field);
+ }
 });
