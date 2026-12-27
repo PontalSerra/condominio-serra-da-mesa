@@ -1,4 +1,4 @@
-## 0.3.131 · Pontal em 2150 e busca de convites em revisão · 27/12/2026
+## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 
 187 · Pontal em 2150. O robô agora pesca de dentro da canoa. A cena diurna e a noturna têm o mesmo enquadramento. Na capa do celular a canoa ocupa cerca de metade da largura e os controles ficam abaixo da imagem. As preferências atuais de tema e de iluminação continuam valendo.
 

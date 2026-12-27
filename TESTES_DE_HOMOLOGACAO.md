@@ -1,4 +1,6 @@
-## 0.3.131 · Pontal em 2150 e busca de convites em revisão · 27/12/2026
+## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
+
+A [validação nº 71](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52100305735) aprovou os 482 testes, a geração, 1.296 verificações de tela, 24 verificações na entrada e na ronda e 720 buscas simuladas. O menor contraste em 1.280 medições sobre fundos sólidos foi 5,91 para 1. Não há diferenças de arquivo entre o pacote testado e o integrado. O aplicativo foi atualizado da 0.3.130 para a 0.3.131 no navegador. Conferidas as duas capas e o resultado Pessoas na busca por “adicionar familiar” em Início e Mais na administração. Restauradas as escolhas anteriores sem emitir convites.
 
 O roteiro de iluminação verifica o enquadramento da pescaria no Início, no Painel e em A+, o espaço para os controles, a troca entre dia e noite e a ausência da imagem na impressão. O roteiro de acesso inclui a tela de entrada e a ronda. A validação usa dados de demonstração, seis larguras de 320 a 1366 px e três tamanhos de texto no painel, no início e nas preferências. A conferência em aparelhos físicos permanece separada.
 

@@ -1,8 +1,8 @@
-## 0.3.131 · Pontal em 2150 e busca de convites em revisão · 27/12/2026
+## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 
-Aprovada a nova arte do tema Futurístico para a versão 0.3.131. A canoa voa rente ao lago, com o androide pescando um tucunaré. A paisagem acompanha a iluminação escolhida em A+ ou Mais. A publicação conjunta com a busca foi autorizada após a validação.
+Aprovada a nova arte do tema Futurístico para a versão 0.3.131. A canoa voa rente ao lago, com o androide pescando um tucunaré. A paisagem acompanha a iluminação escolhida em A+ ou Mais. As duas iluminações foram conferidas no aplicativo publicado.
 
-A versão publicada continua sendo a 0.3.130. Na revisão do critério 04.3, a busca em Início e Mais também reconhece “adicionar familiar” e expressões semelhantes. A administração chega a Pessoas e o morador com permissão chega a Meu cadastro. O resultado da busca não gera convites.
+A [revisão 44](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/44) foi publicada no [GitHub Pages nº 171](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52100529283), versão `5457631`. Na revisão do critério 04.3, a busca em Início e Mais também reconhece “adicionar familiar” e expressões semelhantes. A administração chega a Pessoas e o morador com permissão chega a Meu cadastro. O resultado da busca não gera convites.
 
 ## 0.3.130 · Temas e prioridades da fase 5.3 · Publicada em 27/12/2026
 
