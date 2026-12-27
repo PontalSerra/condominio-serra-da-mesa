@@ -514,6 +514,86 @@ try{
  await demo.locator('.film-skip').click();
  await demo.locator('dialog.tucunare-film').waitFor({state:'detached'});
  await demo.close();
+ // Cadastro unificado: só dados locais da demonstração, inclusive na reabertura.
+ const registrySession=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+ try{
+  await registrySession.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+  const registry=await registrySession.newPage();
+  registry.on('pageerror',e=>errors.push(e.message));
+  registry.setDefaultTimeout(8500);
+  await registry.addInitScript(()=>{
+   const key='pontal_da_serra_demo_v031';
+   if(localStorage.getItem(key))return;
+   const owners=['a','b'].map(id=>({id,name:'Titular de teste '+id,active:true,opening_balance:0,opening_balance_reviewed:true}));
+   const lots=['4','5','14'].map(number=>({id:'l'+number,owner_id:number==='14'?'b':'a',number,built:number==='4',solar_opt_in:false}));
+   const periods=[{id:'2026-11',status:'closed',due_date:'2026-12-20',water_unit_confirmed:true,water_divisor:1},
+    {id:'2026-12',status:'draft',due_date:'2027-01-20',energy_rate:1,general_prev:0,general_curr:10,general_invoice:10,
+     pump_prev:0,pump_curr:0,pump_invoice:0,pump_inside_general:true,water_unit_confirmed:true,water_divisor:1,caretaker:0,extra_amount:0,solar_per_lot:0}];
+   const meter_readings=[{id:'m',owner_id:'a',period_id:'2026-12',energy_prev:0,energy_curr:10,water_prev:0,water_curr:0}];
+   const invoices=[{id:'f',owner_id:'a',period_id:'2026-11',current_amount:110,due_date:'2026-12-20',
+    items:[{code:'fee',label:'Taxa de condomínio',amount:110}],snapshot:{owner_name:owners[0].name,lot_numbers:['4','5']}}];
+   localStorage.setItem(key,JSON.stringify({owners,lots,periods,meter_readings,invoices}));
+  });
+  const peopleTab=registry.locator('.nav.mobile [data-id=cadastros]');
+  const search=registry.locator('#person-search'),hits=registry.locator('.registry-list [data-action=members]:visible');
+  const modal=registry.locator('#modal-root .modal'),back=modal.locator(':scope > header [data-pontal-back]');
+  const person=modal.locator('.person-file[data-owner=a]'),lotTitle=modal.getByRole('heading',{level:2,name:'Lote 5',exact:true});
+  const lotEdit=modal.locator('[data-action=lotedit]'),fee=modal.locator('#lot-form [name=monthly_fee]');
+  async function checkWidths(label){
+   for(const width of [320,390]){
+    await registry.setViewportSize({width,height:844});
+    const dimensions=await modal.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,right:el.getBoundingClientRect().right}));
+    assert.ok(dimensions.scroll<=dimensions.client+2&&dimensions.right<=width+2,label+' · '+width+' px · '+JSON.stringify(dimensions));
+   }
+  }
+  await registry.goto(origin+'/demonstracao.html');
+  await peopleTab.click();
+  await search.fill('4');
+  assert.equal(await hits.count(),1,'A busca 4 não deve listar o lote 14');
+  assert.equal(await hits.getAttribute('data-id'),'a');
+  await hits.click();
+  await person.waitFor();
+  assert.equal(await person.locator('[data-action=cadastro-lote]').count(),2);
+  await checkWidths('Ficha da pessoa');
+  await person.locator('[data-action=cadastro-extrato]').click();
+  const statement=modal.locator('[data-cadastro-resumo=a]');
+  await statement.waitFor();
+  assert.equal(await statement.locator('[data-action=invoice][data-id=f]').count(),1);
+  await statement.getByText('Leituras e consumo',{exact:true}).click();
+  assert.match(await statement.innerText(),/10 kWh/);
+  await checkWidths('Resumo financeiro e consumo');
+  await back.click();
+  await person.locator('[data-action=cadastro-lote][data-id=l5]').click();
+  await lotTitle.waitFor();
+  await checkWidths('Ficha do lote');
+  await lotEdit.click();
+  assert.equal(await modal.locator('#lot-form [name=number]').inputValue(),'5');
+  await fee.fill('42.50');
+  let preview='';
+  registry.once('dialog',async dialog=>{preview=dialog.message();await dialog.accept();});
+  await modal.locator('#lot-form [type=submit]').click();
+  await lotTitle.waitFor();
+  assert.match(preview,/Lote 5/);
+  assert.match(preview,/42,50/);
+  assert.match(await modal.innerText(),/42,50/);
+  await back.click();
+  await person.waitFor();
+  await back.click();
+  await modal.waitFor({state:'detached'});
+  assert.equal(await search.inputValue(),'4');
+  assert.equal(await hits.count(),1);
+  await registry.reload();
+  await peopleTab.click();
+  await registry.locator('[data-action=registry-section][data-id=lots]').click();
+  await registry.locator('[data-action=cadastro-lote][data-id=l5]').click();
+  await lotTitle.waitFor();
+  await lotEdit.click();
+  assert.equal(Number(await fee.inputValue()),42.5);
+  const saved=await registry.evaluate(()=>JSON.parse(localStorage.getItem('pontal_da_serra_demo_v031')));
+  assert.equal(saved.invoices[0].current_amount,110,'Fatura fechada preservada');
+  assert.equal(saved.lots.find(l=>l.number==='4').monthly_fee??null,null,'Lote vizinho da mesma ficha preservado');
+  console.log('Cadastro unificado · lote exato, duas entradas, resumo, edição, retorno e reabertura em 320 e 390 px.');
+ }finally{await registrySession.close();}
  // Uma sessão separada abre a URL do QR com verificador inteiramente fictício.
  const scanner=await browser.newContext({serviceWorkers:'block'});
  try{

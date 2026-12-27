@@ -1509,3 +1509,23 @@ dialog.lot-person-viewer::backdrop{background:#102a29e8}
 .ronda-admin form[data-ronda-form] select{min-width:0;max-width:100%;width:100%}
 .round-identify select{width:100%;min-width:0;min-height:48px}
 .round-tag-entry summary{cursor:pointer;font-weight:700;min-height:48px;padding-block:12px}
+/* Os lotes da ficha abrem o imóvel individual sem criar outra cobrança. */
+.person-file .file-lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}
+.person-file .file-lots .file-lot{width:100%;text-align:left;justify-content:space-between;min-width:0;padding:12px 14px;overflow-wrap:anywhere}
+.person-file .file-lot small{font-weight:500;color:inherit;margin-top:2px}
+.person-file .file-lot span[aria-hidden]{font-size:1.4em}
+.person-file .file-access>div,.registry-list .registry-row .registry-names{overflow-wrap:anywhere}
+html:is([data-texto=grande],[data-texto=maior]) .person-file .file-lots{grid-template-columns:1fr}
+/* Ficha unificada: atalhos, consulta de contas e leituras em tela pequena. */
+body button.registry-jump{color:var(--dark);font:inherit;font-weight:700;background:transparent;border:0;text-align:left;padding:6px 0;text-decoration:underline;text-underline-offset:3px;white-space:normal;overflow-wrap:anywhere;min-height:44px;cursor:pointer;box-shadow:none}
+body button.registry-jump span{font-size:1.15em;text-decoration:none}
+.person-file .file-record,.person-file .file-meter{padding:12px 0;border-top:1px solid var(--line)}
+.person-file .file-record{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.person-file .file-record small,.person-file .file-meter small,.lot-file .file-peer span{display:block}
+.person-file .file-meter p{margin:6px 0}
+.person-file .file-record>div,.person-file .file-record button,.person-file .file-lots span,.person-file .file-peer,.person-file .file-buttons .btn{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.person-file .file-peer span{font-size:.92em;color:var(--dark);margin-top:6px}
+.person-file .file-peer>strong{display:block}
+.person-file .file-person>summary,.person-file .file-person .file-access,.person-file h3{overflow-wrap:anywhere}
+.registry-debt-list{margin:16px 0}
+.registry-debt-list>summary{padding:12px 0;font-weight:700;cursor:pointer}

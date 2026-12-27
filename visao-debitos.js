@@ -37,7 +37,7 @@ export function debtOverview(data, today) {
    else undated += balance;
   }
   const dates = Array.from(dated, ([date, balance]) => ({date, balance})).sort((a, b) => a.date.localeCompare(b.date));
-  return {name: owner.name, overdue: dates.filter(row => row.date < today), upcoming: dates.filter(row => row.date >= today),
+  return {id:owner.id,name: owner.name, overdue: dates.filter(row => row.date < today), upcoming: dates.filter(row => row.date >= today),
    undated, underRevision, credit: cents(ledger.credit)};
  }).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
  const dueSoon = owners.flatMap(owner => owner.upcoming.filter(row => row.date <= through).map(row => ({...row, name: owner.name})))
@@ -54,7 +54,7 @@ function compactAmount(rows, h) {
 function details(owner, {h, brl}) {
  const dates = (label, rows) => rows.map(row => `<li><span>${label} em <time datetime="${h(row.date)}">${h(dateText(row.date))}</time></span><strong>${brl(row.balance / 100)}</strong></li>`).join('');
  const item = (label, value) => value > 0 ? `<li><span>${label}</span><strong>${brl(value / 100)}</strong></li>` : '';
- return `<h2 id="owner-debt-name">${h(owner.name)}</h2><ul>${dates('Vencido', owner.overdue)}${dates('Vence', owner.upcoming)}${item('Saldo sem vencimento informado', owner.undated)}${item('Saldo em retificação', owner.underRevision)}${item('Crédito disponível', owner.credit)}</ul>${!owner.overdue.length && !owner.upcoming.length && !owner.undated && !owner.underRevision ? '<p>Em dia. Nenhum débito em aberto.</p>' : ''}`;
+ return `<h2 id="owner-debt-name">${h(owner.name)}</h2>${owner.id?`<button type="button" class="btn outline no-print" data-action="members" data-id="${h(owner.id)}">Abrir ficha</button>`:''}<ul>${dates('Vencido', owner.overdue)}${dates('Vence', owner.upcoming)}${item('Saldo sem vencimento informado', owner.undated)}${item('Saldo em retificação', owner.underRevision)}${item('Crédito disponível', owner.credit)}</ul>${!owner.overdue.length && !owner.upcoming.length && !owner.undated && !owner.underRevision ? '<p>Em dia. Nenhum débito em aberto.</p>' : ''}`;
 }
 
 export function ownerDebtView({owners, today}, ui) {

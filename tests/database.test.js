@@ -2026,3 +2026,64 @@ test('26.5 · cópia da base de testes e restauração independente com cadastro
   assert.equal((await db.query("select to_regclass('public.only_in_recovery') as copy")).rows[0].copy,null);
  } finally {await recovered.close();}
 });
+
+test('133 · ficha confere só o vínculo escolhido, sem expor dados ou conceder edição de ficha aprovada',async()=>{
+ const sql=await fs.readFile(new URL('../supabase/cadastro_unificado_133.sql',import.meta.url),'utf8');
+ await db.exec(sql);await db.exec(sql);
+ const read=(actor,owner=ownerA,user=userA)=>asUser(actor,()=>db.query(
+  'select public.pontal_ficha_conferencia($1,$2) as card',[owner,user])).then(r=>r.rows[0].card);
+ await assert.rejects(()=>read(userA),/administrador/);
+ await assert.rejects(()=>read(userB),/administrador/);
+ await assert.rejects(()=>read(admin,ownerA,admin),/administrador/);
+ await assert.rejects(()=>read(admin,crypto.randomUUID()),/fora deste cadastro/);
+ await db.exec('set role anon');
+ try{await assert.rejects(()=>db.query('select public.pontal_ficha_conferencia($1,$2)',[ownerA,userA]),/permission denied/);}
+ finally{await db.exec('reset role');}
+
+ await db.exec('begin');
+ try{
+  await db.query('update public.owners set login_user_id=$1 where id=$2',[userA,ownerA]);
+  const empty=crypto.randomUUID(),other=crypto.randomUUID();
+  await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[empty,empty+'@example.invalid']);
+  await db.query("insert into public.owners(id,login_user_id,name) values($1,$2,'Sem ficha')",[other,empty]);
+  assert.equal(await read(admin,other,empty),null);
+  await db.query("update public.pontal_personal_profiles set updated_at=clock_timestamp() where user_id=$1",[userA]);
+  const source=await db.query('select rev,to_jsonb(updated_at) as updated_at from pontal_atendimento.pending where user_id=$1',[userA]);
+  const card=await read(admin);
+  assert.deepEqual(Object.keys(card).sort(),['revision','updated_at','waiting']);
+  assert.equal(card.revision,source.rows[0].rev);
+  assert.equal(card.updated_at,source.rows[0].updated_at);
+  assert.equal(card.waiting,false);
+  assert.deepEqual(await read(admin),card);
+
+  const item=crypto.randomUUID();
+  await db.query("delete from pontal_alertas.items where preset='corrigir_nome:'||$1::text and not enabled",[userA]);
+  await db.query(`insert into pontal_alertas.items(id,author,title,body,mode,starts_on,recipients,preset)
+   values($1,$2,'Revisão','Nome de teste','popup',pontal_alertas.today(),array[$3::uuid],'corrigir_nome:'||$3::uuid::text)`,[item,admin,userA]);
+  await db.query('insert into pontal_atendimento.requests(item,account) values($1,$2)',[item,userA]);
+  assert.equal((await read(admin)).waiting,true);
+  await db.query('update pontal_atendimento.requests set finished=clock_timestamp() where item=$1',[item]);
+  const after=await read(admin);
+  assert.equal(after.waiting,false);
+  await db.query('insert into pontal_atendimento.reviews(account,revision,checked_by) values($1,$2,$3)',[userA,after.revision,admin]);
+  assert.equal(await read(admin),null);
+ }finally{await db.exec('rollback;reset role');}
+});
+
+test('133 · edição de lote gera um registro por operação e o histórico continua restrito',async()=>{
+ await db.exec('begin');
+ try{
+  const lot=crypto.randomUUID();
+  const history=actor=>asUser(actor,()=>db.query(
+   "select operation,actor,old_data,new_data from public.audit_log where table_name='lots' and record_id=$1 order by id",[lot]));
+  await asUser(admin,()=>db.query("insert into public.lots(id,number,owner_id,built) values($1,'TESTE-133',$2,false)",[lot,ownerA]));
+  await asUser(admin,()=>db.query('update public.lots set built=true where id=$1',[lot]));
+  await asUser(admin,()=>db.query('delete from public.lots where id=$1',[lot]));
+  const {rows}=await history(admin);
+  assert.deepEqual(rows.map(r=>r.operation),['INSERT','UPDATE','DELETE']);
+  assert.ok(rows.every(r=>r.actor===admin));
+  assert.equal(rows[1].old_data.built,false);
+  assert.equal(rows[1].new_data.built,true);
+  assert.deepEqual((await history(userA)).rows,[]);
+ }finally{await db.exec('rollback;reset role');}
+});
