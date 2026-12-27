@@ -6,7 +6,7 @@ const total=(rows,key)=>rows.reduce((n,r)=>n+r[key],0);
 const money=(rows,key)=>total(rows,key)/100;
 const date=d=>d?d.split('-').reverse().join('/'):'Sem data';
 const types={owners:'Faturas dos condôminos',payable:'Contas a pagar',receivable:'Outras contas a receber'};
-const states={open:'Em aberto',overdue:'Vencidas',upcoming:'Hoje e a vencer',week:'Próximos 7 dias',month:'Próximos 30 dias',partial:'Parciais',paid:'Quitadas',review:'A conferir',all:'Todas'};
+const states={open:'Em aberto',overdue:'Vencidas',today:'Vencem hoje',next7:'De amanhã até o 7º dia',upcoming:'Hoje e a vencer',week:'Próximos 7 dias',month:'Próximos 30 dias',partial:'Parciais',paid:'Quitadas',review:'A conferir',all:'Todas'};
 const bands=['1 a 30 dias','31 a 60 dias','61 a 90 dias','Mais de 90 dias'];
 const ages={'':'Todas as faixas',...Object.fromEntries(bands.map((b,i)=>['d'+i,b]))};
 const band=days=>days>90?3:days>60?2:days>30?1:0;
@@ -23,6 +23,7 @@ export function queryView(data,overview,{h}){
  const suppliers=(data.finance_suppliers||[]).map(s=>[s.id,s.name]);
  const categories=[...new Set(overview.entries.map(e=>e.category))].map(c=>[c,c]);
  return `<section class="card cash-query"><h2>Consultas da administração</h2>
+ <details class="query-filters" open><summary>Filtros da consulta</summary>
  <div class="actions"><button class="btn outline" data-query="open">Tudo em aberto</button>
  <button class="btn outline" data-query="previous">Último mês</button>
  <button class="btn outline" data-query="last">Último fechamento</button></div>
@@ -35,7 +36,7 @@ export function queryView(data,overview,{h}){
  <label class="field">De<input type="month" name="from"></label>
  <label class="field">Até<input type="month" name="to"></label>
  <label class="field">Situação<select name="status">${options(states,h)}</select></label>
- <label class="field">Faixa de atraso<select name="age">${options(ages,h)}</select></label></form>
+ <label class="field">Faixa de atraso<select name="age">${options(ages,h)}</select></label></form></details>
  <div id="cash-results" aria-live="polite"></div></section>`;
 }
 
@@ -56,7 +57,7 @@ function lines(data,overview,filters){
   }
  }else for(const entry of overview.entries){
   if(entry.cancelled_at||entry.direction!==source||entry.issued_on>overview.today||(source==='payable'&&supplier&&entry.supplier_id!==supplier)||(category&&category!==entry.category))continue;
-  rows.push({supplier:entry.supplier,name:[entry.description,entry.supplier].filter(Boolean).join(' · '),category:entry.category,due:entry.due_on,original:cents(entry.amount),paid:entry.settled,balance:entry.balance,
+  rows.push({entryId:entry.id,supplier:entry.supplier,name:[entry.description,entry.supplier].filter(Boolean).join(' · '),category:entry.category,due:entry.due_on,original:cents(entry.amount),paid:entry.settled,balance:entry.balance,
    missing:entry.payments.filter(p=>!p.reversed_at&&p.settled_on<=overview.today&&!p.receipt_path).length});
  }
  return {rows,credits};
@@ -74,11 +75,27 @@ function matches(r,status,today){
   case 'all':return true;
   case 'paid':return !r.balance&&!r.review;
   case 'review':return r.review||(!r.due&&r.balance);
+  case 'today':return valid&&r.due===today;
+  case 'next7':return valid&&r.due>today&&overdueDays(today,r.due)<=7;
   case 'overdue':return valid&&r.days>0;
   case 'partial':return r.balance&&r.paid;
   case 'week':case 'month':case 'upcoming':return valid&&!r.days&&(status==='upcoming'||overdueDays(today,r.due)<=(status==='week'?7:30));
   default:return r.balance>0;
  }
+}
+// A mesma seleção por título alimenta o painel e a consulta aberta pelo toque.
+export function dueGroups(data,overview){
+ const groups=[];
+ for(const source of ['payable','owners','receivable']){
+  const {rows}=lines(data,overview,{source});
+  for(const row of rows)row.days=overdueDays(row.due,overview.today);
+  for(const status of ['overdue','today','next7']){
+   const selected=rows.filter(row=>matches(row,status,overview.today));
+   if(selected.length)groups.push({source,status,count:selected.length,amount:money(selected,'balance'),
+    firstDue:selected.reduce((date,row)=>date<row.due?date:row.due,selected[0].due)});
+  }
+ }
+ return groups;
 }
 function averages(base,today){
  const months=new Map();
@@ -142,13 +159,22 @@ export function queryReport(data,overview,f={}){
   periodLabel:byMonth?'Competência':'Vencimento',period:f.from||f.to?(f.from?date(f.from):'Início')+' a '+(f.to?date(f.to):'sem limite'):'Todos os meses',
   notes,headers,moneyColumns:[3,4,5],rows:selected.map(r=>[r.name,owners?date(r.period):r.category,date(r.due),r.original/100,r.paid/100,r.balance/100,statusOf(r,today)]),
   totalRow:['TOTAL','','',money(selected,'original'),money(selected,'paid'),money(selected,'balance'),''],sections};
- return {report,metrics,dates:selected.map(r=>r.due)};
+ return {report,metrics,entryIds:selected.map(r=>r.entryId),dates:selected.map(r=>r.due)};
 }
 
-export function mountQuery(data,overview,{h,brl,open}){
+export function mountQuery(data,overview,{h,brl,open,initial}){
  const form=document.getElementById('cash-query-form');
  if(!form)return;
  const el=form.elements,host=document.getElementById('cash-results');
+ const controls=form.closest('details');
+ if(initial){
+  el.source.value=initial.source;el.status.value=initial.status;
+  controls.open=false;
+  controls.querySelector('summary').textContent='Alterar filtros';
+  const section=controls.parentElement;
+  section.classList.add('from-dashboard');
+  section.querySelector('h2').outerHTML='<button type="button" class="query-back btn light" data-action="nav" data-id="dashboard">‹ Voltar ao painel</button>';
+ }
  function update(){
   const source=el.source.value;
   form.parentNode.querySelector('[data-query="last"]').hidden=source!=='owners';
@@ -158,16 +184,18 @@ export function mountQuery(data,overview,{h,brl,open}){
   delete form.dataset.pontalEdited;
   const filters=Object.fromEntries(new FormData(form));
   if(filters.from&&filters.to&&filters.to<filters.from){host.textContent='Ajuste o período. O mês final é anterior ao inicial.';return;}
-  const {report,metrics,dates}=queryReport(data,overview,filters);
+  const {report,metrics,dates,entryIds}=queryReport(data,overview,filters);
   const analysis=report.sections.map(section=>`<details><summary>${h(section.title)}</summary><div class="table-wrap"><table><thead><tr>${section.headers.map(v=>'<th>'+h(v)+'</th>').join('')}</tr></thead>
   <tbody>${section.rows.map(row=>'<tr>'+row.map((v,i)=>'<td>'+h(section.moneyColumns.includes(i)?brl(v):v)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
   ${(section.notes||[]).map(n=>'<p class="mini">'+h(n)+'</p>').join('')}</details>`).join('');
-  host.innerHTML=`<div class="finance-metrics">${metrics.map(([label,value])=>`<div class="metric"><small>${label}</small><strong>${typeof value==='number'?brl(value):h(value)}</strong></div>`).join('')}</div>
+  const summary=`<div class="finance-metrics">${metrics.map(([label,value])=>`<div class="metric"><small>${label}</small><strong>${typeof value==='number'?brl(value):h(value)}</strong></div>`).join('')}</div>
   ${source==='owners'?'<p class="mini">Média do saldo ainda vencido sobre o cobrado em cada mês de vencimento completo, antes de filtrar situação e atraso. Créditos avulsos aparecem à parte no relatório.</p>':''}
-  <div class="cash-analysis">${analysis}</div>
-  <div class="sect"><strong>${report.rows.length} registro(s)</strong><button type="button" class="btn outline">Detalhes e exportação</button></div>
-  ${report.rows.map((r,i)=>`<div class="balance-row${source==='payable'&&archiveDate(dates[i])?' paper-2025 paper-expense':''}"><span><b>${h(r[0])}</b><small>${h(r[1])} · Venc. ${h(r[2])} · ${h(r[6])}</small><small>Cobrado ${brl(r[3])} · Abatido ${brl(r[4])}</small></span><strong>${brl(r[5])}</strong></div>`).join('')||'<p>Nenhum lançamento com esses filtros.</p>'}`;
-  host.querySelector('button').onclick=()=>open(report);
+  <div class="cash-analysis">${analysis}</div>`;
+  host.innerHTML=`${initial?`<h2>${h(report.title)}</h2><p class="query-value">${brl(report.totalRow[5])} em aberto</p><p class="mini">${h(report.period)} · ${h(report.notes[0])}</p>`:summary}
+  <div class="sect"><strong>${report.rows.length} ${report.rows.length===1?'registro':'registros'}</strong><button type="button" data-query-export class="btn outline">Detalhes e exportação</button></div>
+  ${report.rows.map((r,i)=>`<div class="balance-row${source==='payable'&&archiveDate(dates[i])?' paper-2025 paper-expense':''}"><span><b>${h(r[0])}</b><small>${h(r[1])} · Venc. ${h(r[2])} · ${h(r[6])}</small><small>Cobrado ${brl(r[3])} · Abatido ${brl(r[4])}</small></span><div class="query-balance"><strong>${brl(r[5])}</strong>${entryIds[i]?`<button type="button" class="btn outline" data-action="finance-entry" data-id="${h(entryIds[i])}" aria-label="Abrir conta ${h(r[0])}">Abrir conta</button>`:''}</div></div>`).join('')||'<p>Nenhum lançamento com esses filtros.</p>'}
+  ${initial?`<details class="query-analysis"><summary>Análise do resultado</summary>${summary}</details>`:''}`;
+  host.querySelector('[data-query-export]').onclick=()=>open(report);
  }
  form.onchange=e=>{
   if(e.target===el.age&&el.age.value)el.status.value='overdue';

@@ -73,7 +73,7 @@ export async function runCamera(host,{findMeter,label,capture,cancel,unidentifie
  try{await video.play();if(globalThis.BarcodeDetector)detector=new BarcodeDetector();}catch(error){
   if(video.paused){stop();throw error;}
  }
- if(unidentified){announced='Enquadre o visor e fotografe. A identificação ficará pendente.';shot.disabled=false;}
+ if(unidentified){announced='Enquadre a série da placa e o visor. Depois, confira o medidor.';shot.disabled=false;}
  say(announced);
  let working=false, steady=0, lastHint=0;
  timer=setInterval(async()=>{

@@ -1,3 +1,11 @@
+## 0.3.129 · Fase 5.2 em revisão · 26/12/2026
+
+- O painel reutiliza os títulos e filtros de consultas-caixa.js. Mantém atrasos, vencimentos do dia e os sete dias seguintes em grupos distintos. A competência selecionada rege o fechamento. Os vencimentos consideram a data de hoje. Os atalhos não lançam pagamentos.
+- Usar a identidade física do medidor, independente de titular, competência ou grupo de cobrança. A série textual preserva zeros e pontuação. Um único vínculo confirmado por foto recebida, autoria, rota aberta e acesso vigente pode completar uma série vazia. A função não substitui séries, tipos nem lotes. O índice recusa colisões. Duplicidades anteriores, se houver, exigem conferência antes da migração.
+- A câmera captura o visor e a placa. O leitor local procura uma série indicada na placa, um código de fábrica detectável pelo navegador ou um identificador alfanumérico já conhecido. Exigir correspondência exata. Não inferir pelo formato da caixa ou pelos dígitos isolados do consumo. Os medidores comuns continuam usando as etiquetas.
+- O leitor usa o motor Tesseract e o modelo local em vendor/ocr. Somente o coletor prepara os dois arquivos maiores, com conferência de integridade. O processamento em memória não envia a imagem a serviços de reconhecimento. Fotos aguardando confirmação ficam na fila da conta no aparelho. A sincronização repete somente o registro da série se a foto já foi recebida. O vínculo vale em outro celular depois de confirmado pelo servidor e atualizado na rota.
+- O gerador do instalador recompõe também as seções posteriores à 0.3.23 que já existiam no arquivo consolidado. A migração da 0.3.129 mantém sua própria transação. A ausência das novas consultas preserva o uso de etiquetas.
+
 ## 0.3.128 · Fase 5 de usabilidade (publicada em 26/12/2026)
 
 Manter as permissões, os recursos guardados e as regras de cobrança e rateio. O mês do arquivo permanece distinto do período operacional. Ocultar lembretes correntes e a memória de cálculo do mês ativo na consulta histórica. Usar o mesmo contato de cobrança na tabela, no arquivo CSV e na conversa assistida. Na falta do telefone do representante designado, impedir que a mensagem abra no contato do titular.

@@ -14,25 +14,82 @@ export function reviewQueue(reviews,audits){
   const returned=r.decisions.some(d=>d.decision==='return');
   const approved=councilCanClose(r)||r.closed===true;
   const differs=(audit?.issues||0)>0||(audit?.exceptions||0)>0;
-  return {month,versions,audit,priority:differs?0:approved?3:returned?1:2,status:approved?'Aprovada':returned?'Devolvida para ajuste':r.current?'Aguardando decisão':'Versão anterior ou desatualizada'};
- }).sort((a,b)=>a.priority-b.priority||b.month.localeCompare(a.month));
+  // A lista do servidor já exclui da decisão quem votou nesta versão.
+  // A terceira manifestação continua disponível, sem ser uma pendência.
+  const canDecide=r.can_review===true&&r.current===true&&!r.closed;
+  const rank=canDecide?(approved?1:0):2;
+  const status=r.closed?'Mês fechado':!r.current?'Versão desatualizada':approved?'Aprovada pelo Conselho':
+   returned?'Ajuste solicitado':'Em análise';
+  return {month,versions,audit,canDecide,rank,priority:differs?0:approved?3:returned?1:2,status};
+ }).sort((a,b)=>a.rank-b.rank||a.priority-b.priority||b.month.localeCompare(a.month));
 }
+
+export function reviewHome(rows,{h,labelMonth}){
+ const group=rows.find(g=>g.canDecide);
+ if(!group)return '';
+ const r=group.versions[0],optional=councilCanClose(r);
+ return `<section class="card council-home"><h2>Conselho Fiscal</h2>
+ <p>${h(labelMonth(group.month))} · Versão ${group.versions.length}</p>
+ <p>${optional?'A planilha já tem duas aprovações. Sua decisão é opcional.':'Esta planilha aguarda sua decisão.'}</p>
+ <div class="council-actions"><button type="button" class="btn primary" data-action="nav" data-id="gestao">${optional?'Ver decisões':'Revisar e decidir'}</button>
+ <button type="button" class="btn outline" data-action="govreview" data-id="${h(r.id)}">Consultar planilha</button></div></section>`;
+}
+
+const councilCmd=(h,a,label,id='',primary=false)=>`<button type="button" class="btn ${primary?'primary':'outline'}" data-action="${a}" data-id="${h(id)}">${label}</button>`;
+function reviewActions({versions,audit,canDecide},h){
+ const r=versions[0],pending=canDecide&&!councilCanClose(r);
+ const attention=audit&&(audit.issues>0||audit.exceptions>0);
+ const next=!pending?'':!r.can_audit?'govreview':!audit||attention?'govaudit':'govreviewdecision';
+ const items=[['govreview','Consultar planilha']];
+ if(r.can_audit)items.push(['govaudit',attention?'Ver pontos de atenção':'Conferir cálculos']);
+ if(canDecide)items.push(['govreviewdecision','Registrar decisão']);
+ // O primeiro botão recebe o destaque e também vem primeiro pelo teclado.
+ items.sort(([a],[b])=>Number(b===next)-Number(a===next));
+ const buttons=items.map(([action,label])=>councilCmd(h,action,label,r.id,action===next)).join('');
+ const result=!audit?'':attention?
+  `<p class="note alert">Pontos a conferir na planilha e nos dados · ${audit.issues}<br>Diferenças em relação à regra geral · ${audit.exceptions}</p>`:
+  '<p>A conferência automática não encontrou pendências.</p>';
+ return `${result}<div class="council-actions">${buttons}</div>`;
+}
+
+// A atualização individual conserva o histórico aberto e a posição da página.
+export function refreshCouncilActions(board,rows,id,h){
+ const group=rows.find(g=>g.versions[0].id===id);
+ const panel=[...board.querySelectorAll('[data-current-review]')].find(el=>el.dataset.currentReview===id);
+ if(!group||!panel)return;
+ panel.innerHTML=reviewActions(group,h);
+ panel.querySelector('[data-action="govaudit"]')?.focus({preventScroll:true});
+}
+
 export function reviewBoard(rows,opts){
  const {h,fmtDate}=opts;
- const cmd=(a,label,id='')=>`<button class="btn outline" data-action="${a}" data-id="${h(id)}">${label}</button>`;
- const actions=r=>cmd('govreview','Consultar planilha',r.id)+(r.can_audit?cmd('govaudit','Conferir cálculos',r.id):'');
- return `<section class="card" id="council-board"><h2>Painel do Conselho Fiscal</h2>
- ${rows.some(group=>group.versions[0].can_audit)?cmd('council-scan','Verificar divergências') :''}
+ const cmd=(a,label,id)=>councilCmd(h,a,label,id);
+ const note=value=>{
+  if(!value)return '';
+  const text='<p class="community-text">'+h(value)+'</p>';
+  return value.length>120?'<details><summary>Ler observação completa</summary>'+text+'</details>':text;
+ };
+ const decisions=r=>r.decisions.length?`<ul class="council-decisions">${r.decisions.map(d=>`<li><strong>${h(d.name)}</strong> · ${d.decision==='approve'?'Aprovou':'Devolveu para ajuste'}${d.date?' em '+h(fmtDate(d.date)):''}${note(d.note)}</li>`).join('')}</ul>`:'<p>Nenhuma decisão registrada nesta versão.</p>';
+ const tools=`${rows.some(group=>group.versions[0].can_audit)?cmd('council-scan','Verificar divergências'):''}
  ${opts.admin&&opts.available?cmd('govreviewsubmit','Enviar mês selecionado ao Conselho'):''}
- ${opts.demo&&opts.admin?cmd('govauditdemo','Testar conferência com dados fictícios'):''}
- ${rows.map(({month,versions,status,audit})=>{
+ ${opts.demo&&opts.admin?cmd('govauditdemo','Testar conferência com dados fictícios'):''}`.trim();
+ const first=rows[0]?.canDecide;
+ return `<section class="card" id="council-board"><h2>Painel do Conselho Fiscal</h2>
+ ${!first&&tools?'<div class="council-actions">'+tools+'</div>':''}
+ ${rows.map((group,index)=>{
+  const {month,versions,status,canDecide}=group;
   const r=versions[0],count=councilApprovalCount(r);
-  return `<article class="community-item"><h3>${h(month.split('-').reverse().join('/'))} · ${status}</h3>
-   <p>Versão ${versions.length} · ${count} de 3 conselheiros aprovaram</p>
-   ${audit?`<p>${audit.issues} divergência(s) ou dado(s) a conferir · ${audit.exceptions} diferença(s) em relação à regra geral</p>`:''}
-   ${r.decisions.map(d=>`<p>${h(d.name)} · ${d.decision==='approve'?'Aprovou':'Devolveu para ajuste'}${d.note?' · '+h(d.note):''}</p>`).join('')}
-   <div class="actions">${actions(r)}${r.can_review?cmd('govreviewdecision','Registrar decisão',r.id):''}</div>
-   ${versions.length>1?`<details><summary>Versões anteriores</summary>${versions.slice(1).map((old,i)=>`<p>Versão ${versions.length-i-1} · ${h(fmtDate(old.created_at))}</p>${old.decisions.map(d=>'<p>'+h(d.name)+' · '+h(d.note||d.decision)+'</p>').join('')}${actions(old)}`).join('')}</details>`:''}</article>`;
+  const needed=canDecide&&!councilCanClose(r);
+  const prompt=needed?'Aguarda sua decisão':canDecide?'Sua decisão é opcional':status;
+  const progress=r.closed?'Faturas emitidas.':!r.current?'Somente consulta.':councilCanClose(r)?'Fechamento liberado para a administração.':'O fechamento exige duas aprovações.';
+  return `<article class="community-item${needed?' council-pending':''}">
+   <h3>${h(month.split('-').reverse().join('/'))} · Versão ${versions.length}</h3>
+   <p><strong>${prompt}</strong> · ${count===1?'1 aprovação':count+' aprovações'}</p>
+   <p>${progress}</p>
+   ${decisions(r)}
+   <div data-current-review="${h(r.id)}">${reviewActions(group,h)}</div>
+   ${versions.length>1?`<details><summary>Versões anteriores</summary>${versions.slice(1).map((old,i)=>`<p>Versão ${versions.length-i-1} · ${h(fmtDate(old.created_at))}</p>${decisions(old)}${reviewActions({versions:[old]},h)}`).join('')}</details>`:''}</article>
+   ${!index&&first&&tools?'<div class="council-actions">'+tools+'</div>':''}`;
  }).join('')||'<p>Nenhuma planilha disponível para esta conta.</p>'}</section>`;
 }
 
