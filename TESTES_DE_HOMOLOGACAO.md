@@ -1,4 +1,6 @@
-## 0.3.131 · Busca de convites em revisão · 27/12/2026
+## 0.3.131 · Pontal em 2150 e busca de convites em revisão · 27/12/2026
+
+O roteiro de iluminação verifica o enquadramento da pescaria no Início, no Painel e em A+, o espaço para os controles, a troca entre dia e noite e a ausência da imagem na impressão. O roteiro de acesso inclui a tela de entrada e a ronda. A validação usa dados de demonstração, seis larguras de 320 a 1366 px e três tamanhos de texto no painel, no início e nas preferências. A conferência em aparelhos físicos permanece separada.
 
 Reproduzida a falta de resultado para “adicionar familiar” na 0.3.130. O teste de regressão em tests/experiencia.test.js passou na revisão com a correção. O roteiro scripts/test-access-browser.mjs exercita os resultados no Início e em Mais com titular habilitado, administração, familiar, acesso de consulta e instalação sem suporte a convites. Verificar a limpeza da busca, a ausência de atalhos indevidos e a leitura em seis larguras e três tamanhos de letra. Na avaliação de campo, cancelar antes de gerar o código.
 

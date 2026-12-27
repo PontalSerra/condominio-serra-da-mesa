@@ -44,8 +44,8 @@ try{
  const themes=['light','dark','sun','garden','future','retro'];
  const widths=[320,360,390,430,768,1366],sizes=['normal','grande','maior'];
  const admin=page.locator('.admin-home .main>.top'),resident=page.locator('.resident-cover');
- const robotVisible=()=>page.locator('.resident-cover>div:first-child').evaluate(el=>
-  getComputedStyle(el).backgroundImage.includes('/assets/futuro/robo.svg'));
+ const lakeVisible=()=>resident.evaluate(el=>
+  getComputedStyle(el,'::before').backgroundImage.includes('/assets/futuro/pontal-2150.webp'));
  const dialog=page.locator('#modal-root [role=dialog]');
  const theme=dialog.locator('[data-theme-select]'),light=dialog.locator('[data-lighting-select]');
  const more=page.locator('.settings-compact');
@@ -109,6 +109,25 @@ try{
    }
   }
   if(document.documentElement.scrollWidth>innerWidth+1)issues.push('Página com rolagem horizontal');
+  if(document.documentElement.dataset.theme==='future'){
+   const cover=root.querySelector('.resident-cover,.admin-home .main>.top,.theme-preferences');
+   if(!cover)issues.push('Capa da pescaria ausente');
+   else{
+    const css=getComputedStyle(cover,'::before'),w=parseFloat(css.width),h=parseFloat(css.height);
+    if(!css.backgroundImage.includes('/assets/futuro/pontal-2150.webp')||!(w>0&&h>0))issues.push('Panorama sem imagem ou tamanho');
+    else{
+     // Converta o recorte CSS em coordenadas do WebP original (duas vistas de 1536 x 512).
+     const zoom=css.backgroundSize.startsWith('auto ')?h*parseFloat(css.backgroundSize.split(' ')[1])/100/1024:w/1536;
+     const dx=(1536-w/zoom)*parseFloat(css.backgroundPositionX)/100;
+     const dy=(1024-h/zoom)*parseFloat(css.backgroundPositionY)/100;
+     const start=document.documentElement.dataset.lighting==='day'?0:512;
+     if(dy<start-1||dy+h/zoom>start+513)issues.push('Mistura das duas iluminações');
+     if(dx>468||dx+w/zoom<1250||dy>start+205||dy+h/zoom<start+435)issues.push('Corte na pescaria');
+     const change=cover.querySelector('.size-control');
+     if(change&&change.getBoundingClientRect().top<cover.getBoundingClientRect().top+h-1)issues.push('A+ sobre a capa');
+    }
+   }
+  }
   const items=root.querySelectorAll('button,select,input,summary,label,h1,h2,h3,.resident-amount,.theme-preferences,.theme-cycle,.task-shortcuts,.day-label,.day-copy b,.day-copy small');
   for(const item of [root,...items]){
    if(!item.checkVisibility()||!item.getClientRects().length)continue;
@@ -192,19 +211,18 @@ try{
      printColors.add(await page.evaluate(()=>[getComputedStyle(document.body).color,getComputedStyle(document.body).backgroundColor].join('/')));
      await page.emulateMedia({media:'screen'});
     }else{
-     assert.equal(await robotVisible(),id==='future','Robô exclusivo da capa futurística em '+view);
+     assert.equal(await lakeVisible(),id==='future','Pescaria exclusiva da capa futurística em '+view);
      if(id==='future'){
       await page.evaluate(async()=>{
-       for(const asset of ['robo','serra']){
-        const image=new Image();
-        image.src='assets/futuro/'+asset+'.svg';
-        await image.decode();
-       }
+       const image=new Image();
+       image.src='assets/futuro/pontal-2150.webp';
+       await image.decode();
+       if(image.naturalWidth!==1536||image.naturalHeight!==1024)throw Error('Dimensões incorretas na cena da pescaria');
       });
       await page.emulateMedia({media:'print'});
-      assert.equal(await robotVisible(),false,'Retirar o robô da impressão em '+view);
+      assert.equal(await lakeVisible(),false,'Retirar a pescaria da impressão em '+view);
       await page.emulateMedia({media:'screen'});
-      assert.equal(await robotVisible(),true,'Restaurar o robô após imprimir em '+view);
+      assert.equal(await lakeVisible(),true,'Restaurar a pescaria após imprimir em '+view);
      }
     }
    }

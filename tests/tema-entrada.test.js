@@ -102,10 +102,18 @@ test('A falha de gravação de uma preferência não invalida a outra',()=>{
  }
 });
 
-test('Folha de estilo, robô e serra do Futurístico entram no pacote sem rede',async()=>{
+test('A capa diurna e noturna da pescaria entra uma única vez no pacote sem rede',async()=>{
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
  const files=JSON.parse(sw.match(/const STATIC=(\[[^\]]+\])/)[1].replaceAll("'",'"'));
- for(const file of ['./futuro.css','./assets/futuro/robo.svg','./assets/futuro/serra.svg'])assert.ok(files.includes(file),file);
+ const css=await readFile(new URL('../futuro.css',import.meta.url),'utf8');
+ const vista='assets/futuro/pontal-2150.webp';
+ assert.ok(files.includes('./futuro.css'));
+ assert.deepEqual(files.filter(file=>file.startsWith('./assets/futuro/')),['./'+vista]);
+ assert.ok(css.includes(vista));
+ assert.doesNotMatch(css,/assets\/futuro\/.*\.svg/);
+ const image=await readFile(new URL('../'+vista,import.meta.url));
+ assert.equal(image.toString('ascii',0,4),'RIFF');
+ assert.equal(image.toString('ascii',8,12),'WEBP');
 });
 
 test('Retrô, iluminação e Futurístico usam as mesmas folhas de tela no aplicativo e na demonstração',async()=>{
