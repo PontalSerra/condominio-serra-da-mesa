@@ -1,0 +1,190 @@
+/* Cartões-postais do lago. Só decoração de tela, sem alterar a arte dos documentos. */
+@font-face{font-family:'Pontal Postal';src:url('assets/retro/lobster.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Pontal Placa';src:url('assets/retro/bree-serif.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Pontal Leitura';src:url('assets/retro/atkinson-hyperlegible.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Pontal Leitura';src:url('assets/retro/atkinson-bold.woff2') format('woff2');font-weight:700 900;font-display:swap}
+@media screen{
+ :root[data-theme=retro]{
+  color-scheme:light;
+  --ink:#102f32;--dark:#083d40;--dark2:#155051;--muted:#4f5447;--bg:#f5e7c8;--surface:#fffae9;
+  --line:#b69b6d;--soft:#f5e2b9;--head:#f5dfad;--gold:#f1b547;--mint:#bce5cb;
+  --paid-bg:#d9edcf;--paid-ink:#064632;--red:#94281c;--green:#116044;
+  --vermelho:#a63320;--papel:#fff5d9;--petroleo:#073d40;
+  --sombra:0 3px 0 #472b0b29;--shadow:var(--sombra);
+  --placa:'Pontal Placa',Georgia,serif;--leitura:'Pontal Leitura',Arial,sans-serif;
+  --faixas:linear-gradient(#a63320 0 36%,#fff5d9 36% 49%,#f2b53e 49% 78%,#073d40 78%);
+  --lago:url('assets/retro/lago.webp');--altura-postal:clamp(125px,35vw,204px);
+  --assinatura:'Pontal Postal',Georgia,serif;
+ }
+ [data-theme=retro] body{background-color:var(--bg);background-image:radial-gradient(#59331113 .7px,transparent .9px);background-size:5px 5px}
+ [data-theme=retro] :is(.shell,.round-home,.round-identify,.ronda-shell,.login-box,.modal){
+  font-family:var(--leitura);font-size:var(--letra,1.0625rem);line-height:1.4
+ }
+ [data-theme=retro] :is(.main>.top,.simple-menu,.service-grid,.settings-compact,.day-plan,.resident-stack,.round-home,.ronda-shell,.login-box,.modal>header,.report-center,.management-month,.resident-cover,.council-board) :is(h1,h2,h3){
+  font-family:var(--placa);font-weight:400;letter-spacing:0;color:var(--petroleo);line-height:1.2
+ }
+ [data-theme=retro] :is(.main>.top,.resident-cover,.round-home,.login-box) h1{font-size:clamp(1.6rem,6vw,2.15rem)}
+ [data-theme=retro] :is(.resident-stack,.day-plan,.simple-menu,.settings-compact,.round-home,.report-center,.modal>header) h2{font-size:1.42em}
+ [data-theme=retro] :is(.simple-menu,.round-home,.report-center,.meter-setup) h3{font-size:1.18em}
+ [data-theme=retro] .shell :is(.mini,.eyebrow,.note,small,.day-label,time){font-size:var(--legenda,.975rem)}
+ [data-theme=retro] .shell :is(.tag,.pill,.chip){font-size:var(--legenda,.925rem);line-height:1.28;letter-spacing:0}
+ [data-theme=retro] :is(.main,.round-home,.modal,.ronda-shell,.login-box) :is(.field,label,summary){line-height:1.42;font-size:var(--letra,1.0625rem)}
+ [data-theme=retro] .shell .eyebrow{font-weight:700;letter-spacing:.07em;color:var(--vermelho)}
+ /* Paisagem, letreiro e filetes. As informações de leitura ficam no papel liso. */
+ [data-theme=retro] .main .resident-cover,[data-theme=retro] .admin-home .main>.top{
+  background:var(--surface);border:2px solid var(--petroleo);border-radius:9px;padding:5px;box-shadow:var(--sombra);color:var(--ink)
+ }
+ [data-theme=retro] .resident-cover>div:first-child,[data-theme=retro] .admin-home .main>.top::before,
+ [data-theme=retro] .theme-preferences::before,[data-theme=retro] .round-home .round-heading::before{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:4px;flex-wrap:nowrap;width:100%;
+  min-height:var(--altura-postal);padding:12px 10px 16px;box-sizing:border-box;border-radius:4px;isolation:isolate;
+  background:var(--faixas) center bottom / 100% 9px no-repeat, var(--lago) center 53% / cover no-repeat var(--petroleo)
+ }
+ [data-theme=retro] .resident-cover>div:first-child b,[data-theme=retro] .admin-home .main>.top::before,
+ [data-theme=retro] .theme-preferences::before,[data-theme=retro] .round-home .round-heading::before{
+  font:400 clamp(1.75rem,8.3vw,3.6rem)/1.14 var(--assinatura);color:#fff8d8;
+  text-shadow:0 2px #123332,1px 3px #123332,2px 4px #123332,0 0 5px #122829e6;
+  -webkit-text-stroke:2px #11393a;paint-order:stroke fill;letter-spacing:.01em
+ }
+ [data-theme=retro] .resident-cover>div:first-child b{display:block;text-align:left;transform:rotate(-4deg);margin-top:7px}
+ [data-theme=retro] .resident-cover>div:first-child img{display:none}
+ [data-theme=retro] .resident-cover .size-control{flex:none}
+ [data-theme=retro] .shell .resident-cover h1{margin:12px 10px 5px}
+ [data-theme=retro] .resident-cover .resident-map-line{justify-content:space-between;gap:8px;margin:0 10px 10px}
+ [data-theme=retro] .resident-cover>p{color:var(--ink);margin:4px 10px 10px}
+ [data-theme=retro] .shell .resident-stack{margin:16px 0;gap:16px}
+ [data-theme=retro] .admin-home .main>.top{flex-wrap:wrap;gap:10px}
+ [data-theme=retro] .admin-home .main>.top::before,[data-theme=retro] .theme-preferences::before,
+ [data-theme=retro] .round-home .round-heading::before{content:'Pontal da Serra';flex-basis:100%;grid-column:1/-1}
+ [data-theme=retro] .admin-home .main>.top::before{min-height:clamp(102px,29vw,164px)}
+ [data-theme=retro] .admin-home .main>.top>div{padding-inline:8px}
+ [data-theme=retro] .admin-home .main>.top>div:last-child{padding-bottom:8px}
+ [data-theme=retro] .admin-home .main>.top .eyebrow{display:none}
+ [data-theme=retro] .shell:not(.admin-home):not(.resident-home) .main>.top{
+  background:var(--faixas) left bottom / 100% 8px no-repeat;padding-bottom:20px
+ }
+ [data-theme=retro] .round-home .round-heading::before{min-height:95px;max-height:130px;font-size:2rem}
+ [data-theme=retro] .theme-preferences{max-width:100%;width:min(100%,32rem);margin-block:8px 18px}
+ [data-theme=retro] .theme-preferences::before{min-height:clamp(96px,31vw,150px);font-size:clamp(1.65rem,7vw,2.5rem)}
+ [data-theme=retro] .theme-cycle{display:none}
+ [data-theme=retro] .theme-preferences [data-retro-note]{margin-top:10px;font-size:var(--letra,1.05rem)}
+ [data-theme=retro] .modal label.touch-preferences{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 16px}
+ [data-theme=retro] body .pontal-arrow span{width:34px;height:34px;background:var(--surface);border:2px solid var(--petroleo)}
+ [data-theme=retro] body .pontal-arrow span::before{width:16px}
+ [data-theme=retro] body .pontal-arrow span::after{width:10px;height:10px}
+ [data-theme=retro] .theme-menu{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+ /* Cartões de papel, títulos de placa e marcas de destaque. */
+ [data-theme=retro] .shell .main>:is(.card,.layout>.card):not(.task-shortcuts),
+ [data-theme=retro] .shell .resident-stack>.card,[data-theme=retro] :is(.round-task,.round-status,.round-home details,.login-box,.modal){
+  background-color:var(--surface);border-radius:8px;border:1.5px solid #755e3f;box-shadow:var(--sombra)
+ }
+ [data-theme=retro] .shell .resident-stack .resident-invoice{
+  border:4px double var(--petroleo);position:relative;padding:16px 18px 19px
+ }
+ [data-theme=retro] .resident-invoice .resident-heading{border-bottom:1.5px dashed #827052;padding-bottom:10px;margin-bottom:10px}
+ [data-theme=retro] .resident-invoice .resident-heading span{font-size:var(--legenda,1rem);border:1px solid currentColor;border-radius:5px}
+ [data-theme=retro] .resident-heading span.bill-late{background:#ffe1cd;color:#892419}
+ [data-theme=retro] .resident-invoice .resident-amount{font:700 clamp(1.95rem,9vw,2.7rem)/1.12 var(--leitura);color:var(--petroleo);letter-spacing:-.025em;overflow-wrap:anywhere}
+ [data-theme=retro] .day-plan>header{padding:3px 1px 6px;border-bottom:3px double var(--petroleo)}
+ [data-theme=retro] .shell .day-task{background:var(--surface);border:1.5px solid #846b44;border-radius:8px}
+ [data-theme=retro] .shell .day-task .day-icon{border:1.5px solid currentColor;border-radius:50%;background:var(--soft)}
+ [data-theme=retro] .shell .day-task[data-tone=overdue] .day-icon{color:#962e1b}
+ [data-theme=retro] .shell .day-task[data-tone=today] .day-label{color:#774402}
+ [data-theme=retro] .shell .day-task small{color:#454637}
+ [data-theme=retro] .shell .main .simple-menu h3{border-bottom:1.5px dashed #846b44;color:var(--vermelho);padding-bottom:6px}
+ [data-theme=retro] :is(.shell,.modal,.ronda-shell,.login-box) :is(.btn,button[data-entry],.resident-shortcuts button,.touch-preferences select,.theme-menu select){
+  font-family:var(--leitura);font-size:var(--letra,1.0625rem);font-weight:700;
+  min-height:48px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;border-radius:8px
+ }
+ [data-theme=retro] :is(.shell,.modal,.ronda-shell,.login-box) :is(.btn.outline,.btn.light,button[data-entry],.resident-shortcuts button){
+  background-color:var(--surface);border:1.5px solid var(--petroleo);color:var(--petroleo)
+ }
+ [data-theme=retro] body :is(.shell,.modal,.ronda-shell,.login-box) :is(.btn,button[data-entry],.day-task,.resident-shortcuts button):not(:disabled){
+  box-shadow:0 3px var(--petroleo)
+ }
+ [data-theme=retro] body :is(.shell,.modal,.ronda-shell,.login-box) .btn.primary{
+  background:var(--vermelho);color:#fffbed;border:2px solid #762419;border-radius:9px;
+  box-shadow:inset 0 0 0 2px #fbc898,0 3px #60271c;font-weight:700;padding:12px 15px
+ }
+ [data-theme=retro] .resident-invoice .btn.primary{font-size:var(--letra,1.17rem)}
+ [data-theme=retro] .shell .task-shortcuts .btn svg,[data-theme=retro] .shell .resident-shortcuts svg{
+  width:25px;height:25px;color:var(--vermelho);stroke-width:2
+ }
+ [data-theme=retro] .shell .task-shortcuts .primary svg{color:#fffbed}
+ [data-theme=retro] body button:not(:disabled):is(:active,.touch-down){box-shadow:inset 0 2px 4px #13282750}
+ [data-theme=retro] :is(.shell,.ronda-shell,.modal,.login-box) :is(input:not([type=radio],[type=checkbox],[type=range],[type=file]),textarea,select){
+  font-family:var(--leitura);font-size:var(--letra,1.0625rem);min-height:48px;color:var(--ink);
+  background-color:#fffef7;border:1.5px solid #5b664f;border-radius:6px;max-width:100%
+ }
+ [data-theme=retro] :is(.shell,.ronda-shell,.modal,.login-box) ::placeholder{color:#555b4b;opacity:1}
+ [data-theme=retro] .shell button:focus-visible,[data-theme=retro] .modal :focus-visible,[data-theme=retro] :focus-visible{
+  outline:3px solid #0965a2;outline-offset:3px
+ }
+ /* Barra em esmalte escuro, com um único destino marcado em amarelo. */
+ [data-theme=retro] .shell .sidebar,[data-theme=retro] .shell .nav.mobile{
+  background:var(--petroleo);color:var(--papel)
+ }
+ [data-theme=retro] .shell .nav.mobile{border-top:4px solid var(--gold);gap:3px}
+ [data-theme=retro] .shell .nav button:not(:disabled){
+  color:#fffae8;background:transparent;box-shadow:none;border:0;border-radius:7px;
+  font-family:var(--leitura);font-size:1rem;line-height:1.2
+ }
+ [data-theme=retro] .shell .nav button:is(.active,[aria-current=page]){
+  background:#ffcc67;color:#092f30;box-shadow:inset 0 0 0 2px var(--petroleo),inset 0 0 0 3px #fff1bd
+ }
+ [data-theme=retro] .shell .nav button:focus-visible{outline-color:#fdc859;outline-offset:-2px}
+ [data-theme=retro] .shell .sidebar .brand{border-bottom:4px double var(--gold)}
+ [data-theme=retro] .shell .sidebar .sidefoot{color:var(--papel);font-size:.95rem}
+ @media(min-width:761px){
+  [data-theme=retro] .shell .sidebar{display:flex;flex-direction:column;overflow-y:auto}
+  [data-theme=retro] .shell .sidebar .nav{margin-bottom:28px}
+  [data-theme=retro] .shell .sidebar .sidefoot{position:static;margin-top:auto;overflow-wrap:anywhere}
+  [data-theme=retro] .shell .resident-cover>div:first-child,[data-theme=retro] .admin-home .main>.top::before{background-position:center bottom,center 70%;padding:20px}
+ }
+ @media(max-width:760px){
+  [data-theme=retro] .shell .nav.mobile button{font-size:1rem;min-height:62px;white-space:normal}
+  [data-theme=retro] .shell:not(.resident-shell) .nav.mobile button{font-size:.91rem}
+  [data-theme=retro] .shell .resident-cover .size-control{padding:6px;min-width:46px}
+  [data-theme=retro] .admin-home .main>.top::before{font-size:clamp(1.75rem,7.8vw,2.55rem)}
+ }
+ @media(max-width:389px){
+  [data-theme=retro] .shell .nav.mobile button{font-size:.93rem}
+  [data-theme=retro] .shell:not(.resident-shell) .nav.mobile button{font-size:.86rem}
+ }
+}
+@media screen{
+ [data-theme=retro] #payment-targets{max-height:14rem}
+ [data-theme=retro] #payment-targets option{white-space:normal;overflow-wrap:anywhere;padding:6px}
+}
+/* Os limites relativos acompanham o tamanho de letra escolhido no navegador. */
+@media screen {
+ [data-theme=retro] .shell .nav button{min-width:0;overflow-wrap:anywhere;white-space:normal}
+ [data-theme=retro] .shell .nav button.active:focus-visible{outline-color:var(--petroleo);outline-offset:-5px}
+ [data-theme=retro] :is(.day-plan>header,.modal>header,.modal .bill,.theme-preferences,.touch-preferences){overflow-wrap:anywhere}
+ [data-theme=retro] .theme-preferences{grid-template-columns:minmax(0,1fr)}
+ [data-theme=retro] .touch-preferences label{flex-wrap:wrap;min-width:0;max-width:100%}
+ [data-theme=retro] .modal .touch-preferences [data-text-size]{white-space:nowrap}
+ /* Somente a fatura aberta no aplicativo. As folhas para impressão e PDF mantêm a diagramação original. */
+ [data-theme=retro] .modal #fatura-impressao .bill-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+ [data-theme=retro] .modal #fatura-impressao :is(.balance-row,.bill-total,.bill-head){flex-wrap:wrap;gap:8px}
+ [data-theme=retro] .modal #fatura-impressao :is(.foot,.bill-community-address){font-size:.94rem}
+ [data-theme=retro] .modal #fatura-impressao .bill-grid h3{font-size:1rem}
+ @media(max-width:760px){
+  html[data-theme=retro]{scroll-padding-bottom:calc(8rem + env(safe-area-inset-bottom))}
+  html[data-theme=retro] .shell .main{padding-bottom:calc(max(150px,8rem) + env(safe-area-inset-bottom))}
+ }
+ @media(max-width:760px) and (max-width:22em){
+  html[data-theme=retro] .shell:not(.resident-shell) .nav.mobile{grid-template-columns:1fr 1.6fr 1fr}
+  html[data-theme=retro] .shell:not(.resident-shell) .main{padding-bottom:calc(max(170px,8rem) + env(safe-area-inset-bottom))}
+ }
+ @media(max-width:760px) and (max-width:17em){
+  [data-theme=retro] .modal>header h2{font-size:min(1.42em,14vw)}
+  [data-theme=retro] .main>.top h1{font-size:min(1.6rem,11vw)}
+  html[data-theme=retro] .modal .touch-preferences [data-text-size]{font-size:min(var(--letra,1.0625rem),12vw)!important}
+  html[data-theme=retro] .shell.resident-shell .nav.mobile{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-theme=retro] .shell.resident-shell .main{padding-bottom:calc(max(170px,8rem) + env(safe-area-inset-bottom))}
+  html[data-theme=retro] .shell:not(.resident-shell) .nav.mobile button{font-size:min(var(--legenda,.91rem),6vw)!important}
+  html[data-theme=retro] #period-select{font-size:min(var(--letra,1.0625rem),8vw)!important;padding-inline:6px}
+  [data-theme=retro] .resident-invoice .resident-amount{font-size:min(1.95rem,14vw)}
+ }
+}

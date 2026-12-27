@@ -1,3 +1,4 @@
+import {firstMeterChoices,individualMeter,joinMeterIds,matchMeter,readPlate,validateNewSerial} from './ronda-serie.js';
 import {themeMenu} from './temas.js';
 import {writePontalWorkbook} from './marca-planilhas.js';
 import {documentBrand} from './marca-documentos.js';
@@ -83,23 +84,68 @@ function mount(host,act){
  };
 }
 
-export function collectorHome({route,ready,todo,queued,unknown,error='',completion='',onBack=false,onLogout=false,voiceReady=true}){
- return `<section class="ronda-shell"><header><p class="eyebrow">Pontal da Serra</p><h1>Fazer leituras</h1>
-   <p>${route?'Competência '+h(route.period):'Nenhuma ronda aberta pelo síndico.'} · ${navigator.onLine?'Com conexão':'Sem internet'}</p></header>
-   ${!voiceReady?'<p class="note">Para ouvir sem internet, confira se há uma voz em português instalada no aparelho. Teste em modo avião antes de sair.</p>':''}
-   <p class="ronda-error" data-ronda-error role="status">${h(error)}</p>
-   ${ready?`<div class="ronda-progress"><strong>${todo.length}</strong> por fotografar · ${queued.filter(q=>!q.unknown).length} aguardando envio · ${route.targets.filter(t=>t.photo?.received_at).length} recebidas pela administração</div>
-    ${todo.length?`<p>Próximo medidor · <strong>${h(todo[0].label)}</strong></p>`:''}
-    ${!todo.length?`<p class="note">${h(completion)}</p>`:''}
-    <div class="actions ronda-controls">${todo.length?button('camera','📷 Fotografar medidor','','primary'):''}
-     ${todo.length?button('unidentified','📷 Etiqueta sem leitura'):''}
-     ${button('pending','🔊 '+(todo.length?'Ouvir pendências':'Conferir ronda'))}${button('sync','Enviar fotos')}${button('prepare','Atualizar ronda')}</div>
-    ${unknown.length?`<p class="note">${unknown.length} foto(s) aguardam identificação. Peça ajuda para identificar o medidor antes de enviá-las.</p><div class="ronda-items">${unknown.map(q=>button('identify','Identificar foto pendente',q.id)).join('')}</div>`:''}
-    <h2>Pendências</h2><ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')||'<li>Todos os medidores esperados foram fotografados.</li>'}</ul>`:button('prepare','Preparar ronda','','primary')}
-   ${themeMenu()}${preferenciasDeToque()}${preferenciaDeLetras()}<div class="actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
+function roundPeriod(period){
+ const match=/^(\d{4})-(0[1-9]|1[0-2])$/.exec(period);
+ if(!match)return h(period);
+ const month=new Intl.DateTimeFormat('pt-BR',{month:'long',timeZone:'UTC'}).format(Date.UTC(+match[1],+match[2]-1,1));
+ return month[0].toUpperCase()+month.slice(1)+' de '+match[1];
+}
+
+export function collectorHome({route,ready,todo=[],queued=[],unknown=queued.filter(q=>q.unknown),error='',onBack=false,onLogout=false,voiceReady=true,online=navigator.onLine,demo=false}){
+ const series=queued.filter(q=>q.learnOnly);
+ const next=todo[0], waiting=queued.length-unknown.length-series.length;
+ const received=route?.targets.filter(t=>t.photo?.received_at).length||0;
+ const count=todo.length===1?'Falta 1 medidor':'Faltam '+todo.length+' medidores';
+ const status=unknown.length?'Confira as fotos pendentes':next?count:waiting?'Envio pendente':series.length?'Série pendente':received?'Ronda enviada':'Nenhum medidor pendente';
+ const hint=waiting
+  ?(!online?'Suas fotos estão salvas. O envio será tentado quando a internet voltar.':error?'Tente enviar de novo. Não precisa repetir a foto.':'Aguarde a confirmação do envio. Não precisa repetir a foto.')
+  :!online&&next?'Pode fotografar sem internet. As fotos ficam salvas neste aparelho.':'';
+ const voice=online||voiceReady;
+ const prepare=online||demo?button('prepare',ready?'Atualizar ronda':'Preparar ronda','',ready?'outline':'primary'):'';
+ return `<section class="ronda-shell round-home"><header class="round-heading">
+   <h1>Fazer leituras</h1>
+   <p>${route?roundPeriod(route.period):'Pontal da Serra'}</p>
+   <span class="round-network${online?'':' offline'}" role="status">${online?'Com internet':'Sem internet'}</span></header>
+   <p class="ronda-error note alert" data-ronda-error role="status">${h(error)}</p>
+   ${ready?`<section class="round-task">
+    <h2 aria-live="polite">${status}</h2>
+    ${unknown.length?`<p>${unknown.length===1?'Uma foto precisa de confirmação.':'Há '+unknown.length+' fotos para confirmar.'} Confira o medidor antes de fotografá-lo de novo.</p>
+     ${unknown.map((q,i)=>button('identify',unknown.length===1?'Identificar foto':'Identificar foto '+(i+1),q.id,i?'outline':'primary')).join('')}` : ''}
+    ${next?`<div class="round-next"><span>${unknown.length?'Próximo a conferir':'Próximo medidor'}</span>
+      <strong>${h(next.label)}</strong>${next.spoken_name?`<span>${h(next.spoken_name)}</span>`:''}</div>
+     ${individualMeter(next)&&typeof next.serial_number==='string'
+      ?button('unidentified','Fotografar visor e série','',unknown.length?'outline':'primary')+button('camera','Usar etiqueta QR','','light')
+      :button('camera','Fotografar com etiqueta','',unknown.length?'outline':'primary')+button('unidentified','Fotografar sem etiqueta','','light')}`:''}
+    ${!next&&!unknown.length&&!waiting&&!series.length&&received?'<p>A administração recebeu as fotos desta ronda.</p>':''}
+   </section>
+   <section class="round-status" aria-label="Situação das fotos">
+    <dl><div><dt>No celular</dt><dd>${queued.length-series.length}</dd></div><div><dt>Recebidas pela administração</dt><dd>${received}</dd></div></dl>
+    ${series.length?`<p role="status">Foto recebida. Falta salvar ${series.length===1?'a série':'as séries'} de ${series.map(q=>h(route.targets.find(t=>t.meter_id===q.meter)?.label||'medidor')).join(', ')}. Não repita a foto.</p>
+      ${online&&!waiting?button('sync','Tentar salvar a série'):''}${button('skipseries','Continuar sem salvar a série')}`:''}
+    ${hint?`<p>${hint}</p>`:''}
+    ${waiting&&online&&!demo?button('sync',error?'Tentar enviar de novo':'Enviar fotos','',!next&&!unknown.length?'primary':'outline'):''}
+   </section>
+   ${todo.length?`<details class="round-list"><summary>Ver medidores pendentes (${todo.length})</summary>
+     <ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')}</ul></details>`:''}
+   <div class="round-actions">${voice?button('pending',todo.length?'Ouvir pendências':'Ouvir resumo'):''}${prepare}</div>
+   ${!voice?'<p>Para ouvir a ronda sem internet, instale uma voz em português no celular.</p>':''}`
+   :`<section class="round-task"><h2>${route?'Autorização vencida':online?'Nenhuma ronda aberta':'Ronda indisponível'}</h2>
+     <p>${route?'Peça ao síndico para renovar seu acesso.':online?'Quando o síndico abrir a ronda, toque em Preparar ronda.':'Conecte-se à internet para preparar a ronda neste celular.'}</p>${prepare}</section>`}
+   <details class="round-settings"><summary>Letras, som e tema</summary>${preferenciaDeLetras()}${preferenciasDeToque()}${themeMenu()}</details>
+   <div class="round-actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
 }
 export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,demo=false}){
+ let reader='';
  let route=offline||await offlineRoute(user), queued=[], current, cameraStop, syncing=false, screen='main';
+ const loadIds=async(period,targets)=>{
+  try{return joinMeterIds(targets,await rpc(sb,'meter_ids',{p_period:period}));}
+  catch{return joinMeterIds(targets,[]);} // O cadastro opcional não impede a coleta pela etiqueta.
+ };
+ const learn=async q=>{
+  const result=await rpc(sb,'learn_meter',{p_period:q.period,p_meter:q.meter,p_photo:q.id,p_serial:q.learnSeries});
+  if(result?.meter_id!==q.meter||result.serial_number!==q.learnSeries)throw Error('Série não confirmada.');
+  await queueRemove(q.id);
+ };
  const sync=async()=>{
   if(syncing||!navigator.onLine||demo||!route)return;
   syncing=true;
@@ -110,6 +156,10 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    const waiting=await queueGet(user,route.period);
    for(const q of waiting){
     if(q.unknown)continue;
+    if(q.learnOnly){
+     try{await learn(q);}catch{failure='A série ainda não foi confirmada. Confira o cadastro com a administração.';}
+     continue;
+    }
     try{
      const params={p_id:q.id,p_period:q.period,p_meter:q.meter,p_captured:q.captured,p_offset:q.offset};
      let entry=await rpc(sb,'receive',{...params,p_confirm:false});
@@ -117,11 +167,21 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
       const {error}=await sb.storage.from(bucket).upload(entry.path,q.blob,{contentType:'image/jpeg',upsert:false});
       try{entry=await rpc(sb,'receive',{...params,p_confirm:true});}catch(confirmError){throw error||confirmError;}
      }
-     if(entry.received)await queueRemove(q.id);
+     if(entry.received){
+      if(q.learnSeries&&!entry.other){
+       // Não há mais foto para enviar. Mesmo se a rede cair, repetir apenas a gravação da série.
+       const pending={id:q.id,user:q.user,period:q.period,meter:q.meter,learnSeries:q.learnSeries,learnOnly:true};
+       await queueSave(pending);
+       try{await learn(pending);}catch{failure='A série ainda não foi confirmada. Confira o cadastro com a administração.';}
+      }else{
+       if(entry.other)failure='Outra foto desse medidor já foi recebida. A anterior foi mantida e a série não foi alterada.';
+       await queueRemove(q.id);
+      }
+     }
     }catch(error){failure=error.message;}
    }
    const feed=await rpc(sb,'feed',{p_period:route.period});
-   if(feed.round){route.targets=feed.targets;await routeSave(route);}
+   if(feed.round){route.targets=await loadIds(route.period,feed.targets);await routeSave(route);}
    await loadQueue();
    if(host.isConnected&&screen==='main'){
     if(waiting.some(q=>!q.unknown)&&!queued.length&&!remaining().length)speakRonda('Ronda enviada.');
@@ -134,9 +194,9 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
  const remaining=()=>sortTargets(route?.targets||[]).filter(item=>!item.absence_reason&&!collected(item));
  const report=()=>{
   const pending=remaining();
-  if(pending.length)return missingSpeech(pending);
-  return 'Leitura completa. Todos os medidores foram fotografados.'+
-   (queued.some(q=>q.unknown)?' Há fotos aguardando identificação.':queued.length?' Algumas fotos aguardam o envio.':' Ronda enviada.');
+  const progress=queued.some(q=>q.unknown)?'Há fotos aguardando identificação.':queued.some(q=>q.learnOnly)?'Foto recebida. Falta salvar a série.':queued.length?'Há fotos no celular aguardando envio.':'';
+  if(pending.length)return [progress,missingSpeech(pending)].filter(Boolean).join(' ');
+  return progress||(route?.targets.some(t=>t.photo?.received_at)?'Ronda enviada.':'Nenhum medidor pendente.');
  };
  const reload=async()=>{
   if(demo){
@@ -146,6 +206,14 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     {meter_id:'c',kind:'general',label:'Relógio geral',code:'EXEMPLO-GERAL'}],expires:null};
   }else{
    const feed=await rpc(sb,'collection_feed');
+   // Se a competência mudou, não deixe uma falha de cadastro reter uma rota encerrada.
+   if(route&&route.period!==feed.period){
+    const previous=await queueGet(user,route.period);
+    if(previous.length&&previous.every(q=>q.learnOnly)){
+     if(!confirm('As fotos da ronda anterior já foram recebidas. Uma série ficou sem confirmação. Continuar sem essa série?'))return false;
+     for(const q of previous)await queueRemove(q.id);
+    }
+   }
    if(!feed.period){
     if(!route||(await queueGet(user,route.period)).length===0){
      if(route)await routeForget(user);
@@ -155,7 +223,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    }
    if(route&&route.period!==feed.period&&(await queueGet(user,route.period)).length)
     throw Error('Esta conta ainda tem fotos locais de '+route.period+'. Envie ou peça a conferência administrativa antes de trocar de competência.');
-   route={user,period:feed.period,expires:access?.expires_at||null,targets:feed.targets};
+   route={user,period:feed.period,expires:access?.expires_at||null,targets:await loadIds(feed.period,feed.targets)};
   }
   await routeSave(route);
   if(!demo)localStorage.setItem(offlineAccountKey,user);
@@ -169,58 +237,198 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   screen='main';
   const todo=remaining(), unknown=queued.filter(q=>q.unknown);
   const ready=route&&(!route.expires||Date.parse(route.expires)>Date.now());
-  host.innerHTML=collectorHome({route,ready,todo,queued,unknown,error,completion:todo.length?'':report(),onBack,onLogout,voiceReady:offlineVoiceReady()});
+  const panels=['.round-list','.round-settings'].filter(selector=>host.querySelector(selector)?.open);
+  host.innerHTML=collectorHome({route,ready,todo,queued,unknown,error,onBack,onLogout,voiceReady:offlineVoiceReady(),demo});
+  for(const selector of panels){const panel=host.querySelector(selector);if(panel)panel.open=true;}
+  showReader();
+ }
+ function showReader(){
+  const status=host.querySelector('.round-status');
+  if(!status||demo||screen!=='main'||!remaining().some(individualMeter))return;
+  const info=status.querySelector('[data-plate]')||document.createElement('p');
+  info.dataset.plate='';info.setAttribute('role','status');
+  info.textContent=reader==='ready'?'Leitor de séries preparado para uso sem internet.':
+   reader==='failed'?'Leitor automático indisponível. Use a etiqueta ou atualize a ronda com internet.':'Preparando o leitor de séries. Aguarde antes de sair da área com sinal.';
+  if(!info.parentNode)status.append(info);
+ }
+ async function prepareReader(){
+  if(demo||reader==='loading'||reader==='ready'||!remaining().some(individualMeter))return;
+  reader='loading';showReader();
+  try{reader=await (await import('./ronda-reconhecer.js')).prepararLeitor()?'ready':'failed';}catch{reader='failed';}
+  if(host.isConnected)showReader();
  }
  const reconnect=()=>{if(host.isConnected)sync().catch(error=>{if(screen==='main')paint(error.message);});};
- window.addEventListener('online',reconnect);
+ // Atualize o aviso de conexão sem interromper a câmera ou o formulário de identificação.
+ const networkChanged=()=>{
+  if(!host.isConnected)return;
+  if(screen==='main')paint(host.querySelector('[data-ronda-error]')?.textContent);
+  if(navigator.onLine){void prepareReader();reconnect();}
+ };
+ const stopNetwork=()=>{
+  window.removeEventListener('online',networkChanged);
+  window.removeEventListener('offline',networkChanged);
+ };
+ window.addEventListener('online',networkChanged);
+ window.addEventListener('offline',networkChanged);
  document.addEventListener('visibilitychange',function visibility(){
-  if(!host.isConnected){document.removeEventListener('visibilitychange',visibility);window.removeEventListener('online',reconnect);return;}
+  if(!host.isConnected){document.removeEventListener('visibilitychange',visibility);stopNetwork();return;}
   if(!document.hidden)reconnect();
  });
  const targetByCode=code=>remaining().find(t=>t.code===String(code).trim());
  const place=t=>t.lot_number?'Lote '+t.lot_number+(t.spoken_name?', '+t.spoken_name:'')+'. ':t.label+'. ';
+ const checkAccess=()=>{
+  if(!route||route.expires&&Date.parse(route.expires)<=Date.now())throw Error('A sua autorização para a ronda expirou.');
+ };
+ const withPending=()=>route.targets.map(t=>{
+  const pendingSerial=queued.find(q=>q.meter===t.meter_id)?.learnSeries;
+  return pendingSerial?{...t,pendingSerial}:t;
+ });
+ function reviewPhoto(row){
+  checkAccess();
+  screen='identify';
+  host.innerHTML=`<section class="ronda-shell round-identify">
+    <h2>Conferir medidor</h2>
+    <img class="ronda-photo" alt="Foto do medidor a identificar">
+    <div data-match role="status">Procurando a série na foto…</div>
+    <p data-ronda-error class="ronda-error" role="alert"></p>
+    <div class="round-actions">${button('cancel','Identificar depois')}${button('discardphoto','Descartar esta foto',row.id)}</div>
+  </section>`;
+  const panel=host.querySelector('[data-match]'),img=host.querySelector('img'),notice=host.querySelector('[data-ronda-error]');
+  const url=URL.createObjectURL(row.blob);
+  img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;
+  const alive=()=>host.isConnected&&host.contains(panel)&&screen==='identify';
+  const fail=error=>{if(alive())notice.textContent=error.message;};
+  let busy=false;
+  async function saveConfirmed(target,learnSeries){
+   await queueSave({...row,meter:target.meter_id,unknown:false,learnSeries});
+   await loadQueue();
+   speakRonda('Foto salva no aparelho. Aguardando envio.');
+   paint();reconnect();
+  }
+  function manualPreview(detected){
+   const choices=firstMeterChoices(withPending(),remaining(),detected);
+   const byCode=`<form data-ronda-form data-by-code>${field('Código da etiqueta','<input name="code" required maxlength="160" autocomplete="off">')}${submit('Conferir etiqueta')}</form>`;
+   panel.innerHTML=choices.length?`<form data-ronda-form data-first-meter>
+    <strong>Primeira foto sem etiqueta</strong>
+    ${field('Lote e medidor',`<select name="meter" required><option value="">Escolha o lote e o tipo</option>${choices.map(c=>`<option value="${h(c.target.meter_id)}">${h(c.label)}</option>`).join('')}</select>`)}
+    <p>Confira a série fixa na placa. Não use os números do consumo.</p>
+    ${field('Número de série',`<input name="serial" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${h(choices[0].suggestion)}">`)}
+    ${submit('Conferir lote e série')}</form>
+    <details class="round-tag-entry"><summary>Tenho o código da etiqueta</summary>${byCode}</details>`
+    :`<p>Não consegui confirmar o medidor. Confira o código da etiqueta com o síndico ou o técnico.</p>${byCode}`;
+   panel.querySelector('[data-by-code]').onsubmit=e=>{
+    e.preventDefault();e.stopPropagation();
+    const target=targetByCode(e.target.elements.code.value);
+    if(!target){notice.textContent='Código desconhecido ou medidor já fotografado.';return;}
+    preview(detected,target.meter_id);
+   };
+   const form=panel.querySelector('[data-first-meter]');
+   if(!form)return;
+   form.onsubmit=async e=>{
+    e.preventDefault();e.stopPropagation();
+    if(busy||!alive())return;
+    busy=true;
+    const controls=host.querySelectorAll('button');
+    controls.forEach(b=>b.disabled=true);
+    try{
+     checkAccess();
+     const id=form.elements.meter.value;
+     const choice=choices.find(c=>c.target.meter_id===id);
+     const current=firstMeterChoices(withPending(),remaining(),detected).find(c=>c.target.meter_id===id);
+     if(!current||!choice||choice.label!==current.label||choice.target.code!==current.target.code)
+      throw Error('O medidor não está disponível. Volte à ronda e confira a foto novamente.');
+     const serial=validateNewSerial(form.elements.serial.value,current.target,withPending());
+     if(current.suggestion&&serial!==current.suggestion)
+      throw Error('A série digitada difere da foto. Confira a placa ou tire outra foto.');
+     if(!confirm('Confirma a primeira identificação?\n\n'+current.label+'\nSérie '+serial+'\n\nNas próximas rondas, esta série identificará o medidor.'))return;
+     await saveConfirmed(current.target,serial);
+    }catch(error){fail(error);}
+    finally{busy=false;controls.forEach(b=>b.disabled=false);}
+   };
+  }
+  function preview(detected,tagId=row.tagId){
+   if(!alive())return;
+   const match=matchMeter(withPending(),remaining(),detected,tagId);
+   const t=match.target;
+   notice.textContent='';
+   panel.oninput=()=>{notice.textContent='';};
+   if(match.blocked){panel.textContent=match.blocked;return;}
+   if(!t){manualPreview(detected);return;}
+   const title=t.lot_number?'Lote '+t.lot_number+' · '+kinds[t.kind]:t.label;
+   const commonLabel='Lote '+t.lot_number+' · '+(t.kind==='water'?'Água':'Energia');
+   panel.innerHTML=`<strong>${h(title)}</strong>
+    ${individualMeter(t)&&t.label!==title&&t.label!==commonLabel?`<p>${h(t.label)}</p>`:''}
+    ${!tagId?'<p>Medidor reconhecido pela série. Confira o lote e o tipo antes de confirmar.</p>':''}
+    ${t.serial_number?`<p>Série cadastrada · ${h(t.serial_number)}</p>`:''}
+    <form data-ronda-form>
+    ${match.offer?`<p>Confira a série fixa na placa para reconhecer este medidor nas próximas rondas. Não use os números do consumo.</p>
+      ${field('Número de série',`<input name="serial" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${h(match.suggestion)}">`)}
+      ${submit('Confirmar foto e série')}<button type="submit" class="btn outline" value="skip" formnovalidate>Usar só a etiqueta</button>`:submit('Confirmar medidor')}
+    </form>`;
+   panel.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();e.stopPropagation();
+    if(busy||!alive())return;
+    busy=true;
+    const controls=host.querySelectorAll('button');
+    controls.forEach(b=>b.disabled=true);
+    try{
+     checkAccess();
+     const current=matchMeter(withPending(),remaining(),detected,tagId);
+     if(current.target?.meter_id!==t.meter_id||current.target?.kind!==t.kind||current.target?.lot_number!==t.lot_number||
+       current.target?.code!==t.code||current.target?.serial_number!==t.serial_number)
+      throw Error('O medidor mudou. Volte à ronda e confira a foto novamente.');
+     const learnSeries=match.offer&&e.submitter?.value!=='skip'
+      ?validateNewSerial(e.target.elements.serial.value,current.target,withPending()):'';
+     await saveConfirmed(t,learnSeries);
+    }catch(error){fail(error);}
+    finally{busy=false;controls.forEach(b=>b.disabled=false);}
+   };
+  }
+  readPlate(row.blob,route.targets).then(codes=>preview(codes)).catch(fail);
+ }
  mount(host,async(action,id,el)=>{
-  if(action==='prepare'){await reload();paint();reconnect();return;}
+  if(action==='prepare'){if(syncing)throw Error('Aguarde a conferência das fotos e tente novamente.');await reload();paint();void prepareReader();reconnect();return;}
+  if(action==='skipseries'){
+   if(syncing||!confirm('Continuar usando a etiqueta para essas fotos? As fotos recebidas serão mantidas.'))return;
+   for(const q of queued.filter(q=>q.learnOnly))await queueRemove(q.id);
+   await loadQueue();paint();return;
+  }
   if(action==='sync'){await sync();return;}
   if(action==='pending'){speakRonda(report());return;}
-  if(action==='back'||action==='logout'){if(queued.length&&!confirm('Ainda há fotos neste aparelho. Deseja sair da ronda?'))return;cameraStop?.();window.removeEventListener('online',reconnect);await (action==='back'?onBack:onLogout)?.();return;}
+  if(action==='back'||action==='logout'){if(queued.length&&!confirm(queued.some(q=>!q.learnOnly)?'Ainda há fotos neste aparelho. Deseja sair da ronda?':'Ainda há uma série sem confirmação. Deseja sair da ronda?'))return;cameraStop?.();stopNetwork();await (action==='back'?onBack:onLogout)?.();return;}
   if(action==='camera'||action==='unidentified'){
    if(route.expires&&Date.parse(route.expires)<=Date.now())throw Error('A sua autorização para a ronda expirou.');
    screen='camera';
    host.innerHTML='<section class="ronda-shell"><button type="button" class="btn light" data-ronda="cancel">Voltar à ronda</button><p class="ronda-error" data-ronda-error role="status"></p><div class="ronda-camera-host"></div></section>';
    try{cameraStop=await runCamera(host.querySelector('.ronda-camera-host'),{
-    findMeter:targetByCode,label:t=>place(t)+'Fotografe o visor. '+kinds[t.kind]+'.',
+    findMeter:targetByCode,label:t=>place(t)+kinds[t.kind]+'. '+(individualMeter(t)?'Fotografe o visor e a série da placa.':'Fotografe o visor.'),
     unidentified:action==='unidentified',
     async capture(t,blob,date){
-     const row={id:crypto.randomUUID(),user,period:route.period,meter:t?.meter_id||null,unknown:!t,captured:date.toISOString(),offset:-date.getTimezoneOffset(),blob};
+     checkAccess();
+     const inspect=!t||individualMeter(t);
+     const row={id:crypto.randomUUID(),user,period:route.period,meter:inspect?null:t.meter_id,unknown:inspect,
+      tagId:inspect?t?.meter_id:null,captured:date.toISOString(),offset:-date.getTimezoneOffset(),blob};
+     // Preservar a foto antes da identificação, inclusive se o aplicativo for fechado.
      await queueSave(row);await loadQueue();
-     const phrase=t?'Foto salva no aparelho. Aguardando envio.':'Foto salva no aparelho. Aguardando identificação.';
-     if(!t||remaining().length)speakRonda(phrase);else speakRonda(phrase+' '+report());
+     if(screen!=='camera'||!host.isConnected)return;
+     if(inspect){reviewPhoto(row);return;}
+     const phrase='Foto salva no aparelho. Aguardando envio.';
+     if(remaining().length)speakRonda(phrase);else speakRonda(phrase+' '+report());
      paint();reconnect();
     },cancel:()=>paint()
    });}catch(error){paint('Câmera indisponível. Confira a permissão do navegador. '+error.message);}
    return;
   }
   if(action==='cancel'){cameraStop?.();paint();return;}
-  if(action==='identify'){
+  if(action==='identify'||action==='discardphoto'){
    const photo=queued.find(q=>q.id===id&&q.unknown);if(!photo)return;
-   screen='identify';const image=URL.createObjectURL(photo.blob);
-   host.innerHTML=`<section class="ronda-shell"><h2>Identificar foto pendente</h2><img class="ronda-photo" src="${image}" alt="Foto aguardando identificação"><p>Informe o código impresso na etiqueta junto com o síndico ou o técnico.</p><p data-ronda-error class="ronda-error" role="status"></p>
-    <form data-ronda-form>${field('Código da etiqueta','<input name="code" required maxlength="160" autocomplete="off">')}${submit('Vincular medidor')}</form>${button('cancel','Voltar')}</section>`;
-   setTimeout(()=>URL.revokeObjectURL(image),60000);
-   host.querySelector('form').onsubmit=async e=>{
-    e.preventDefault();e.stopPropagation();
-    const t=targetByCode(e.target.elements.code.value);
-    const error=host.querySelector('[data-ronda-error]');
-    if(!t){error.textContent='Código desconhecido ou medidor já fotografado.';return;}
-    try{
-     if(!confirm(place(t)+'Confirma que a foto é desse medidor?'))return;
-     await queueSave({...photo,meter:t.meter_id,unknown:false});await loadQueue();paint();reconnect();
-    }catch(err){error.textContent=err.message;}
-   };
+   if(action==='identify'){reviewPhoto(photo);return;}
+   if(confirm('Descartar esta foto ainda não enviada? Você precisará fotografar o medidor de novo.')){
+    await queueRemove(photo.id);await loadQueue();paint();
+   }
   }
  });
- paint();reconnect();
+ paint();void prepareReader();reconnect();
 }
 
 async function photoBlob(sb,path){
@@ -286,6 +494,18 @@ export function rondaApplicationPreview(snapshot,period,divisor){
  return {html,submitLabel:count?`Aplicar ${readings} em ${h(month)}`:`Encerrar ronda de ${h(month)} sem aplicar leituras`};
 }
 
+// Um lote vazio também pode ter medidor. A existência exige decisão da administração.
+export function meterSetup(feed){
+ const positions=[];
+ for(const lot of [...feed.lots].sort((a,b)=>compareLots(a.number,b.number))){
+  for(const kind of ['water','energy'])positions.push({kind,lot,label:'Lote '+lot.number+' · '+kinds[kind]});
+ }
+ for(const kind of ['general','pump','caretaker_water','caretaker_energy'])positions.push({kind,label:kinds[kind]});
+ const missing=positions.filter(p=>!feed.meters.some(m=>m.kind===p.kind&&(m.lot_id||null)===(p.lot?.id||null)&&
+  (m.status==='active'||(p.kind!=='general'&&m.status==='absent'))));
+ return {total:positions.length,missing};
+}
+
 export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,divisorAgua=()=>null}){
  let feed,pane='review';
  const get=async()=>{
@@ -304,6 +524,11 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
   const r=feed.round, expiry=r?.published_at?new Date(Date.parse(r.published_at)+2592000000):null;
   const active=feed.targets.filter(t=>!t.absence_reason);
   const received=active.filter(t=>t.photo?.received_at).length, reviewed=active.filter(t=>t.photo?.reviewed_at).length;
+  const {total,missing}=meterSetup(feed);
+  const setup=!r&&missing.length?`<section class="meter-setup"><h3>Preparar a primeira ronda</h3>
+   <p>${total-missing.length} de ${total} posições conferidas. Indique onde há medidor, inclusive nos lotes vazios. A série pode ser confirmada na primeira foto.</p>
+   <p>Próximo cadastro · <strong>${h(missing[0].label)}</strong></p>
+   ${button('setup',missing.length===total?'Começar cadastro':'Continuar cadastro','','primary')}</section>`:'';
   const lotConfig=feed.lots.map(lot=>{
    const meters=feed.meters.filter(m=>m.lot_id===lot.id&&m.status!=='retired');
    return `<li><strong>Lote ${h(lot.number)}</strong> · ${h(lot.owners?.map(o=>o.name).join(' / '))}
@@ -312,14 +537,14 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
   host.innerHTML=`<section class="card ronda-admin"><div class="sect"><div><h2>Ronda de leituras por foto</h2><p>${feed.period?'Competência '+h(feed.period):'Nenhuma competência selecionada.'}</p></div>${button('collect','📷 Fazer leituras')}</div>
    <nav class="actions" aria-label="Gestão da ronda">${[['review','Conferência'],['meters','Medidores'],['access','Responsáveis pela ronda']].map(([key,label])=>button('pane',label,key,key===pane?'primary':'outline')).join('')}</nav>
    <p class="ronda-error" data-ronda-error role="status"></p><div data-ronda-content>
-   ${pane==='meters'?`<p>Na primeira ronda, confirme cada código no local com o síndico ou o técnico. Para lote vazio, registre se há hidrômetro e medidor de energia.</p>${button('meter','Cadastrar medidor / ausência','','primary')}
+   ${pane==='meters'?`${setup}${button('meter','Cadastrar medidor / ausência','',setup?'outline':'primary')}
     <details><summary>Conferir cobertura por lote</summary><ul class="ronda-items">${lotConfig}</ul></details>
     <ul class="ronda-items">${feed.meters.map(m=>`<li><strong>${h(m.label)}</strong> · ${h(kinds[m.kind])} · ${h({active:'Ativo',absent:'Sem medidor',retired:'Aposentado'}[m.status])}
      <small>${m.code?'Código '+h(m.code):''}${m.serial_number?' · Série '+h(m.serial_number):''}</small>${button('meter','Editar',m.id,'sm outline')}${m.code&&m.status==='active'?button('label','Etiqueta QR',m.id,'sm outline'):''}</li>`).join('')||'<li>Nenhum medidor cadastrado.</li>'}</ul>`
    :pane==='access'?`<p>Atribua a ronda à conta individual da pessoa. O acesso pode ser temporário, permanente ou revogado a qualquer momento.</p>${button('delegate','Autorizar pessoa','','primary')}
     <ul class="ronda-items">${feed.delegations.map(d=>`<li><strong>${h(d.label)}</strong><small>${d.revoked_at?'Revogado em '+h(datestr(d.revoked_at)):d.ends_at?(Date.parse(d.ends_at)<=Date.now()?'Venceu em ':'Até ')+h(datestr(d.ends_at))+' (Brasília)':'Permanente'}</small>
     ${!d.revoked_at&&(!d.ends_at||Date.parse(d.ends_at)>Date.now())?button('revoke','Revogar acesso',d.id):''}</li>`).join('')||'<li>Nenhuma pessoa autorizada.</li>'}</ul>`
-   :!r?`<p>Cadastre os medidores e seus códigos. Abra a ronda quando a competência estiver em preparação.</p>${button('open','Abrir ronda desta competência','','primary')}`
+   :!r?setup||`<p>Cadastro preparado. Abra a ronda quando a competência estiver em preparação.</p>${button('open','Abrir ronda desta competência','','primary')}`
    :`<p><strong>${received} de ${active.length}</strong> fotos recebidas · <strong>${reviewed}</strong> conferidas</p>
     ${r.applied_at?`<p>Leituras aplicadas em ${h(datestr(r.applied_at))}.</p>`:button('preview','Conferir e aplicar ao fechamento','','primary')}
     ${r.applied_at&&!r.published_at?button('publish','Publicar fotos aos moradores','','primary'):''}
@@ -368,6 +593,32 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
     values=>manage('delegate',{...values,ends_at:values.ends_at?new Date(Date.parse(values.ends_at+'T00:00:00-03:00')+86400000).toISOString():null}));
   }
   if(action==='revoke'&&confirm('Revogar esta autorização de coleta?')){await manage('revoke',{id});await refresh();}
+  if(action==='setup'){
+   const next=meterSetup(feed).missing[0];
+   if(!next||feed.round)return;
+   const owners=next.lot?.owners||[],id=crypto.randomUUID();
+   const code='PONTAL-'+id.slice(0,18).toUpperCase();
+   const choices=field('Há medidor neste local?',`<select name="status" required><option value="">Selecione</option>
+    <option value="active">Sim, fotografar na ronda</option>${next.kind==='general'?'':'<option value="absent">Não há medidor</option>'}</select>`);
+   const owner=next.lot?field('Responsável financeiro do lote',`<select name="owner_id"><option value="">Selecione</option>
+    ${owners.map(o=>`<option value="${h(o.id)}" ${owners.length===1?'selected':''}>${h(o.name)}</option>`).join('')}</select>`):'';
+   const f=form(h(next.label),choices+owner+`<p>O sistema gera o código da etiqueta. ${next.lot?'O caseiro também poderá confirmar o lote pela foto e registrar a série.':'Use a etiqueta QR para identificar este medidor comum.'}</p>`,
+    async values=>{
+     if(!['active','absent'].includes(values.status)||next.kind==='general'&&values.status!=='active')throw Error('Confirme se há medidor.');
+     const active=values.status==='active';
+     if(active&&next.lot&&!owners.some(o=>o.id===values.owner_id))throw Error('Confira o responsável financeiro do lote.');
+     const fresh=await get();
+     if(fresh.round||!meterSetup(fresh).missing.some(p=>p.kind===next.kind&&p.lot?.id===next.lot?.id)){
+      feed=fresh;render();return;
+     }
+     await manage('meter',{id,kind:next.kind,lot_id:next.lot?.id||null,label:next.label,status:values.status,owner_id:active&&next.lot?values.owner_id:null,code:active?code:''});
+    },'Salvar cadastro');
+   f.onchange=()=>{
+    const owner=f.elements.owner_id;
+    if(owner){owner.required=f.elements.status.value==='active';owner.closest('label').hidden=!owner.required;}
+   };
+   f.onchange();f.elements.status.focus();return;
+  }
   if(action==='meter'){
    const lotOptions=feed.lots.slice().sort((a,b)=>compareLots(a.number,b.number)).map(l=>`<option value="${h(l.id)}" ${l.id===meter?.lot_id?'selected':''}>Lote ${h(l.number)}</option>`).join('');
    const f=form(meter?'Editar cadastro do medidor':'Cadastrar medidor físico',

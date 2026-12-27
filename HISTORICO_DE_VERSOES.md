@@ -1,3 +1,11 @@
+## 0.3.129 · Fase 5.2 em revisão · 26/12/2026
+
+O novo tema opcional Retrô (185) traz uma ilustração inspirada na Serra da Mesa, letreiro de época, botões em relevo e texto de alto contraste. O botão A+ reúne as escolhas de letra e tema no Início. A busca também encontra o tema por “retrô” ou “vintage”. O seletor de mês no recebimento ficou mais curto. A revisão de 27/12 ajusta a tela de fatura, os controles e a barra inferior com letras ampliadas. O foco do teclado volta ao botão depois de fechar a janela. A demonstração também carrega o tema.
+
+A administração acessa as prioridades do dia, abre diretamente as contas filtradas e vai até a leitura que falta. A Central de Relatórios organiza os documentos por assunto. O recebimento mostra as opções disponíveis para o titular escolhido. O morador vê se a fatura está atrasada ou vence hoje. O Conselho Fiscal acompanha a conferência, os pedidos de ajuste e a decisão por versão.
+
+Na ronda, o caseiro vê o próximo medidor e distingue fotos no aparelho de fotos recebidas. Pode confirmar o lote, o tipo e a série na primeira foto, mesmo sem etiqueta impressa. Nas próximas rondas, uma leitura exata da série sugere o medidor para confirmação. A conferência do consumo continua separada.
+
 ## 0.3.128 · Fase 5 de usabilidade (publicada em 26/12/2026)
 
 O morador encontra a conta de luz no consumo, recibos no histórico de faturas, busca de documentos e índice do estatuto. Achados e perdidos pede uma foto ao salvar e mantém a anterior na edição. A escolha manual de tema continua disponível junto do ajuste por horário.

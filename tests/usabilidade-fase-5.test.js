@@ -76,7 +76,7 @@ function run(name,next,context){
 
 test('Atalhos financeiros e de avisos são administrativos e não oferecem lançamentos no arquivo histórico',()=>{
  const render=(admin,collectorScreen,archivePeriodId)=>run('adminInvoiceShortcut','mountDocumentaryInvoices',{
-  adminAllowed:()=>admin,collectorScreen,archivePeriodId});
+  adminAllowed:()=>admin,collectorScreen,archivePeriodId,residentNavIcons:{faturas:'',pagamentos:'',avisos:'',send:'',relatorios:''}});
  assert.equal(render(false,false,null),'');assert.equal(render(true,true,null),'');
  const current=render(true,false,null),history=render(true,false,'2026-03');
  for(const action of ['paymentnew','noticenew','envios']){

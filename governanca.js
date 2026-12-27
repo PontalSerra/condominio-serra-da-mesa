@@ -209,7 +209,8 @@ export function governanceView(view, data, opts) {
       t !== mandate && t.kind !== 'council' ? renderTerm(t,true) : '',
       t !== council && t.kind !== 'syndic' ? renderTerm(t,false) : ''
     ]).join('');
-    return `<section class="card" id="management-team" data-day="${h(today)}"><div class="sect"><h2>Gestão do condomínio</h2>
+    const board=opts.board||'';
+    return `${opts.councilFirst?board:''}<section class="card" id="management-team" data-day="${h(today)}"><div class="sect"><h2>Gestão do condomínio</h2>
       ${elections}</div>${notice}
       <div data-transition-note>${transition.html}</div>
       <div id="management-terms">
@@ -220,7 +221,7 @@ export function governanceView(view, data, opts) {
       </div>
       ${adminTeam ? `<div class="actions">${button('govterm', 'Cadastrar síndico', 'syndic')}${button('govterm', 'Registrar mandato do Conselho Fiscal', 'council')}</div>` : ''}
 
-      </section>${opts.board||''}
+      </section>${opts.councilFirst?'':board}
       <section class="card"><div class="sect"><h2>Demonstrativos mensais</h2>
       ${admin && data.available ? button('govcash', 'Publicar demonstrativo') : ''}</div>
       <p>Resumo do caixa. Os comprovantes ficam disponíveis para consulta com a administração.</p>

@@ -47,7 +47,7 @@ test('Referência do Pontal em UTC no verão, no inverno e em 29/02',()=>{
  }
 });
 test('Respeita preferências antigas e novas até voltar ao automático',()=>{
- for(const value of ['light','garden','sun','dark']){
+ for(const value of ['light','garden','retro','sun','dark']){
   const d=setup(value);
   assert.equal(d.ui.theme,value);
   assert.equal(d.next(),undefined);
@@ -74,4 +74,12 @@ test('Quando a gravação está bloqueada, avisa e mantém a escolha na sessão'
  d.choose('garden');d.events.pageshow();
  assert.equal(d.ui.theme,'garden');assert.equal(d.notice.hidden,false);
  assert.match(d.notice.textContent,/salvar/);
+});
+
+test('Retrô tem a mesma folha de estilo de tela no aplicativo e na demonstração',async()=>{
+ for(const page of ['index.html','demonstracao.html']){
+  const html=await readFile(new URL('../'+page,import.meta.url),'utf8');
+  assert.match(html,/<link rel="stylesheet" href="retro\.css" media="screen">/);
+  assert.ok(html.indexOf('href="retro.css"')>html.indexOf('href="style.css"'));
+ }
 });
