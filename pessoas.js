@@ -118,12 +118,13 @@ function accessLots({o,lots,peers}){
 export function personList(groups,{h,directory,registryPhoto}){
  const nodes=groups.map(g=>{
   const {o,people,owners,linked,numbers}=g;
+  // Acesso para consulta não transforma o vizinho em titular na busca por lote.
   const access=accessLots(g).map(l=>l.number);
-  const fields=[o.name,...[...numbers,...access].map(n=>'lote '+n),...people.flatMap(p=>[p.name,p.fullName,p.kinship,...p.roles.map(r=>r.title)].filter(Boolean))];
+  const fields=[o.name,...numbers.map(n=>'lote '+n),...people.flatMap(p=>[p.name,p.fullName,p.kinship,...p.roles.map(r=>r.title)].filter(Boolean))];
   const names=owners.map(p=>`<strong>${h(p.name)}</strong>`+
    p.roles.filter(current).map(r=>`<small class="registry-post">${h(r.title)}</small>`).join('')).join('');
   const photo=registryPhoto?.(o.login_user_id);
-  return `<li data-finder="${h(searchable(fields.join(' ')).replace(/\s+/g,' '))}" data-lots="${h([...numbers,...access].join('|'))}"><button type="button" class="registry-row" data-action="members" data-id="${h(o.id)}">
+  return `<li data-finder="${h(searchable(fields.join(' ')).replace(/\s+/g,' '))}" data-lots="${h(numbers.join('|'))}"><button type="button" class="registry-row" data-action="members" data-id="${h(o.id)}">
     <span class="registry-lot">${numbers.length?(numbers.length>1?'Lotes':'Lote'):access.length?'Acesso':'Sem lote'}<b>${h((numbers.length?numbers:access).join(', '))}</b></span>
     <span class="registry-names">${names}
     ${linked.map(p=>`<small>${h([p.name,p.kinship||'Pessoa autorizada',...p.roles.filter(current).map(r=>r.title)].join(' · '))}</small>`).join('')}

@@ -79,7 +79,9 @@ test('Ficha · acesso ao lote identificado sem transferir cobrança nem oferecer
  store.lot_access.push({owner_id:extra.id,lot_id:'n4'});
  const group=household(extra,ctx);
  const html=personFile(group,ctx,'');
- assert.ok(matchesPerson(finder(personList([group],ctx)),'4'));
+ assert.equal(matchesPerson(finder(personList([group],ctx)),'4'),false);
+ assert.equal(matchesPerson(finder(personList([group],ctx)),'lote 4'),false);
+ assert.equal(matchesPerson(finder(personList([group],ctx)),'14'),true);
  assert.deepEqual(group.numbers,['14']);
  assert.match(html,/data-action="cadastro-lote" data-id="n4"/);
  assert.match(html,/Acesso · cobrança em outra ficha/);
