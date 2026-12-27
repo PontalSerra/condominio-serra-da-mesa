@@ -1,3 +1,11 @@
+## 0.3.130 · Temas e prioridades da fase 5.3 em revisão · 27/12/2026
+
+A 0.3.129 permanece em produção nesta revisão. As melhorias 186 e 187 separam Tema e Iluminação em A+, Mais → Tela e som e na ronda. A iluminação padrão acompanha o nascer e o pôr do sol no Pontal. Há seis temas, incluindo Futurístico, todos com opções diurna e noturna.
+
+A etapa após a auditoria da melhoria 94 avança em quatro critérios. A busca por convite respeita o perfil (04.3). Antes de gerar o convite, a tela informa quem recebe a cobrança e quem representa o grupo na votação (12.3). A importação confere as leituras e pede autorização para substituições (18.4). Na ronda, a série já cadastrada permite confirmar uma foto sem identificação (24.3). A avaliação com moradores, celulares e medidores reais continua aberta.
+
+As mudanças desta revisão são locais à interface, sem migração ou mudança de permissões. A publicação por si só não importa planilhas nem cadastra medidores. Para reverter, restaurar a interface e o cache da 0.3.129 preservando as preferências e a fila de cada aparelho. Os dados já confirmados pelo usuário no servidor permanecem.
+
 ## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
 
 Melhoria 70. O relatório mensal por lote está liberado em Minha área → Mais → Relatórios → Fechamento dos lotes para titulares e coproprietários vinculados a cadastros ativos. Convidados e contas de caseiro não recebem essa permissão. A consulta não exibe nomes.

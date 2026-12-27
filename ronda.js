@@ -1,4 +1,4 @@
-import {firstMeterChoices,individualMeter,joinMeterIds,matchMeter,readPlate,validateNewSerial} from './ronda-serie.js';
+import {canEnterSerial,firstMeterChoices,matchEnteredSerial,individualMeter,joinMeterIds,matchMeter,readPlate,validateNewSerial} from './ronda-serie.js';
 import {themeMenu} from './temas.js';
 import {writePontalWorkbook} from './marca-planilhas.js';
 import {documentBrand} from './marca-documentos.js';
@@ -247,8 +247,9 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   if(!status||demo||screen!=='main'||!remaining().some(individualMeter))return;
   const info=status.querySelector('[data-plate]')||document.createElement('p');
   info.dataset.plate='';info.setAttribute('role','status');
+  const fallback=canEnterSerial(remaining(),[],null)?'Use a etiqueta ou digite a série já cadastrada após a foto.':'Use a etiqueta ou atualize a ronda com internet.';
   info.textContent=reader==='ready'?'Leitor de séries preparado para uso sem internet.':
-   reader==='failed'?'Leitor automático indisponível. Use a etiqueta ou atualize a ronda com internet.':'Preparando o leitor de séries. Aguarde antes de sair da área com sinal.';
+   reader==='failed'?'Leitor automático indisponível. '+fallback:'Preparando o leitor de séries. Aguarde antes de sair da área com sinal.';
   if(!info.parentNode)status.append(info);
  }
  async function prepareReader(){
@@ -277,7 +278,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
  const targetByCode=code=>remaining().find(t=>t.code===String(code).trim());
  const place=t=>t.lot_number?'Lote '+t.lot_number+(t.spoken_name?', '+t.spoken_name:'')+'. ':t.label+'. ';
  const checkAccess=()=>{
-  if(!route||route.expires&&Date.parse(route.expires)<=Date.now())throw Error('A sua autorização para a ronda expirou.');
+  if(!route||route.user!==user||route.expires&&!(Date.parse(route.expires)>Date.now()))throw Error('A sua autorização para a ronda expirou.');
  };
  const withPending=()=>route.targets.map(t=>{
   const pendingSerial=queued.find(q=>q.meter===t.meter_id)?.learnSeries;
@@ -305,17 +306,40 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    speakRonda('Foto salva no aparelho. Aguardando envio.');
    paint();reconnect();
   }
-  function manualPreview(detected){
+  function manualPreview(detected,correction){
    const choices=firstMeterChoices(withPending(),remaining(),detected);
    const byCode=`<form data-ronda-form data-by-code>${field('Código da etiqueta','<input name="code" required maxlength="160" autocomplete="off">')}${submit('Conferir etiqueta')}</form>`;
-   panel.innerHTML=choices.length?`<form data-ronda-form data-first-meter>
+   const bySerial=canEnterSerial(remaining(),detected,row.tagId)?`<form data-ronda-form data-by-serial>
+    <p>Digite a série completa da placa, sem usar os números do consumo.</p>
+    ${field('Série já cadastrada','<input name="registered" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false">')}
+    ${submit('Conferir série')}<span data-serial-error class="ronda-error" role="alert"></span></form>`:'';
+   const firstMeter=choices.length?`<form data-ronda-form data-first-meter>
     <strong>Primeira foto sem etiqueta</strong>
     ${field('Lote e medidor',`<select name="meter" required><option value="">Escolha o lote e o tipo</option>${choices.map(c=>`<option value="${h(c.target.meter_id)}">${h(c.label)}</option>`).join('')}</select>`)}
     <p>Confira a série fixa na placa. Não use os números do consumo.</p>
     ${field('Número de série',`<input name="serial" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${h(choices[0].suggestion)}">`)}
-    ${submit('Conferir lote e série')}</form>
+    ${submit('Conferir lote e série')}</form>`:'';
+   panel.innerHTML=bySerial||firstMeter?`
+    ${bySerial&&firstMeter?`<details class="round-tag-entry" data-registered><summary>Digitar série já cadastrada</summary>${bySerial}</details>`:bySerial}
+    ${firstMeter}
     <details class="round-tag-entry"><summary>Tenho o código da etiqueta</summary>${byCode}</details>`
     :`<p>Não consegui confirmar o medidor. Confira o código da etiqueta com o síndico ou o técnico.</p>${byCode}`;
+   const registered=panel.querySelector('[data-by-serial]');
+   if(registered){
+    const input=registered.elements.registered;
+    input.oninput=()=>{registered.querySelector('[data-serial-error]').textContent='';};
+    if(correction){
+     const details=registered.closest('details');
+     if(details)details.open=true;
+     input.value=correction;input.select();input.focus();
+    }
+    registered.onsubmit=e=>{
+     e.preventDefault();e.stopPropagation();
+     if(busy||!alive())return;
+     try{checkAccess();preview(detected,row.tagId,input.value);}
+     catch(error){fail(error);}
+    };
+   }
    panel.querySelector('[data-by-code]').onsubmit=e=>{
     e.preventDefault();e.stopPropagation();
     const target=targetByCode(e.target.elements.code.value);
@@ -346,25 +370,36 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     finally{busy=false;controls.forEach(b=>b.disabled=false);}
    };
   }
-  function preview(detected,tagId=row.tagId){
+  function preview(detected,tagId=row.tagId,entered=null){
    if(!alive())return;
-   const match=matchMeter(withPending(),remaining(),detected,tagId);
+   const resolve=()=>entered===null?matchMeter(withPending(),remaining(),detected,tagId)
+    :matchEnteredSerial(withPending(),remaining(),detected,tagId,entered);
+   const match=resolve();
    const t=match.target;
    notice.textContent='';
    panel.oninput=()=>{notice.textContent='';};
-   if(match.blocked){panel.textContent=match.blocked;return;}
+   if(match.blocked){
+    if(entered!==null)panel.querySelector('[data-serial-error]').textContent=match.blocked;
+    else panel.textContent=match.blocked;
+    return;
+   }
    if(!t){manualPreview(detected);return;}
    const title=t.lot_number?'Lote '+t.lot_number+' · '+kinds[t.kind]:t.label;
    const commonLabel='Lote '+t.lot_number+' · '+(t.kind==='water'?'Água':'Energia');
    panel.innerHTML=`<strong>${h(title)}</strong>
     ${individualMeter(t)&&t.label!==title&&t.label!==commonLabel?`<p>${h(t.label)}</p>`:''}
-    ${!tagId?'<p>Medidor reconhecido pela série. Confira o lote e o tipo antes de confirmar.</p>':''}
+    ${entered!==null?'<p>Confira se o lote, o tipo e a série digitada correspondem à foto.</p>':
+      !tagId?'<p>Medidor reconhecido pela série. Confira o lote e o tipo antes de confirmar.</p>':''}
     ${t.serial_number?`<p>Série cadastrada · ${h(t.serial_number)}</p>`:''}
     <form data-ronda-form>
     ${match.offer?`<p>Confira a série fixa na placa para reconhecer este medidor nas próximas rondas. Não use os números do consumo.</p>
       ${field('Número de série',`<input name="serial" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${h(match.suggestion)}">`)}
       ${submit('Confirmar foto e série')}<button type="submit" class="btn outline" value="skip" formnovalidate>Usar só a etiqueta</button>`:submit('Confirmar medidor')}
-    </form>`;
+    </form>${entered!==null?'<button type="button" class="btn outline" data-correct-serial>Corrigir série</button>':''}`;
+   if(entered!==null){
+    panel.querySelector('[data-correct-serial]').onclick=()=>{notice.textContent='';manualPreview(detected,entered);};
+    panel.scrollIntoView({block:'nearest'});
+   }
    panel.querySelector('form').onsubmit=async e=>{
     e.preventDefault();e.stopPropagation();
     if(busy||!alive())return;
@@ -373,7 +408,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     controls.forEach(b=>b.disabled=true);
     try{
      checkAccess();
-     const current=matchMeter(withPending(),remaining(),detected,tagId);
+     const current=resolve();
      if(current.target?.meter_id!==t.meter_id||current.target?.kind!==t.kind||current.target?.lot_number!==t.lot_number||
        current.target?.code!==t.code||current.target?.serial_number!==t.serial_number)
       throw Error('O medidor mudou. Volte à ronda e confira a foto novamente.');

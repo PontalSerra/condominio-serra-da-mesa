@@ -1,3 +1,15 @@
+## 0.3.130 · Temas e prioridades da fase 5.3 em revisão · 27/12/2026
+
+A chave local pontal_theme guarda a identidade do tema. A escolha anterior de um tema é preservada. O antigo auto e a ausência de escolha usam Sol, antes a identidade diurna padrão. A nova chave pontal_lighting aceita auto, day ou night. Sem opção explícita, usa auto. O horário é calculado localmente com as coordenadas já usadas pelo Pontal.
+
+data-theme controla a identidade e data-lighting recebe o período efetivo. A retomada após suspensão e as mudanças em outra aba recalculam a iluminação. Uma falha de gravação mantém a preferência afetada em memória e informa o usuário. As duas imagens SVG do Futurístico estão no cache local e na geração da prévia. As novas folhas são restritas à tela.
+
+A busca e a confirmação de convite usam o cadastro selecionado, os vínculos consultados na sessão e a permissão de gestão. A ausência de dados é indicada. Os nomes dos representantes não entram no texto compartilhável e o convite não altera a representação.
+
+A importação se limita a uma competência em rascunho. Compara o titular e o grupo de lotes com a aba mensal e a PLANILHA BASE, separa rejeições e mantém leituras onde a origem está vazia. O usuário deve confirmar as abas e o ano, inclusive quando o arquivo não informa o ano. A tela pede confirmação adicional para substituições. Uma nova consulta antes da gravação detecta alterações. Cada atualização compara os valores anteriores no próprio comando. As gravações em várias tabelas e linhas continuam separadas. Em caso de interrupção, a tela alerta para conferir o que já foi gravado antes de refazer a prévia.
+
+Na ronda, só oferecer a digitação de uma série existente quando faltarem a leitura automática e o código da etiqueta. Exigir correspondência única na rota completa e revalidar a autorização e o medidor antes de aceitar a foto. A digitação não cria uma nova associação.
+
 ## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
 
 A migração `20261227041001_pontal_fechamento_condominos.sql` centraliza a permissão em `pontal_private.monthly_closing_allowed(uuid)`. A tela verifica a própria sessão. A função `monthly-closing` v8 valida a identidade e somente o serviço pode pedir a fonte com o identificador verificado. O banco revalida a permissão na leitura. A antiga fonte sem identificador perde o acesso do serviço. Nenhuma alteração em `pontal_has_my_area` ou nas outras consultas.

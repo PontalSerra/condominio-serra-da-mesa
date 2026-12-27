@@ -1,5 +1,8 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><body><div id="app"><div class="shell resident-shell"><main class="main"><section id="map-menu"></section><section class="card plan-page"><div class="sect"><h2>Mapa dos lotes</h2><button type="button">Voltar</button></div><div id="lot-map-view"></div></section></main></div><div id="modal-root"></div></div>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/retro.css" media="screen"><link rel="stylesheet" href="/iluminacao.css" media="screen"><body><div id="app"><div class="shell resident-shell"><main class="main"><section id="map-menu"></section><section class="card plan-page"><div class="sect"><h2>Mapa dos lotes</h2><button type="button">Voltar</button></div><div id="lot-map-view"></div></section></main></div><div id="modal-root"></div></div>
 <script type="module">
+import {initTheme,useTheme,useLighting} from "/temas.js";
+initTheme();
+window.setMapTheme=(id,mode)=>{useTheme(id);useLighting(mode);};
 import {mountLotMap} from '/mapa-lotes.js';
 import {life,serviceGrid} from '/experiencia.js';
 const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -1,7 +1,9 @@
-const themes={auto:'Automático',light:'Claro',dark:'Escuro',sun:'Sol',garden:'Jardim',retro:'Retrô'};
-const key='pontal_theme';
-const storageWarning='O tema foi aplicado, mas este aparelho não conseguiu salvar a escolha.';
-let preference='auto', timer, unsaved=false;
+const themes={light:'Claro',dark:'Escuro',sun:'Sol',garden:'Jardim',retro:'Retrô',future:'Futurístico'};
+const lightingModes={auto:'Automática',day:'Diurna',night:'Noturna'};
+const themeKey='pontal_theme', lightingKey='pontal_lighting';
+const storageWarning='Não foi possível salvar a escolha neste aparelho. Ela vale até fechar a página.';
+const unsaved=new Set();
+let theme='sun', lighting='auto', applied='day', timer;
 
 // Mesmo ponto do mapa público do Pontal em whatsapp-batch/atendimento.js.
 // Aproximação NOAA (https://gml.noaa.gov/grad/solcalc/solareqns.PDF).
@@ -24,63 +26,92 @@ export function solarTimes(time){
  return {sunrise:midnight+Math.round((noon-halfDay)*60000),sunset:midnight+Math.round((noon+halfDay)*60000)};
 }
 
-function savedTheme(){
+function saved(key,choices,fallback){
  try{
   const value=localStorage.getItem(key);
-  if(Object.hasOwn(themes,value))return value;
- }catch{}
- return 'auto';
+  return Object.hasOwn(choices,value)?value:fallback;
+ }catch{return fallback;}
+}
+
+function save(key,value){
+ try{
+  localStorage.setItem(key,value);
+  unsaved.delete(key);
+ }catch{unsaved.add(key);}
+}
+function cycleText(){
+ return 'Agora a iluminação é '+lightingModes[applied].toLowerCase()+'. Muda ao nascer e ao pôr do sol no Pontal.';
 }
 
 function displayTheme(){
  clearTimeout(timer);
- let applied=preference;
- if(preference==='auto'){
+ applied=lighting;
+ if(lighting==='auto'){
   const now=Date.now();
   const {sunrise,sunset}=solarTimes(now);
-  applied=now>=sunrise&&now<sunset?'sun':'dark';
+  applied=now>=sunrise&&now<sunset?'day':'night';
   const next=now<sunrise?sunrise:now<sunset?sunset:solarTimes(now+day).sunrise;
   if(!document.hidden)timer=setTimeout(displayTheme,next-now);
  }
- document.documentElement.dataset.theme=applied;
- for(const menu of document.querySelectorAll('[data-theme-select]')){
-  if(menu.value!==preference)menu.value=preference;
+ const root=document.documentElement.dataset;
+ root.theme=theme;
+ root.lighting=applied;
+ for(const [selector,value] of [['[data-theme-select]',theme],['[data-lighting-select]',lighting]]){
+  for(const menu of document.querySelectorAll(selector))if(menu.value!==value)menu.value=value;
  }
- for(const note of document.querySelectorAll('[data-retro-note]'))note.hidden=preference!=='retro'||unsaved;
+ for(const cycle of document.querySelectorAll('[data-lighting-cycle]')){
+  cycle.hidden=lighting!=='auto';
+  cycle.textContent=cycleText();
+ }
+ for(const note of document.querySelectorAll('[data-retro-note]'))note.hidden=theme!=='retro'||unsaved.size>0;
  for(const notice of document.querySelectorAll('[data-theme-notice]')){
-  notice.hidden=!unsaved;
-  notice.textContent=unsaved?storageWarning:'';
+  notice.hidden=unsaved.size===0;
+  notice.textContent=unsaved.size?storageWarning:'';
  }
 }
 
 export function useTheme(value){
- preference=Object.hasOwn(themes,value)?value:'auto';
- try{
-  localStorage.setItem(key,preference);
-  unsaved=false;
- }catch{unsaved=true;}
+ theme=Object.hasOwn(themes,value)?value:'sun';
+ save(themeKey,theme);
  displayTheme();
- return preference;
+ return theme;
+}
+export function useLighting(value){
+ lighting=Object.hasOwn(lightingModes,value)?value:'auto';
+ save(lightingKey,lighting);
+ displayTheme();
+ return lighting;
+}
+function options(choices,current){
+ return Object.entries(choices).map(([id,label])=>`<option value="${id}"${id===current?' selected':''}>${label}</option>`).join('');
 }
 export function themeMenu(){
- return `<div class="theme-preferences no-print"><label class="theme-menu"><span>Tema</span><select data-theme-select aria-label="Aparência do aplicativo">${Object.entries(themes).map(([id,label])=>`<option value="${id}" ${id===preference?'selected':''}>${label}</option>`).join('')}</select></label>
- <div class="mini muted theme-cycle">O modo automático acompanha o nascer e o pôr do sol no Pontal. Sol de dia e Escuro à noite.</div>
- <div data-retro-note ${preference==='retro'&&!unsaved?'':'hidden'}>A escolha fica neste aparelho. Para mudar, toque em A+ no Início.</div>
- <span role="status" data-theme-notice ${unsaved?'':'hidden'}>${unsaved?storageWarning:''}</span></div>`;
+ return `<div class="theme-preferences no-print">
+ <label class="theme-menu"><span>Tema</span><select data-theme-select>${options(themes,theme)}</select></label>
+ <label class="theme-menu"><span>Iluminação</span><select data-lighting-select>${options(lightingModes,lighting)}</select></label>
+ <div class="mini muted theme-cycle" data-lighting-cycle role="status" ${lighting==='auto'?'':'hidden'}>${cycleText()}</div>
+ <div data-retro-note ${theme==='retro'&&!unsaved.size?'':'hidden'}>A escolha fica neste aparelho. Para mudar, toque em A+ no Início.</div>
+ <span role="status" data-theme-notice ${unsaved.size?'':'hidden'}>${unsaved.size?storageWarning:''}</span></div>`;
 }
 export function initTheme(){
- function select(e){
-  if(e.target.matches('[data-theme-select]')&&preference!==e.target.value)useTheme(e.target.value);
+ function select({target}){
+  if(target.matches('[data-theme-select]')&&theme!==target.value)useTheme(target.value);
+  else if(target.matches('[data-lighting-select]')&&lighting!==target.value)useLighting(target.value);
  }
  function resume(){
-  if(!unsaved)preference=savedTheme();
+  // O antigo “auto” usava Sol de dia. Conserve a identidade visual nos dois períodos.
+  if(!unsaved.has(themeKey))theme=saved(themeKey,themes,'sun');
+  if(!unsaved.has(lightingKey))lighting=saved(lightingKey,lightingModes,'auto');
   displayTheme();
  }
  document.addEventListener('input',select);
  document.addEventListener('change',select);
  window.addEventListener('pageshow',resume);
  window.addEventListener('storage',e=>{
-  if(e.key===key||e.key===null){unsaved=false;resume();}
+  if(e.key===null)unsaved.clear();
+  else if(e.key===themeKey||e.key===lightingKey)unsaved.delete(e.key);
+  else return;
+  resume();
  });
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else resume();});
  resume();

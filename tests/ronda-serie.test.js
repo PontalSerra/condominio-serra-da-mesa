@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {firstMeterChoices,individualMeter,joinMeterIds,validSerial,validateNewSerial,matchMeter} from '../ronda-serie.js';
+import {canEnterSerial,matchEnteredSerial,firstMeterChoices,individualMeter,joinMeterIds,validSerial,validateNewSerial,matchMeter} from '../ronda-serie.js';
 import {collectorHome} from '../ronda.js';
 
 const water={meter_id:'agua',kind:'water',lot_number:'9-A',code:'CA-1001',label:'Água'};
@@ -73,4 +73,32 @@ test('primeiro vínculo sem etiqueta mostra só medidores individuais pendentes 
   assert.deepEqual(firstMeterChoices(targets,targets,detected),[]);
  const ambiguous=[route[0],{...route[0],meter_id:'igual',code:'H-002'}];
  assert.deepEqual(firstMeterChoices(ambiguous,ambiguous,[]),[]);
+});
+
+test('digitação só confirma a série completa de um medidor já cadastrado e pendente',()=>{
+ const known={...route[1],serial_number:'EN-00045'};
+ const all=[route[0],known,general];
+ const verify=(text,detected=[],tag=null)=>matchEnteredSerial(all,all,detected,tag,text);
+ assert.ok(canEnterSerial(all,[],null));
+ assert.deepEqual(verify(' en-00045 '),{target:known});
+ for(const text of ['','EN-0004','EN-0045','EN00045','EN-000456','CE-1002','CA-1001','COMUM-10','EN-00045x'])
+  assert.ok(verify(text).blocked,text);
+ for(const detected of [['EN-00045'],['CA-1001'],['EX-0123'],['EN-00045','EX-0123'],['ilegível'],null])
+  assert.ok(verify('EN-00045',detected).blocked);
+ for(const tag of ['agua','energia','fora'])assert.ok(verify('EN-00045',[],tag).blocked);
+ assert.equal(known.serial_number,'EN-00045');
+});
+
+test('digitar a série não recupera medidor indisponível, comum, ambíguo ou com identificadores conflitantes',()=>{
+ const verify=(targets,available)=>matchEnteredSerial(targets,available,[],null,'EN-2045');
+ assert.ok(verify(route,[route[0]]).blocked);
+ for(const t of [route[0],{...route[1],absence_reason:'retirado'},{...route[1],photo:{received_at:'hoje'}},
+  {...general,serial_number:'EN-2045'},{...route[1],pendingSerial:'PEND-55'},energy]){
+  assert.equal(canEnterSerial([t],[],null),false);
+  assert.ok(verify([t],[t]).blocked);
+ }
+ for(const conflict of [{serial_number:'EN-2045'},{pendingSerial:'EN-2045'},{code:'en-2045'}]){
+  const t={...water,meter_id:'outro',photo:{received_at:'hoje'},...conflict};
+  assert.ok(verify([...route,t],route).blocked);
+ }
 });

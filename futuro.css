@@ -1,0 +1,119 @@
+/* Pontal do futuro. As duas camadas vetoriais são decorativas e funcionam sem rede.
+   Os controles, o texto e o foco continuam nativos. */
+@media screen {
+ :root[data-theme=future] {
+  --ink:#0b2545; --dark:#061934; --dark2:#0e345a; --muted:#354f70; --line:#94b3d3;
+  --bg:#e0edf9; --surface:#fafdff; --head:#c2e4fa; --soft:#e3f2ff;
+  --action:#074eb4; --link:#09478b; --focus:#a23000; --gold:#ffc374;
+  --signal:#00798c; --panel-edge:#7299be; --grid:#0f4f9510;
+  --shadow:0 4px 0 #09356716,0 8px 20px #06234c0d;
+  --sky:radial-gradient(ellipse at 20% 63%,#fff9d4 0%,transparent 46%),
+    linear-gradient(174deg,#308ee0 0%,#9ee9fe 42%,#ffead2 71%,#1866a2 82%);
+  --sunlight:linear-gradient(155deg,#d1fbff24,transparent 65%);
+  --machine:url('assets/futuro/robo.svg');
+  --lake:url('assets/futuro/serra.svg');
+  --band:linear-gradient(115deg,var(--signal) 0 38%,transparent 38% 44%,var(--signal) 44% 58%,transparent 58% 64%,var(--signal) 64% 78%,transparent 78%);
+ }
+ :root[data-theme=future][data-lighting=night] {
+  --ink:#ecf9ff; --dark:#020d22; --dark2:#0b2143; --muted:#b7cde9; --line:#315479;
+  --bg:#050f21; --surface:#0d203b; --head:#163655; --soft:#112e4f;
+  --action:#174eae; --link:#70f8ff; --focus:#ffce82; --gold:#ffc374;
+  --signal:#22ecf5; --panel-edge:#37759e; --grid:#25b8ff10;
+  --shadow:inset 0 1px 0 #67ceff20,0 0 18px #12c8ff0a;
+  --sky:radial-gradient(ellipse at 30% 88%,#306be9 0%,transparent 63%),
+    linear-gradient(163deg,#020b24,#081841 44%,#59387c 76%,#083950);
+  --sunlight:linear-gradient(140deg,#02092522,transparent 70%);
+ }
+ [data-theme=future] body {
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),
+   linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+ }
+ [data-theme=future] .main .resident-cover,[data-theme=future] .admin-home .main>.top {
+  padding:5px; color:var(--ink); background:var(--surface); border-radius:16px 4px;
+  border:1px solid var(--panel-edge); box-shadow:var(--shadow);
+ }
+ [data-theme=future] .resident-cover>div:first-child,
+ [data-theme=future] .admin-home .main>.top::before,
+ [data-theme=future] .theme-preferences::before,
+ [data-theme=future] .round-home .round-heading::before,
+ [data-theme=future] .login-box::before {
+  box-sizing:border-box; border-radius:11px 2px; border-bottom:3px solid #2be2ed;
+  background:var(--machine) 68% 100% / auto 97% no-repeat,
+   var(--sunlight),var(--lake) center 62% / cover no-repeat,var(--sky);
+  background-color:#173660; min-height:clamp(136px,37vw,215px); width:100%;
+ }
+ [data-theme=future] .resident-cover>div:first-child {
+  display:flex; justify-content:space-between; align-items:flex-start;
+  flex-wrap:nowrap; padding:10px; gap:4px;
+ }
+ [data-theme=future] .resident-cover>div:first-child b {
+  display:block; flex:0 1 auto; max-width:40%; padding:7px 10px 8px;
+  font:800 clamp(1rem,4.4vw,1.5rem)/1.14 Manrope,sans-serif; text-align:left;
+  text-transform:uppercase; letter-spacing:.035em; color:#f6fdff;
+  border-inline-start:4px solid #28fbff; background:#041835;
+  border-radius:0 3px 12px 0; text-wrap:balance;
+ }
+ [data-theme=future] .resident-cover b img {display:none}
+ [data-theme=future] .main .resident-cover .size-control {
+  flex:none; min-width:44px; padding:8px; border:1px solid #6cfcff;
+  background:#041835; color:#e7fdff; box-shadow:0 2px 0 #003863;
+ }
+ [data-theme=future] .main .resident-cover h1 {margin:10px 11px 4px;color:var(--ink)}
+ [data-theme=future] .resident-cover .resident-map-line {justify-content:space-between;gap:8px;margin:0 11px 7px}
+ [data-theme=future] .resident-cover>p {margin:0 11px 8px;color:var(--ink)}
+ [data-theme=future] .shell .resident-stack {margin:14px 0;gap:14px}
+ [data-theme=future] .admin-home .main>.top {flex-wrap:wrap;gap:10px}
+ [data-theme=future] .admin-home .main>.top>div {padding-inline:9px}
+ [data-theme=future] .admin-home .main>.top>div:last-child {padding-bottom:9px}
+ [data-theme=future] .admin-home .main>.top::before,
+ [data-theme=future] .theme-preferences::before,
+ [data-theme=future] .round-home .round-heading::before,
+ [data-theme=future] .login-box::before {
+  content:"";display:block;grid-column:1/-1;flex-basis:100%;background-position:50% bottom,center,center 62%,center,center;
+  min-height:clamp(114px,32vw,192px);
+ }
+ [data-theme=future] .theme-preferences::before,
+ [data-theme=future] .round-home .round-heading::before,
+ [data-theme=future] .login-box::before {min-height:clamp(90px,29vw,130px);margin-bottom:6px}
+ [data-theme=future] .shell .main>.card:not(.task-shortcuts),
+ [data-theme=future] .shell .resident-stack>.card,
+ [data-theme=future] :is(.round-task,.round-status,.round-home details,.login-box,.modal,.day-task) {
+  background-color:var(--surface);border:1px solid var(--panel-edge);border-radius:14px 3px;
+  color:var(--ink);box-shadow:var(--shadow);
+ }
+ [data-theme=future] .shell .resident-stack .resident-invoice,
+ [data-theme=future] .shell .main>.day-plan {
+  background:var(--band) right 9px top/57px 5px no-repeat,
+   linear-gradient(var(--signal),var(--signal)) left top/3px 100% no-repeat,var(--surface);
+  padding:17px 18px;
+ }
+ [data-theme=future] .resident-heading {border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+ [data-theme=future] .resident-invoice .resident-amount {
+  color:var(--link);font:800 clamp(1.95rem,8vw,2.65rem)/1.15 Manrope,sans-serif;
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+ }
+ [data-theme=future] :is(.resident-stack,.simple-menu,.day-plan,.round-home,.main>.top,.modal>header) :is(h1,h2,h3) {
+  font-family:Manrope,sans-serif;letter-spacing:-.025em;line-height:1.24;
+ }
+ [data-theme=future] .simple-menu h3 {color:var(--link);border-bottom:1px solid var(--line);padding-bottom:7px}
+ [data-theme=future] .simple-menu h3::before {content:"";display:inline-block;width:32px;height:10px;background:var(--band);margin-inline-end:6px}
+ [data-theme=future] :is(.modal,.shell,.login-box,.ronda-shell,.round-home) :is(.btn,button[data-entry],.resident-shortcuts button,select) {
+  border-radius:9px 2px;white-space:normal;overflow-wrap:anywhere;font-weight:700;
+ }
+ [data-theme=future] :is(.shell,.modal,.ronda-shell,.round-home,.login-box) :is(.btn.outline,.btn.light,button[data-entry],.resident-shortcuts button) {
+  background-color:var(--soft);color:var(--link);border:1px solid var(--panel-edge);
+ }
+ [data-theme=future] body :is(.shell,.modal,.ronda-shell,.round-home,.login-box) .btn.primary {
+  background:linear-gradient(115deg,transparent 85%,#1caff938 85% 89%,transparent 89% 91%,#1caff938 91%),var(--action);
+  color:white;border:1px solid var(--link);box-shadow:inset 0 -3px #33ddff;min-height:46px;
+ }
+ [data-theme=future] .shell :is(.sidebar,.nav.mobile) {background:var(--dark);border-top:1px solid #4bbdd6}
+ [data-theme=future] .shell .nav button {color:#d2eeff}
+ [data-theme=future] .shell .nav button:is(.active,[aria-current=page]) {
+  color:#b2ffff;background:#103756;box-shadow:inset 0 -3px #49fbff;border-radius:9px 2px;
+ }
+ [data-theme=future] .shell .nav button:focus-visible {outline-color:#fff}
+ [data-theme=future] :is(.shell,.round-home,.ronda-shell,.modal,.login-box) :focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+}

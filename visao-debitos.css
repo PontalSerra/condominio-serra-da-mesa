@@ -3,7 +3,7 @@
  --debt-green:#166047;
  --debt-amber:#80570d;
 }
-[data-theme="dark"] .owner-debt-overview {
+[data-lighting="night"] .owner-debt-overview {
  --debt-red:#ffacb7;
  --debt-green:#94e4bc;
  --debt-amber:#ffd286;

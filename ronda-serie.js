@@ -76,6 +76,26 @@ export function matchMeter(targets,available,detected,tagId=null){
  return {target,offer:target.serial_number==='',suggestion:target.serial_number===''&&numbers.length===1?numbers[0]:''};
 }
 
+// A digitação só substitui uma leitura ausente. Um QR ou uma série legível
+// continuam sujeitos à conferência da própria foto, inclusive em caso de conflito.
+export function canEnterSerial(available,detected,tagId){
+ return !tagId&&Array.isArray(detected)&&!detected.length&&
+  available.some(t=>individualMeter(t)&&!t.absence_reason&&!t.photo?.received_at&&!t.pendingSerial&&validSerial(t.serial_number));
+}
+export function matchEnteredSerial(targets,available,detected,tagId,value){
+ if(!canEnterSerial(available,detected,tagId))
+  return {blocked:'Não é possível confirmar por digitação. Confira a foto e a etiqueta.'};
+ const serial=validSerial(value);
+ if(!serial)return {blocked:'Digite a série completa da placa, incluindo zeros e sinais.'};
+ // A mesma busca da câmera verifica duplicatas na rota inteira, inclusive
+ // fotos recebidas, códigos de etiqueta e séries em espera de confirmação.
+ const match=matchMeter(targets,available,[serial]);
+ if(match.blocked)return match;
+ if(!match.target||match.target.pendingSerial)
+  return {blocked:'Série não encontrada entre os medidores pendentes. Confira a placa ou use a etiqueta.'};
+ return {target:match.target};
+}
+
 export async function readPlate(blob,targets){
  let timer;
  try{

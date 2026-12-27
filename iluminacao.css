@@ -1,0 +1,118 @@
+/* O tema identifica as cores. A iluminação muda o contraste sem modificar a arte,
+   as fotos ou a aparência dos documentos na impressão. */
+@media screen {
+  /* De dia, Claro, Sol, Jardim e Retrô mantêm as cores originais. */
+  :root[data-lighting=day][data-theme=light] { --muted:#50666e }
+  :root[data-lighting=day][data-theme=dark] {
+    color-scheme:light;
+    --dark:#0a202b; --dark2:#234a55; --bg:#deeaef; --surface:#f3f9fc;
+    --soft:#d2e5ed; --head:#c6dce6; --ink:#0a2736; --muted:#405e6e;
+    --line:#a4bbc7; --gold:#e7bd83;
+  }
+
+  /* Escuro à noite usa a base noturna de style.css. */
+  :root[data-lighting=night] {
+    color-scheme:dark;
+    --action:#23667b; --link:#b5e6f3; --focus:#ffe7a8;
+    --paid-bg:#234c41; --paid-ink:#ccf4df; --shadow:none;
+  }
+  :root[data-lighting=night][data-theme=light] {
+    --dark:#112d30; --dark2:#205155; --bg:#1a3133; --surface:#243f42;
+    --soft:#294b4d; --head:#315254; --ink:#f5ffff; --muted:#c1d9d7;
+    --line:#507275; --action:#16685f; --link:#aff5e8;
+  }
+  :root[data-lighting=night][data-theme=sun] {
+    --dark:#2d1c18; --dark2:#623622; --bg:#211917; --surface:#392824;
+    --soft:#4a342b; --head:#54392b; --ink:#fff4e5; --muted:#e6c9b5;
+    --line:#715142; --action:#904521; --link:#ffd59c; --mint:#ffd59c;
+  }
+  :root[data-lighting=night][data-theme=garden] {
+    --dark:#251833; --dark2:#56355e; --bg:#1d1825; --surface:#33273d;
+    --soft:#44344d; --head:#523b5b; --ink:#fff5fe; --muted:#dec9e5;
+    --line:#745c7e; --action:#754586; --link:#f8c8ec; --mint:#f8c8ec;
+  }
+  :root[data-lighting=night][data-theme=retro] {
+    color-scheme:dark;
+    --dark:#0b2224; --dark2:#154647; --bg:#112828; --surface:#1d3736;
+    --soft:#294542; --head:#34524c; --ink:#fff3d3; --muted:#e0d1b1;
+    --line:#89744e; --action:#a63320; --link:#ffd38a;
+    --petroleo:#ffdf9e; --vermelho:#ffac8c; --sombra:0 3px 0 #071515;
+  }
+
+  /* Mesmo seletor em Mais, no A+ e na ronda. Permite quebrar a linha antes
+     do campo inteiro quando há pouca largura ou a letra está ampliada. */
+  [data-lighting] .theme-preferences {
+    width:min(100%,32rem); grid-template-columns:minmax(0,1fr); gap:12px;
+    overflow-wrap:anywhere;
+  }
+  [data-lighting] .theme-preferences .theme-menu {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    gap:6px 12px; font-size:var(--letra,1rem); font-weight:700; min-width:0;
+  }
+  [data-lighting] .theme-preferences .theme-menu>span { flex:0 0 6em }
+  [data-lighting] .theme-preferences .theme-menu select {
+    min-width:0; max-width:100%; flex:1 1 10em; min-height:48px;
+    font-size:inherit; padding-inline:10px; border-color:var(--muted);
+    white-space:nowrap;
+  }
+  [data-lighting] .theme-preferences .theme-cycle:not([hidden]) {
+    display:block; font-size:var(--legenda,.96rem); line-height:1.42;
+  }
+  @media(max-width:22em) {
+    html[data-lighting] body .theme-preferences .theme-menu select {
+      font-size:min(var(--letra,1rem),9vw)!important; padding-inline:6px;
+    }
+  }
+
+  /* Cores fixas da interface anterior que precisam acompanhar a iluminação. */
+  [data-lighting=night] :is(.shell,.modal,.login-box,.ronda-shell,.round-home) .btn.primary {
+    background-color:var(--action); color:#fff;
+  }
+  [data-lighting=day] :is(.login-box,.main>.top,.modal) .eyebrow,
+  [data-lighting=day] .metric:not(.dark) .hint { color:var(--muted) }
+  [data-lighting=night] :is(.open-invoice .open-invoice-amount,#review-edit-form [role=alert]:not(:empty)) { color:#ffb6bc }
+  [data-lighting=night] :is(.history-invoice.invoice-open,.open-invoice) { border-inline-start-color:#ff887b }
+  [data-lighting=night] .history-invoice.invoice-paid { border-inline-start-color:#9fe6ce }
+  [data-lighting=night] :is(.app-help a,.eyebrow,summary) { color:var(--link) }
+  [data-lighting=night] :is(.metric.gold,.allocation-counts>div) { background:var(--soft); color:var(--ink) }
+  [data-lighting=night] :is(.metric .hint,.allocation-counts span,.formhelp,.close) { color:var(--muted) }
+  [data-lighting=night] :is(.theme-preferences,.touch-preferences,.field,.top-actions,.sort-control,.table-wrap,.receipt-month-control) :is(select,input:not([type=radio],[type=checkbox],[type=range]),textarea) {
+    background-color:var(--surface); color:var(--ink); border-color:var(--muted);
+  }
+  [data-lighting=night] :is(.field,.home-search,.simple-menu) ::placeholder { color:var(--muted); opacity:1 }
+  [data-lighting=night] .shell .day-task :is(.day-icon,.day-label) { color:#9fe6ce }
+  [data-lighting=night] .shell .day-task .day-icon { background:var(--soft) }
+  [data-lighting=night] .shell .day-task[data-tone=today] :is(.day-icon,.day-label) { color:#ffde9a }
+  [data-lighting=night] .shell .day-task[data-tone=overdue] :is(.day-icon,.day-label) { color:#ffb6bc }
+  [data-lighting=night] .shell .day-task small { color:var(--muted) }
+  [data-lighting=night] .resident-invoice .resident-heading span { background:var(--soft); color:#ffde9a }
+  [data-lighting=night] .resident-invoice .resident-heading .bill-late { color:#ffb6bc }
+  [data-lighting=night] .shell .resident-shortcuts svg { color:var(--link) }
+  [data-lighting=night] :is(.shell,.modal,.ronda-shell,.login-box) :focus-visible { outline-color:var(--focus) }
+
+  /* Fatura aberta em tela. O gerador de PDF/recibo usa uma folha independente. */
+  .modal #fatura-impressao .bill-body :is(small,.foot,.pixtext) { color:var(--muted) }
+  .modal #fatura-impressao .bill-total { background:var(--soft); color:var(--ink); border-color:var(--line) }
+  .modal #fatura-impressao .bill-total :is(small,.invoice-due) { color:var(--ink) }
+
+  /* Retrô usa tinta clara sobre fundo petróleo, mantendo a placa esmaltada,
+     os filetes, a fotografia do lago e o botão vermelho. */
+  [data-theme=retro][data-lighting=night] .resident-cover>div:first-child,
+  [data-theme=retro][data-lighting=night] .admin-home .main>.top::before,
+  [data-theme=retro][data-lighting=night] .theme-preferences::before,
+  [data-theme=retro][data-lighting=night] .round-home .round-heading::before { background-color:var(--dark) }
+  [data-theme=retro][data-lighting=night] .shell :is(.sidebar,.nav.mobile) { background:var(--dark) }
+  [data-theme=retro][data-lighting=night] .shell .nav button:is(.active,[aria-current=page]) {
+    box-shadow:inset 0 0 0 2px var(--dark),inset 0 0 0 3px #fff1bd;
+  }
+  [data-theme=retro][data-lighting=night] .shell .nav button.active:focus-visible { outline-color:var(--dark) }
+  [data-theme=retro][data-lighting=night] body :is(.shell,.modal,.ronda-shell,.login-box) .btn.primary {
+    background:var(--action); color:#fffbed;
+  }
+  [data-theme=retro][data-lighting=night] body :is(.shell,.modal,.ronda-shell,.login-box) :is(.btn.light,.btn.outline,button[data-entry],.day-task,.resident-shortcuts button):not(:disabled) {
+    box-shadow:var(--sombra)
+  }
+  [data-theme=retro][data-lighting=night] :is(.shell,.modal,.ronda-shell,.login-box) :is(input:not([type=radio],[type=checkbox],[type=range],[type=file]),textarea,select) {
+    background-color:var(--surface); color:var(--ink); border-color:var(--muted);
+  }
+}

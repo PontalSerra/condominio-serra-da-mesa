@@ -49,7 +49,7 @@ const root=path.join(__dirname,'..');
    await page.locator('[data-lot-pick]').selectOption('10');await page.getByText('Pessoa sem foto').waitFor();
    assert.equal(await page.locator('#modal-root [data-map-photo]').count(),0);
    await page.locator('#close-lot').click();
-   await page.evaluate(()=>{document.documentElement.dataset.texto='maior';document.documentElement.dataset.theme='dark';return window.runMap(true);});
+   await page.evaluate(()=>{document.documentElement.dataset.texto='maior';window.setMapTheme('dark','night');return window.runMap(true);});
    await page.locator('[data-lot-pick]').selectOption('4');
    await page.getByRole('heading',{name:'Lotes 4 e 5'}).waitFor();
    assert.equal(await page.getByText('Titular de dois lotes',{exact:true}).count(),1);
