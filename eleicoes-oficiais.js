@@ -137,7 +137,7 @@ function electionCard(election) {
           + (election.my_seats.length>1 ? ' · ' + h(seat.name) : '') + '</button></p>';
       }
     }
-    if(open && !state.manager && !(election.my_seats || []).length) extras += '<p>Seu cadastro não está na lista de eleitores desta votação.</p>';
+    if(open && !state.manager && !(election.my_seats || []).length) extras += '<p>Seu cadastro não está na lista de eleitores desta votação. No Pontal, abra Mais e procure “Falar com o síndico”. Peça a conferência da habilitação do seu lote, sem informar em quem pretende votar.</p>';
   }
   return '<article class="card">' + institutionalMark + '<h3>' + offices[election.office] + '</h3>'
     + '<p>Mandato de ' + h(date(election.starts_on)) + ' a ' + h(date(election.ends_on)) + '.</p>'

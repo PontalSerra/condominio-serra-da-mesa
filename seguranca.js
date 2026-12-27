@@ -1,7 +1,8 @@
 // A biometria e o PIN são tratados exclusivamente pelo autenticador do aparelho.
 export function supportsPasskeys(env=globalThis){return !!(env.isSecureContext&&env.PublicKeyCredential&&env.navigator?.credentials);}
 export function passkeyMessage(error){
- const code=String(error?.code||error?.error_code||error?.name||'');
+ // DOMException pode trazer o código numérico 20 junto com o nome AbortError.
+ const code=[error?.code,error?.error_code,error?.name].filter(Boolean).join(' ');
  if(/passkey_disabled/.test(code))return 'O acesso por chave ainda precisa ser ativado na autenticação do condomínio. Entre com sua senha por enquanto.';
  if(/NotAllowed|CANCEL|ABORT|AbortError/i.test(code))return 'A confirmação no aparelho foi cancelada ou expirou. Você pode tentar novamente ou entrar com sua senha.';
  if(/email_not_confirmed/.test(code))return 'Confirme seu e-mail antes de cadastrar ou usar a chave de acesso.';

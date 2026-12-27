@@ -232,7 +232,13 @@ try{
  await el('[data-action="finance-paid-expense"]').click();
  await expense.locator('[name=description]').fill('Manutencao da bomba');
  await expense.locator('[name=amount]').fill('100.30');
+ await expense.locator('[name=receipt]').setInputFiles({name:'anterior.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-anterior')});
+ await expense.getByText('anterior.pdf',{exact:true}).waitFor();
+ await expense.getByRole('button',{name:'Conferir PDF'}).waitFor();
+ await expense.getByText(/Visível aos condôminos/).waitFor();
  await expense.locator('[name=receipt]').setInputFiles({name:'teste.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-teste')});
+ assert.equal(await expense.getByText('anterior.pdf',{exact:true}).count(),0);
+ await expense.getByText('teste.pdf',{exact:true}).waitFor();
  await expense.locator('[type=submit]').click();await review.waitFor();await check('.modal');
  await review.locator('[data-pontal-back]').click();
  assert.equal(await expense.locator('[name=receipt]').evaluate(input=>input.files[0].name),'teste.pdf');

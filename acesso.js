@@ -176,7 +176,7 @@ export function signupHtml(){
  ${inviteField(pendingInvite())}
  </div>
  <div data-password-step hidden>
- <p>Escolha sua senha e guarde-a para entrar no Pontal.</p>
+ <p>Crie uma senha só para o Pontal. Repita a mesma senha no segundo campo.</p><p class="mini muted" data-password-guide>Use o botão de mostrar senha para conferir antes de continuar.</p>
  ${signupPasswordField('password','Crie sua senha','senha')}
  ${signupPasswordField('confirmation','Digite a mesma senha de novo','confirmação da senha')}
  </div>
@@ -200,7 +200,20 @@ export async function createAccount(client,form,redirect){
   if(showSignupWait(form,wait))throw Error('Veja a orientação na tela de cadastro.');
   if(wait)throw Error(wait.reason+' '+signupWaitText(wait,wait.seconds*1000,0));
   const policy=passwordServiceMessage(error);
-  if(policy)throw Error(policy);
+  if(policy){
+   const guide=form.querySelector('[data-password-guide]');
+   const min=Number(policy.match(/pelo menos (\d+) caracteres/)?.[1]);
+   if(guide&&min>0){
+    const pass=form.elements.password;
+    const guideText=()=>{const gap=min-Array.from(pass.value).length;
+     guide.textContent='Mínimo informado pelo serviço · '+min+' caracteres'+(gap>0?' (faltam '+gap+')':'. Confira a repetição abaixo.');};
+    pass.oninput=guideText;guideText();
+    guide.id='signup-password-rule';pass.setAttribute('aria-describedby',guide.id);
+    pass.focus();
+    throw Error('Confira a senha e repita a mesma combinação nos dois campos.');
+   }
+   throw Error(policy);
+  }
   const failure=Error('Não foi possível criar a conta. Confira o e-mail e tente novamente.');
   failure.accountOptions=true;
   throw failure;

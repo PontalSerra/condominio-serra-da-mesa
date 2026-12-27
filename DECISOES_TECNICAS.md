@@ -1,3 +1,7 @@
+## 0.3.132 · Revisão da usabilidade · Em homologação em 27/12/2026
+
+Sem migração, alteração de acesso ou revisão dos cálculos. A simulação usa cópias das regras e a função de cálculo existente. O Conselho compara os dados permitidos por vínculo e, na ausência de identificadores, por lotes inequívocos. A urgência guarda somente referências por conta no aparelho. A indicação do WhatsApp consulta o resumo sem fazer disparos. O ensaio de restauração comprova somente a base sintética quando passa. Para reverter, restaurar os arquivos da interface e o pacote de cache de 0.3.131. Preservar a fila local, preferências e registros confirmados.
+
 ## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 
 O tema Futurístico usa um WebP de 1536 × 1024 com dois panoramas. O celular aproxima a cena da canoa e preserva a linha de pesca. A folha futuro.css se aplica apenas na tela. A prévia avulsa incorpora o WebP. O cache pontal-serra-app-v03131 inclui 157 recursos e verifica a integridade da imagem e da folha de estilo. Os antigos desenhos em SVG deixaram o pacote de instalação.

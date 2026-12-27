@@ -1,4 +1,6 @@
 import {councilApprovalCount,councilApprovalDocument,councilCanClose,councilStampsHtml,currentCouncilReview} from './carimbos-conselho.js';
+import {calculate,fee,financialLots} from './finance.js';
+import {CATEGORIES,calculateAllocations} from './rateios.js';
 const labels={energy_prev:'Energia anterior',energy_curr:'Energia atual',water_prev:'Água anterior',water_curr:'Água atual'};
 const valid=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
 export function readingCorrections(calc){
@@ -61,6 +63,54 @@ export function refreshCouncilActions(board,rows,id,h){
  panel.querySelector('[data-action="govaudit"]')?.focus({preventScroll:true});
 }
 
+// Só compara o conteúdo das planilhas já autorizadas para esta conta.
+export function worksheetChanges(current,previous,h){
+ const available=s=>Array.isArray(s?.rows)&&Array.isArray(s.headers)&&s.rows.every(Array.isArray);
+ if(!available(current)||!available(previous)||(current.period&&previous.period&&current.period!==previous.period))
+  return '<p>As duas planilhas precisam estar disponíveis para a comparação.</p>';
+ const identified=[current,previous].every(s=>s.rows.every((_,index)=>s.audit?.ownerIds?.[index]));
+ function collect(sheet){
+  const map=new Map();
+  sheet.rows.forEach((row,i)=>{
+   const key=identified?sheet.audit.ownerIds[i]:String(row[1]??'').trim();
+   if(!key||map.has(key))map.set(key,null);
+   else map.set(key,row);
+  });
+  return map;
+ }
+ function columns(sheet){
+  const cols=new Map(),count=new Map();
+  sheet.headers.forEach((name,i)=>{
+   const index=(count.get(name)||0)+1;
+   count.set(name,index);
+   cols.set(JSON.stringify([name,index]),{name,i,currency:sheet.moneyColumns?.includes(i)});
+  });
+  return cols;
+ }
+ const now=collect(current),old=collect(previous),a=columns(current),b=columns(previous);
+ const keys=[...new Set([...a.keys(),...b.keys()])],lines=[];
+ const amount=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const display=(x,m)=>x===undefined||x===null||x===''?'—':m&&valid(x)?amount(x):String(x);
+ let ambiguous=false;
+ for(const key of new Set([...now.keys(),...old.keys()])){
+  const row=now.get(key),prior=old.get(key);
+  if(row===null||prior===null){ambiguous=true;continue;}
+  const description='Lote(s) '+((row||prior)[1]||'sem indicação');
+  const changes=[];
+  if(!prior||!row)changes.push('<li>'+(row?'Linha incluída':'Linha retirada')+'</li>');
+  for(const col of keys){
+   const c=a.get(col),d=b.get(col),x=d&&prior?.[d.i],y=c&&row?.[c.i],m=c?.currency||d?.currency;
+   if(display(x,m)===display(y,m))continue;
+   const cents=m&&valid(x)&&valid(y)?Math.round(Number(y)*100)-Math.round(Number(x)*100):0;
+   changes.push(`<li>${h((c||d).name)} · ${h(display(x,m))} → ${h(display(y,m))}${cents?' ('+(cents>0?'+':'')+h(amount(cents/100))+')':''}</li>`);
+  }
+  if(changes.length)lines.push(`<li><strong>${h(description)}</strong><ul>${changes.join('')}</ul></li>`);
+ }
+ const warning=ambiguous?'<p>Há lotes repetidos ou sem identificação. Compare essas linhas nas duas planilhas.</p>':'';
+ if(!lines.length&&!warning)return '<p>Sem alteração nos campos por lote desde a versão anterior.</p>';
+ return `<details><summary>O que mudou desde a versão anterior · ${lines.length} linha(s)</summary><p>Valor anterior → valor atual</p>${warning}<ul>${lines.join('')}</ul></details>`;
+}
+
 export function reviewBoard(rows,opts){
  const {h,fmtDate}=opts;
  const cmd=(a,label,id)=>councilCmd(h,a,label,id);
@@ -87,13 +137,90 @@ export function reviewBoard(rows,opts){
    <p><strong>${prompt}</strong> · ${count===1?'1 aprovação':count+' aprovações'}</p>
    <p>${progress}</p>
    ${decisions(r)}
+   ${versions.length>1?worksheetChanges(r.worksheet,versions[1].worksheet,h):''}
    <div data-current-review="${h(r.id)}">${reviewActions(group,h)}</div>
    ${versions.length>1?`<details><summary>Versões anteriores</summary>${versions.slice(1).map((old,i)=>`<p>Versão ${versions.length-i-1} · ${h(fmtDate(old.created_at))}</p>${decisions(old)}${reviewActions({versions:[old]},h)}`).join('')}</details>`:''}</article>
    ${!index&&first&&tools?'<div class="council-actions">'+tools+'</div>':''}`;
  }).join('')||'<p>Nenhuma planilha disponível para esta conta.</p>'}</section>`;
 }
 
-export function closingGuide(p,calc,{h,brl,expenses,reviews,approved,demo,step,fmtDate}){
+export function rulePreview(data,rule,table,selected,brl){
+ const owner=data.owners.find(o=>o.id===rule.owner_id);
+ if(!owner)throw Error('Confira o responsável antes de continuar.');
+ const next={...data,[table]:[...(data[table]||[]).filter(r=>r.id!==rule.id),rule]};
+ const inRange=p=>p.id>=rule.start_period&&(!rule.end_period||p.id<=rule.end_period)&&p.status!=='closed';
+ const months=data.periods.filter(inRange).sort((a,b)=>a.id.localeCompare(b.id));
+ const regular=months.filter(p=>!p.manual_billing&&!p.revision_open);
+ const month=regular.find(p=>p.id===selected)||regular[0];
+ const id=month?.id||rule.start_period;
+ const lines=[owner.name+' · Lote(s) '+(financialLots(data,owner.id).map(l=>l.number).join(' / ')||'sem vínculo'),
+  'Vigência de '+rule.start_period+' a '+(rule.end_period||'prazo indeterminado'),
+  month?'Estimativa para '+id:'Referência para '+id+' sem cálculo de fatura disponível'];
+ const delta=(a,b)=>brl(a)+' → '+brl(b)+' (diferença de '+brl((Math.round(b*100)-Math.round(a*100))/100)+')';
+ lines.push('Taxa individual · '+delta(fee(data,owner,id),fee(next,owner,id)));
+ const owners=data.owners.filter(o=>o.active!==false);
+ const simulate=state=>month?calculate(state,month):{
+  allocationGroups:calculateAllocations(owners,owners.flatMap(o=>financialLots(state,o.id)),state.allocation_rules||[],{id},{}).groups
+ };
+ const before=simulate(data),after=simulate(next);
+ if(table==='allocation_rules'){
+  for(const [key,name] of Object.entries(CATEGORIES)){
+   const a=before.allocationGroups[key],b=after.allocationGroups[key];
+   lines.push(name+' · '+a.count+' → '+b.count+' participantes. Cotas pessoais '+(a.weights[owner.id]||0)+' → '+(b.weights[owner.id]||0)+(month?' · '+delta(a.allocations[owner.id]||0,b.allocations[owner.id]||0):''));
+  }
+ }
+ if(month){
+  const totals=new Map(before.result.map(r=>[r.owner.id,r.total]));
+  const target=after.result.find(r=>r.owner.id===owner.id);
+  const others=after.result.filter(r=>r.owner.id!==owner.id&&totals.get(r.owner.id)!==r.total);
+  if(target)lines.push('Total do mês para este responsável · '+delta(totals.get(owner.id),target.total));
+  if(others.length)lines.push('A mudança também altera '+others.length+' outra(s) fatura(s) em prévia.');
+  if(before.errors.length||after.errors.length)lines.push('Há pendências no mês. O resultado pode mudar após a conferência.');
+ }else lines.push('Participação de referência pelo cadastro. O total só pode ser estimado em mês aberto com cálculo automático.');
+ if(months.length>regular.length)lines.push('Os meses com planilha manual ou em revisão exigem conferência à parte.');
+ lines.push('Faturas emitidas permanecem com os valores originais.','Salvar esta regra?');
+ return lines.join('\n');
+}
+
+export function closingChecks(p,calc,previous,action,h,brl){
+ if(p.status==='closed')return '';
+ if(calc.manual)return '<div><p>O mês usa planilha manual. Confira nela os valores de férias, 13º e participação por lote.</p>'+action('manual-billing','Conferir planilha do mês')+'</div>';
+ const groups=calc.allocationGroups,prov=calc.provisions;
+ if(!groups||!prov)return '';
+ const checks=[];
+ if(!valid(p.caretaker)||Number(p.caretaker)<0)checks.push('Confira o salário-base.');
+ else if(Number(p.caretaker)===0)checks.push('Base zerada. Confira se há provisão a fazer.');
+ if(Number(p.provision))checks.push('Há uma provisão antiga para revisar.');
+ if(prov.total>0&&!groups.provision.count)checks.push('Sem participantes na provisão.');
+ const prior=previous?.manual_billing||previous?.revision_open?null:(previous?.allocation_snapshot||previous?.financial_snapshot?.allocations)?.groups;
+ const people=new Map(calc.result.map(r=>[r.owner.id,r.owner.name]));
+ const items=[];
+ for(const [key,name] of Object.entries(CATEGORIES)){
+  const group=groups[key],baseline=prior?.[key]?.weights;
+  if(!group)continue;
+  const changes=[];
+  const positive=Object.values(group.allocations).filter(n=>n>0).sort((a,b)=>a-b);
+  const top=positive.at(-1);
+  const distinct=positive.length>1&&top-positive[0]>0.011;
+  for(const id of new Set([...Object.keys(group.weights),...Object.keys(baseline||{})])){
+   const value=Number(group.weights[id]||0),before=Number(baseline?.[id]||0);
+   const tags=[];
+   if(baseline&&value!==before)tags.push(before+' → '+value+' cota(s)');
+   if(distinct&&group.allocations[id]===top)tags.push('Maior parcela · '+brl(top));
+   if(!tags.length)continue;
+   changes.push(`<li>${h(people.get(id)||'Responsável ausente neste mês')} · ${h(tags.join(' · '))} ${people.has(id)?action('allocationrule','Ver regra de '+people.get(id),id):''}</li>`);
+  }
+  items.push(`<p><strong>${h(name)}</strong> · ${group.count} participante(s) · ${brl(group.amount)}</p>${changes.length?'<ul>'+changes.join('')+'</ul>':''}`);
+ }
+ return `<div><h3>Provisões do mês</h3><p>13º · ${brl(prov.thirteenth)}<br>Férias e adicional · ${brl(prov.vacation)}<br>Total · ${brl(prov.total)}</p>
+  ${checks.length?'<p class="note alert">'+h(checks.join(' '))+'</p>':''}
+  ${action('guide-salary','Conferir salário e provisões')}${Number(p.provision)?action('guide-field','Revisar provisão antiga','','replace_legacy'):''}
+  <details><summary>Participação e maiores parcelas</summary>
+   <p>${prior?'Mudanças de cotas em relação a '+h(previous.id)+'.':'Sem registro comparável de cotas no mês anterior.'} Destacamos a maior parcela quando a diferença entre os participantes ultrapassa um centavo.</p>
+   ${items.join('')}</details></div>`;
+}
+
+export function closingGuide(p,calc,{h,brl,expenses,reviews,approved,demo,step,fmtDate,previous}){
  const closed=p.status==='closed',eligible=calc.result.filter(r=>calc.manual||r.lots.length||r.total>0);
  const pending=eligible.filter(r=>!approved(r)),missing=readingCorrections(calc);
  const action=(a,label,id='',field='')=>`<button type="button" class="btn outline" data-action="${a}" data-id="${h(id)}" data-col="${h(field)}">${h(label)}</button>`;
@@ -117,7 +244,7 @@ export function closingGuide(p,calc,{h,brl,expenses,reviews,approved,demo,step,f
  const stages=[
   ['Coletar leituras',closed?'Competência fechada':missing.length+' campo(s) em aberto',action('rondacenter','Abrir ronda de leituras')+action('guide-field','Abrir grade de leituras','','general_curr')],
   ['Corrigir pendências',closed?'Competência fechada':(missing.length+corrections.length)+' item(ns)',closed?'':missing.map(x=>action('guide-field',x.label,x.owner,x.field)).join('')+corrections.join('')||'Nenhuma pendência de cálculo.'],
-  ['Conferir despesas e rateios',expenses.length+' despesa(s) vigente(s)',(closed?'':action('newexpense','Lançar despesa')+action('guide-settings','Conferir regras de rateio'))+expenses.map(e=>`<div>${h(e.title)} · ${brl(e.amount)} ${e.receipt_name?action('receipt-guide','Ver comprovante',e.id):closed?'Sem comprovante':action('guide-receipt','Anexar comprovante',e.id)}</div>`).join('')],
+  ['Conferir despesas e rateios',expenses.length+' despesa(s) vigente(s)',closingChecks(p,calc,previous,action,h,brl)+(closed?'':action('newexpense','Lançar despesa')+action('guide-settings','Conferir regras de rateio'))+expenses.map(e=>`<div>${h(e.title)} · ${brl(e.amount)} ${e.receipt_name?action('receipt-guide','Ver comprovante',e.id):closed?'Sem comprovante':action('guide-receipt','Anexar comprovante',e.id)}</div>`).join('')],
   ['Revisar faturas',closed?'Emitidas':(eligible.length-pending.length)+' de '+eligible.length+' conferidas',closed?action('nav','Consultar faturas emitidas','envios'):pending.map(r=>action('reviewinvoice',r.owner.name,r.owner.id)).join('')||'Faturas conferidas nesta sessão.'],
   ['Conselho Fiscal',latest?councilApprovalCount(latest)+' de 3 conselheiros aprovaram':'Sem planilha enviada',
     councilStampsHtml(councilApprovalDocument(latest),h)+(latest?action('govreview','Consultar planilha e baixar PDF',latest.id):'')+

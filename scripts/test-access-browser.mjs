@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 const root=new URL('../',import.meta.url);
-const types={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png',webp:'image/webp',woff:'font/woff',woff2:'font/woff2'};
+const types={mp4:'video/mp4',html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png',webp:'image/webp',woff:'font/woff',woff2:'font/woff2'};
 const server=createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://localhost').pathname;
@@ -12,6 +12,7 @@ const server=createServer(async(req,res)=>{
   if(path==='/vendor/supabase.js'){
    res.setHeader('content-type','text/javascript');res.end(`
     export function createClient(){
+     if(window.__offlineRonda)return window.__offlineRonda;
      window.__authCalls=[];
      return {auth:{
       getSession:async()=>({data:{session:location.hash.includes('type=recovery')?{user:{id:'test',email:'pessoa@example.invalid'}}:null}}),
@@ -35,6 +36,105 @@ try{
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  const origin='http://127.0.0.1:'+server.address().port;
  await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ // Autenticador virtual local. Não usa chaves, contas ou serviços de moradores.
+ const virtual=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const here=origin.replace('127.0.0.1','localhost');
+  await virtual.route('**/*',r=>r.request().url().startsWith(here+'/')?r.continue():r.abort());
+  const page=await virtual.newPage();
+  const cdp=await virtual.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  const {authenticatorId}=await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{
+   protocol:'ctap2',transport:'internal',hasResidentKey:true,hasUserVerification:true,
+   isUserVerified:true,automaticPresenceSimulation:true
+  }});
+  await page.goto(here+'/convite.html');
+  const result=await page.evaluate(async()=>{
+   const auth=await import('/seguranca.js');
+   const challenge=()=>crypto.getRandomValues(new Uint8Array(32));
+   const testUser={name:'teste@example.invalid',displayName:'Conta de teste',id:challenge()};
+   let registered,signal;
+   const client={auth:{
+    registerPasskey:async()=>{
+     try{
+      const credential=await navigator.credentials.create({signal,publicKey:{challenge:challenge(),rp:{name:'Teste local do Pontal'},user:testUser,
+       pubKeyCredParams:[{type:'public-key',alg:-7}],timeout:12000,authenticatorSelection:{userVerification:'required'}}});
+      registered=credential;return {data:{id:credential.id}};
+     }catch(error){return {error};}
+    },
+    signInWithPasskey:async()=>{
+     const credential=await navigator.credentials.get({publicKey:{challenge:challenge(),timeout:12000,userVerification:'required',allowCredentials:[{id:registered.rawId,type:'public-key'}]}});
+     return {data:credential?.id===registered.id?{session:{test:true},user:{name:testUser.name}}:null};
+    },
+    passkey:{list:async()=>({data:registered?[{id:registered.id}]:[]}),delete:async({passkeyId})=>{if(registered?.id===passkeyId)registered=null;return {};}}
+   }};
+   const created=await auth.registerPasskey(client);
+   const connected=(await auth.signInPasskey(client)).session.test;
+   signal=AbortSignal.abort();
+   let canceled='';
+   try{await auth.registerPasskey(client);}catch(e){canceled=e.message;}
+   await auth.removePasskey(client,created.id);
+   return {supported:auth.supportsPasskeys(),connected,canceled,count:(await auth.listPasskeys(client)).length};
+  });
+  assert.equal(result.supported,true);assert.equal(result.connected,true);
+  assert.match(result.canceled,/cancelada.*senha/);assert.equal(result.count,0);
+  await cdp.send('WebAuthn.removeVirtualAuthenticator',{authenticatorId});
+  console.log('03.2 · chave virtual do Chromium, entrada, cancelamento e remoção na conta simulada.');
+ }finally{await virtual.close();}
+ // Cache/PWA e IndexedDB reais em uma sessão separada. A fila só usa um serviço fictício.
+ const cold=await browser.newContext({serviceWorkers:'allow',viewport:{width:360,height:800}});
+ try{
+  await cold.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+  const setup=await cold.newPage();
+  await setup.goto(origin+'/convite.html');
+  await setup.evaluate(async()=>{
+   const reg=await navigator.serviceWorker.register('/sw.js');
+   await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Cache da ronda não instalado · '+reg.installing?.state)),20000))]);
+   const {routeSave,queueSave}=await import('/ronda-local.js');
+   const user='coleta-132',period='2027-02';
+   const target={meter_id:'agua',kind:'water',code:'teste',lot_number:'999',label:'Água · Lote 999'};
+   localStorage.setItem('pontal_ronda_offline_account',user);
+   await routeSave({user,period,targets:[target]});
+   const canvas=document.createElement('canvas');
+   const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg'));
+   await queueSave({user,period,id:'foto-132',meter:'agua',captured:new Date().toISOString(),offset:180,blob});
+  });
+  await setup.close();
+  await cold.addInitScript(()=>{
+   window.transfers={uploads:0,confirms:0};
+   window.__offlineRonda={
+    auth:{getUser:async()=>({data:{user:{id:'coleta-132'}}}),onAuthStateChange:()=>({})},
+    rpc:async(name,params)=>{
+     if(!navigator.onLine)throw Error('Sem internet');
+     if(name==='pontal_ronda_receive'){
+      if(params.p_id!=='foto-132'||params.p_meter!=='agua')throw Error('Item inesperado');
+      if(params.p_confirm)window.transfers.confirms++;
+      return {data:{received:!!window.transfers.confirms,path:'teste.jpg'}};
+     }
+     if(name==='pontal_ronda_feed')return {data:{period:'2027-02',round:true,targets:[{meter_id:'agua',kind:'water',lot_number:'999',label:'Água',photo:{received_at:new Date().toISOString()}}]}};
+     if(name==='pontal_ronda_meter_ids')return {data:[]};
+     throw Error('Chamada não prevista '+name);
+    },
+    storage:{from:()=>({upload:async(path,blob)=>{
+     if(!navigator.onLine||!blob?.size||path!=='teste.jpg')throw Error('Upload inesperado');
+     window.transfers.uploads++;return {};
+    }})}
+   };
+  });
+  await cold.setOffline(true);
+  const revisit=await cold.newPage();
+  revisit.setDefaultTimeout(10000);
+  revisit.on('pageerror',e=>console.error('Retorno da ronda',e.message));
+  await revisit.goto(origin+'/',{waitUntil:'domcontentloaded'});
+  await revisit.getByText('Envio pendente',{exact:true}).waitFor();
+  assert.equal(await revisit.evaluate(()=>navigator.onLine),false);
+  assert.deepEqual(await revisit.evaluate(()=>window.transfers),{uploads:0,confirms:0});
+  await cold.setOffline(false);
+  await revisit.getByText('Ronda enviada',{exact:true}).waitFor();
+  assert.equal(await revisit.evaluate(async()=> (await (await import('/ronda-local.js')).queueGet('coleta-132','2027-02')).length),0);
+  assert.deepEqual(await revisit.evaluate(()=>window.transfers),{uploads:1,confirms:1});
+  console.log('24.5 · PWA reaberto sem rede após fechar a página, uma foto confirmada e fila vazia após reconexão.');
+ }finally{await cold.close();}
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const code='a'.repeat(64);
@@ -265,6 +365,23 @@ try{
  await demo.route('**/app.js',async route=>{
   const body=await readFile(new URL('app.js',root),'utf8');
   await route.fulfill({contentType:'text/javascript',body:body+`
+   window.checkAdmin=async task=>{
+    hideModal();role='admin';store.finance_suppliers||=[];
+    if(task==='supplier')return openFinancialAction('finance-new','payable');
+    if(task==='notes'){
+     store.improvement_notes=[1,2].map(n=>({id:'t'+n,user_id:'DEMO',title:'Teste '+n,note_number:n+100,problem:'Exemplo',status:n===1?'pending':'in_progress',created_at:'2026-12-24'}));
+     return showNotes();
+    }
+    if(task==='directory'){
+     store.professionalReferrals=Array.from({length:51},(_,i)=>({id:'u'+i,name:'Serviço '+i,trade:i===50?'Elétrica':'Pintura',area:'Goiás',phone:'00000000000'}));
+     showModal('Teste','<div id="professional-directory"></div>');return loadDirectory();
+    }
+    if(task==='profile'){
+     const {profileForm,bindPortrait}=await import('./cadastro-pessoal.js');
+     const dialog=showModal('Cadastro',profileForm({},{h,lots:['4','5'],principal:true,demo:true}));
+     bindPortrait(dialog.querySelector('form'));
+    }
+   };
    window.firstResident=(cancel=false)=>{
     role='owner';currentOwnerId=store.owners[0].id;active='dashboard';
     store.payment_adjustments=cancel?[{id:'aj',owner_id:'o',payment_id:'p',kind:'cancel',effective_on:'2026-11-22',amount:90}]:[];
@@ -308,6 +425,9 @@ try{
  await selection.locator('[type=submit]').click();
  const pix=demo.locator('.payment-selection');
  await pix.locator('summary').click();
+ await pix.locator('[data-check-balance]').click();
+ await pix.getByText(/Não repita o pagamento/).waitFor();
+ assert.equal(await demo.locator('.payment-selection').count(),1);
  for(const width of [320,360,390,430,768,1280]){
   await demo.setViewportSize({width,height:844});
   for(const size of ['normal','grande','maior']){
@@ -323,10 +443,111 @@ try{
  await demo.locator('[data-action=invoice][data-id=a2]').click();
  assert.equal(await demo.locator('#modal-root [data-action=paydebt]').count(),0);
  assert.equal(await demo.locator('.invoice-action [data-action=paymentreceipt]').count(),1);
+ await demo.locator('#modal-root [data-pontal-back]').click();
+ await demo.locator('[data-action=invoice][data-id=a1]').click();
+ const summary=demo.locator('#modal-root [data-action=bill-breakdown]');
+ await summary.locator('xpath=ancestor::details[1]/summary').click();
+ await summary.click();
+ assert.equal(await demo.locator('#modal-root [data-bill-details]').evaluate(el=>el.open),true);
+ await demo.locator('#modal-root [data-action=understand-bill]').click();
+ assert.equal(await demo.locator('#explanation-period').inputValue(),'2026-10');
+ const compare=demo.locator('[data-invoice-explanation] [data-action=bill-breakdown]');
+ await compare.locator('xpath=ancestor::details[1]/summary').click();
+ await compare.click();
+ assert.equal(await demo.evaluate(()=>document.activeElement.hasAttribute('data-bill-details')),true);
+ await demo.evaluate(()=>window.checkAdmin('supplier'));
+ const account=demo.locator('#finance-entry-form');
+ await account.locator('[name=description]').fill('Reparo de teste');
+ await account.locator('[name=amount]').fill('74.28');
+ await account.locator('[data-action=finance-inline-supplier]').click();
+ await demo.locator('#finance-supplier-form [name=name]').fill('Fornecedor fictício');
+ await demo.locator('#finance-supplier-form [type=submit]').click();
+ await account.waitFor();
+ assert.equal(await account.locator('[name=description]').inputValue(),'Reparo de teste');
+ assert.equal(await account.locator('[name=amount]').inputValue(),'74.28');
+ assert.equal(await account.locator('[name=supplier_id] option:checked').textContent(),'Fornecedor fictício');
+ await demo.evaluate(()=>window.checkAdmin('directory'));
+ const directory=demo.locator('#professional-directory');
+ await directory.locator('[name=trade]').fill('eletrica');
+ await directory.locator('[name=area]').fill('goias');
+ await directory.locator('[data-directory-more]').click();
+ await directory.getByText('Serviço 50',{exact:true}).waitFor();
+ assert.equal(await directory.locator('article:visible').count(),1);
+ await directory.getByRole('button',{name:'Limpar busca'}).click();
+ await demo.waitForFunction(()=>document.querySelectorAll('[data-directory-items]>article:not([hidden])').length===51);
+ await demo.evaluate(()=>window.checkAdmin('notes'));
+ await demo.locator('[data-note-id=t2] [data-prioritize]').click();
+ await demo.locator('[data-note-priority]').selectOption('high');
+ assert.match(await demo.locator('[data-note-list]').innerText(),/Nº 102/);
+ assert.doesNotMatch(await demo.locator('[data-note-list]').innerText(),/Nº 101/);
+ await demo.evaluate(()=>window.checkAdmin('notes'));
+ assert.equal(await demo.locator('[data-note-id]').first().getAttribute('data-note-id'),'t2');
+ await demo.locator('[data-note-filter]').selectOption('pending');
+ assert.equal(await demo.locator('[data-note-id]:visible').count(),1);
+ await demo.evaluate(()=>window.checkAdmin('profile'));
+ await demo.locator('#profile-phone').fill('00000000000');
+ await demo.locator('[name=address_street]').fill('Rua Exemplo');
+ await demo.locator('[name=address_number]').fill('12');
+ await demo.locator('[data-review-edit=phone]').click();
+ assert.equal(await demo.evaluate(()=>document.activeElement.id),'profile-phone');
+ assert.match(await demo.locator('.profile-review').innerText(),/Rua Exemplo, 12/);
+ assert.match(await demo.locator('.profile-review').innerText(),/4, 5/);
+ for(const width of [320,360,390,430,768,1366]){
+  await demo.setViewportSize({width,height:844});
+  for(const size of ['normal','grande','maior']){
+   await demo.evaluate(s=>document.documentElement.dataset.texto=s,size);
+   assert(await demo.locator('.profile-review').evaluate(el=>el.scrollWidth<=el.clientWidth+3),'Revisão excede a tela '+width+' '+size);
+  }
+ }
+ console.log('0.3.132 · retorno do Pix, fornecedor, indicações anteriores, prioridade e revisão do cadastro validados.');
+ // Vídeo real do Pontal. A verificação do som nos alto-falantes é de campo.
+ await demo.emulateMedia({reducedMotion:'reduce'});
+ await demo.evaluate(async()=>{
+  document.querySelector('#modal-root').replaceChildren();
+  const {showTucunare}=await import('./tucunare.js');
+  window.film=showTucunare('entrada');
+ });
+ await demo.locator('.film-welcome').click();
+ await demo.waitForFunction(()=>{const v=document.querySelector('.tucunare-film video');return v&&!v.paused&&v.currentTime>0&&!v.muted;});
+ await demo.locator('.film-sound').click();
+ assert.equal(await demo.locator('.tucunare-film video').evaluate(v=>v.muted),true);
+ await demo.locator('.film-skip').click();
+ await demo.locator('dialog.tucunare-film').waitFor({state:'detached'});
  await demo.close();
+ // Uma sessão separada abre a URL do QR com verificador inteiramente fictício.
+ const scanner=await browser.newContext({serviceWorkers:'block'});
+ try{
+  await scanner.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+  const check=await scanner.newPage();check.setDefaultTimeout(7500);
+  await check.route('**/vendor/supabase.js',r=>r.fulfill({contentType:'text/javascript',body:`
+   export function createClient(){
+    return {rpc:async(name,args)=>{
+     if(name!=='pontal_verify_member_card'||args.p_token!=='00000000-0000-4000-8000-000000000132')throw Error('Código inesperado');
+     window.checks=(window.checks||0)+1;
+     return {data:{valid:true,message:'Consulta de teste',issued_on:'2026-12-27',number:'P-132'}};
+    }};
+   }`}));
+  await check.goto(origin+'/verificar-carteirinha.html#invalido');
+  await check.getByText(/Abra esta página pelo QR/).waitFor();
+  const link=origin+'/verificar-carteirinha.html#00000000-0000-4000-8000-000000000132';
+  await check.goto(origin+'/convite.html');
+  await check.goto(link);
+  await check.getByText('REGISTRO ATIVO').waitFor();
+  assert.equal(await check.evaluate(()=>location.hash),'');
+  await scanner.setOffline(true);
+  await check.getByText(/Sem conexão/).waitFor();
+  assert.equal(await check.getByText('REGISTRO ATIVO').count(),0);
+  await scanner.setOffline(false);
+  await check.getByText('REGISTRO ATIVO').waitFor();
+  assert.ok(await check.evaluate(()=>window.checks>=2));
+  console.log('0.3.132 · Pular e silenciar com redução de movimento, QR inválido e consulta renovada em sessão isolada.');
+ }finally{await scanner.close();}
  assert.deepEqual(errors,[]);
  console.log('Convite, cadastro, confirmação, retorno, conta de leitura, recuperação e guia validados com autenticação fictícia.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 
 // Na validação contínua, testar também a apresentação do Início e do A+ nos dois perfis.
-if(process.env.CI)await import('./test-iluminacao-browser.mjs');
+if(process.env.CI){
+ await import('./test-iluminacao-browser.mjs');
+ await import('./test-ronda-browser.mjs');
+}

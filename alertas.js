@@ -1,3 +1,25 @@
+import {totals} from './whatsapp-pontal.js';
+
+export function reminderChannel(info){
+ const base='O lembrete continua disponível no Pontal.';
+ if(typeof info?.enabled!=='boolean'||!Array.isArray(info.stats))return 'Não foi possível conferir o WhatsApp. '+base;
+ if(info.paused||!info.enabled)return 'WhatsApp com envios automáticos suspensos. '+base;
+ if(totals(info.stats).blocked)return 'Limite mensal do WhatsApp atingido. '+base;
+ if(info.stats.some(r=>r.kind==='personal'&&r.state==='blocked'&&Number(r.qty)>0))return 'O WhatsApp está ativo, mas houve bloqueio de lembrete neste mês. '+base;
+ return 'WhatsApp ativo agora. A entrega depende da autorização, do modelo aprovado e da disponibilidade no dia.';
+}
+async function checkChannel(dialog,sb,today,technical){
+ const node=dialog?.querySelector?.('[data-reminder-channel]');
+ if(!node)return;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+ let info;
+ try{
+  const {data,error}=await sb.functions.invoke('whatsapp-batch',{body:{action:'summary',month:today.slice(0,7)},signal:controller.signal});
+  if(!error)info=data;
+ }catch{}finally{clearTimeout(timer);}
+ if(technical())node.textContent=reminderChannel(info);
+}
+
 const rhythms={once:'Uma vez',monthly:'Todo mês, no dia escolhido',penultimate:'Penúltimo dia do mês',last:'Último dia do mês'};
 
 function alertFields(h,{title='',body=''}={}){
@@ -9,7 +31,7 @@ function reminderFields(h,today,item){
  return `<label class="field">Quando<select name="mode">${Object.entries(rhythms).map(([value,label])=>`<option value="${value}" ${item?.mode===value?'selected':''}>${label}</option>`).join('')}</select></label>
   <label class="field">A partir de<input type="date" name="date" ${item?'':`min="${h(today)}"`} value="${h(item?.starts_on||today)}" required></label>
   <label class="field">Quem recebe<select name="audience"><option value="self">Somente eu</option><option value="shared" ${item?.shared?'selected':''}>Eu e o síndico</option></select></label>
-  <label><input type="checkbox" name="whatsapp" ${(item?.whatsapp??false)?'checked':''}> Receber a data e o título no meu WhatsApp quando a integração estiver ativa. O texto completo fica no Pontal.</label>`;
+  <label><input type="checkbox" name="whatsapp" ${(item?.whatsapp??false)?'checked':''}> Receber a data e o título no meu WhatsApp quando a integração estiver ativa. O texto completo fica no Pontal.</label><p class="mini" role="status" data-reminder-channel>Consultando disponibilidade do WhatsApp…</p>`;
 }
 
 export async function openAlerts({sb,h,today,fmtDate,showModal,technical,editId}){
@@ -21,11 +43,12 @@ export async function openAlerts({sb,h,today,fmtDate,showModal,technical,editId}
   const item=data.items.find(row=>row.id===editId);
   if(!item)throw Error('Este aviso ou lembrete já saiu da lista. Reabra Alertas e avisos.');
   const popup=item.mode==='popup';
-  showModal(popup?'Editar aviso':'Editar lembrete',`
+  const dialog=showModal(popup?'Editar aviso':'Editar lembrete',`
    ${popup?'<p>A alteração vale para quem ainda vai abrir este aviso.</p>':''}
    <form id="alert-edit" data-item-id="${h(item.id)}">${alertFields(h,item)}
    ${popup?'':reminderFields(h,today,item)}
    <button class="btn primary" type="submit">Salvar alterações</button></form>`);
+  if(!popup)void checkChannel(dialog,sb,today,technical);
   return;
  }
  const accounts=data.accounts.map(a=>`<option value="${h(a.id)}">${h(a.label)}</option>`).join('');
@@ -33,7 +56,7 @@ export async function openAlerts({sb,h,today,fmtDate,showModal,technical,editId}
  const popups=data.items.filter(row=>row.mode==='popup');
  const labels=r=>r.mode==='monthly'?'Todo mês, dia '+Number(r.starts_on.slice(-2)):r.mode==='once'?fmtDate(r.starts_on):rhythms[r.mode];
  const editButton=r=>`<button class="btn outline" data-action="alert-edit" data-id="${h(r.id)}" aria-label="Editar ${h(r.title)}">Editar</button>`;
- showModal('Alertas e avisos',`
+ const dialog=showModal('Alertas e avisos',`
   <h3>Meus lembretes</h3>${reminders.map(r=>`<div class="balance-row"><div><strong>${h(r.title)}</strong><small>${h(labels(r))} · ${r.shared?'Eu e o síndico':'Somente eu'}${r.whatsapp?' · Meu WhatsApp':''}${r.enabled?'':' · Pausado'}</small></div><div class="actions">${editButton(r)}<button class="btn outline" data-action="alert-toggle" data-id="${h(r.id)}" data-enabled="${!r.enabled}">${r.enabled?'Pausar':'Ativar'}</button></div></div>`).join('')||'<p>Nenhum lembrete cadastrado.</p>'}
   <details><summary>Criar lembrete</summary><form id="alert-reminder">${alertFields(h)}
   ${reminderFields(h,today)}
@@ -43,6 +66,7 @@ export async function openAlerts({sb,h,today,fmtDate,showModal,technical,editId}
   <label class="field">Enviar para<select name="recipient" required><option value="">Escolha o destinatário</option>${accounts}<option value="all">Todos os cadastrados</option></select></label>
   <button class="btn primary" type="submit">Enviar aviso</button></form></details>
   <p class="mini muted">Os avisos aparecem quando o destinatário usa o aplicativo.</p>`);
+ void checkChannel(dialog,sb,today,technical);
 }
 
 export function birthCorrection(box,item,sb,valid,done){

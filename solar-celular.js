@@ -34,7 +34,7 @@ export function drawSolar(c,entries,stamp,logo){
  rect(0,foot,1080,66,teal);
  for(const [s,x,a] of [['TOTAL',40,'left'],[cash(due),419,'right'],[cash(paid),704,'right'],[cash(pending),1038,'right']])txt(s,x,foot+45,35,white,a,true);
  txt('Valores em R$   •   Crédito de R$ '+cash(credit)+' incluído no recebido.',540,foot+103,28,ink,'center');
- txt('Lote de referência de cada cota. Sujeito à conferência da administração.',540,foot+134,25,ink,'center');
+ txt('Recebido indica pagamentos das cotas. Pode diferir do saldo bancário.',540,foot+134,25,ink,'center');
  return {paid,due,pending,credit,settled,partial};
 }
 

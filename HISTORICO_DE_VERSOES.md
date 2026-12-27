@@ -1,3 +1,7 @@
+## 0.3.132 · Revisão da usabilidade · Em homologação em 27/12/2026
+
+Cadastro e vínculo, retorno do Pix, comparação do mês, busca de profissionais e votação. Na administração, conferência de regras, anexos e saldos, recebimentos por duas datas, fornecedores, energia solar, provisões, atas e mudanças na planilha do Conselho. Na ronda, filtros e público da publicação. No suporte, uso pelo ícone, lembretes e priorização local.
+
 ## 0.3.131 · Pontal em 2150 e busca de convites · Publicada em 27/12/2026
 
 187 · Pontal em 2150. O robô agora pesca de dentro da canoa. A cena diurna e a noturna têm o mesmo enquadramento. Na capa do celular a canoa ocupa cerca de metade da largura e os controles ficam abaixo da imagem. As preferências atuais de tema e de iluminação continuam valendo.

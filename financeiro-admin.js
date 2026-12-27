@@ -344,8 +344,9 @@ function bankView(data,overview,{brl,h,fmtDate}){
  return `<section class="card"><div class="sect"><h2>Saldo em ${h(fmtDate(overview.today))}</h2><strong style="font-size:1.35em">${amount(all.bank.closing,brl)}</strong></div>
  ${bankDivision(data,overview.today,all.bank.closing,{brl,h,fmtDate})}
  <details><summary>Como o saldo foi calculado</summary>${bankSummary(all.bank,brl)}</details>
+ <details><summary>Movimentos de ${h(fmtDate(overview.range.from))} a ${h(fmtDate(overview.range.to))}</summary>${cashTable([...overview.movements,...overview.solar.map(r=>({...r,category:"Energia solar"}))].sort((a,b)=>a.date.localeCompare(b.date)),{brl,h,fmtDate})}</details>
  <details><summary>Conferir com o extrato</summary>
- <form id="bank-compare-form" class="actions finance-range"><label class="field">Saldo do extrato (R$)<input type="number" name="statement" required step="0.01"></label>
+ <form id="bank-compare-form" class="actions finance-range"><label class="field">Data do extrato<input type="date" name="until" required min="${startDate}" max="${overview.today}" value="${overview.today}"></label><label class="field">Saldo do extrato (R$)<input type="number" name="statement" required step="0.01"></label>
  <button class="btn outline">Comparar</button></form><output id="bank-difference" aria-live="polite"></output></details>
  <details><summary>Composição na abertura</summary>
  ${buckets.map(([key,label])=>`<div class="balance-row"><span>${label}</span><b>${brl(opening[key])}</b></div>`).join('')}
@@ -355,6 +356,31 @@ function bankView(data,overview,{brl,h,fmtDate}){
  <button data-action="finance-opening" class="btn outline">Corrigir abertura</button></details></section>`;
 }
 
+export function bankDay(data,day,today,ui){
+ if(!validFinancialRange(day,day,today))throw Error('Confira a data informada.');
+ const entries=periodOverview(data,{from:day,to:day},today);
+ const rows=[...entries.movements,...entries.solar.map(r=>({...r,category:"Energia solar"}))];
+ return '<details open><summary>Movimentos de '+dayText(day)+'</summary>'+
+  (rows.length?cashTable(rows,ui):'<p>Nenhum lançamento nessa data.</p>')+
+  '<p>Compare também os dias anteriores. Uma diferença de saldo pode ter começado antes dessa data.</p></details>';
+}
+export function reservePreview(data,row,today,brl){
+ const next={...data,finance_fund_movements:[...(data.finance_fund_movements||[]).filter(r=>r.id!==row.id),row]};
+ const opening=latestOpening(data),end=opening||today<startDate?today:lastDay;
+ const balances=state=>{
+  const total=opening?financialOverview(state,{from:startDate,to:end},today).bank?.closing:bankPreview(state,today,end)?.closing;
+  const parts=bankParts(state,end,total??0),fund=parts.funds.find(f=>f.fund===row.fund);
+  return {total,common:total==null?null:parts.common,fund:fund.closing,name:fund.name};
+ };
+ const a=balances(data),b=balances(next);
+ const transfer=['deposit','withdrawal'].includes(row.kind);
+ const move=transfer?(b.fund>a.fund?'Saldo comum → '+a.name:a.name+' → Saldo comum'):(row.kind==='interest'?'Rendimento · ':'Perda ou tarifa · ')+a.name;
+ const money=v=>v==null?'A conferir':amount(v,brl);
+ return [(row.reversed_at?'Estornar · ':'')+move,dayText(row.moved_on)+' · '+brl(Number(row.amount)),
+  'Posição em '+dayText(end),'Saldo comum · '+money(a.common)+' → '+money(b.common),
+  a.name+' · '+money(a.fund)+' → '+money(b.fund),
+  'Total na conta · '+money(a.total)+' → '+money(b.total),'Confirmar movimento?'].join('\n');
+}
 function cashTable(rows,{h,brl,fmtDate}){
  return `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Entradas</th><th>Saídas</th></tr></thead>
  <tbody>${rows.map(row=>`<tr${row.outgoing&&archiveDate(row.date)?' class="paper-2025"':''}><td>${h(fmtDate(row.date))}</td><td>${h(row.description)}${row.supplier?`<small class="invoice-competence">${h(row.supplier)}</small>`:''}</td>
@@ -414,7 +440,7 @@ export function financialView(data,section,overview,ui){
    <label class="field">Até<input type="date" name="to" value="${h(range.to)}" max="${h(overview.today)}" required></label><button class="btn outline" type="submit">Consultar</button></form>
   <p class="mini">As entradas e saídas abaixo não incluem cotas solares. As pendências mostram a posição de hoje.</p>
   <div class="finance-metrics">${metrics.map(([label,value])=>`<div class="metric"><small>${label}</small><div class="num">${amount(value,brl)}</div></div>`).join('')}</div>
-  ${overview.bank?`<h3>Saldo consolidado com energia solar</h3>${bankSummary(overview.bank,brl)}<h3>Movimentações sem as cotas solares</h3>`:''}
+  ${overview.bank?`<h3>Saldo consolidado com energia solar</h3>${bankSummary(overview.bank,brl)}<button type="button" class="btn outline" data-action="finance-section" data-id="bank">Abrir conta bancária</button><h3>Movimentações sem as cotas solares</h3>`:''}
   ${cashTable(overview.movements,ui)}</section>`;
 }
 
@@ -493,7 +519,11 @@ export function financialEntryForm(direction,suppliers,{h,today}){
  return `<form id="finance-entry-form" data-direction="${direction}">
   <label class="field">Descrição<input name="description" required minlength="3" maxlength="200"></label>
   ${payable?`<label class="field">Fornecedor<select name="supplier_id"><option value="">Sem fornecedor cadastrado</option>
-   ${suppliers.filter(row=>row.active).slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(row=>`<option value="${h(row.id)}">${h(row.name)}</option>`).join('')}</select></label>`:''}
+   ${suppliers.filter(row=>row.active).slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(row=>`<option value="${h(row.id)}">${h(row.name)}</option>`).join('')}</select></label>
+   <button class="btn outline" type="button" data-action="finance-inline-supplier">Cadastrar fornecedor aqui</button>`:
+   `<div class="note">Use esta opção para dinheiro novo que entra no condomínio. Para separar ou devolver dinheiro já existente, movimente a reserva.
+    <div class="actions"><button class="btn light" type="button" data-action="finance-fund-new" data-id="labor">Férias e 13º</button>
+    <button class="btn light" type="button" data-action="finance-fund-new" data-id="solar">Energia solar</button></div></div>`}
   <label class="field">Categoria<input name="category" list="finance-categories" required minlength="2" maxlength="80"></label>
   <datalist id="finance-categories">${categories.map(category=>`<option value="${category}">`).join('')}</datalist>
   <div class="form-grid two"><label class="field">Data do lançamento<input type="date" name="issued_on" value="${h(today)}" max="${h(today)}" required></label>
@@ -504,7 +534,7 @@ export function financialEntryForm(direction,suppliers,{h,today}){
 
 export function financialSettlementForm(entry,{h,brl,today}){
  const payable=entry.direction==='payable';
- return `<form id="finance-settlement-form" data-entry="${h(entry.id)}">
+ return `<form id="finance-settlement-form" data-public="${payable?'yes':'no'}" data-entry="${h(entry.id)}">
   ${payable?'<p class="note">Os moradores verão a descrição, categoria, data, valor e comprovante. Oculte dados pessoais e bancários desnecessários antes de anexar.</p>':''}
   <p>Saldo em aberto <strong>${amount(entry.balance,brl)}</strong></p>
   <label class="field">${payable?'Data do pagamento':'Data do recebimento'}<input type="date" name="settled_on" value="${h(today)}" min="${h(entry.issued_on)}" max="${h(today)}" required></label>

@@ -95,6 +95,8 @@ test('eleição oficial protege a urna e valida mandato menor, candidatura e acl
     await manage('acclaim',acclaim,minutes);
     const records=(await as('authenticated',voter,()=>db.query('SELECT public.pontal_official_elections_read() AS info'))).rows[0].info.elections;
     const result=records.find(item=>item.id===election).result;
+    assert.equal(result.minutes_ref,minutes.minutes_ref);
+    assert.equal(result.present,minutes.present);
     assert.equal(result.ballots,3);
     assert.equal(result.blank,1);
     assert.deepEqual(result.winners,[]);
@@ -143,6 +145,7 @@ test('eleição oficial protege a urna e valida mandato menor, candidatura e acl
     await manage('close',remote,minutes);
     await vote(voter,owner,[1]); // reconexão depois do encerramento
     const closed=await readRemote(delegate);
+    assert.equal(closed.result.minutes_ref,minutes.minutes_ref);
     assert.equal(closed.result.ballots,2);assert.equal(closed.result.blank,1);
     assert.equal(closed.result.tally[0].votes,1);assert.equal(closed.my_seats[0].voted,true);
     const council=await manage('draft',null,{...draft,office:'council',short_reason:'Substituição após vacância',candidates:['A um','B dois','C três','D quatro']});

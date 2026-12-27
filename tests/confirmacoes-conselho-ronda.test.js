@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {auditSummary} from '../conferencia-conselho.js';
 import {governanceForm,reviewDecisionContext,reviewDecisionPrompt,bindReviewDecision} from '../governanca.js';
 import {reviewQueue,reviewBoard} from '../roteiro.js';
-import {rondaApplicationPreview,mountRondaAdmin} from '../ronda.js';
+import {roundArchiveName,roundPhotoState,roundAudience,rondaApplicationPreview,mountRondaAdmin} from '../ronda.js';
 
 const review={id:'atual',period_id:'2026-12',created_at:'2027-01-02',current:true,can_review:true,can_audit:true,required:2,
  decisions:[{seat:1,decision:'approve'},{seat:2,decision:'return',note:'Conferir a bomba'}]};
@@ -156,13 +156,28 @@ test('ronda envia a prévia integral uma única vez, mantendo a publicação par
  assert.deepEqual(called.at(-1),{p_period:'2026-12',p_operation:'apply',p_expected:snapshot});
  assert.match(host.innerHTML,/data-ronda="publish"/);
  assert.doesNotMatch(host.innerHTML,/data-ronda="preview"/);
- const confirmations=[];
- const original=globalThis.confirm;
- t.after(()=>{if(original)globalThis.confirm=original;else delete globalThis.confirm;});
- globalThis.confirm=text=>{confirmations.push(text);return confirmations.length===2;};
  await click('publish');
  assert.equal(called.length,3);
- assert.match(confirmations[0],/12\/2026.*30 dias/);
+ assert.match(box.innerHTML,/12\/2026[\s\S]*30 dias/);
+ assert.match(box.innerHTML,/Cancelar/);
+ await click('cancel');
+ assert.equal(called.length,3);
  await click('publish');
+ await Promise.all([form.onsubmit(event),form.onsubmit(event)]);
+ assert.equal(called.length,4);
  assert.deepEqual(called.at(-1),{p_period:'2026-12',p_operation:'publish',p_expected:null});
+});
+
+test('18.5, 25.3 e 25.5 · arquivo datado, fotos por situação e público da publicação',()=>{
+ const data={period:'2026-12',round:{}};
+ assert.match(roundArchiveName(data),/antes_da_publicacao/);
+ data.round.published_at='2026-12-28T01:50:00.000Z';
+ assert.match(roundArchiveName(data),/publicada_2026-12-27/);
+ const base={meter_id:'m',kind:'water',lot_number:'4'},received_at='2026-12-27',reviewed_at=received_at;
+ const items=[base,{...base,lot_number:'7',photo:{received_at}},{...base,absence_reason:'Sem acesso'},
+  {...base,photo:{received_at,reviewed_at}},{...base,lot_number:null,label:'Geral',photo:{received_at,reviewed_at}}];
+ assert.deepEqual(items.map(roundPhotoState),['missing','unchecked','excused','checked','checked']);
+ const html=roundAudience(items);
+ assert.match(html,/Lote 4/);assert.doesNotMatch(html,/Lote 7/);
+ assert.match(html,/Somente administração · Geral/);
 });

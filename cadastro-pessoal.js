@@ -29,11 +29,30 @@ export function profileForm(profile, { h, lots, principal, demo, defaultPhone = 
       <input id="profile-gallery" name="gallery_photo" type="file" accept="image/*" hidden>
       <small id="profile-photo-status" role="status">${profile.photo_path ? 'Foto cadastrada. Se quiser, você pode trocar.' : 'Escolha uma foto do rosto para continuar.'}</small>
     </fieldset>`}
+    <section class="note profile-review"><strong>Confira antes de salvar</strong>
+     <p>Lotes · ${h(lots.join(', ') || 'Em conferência')}</p>
+     <p data-review-phone></p><p data-review-address></p>
+     <button type="button" class="btn outline" data-review-edit="phone">Corrigir telefone</button>
+     <button type="button" class="btn outline" data-review-edit="address_cep">Corrigir endereço</button></section>
     <button class="btn primary" type="submit">Salvar meus dados</button>
   </form>`;
 }
 
 export function bindPortrait(form) {
+  const review=form.querySelector('.profile-review');
+  if(review){
+    const update=()=>{
+      const value=name=>form.elements.namedItem(name)?.value.trim()||'';
+      const parts=['street','number','complement','district','city','uf','cep'].map(k=>value('address_'+k)).filter(Boolean);
+      review.querySelector('[data-review-phone]').textContent='Telefone · '+(value('phone')||'Preencha o telefone');
+      review.querySelector('[data-review-address]').textContent='Endereço · '+(parts.join(', ')||'Preencha o endereço');
+    };
+    form.addEventListener('input',update);form.addEventListener('change',update);update();
+    review.addEventListener('click',event=>{
+      const target=event.target.closest('[data-review-edit]')?.dataset.reviewEdit;
+      if(target){const input=form.elements.namedItem(target);form.showField?.(input);input?.focus();}
+    });
+  }
   const camera = form.elements.camera_photo;
   if (!camera) return;
   const gallery = form.elements.gallery_photo;
@@ -114,7 +133,7 @@ export function profileErrors(data) {
 
 export function ownershipForm(ownership,{h}){
  const o=ownership||{},contacts=(o.contacts||[]).filter(c=>c.relationship==='co_owner'),users=o.users||[];
- return `<fieldset class="profile-ownership"><legend>Proprietários e contatos do cadastro</legend><div class="field"><label>Há mais de um proprietário?</label><select name="has_coowners" required><option value="">Selecione</option><option value="no" ${o.has_coowners===false?'selected':''}>Não</option><option value="yes" ${o.has_coowners===true?'selected':''}>Sim</option></select></div>${contacts.length?'<p>Coproprietários já informados: '+contacts.map(c=>h(c.full_name)).join(', ')+'</p>':''}<div class="coowner-entry" ${o.has_coowners!==true?'hidden':''}><p>Informe nome e celular do coproprietário. Ele completará os próprios dados ao entrar.</p><div class="form-grid"><div class="field"><label>Nome do coproprietário${contacts.length?' adicional':''}</label><input name="coowner_name" maxlength="160"></div><div class="field"><label>Celular com DDD</label><input name="coowner_phone" type="tel" maxlength="24"></div></div></div>${['billing','voting'].map(kind=>`<div class="field"><label>${kind==='billing'?'Contato para cobranças':'Representante para votação'}</label><select name="${kind}_user_id"><option value="">Conta principal do cadastro</option>${users.map(u=>`<option value="${h(u.user_id)}" ${o[kind+'_user_id']===u.user_id?'selected':''}>${h(u.full_name||u.email||'Conta vinculada')}</option>`).join('')}</select></div>`).join('')}<p class="mini muted">As funções podem ficar com pessoas diferentes. A escolha do contato de cobrança não transfere a responsabilidade pelo pagamento. A representação para votação vale para novas consultas.</p></fieldset>`;
+ return `<fieldset class="profile-ownership"><legend>Proprietários e contatos do cadastro</legend><p>O coproprietário também é dono do lote. A pessoa autorizada tem acesso por convite, sem se tornar proprietária.</p><div class="field"><label for="profile-ownership-count">Há mais de um proprietário?</label><select id="profile-ownership-count" name="has_coowners" required><option value="">Selecione</option><option value="no" ${o.has_coowners===false?'selected':''}>Não</option><option value="yes" ${o.has_coowners===true?'selected':''}>Sim</option></select></div>${contacts.length?'<p>Coproprietários já informados: '+contacts.map(c=>h(c.full_name)).join(', ')+'</p>':''}<div class="coowner-entry" ${o.has_coowners!==true?'hidden':''}><p>Informe nome e celular do coproprietário. Ele completará os próprios dados ao entrar.</p><div class="form-grid"><div class="field"><label for="profile-coowner-name">Nome do coproprietário${contacts.length?' adicional':''}</label><input id="profile-coowner-name" name="coowner_name" maxlength="160"></div><div class="field"><label for="profile-coowner-phone">Celular com DDD</label><input id="profile-coowner-phone" name="coowner_phone" type="tel" maxlength="24"></div></div></div>${['billing','voting'].map(kind=>`<div class="field"><label for="profile-${kind}">${kind==='billing'?'Contato para cobranças':'Representante para votação'}</label><select id="profile-${kind}" name="${kind}_user_id"><option value="">Conta principal do cadastro</option>${users.map(u=>`<option value="${h(u.user_id)}" ${o[kind+'_user_id']===u.user_id?'selected':''}>${h(u.full_name||u.email||'Conta vinculada')}</option>`).join('')}</select></div>`).join('')}<p class="mini muted">As funções podem ficar com pessoas diferentes. A escolha do contato de cobrança não transfere a responsabilidade pelo pagamento. A representação para votação vale para novas consultas.</p></fieldset>`;
 }
 
 export const IDENTITY_BUCKET = 'pontal-identity-documents';
