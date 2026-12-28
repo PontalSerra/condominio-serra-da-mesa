@@ -31,7 +31,8 @@ alter table pontal_mora.sync enable row level security;
 create or replace function public.pontal_late_terms() returns jsonb
  language sql security definer stable set search_path='' as $$
  with d as (select (now() at time zone 'America/Sao_Paulo')::date as today)
- select jsonb_build_object('version',1,'today',d.today,'enabled',r.enabled,
+ select jsonb_build_object('version',1,'today',d.today,'enabled',r.enabled and d.today>date '2027-01-20',
+  'scheduled',r.enabled and d.today<=date '2027-01-20',
   'sync',s.status,'rates',coalesce((
    select jsonb_agg(jsonb_build_object('month',to_char(i.month,'YYYY-MM'),'bp',i.bp,
     'available_on',i.available_on) order by i.month)
@@ -55,14 +56,13 @@ declare serie jsonb; raw text; rate integer; prev date;
 begin
  if target is null or observed is null or target<date '2027-01-01' or extract(day from target)<>1
    or observed<(target+interval '1 month')::date then return false; end if;
- if jsonb_typeof(doc) is distinct from 'array' or jsonb_array_length(doc)<>1
-   or doc#>>'{0,id}' is distinct from '63' or doc#>>'{0,unidade}' is distinct from '%'
-   or jsonb_array_length(doc#>'{0,resultados}') is distinct from 1
-   or jsonb_array_length(doc#>'{0,resultados,0,series}') is distinct from 1 then return false; end if;
- serie:=doc#>'{0,resultados,0,series,0}';
- if serie#>>'{localidade,id}' is distinct from '1' or serie#>>'{localidade,nivel,id}' is distinct from 'N1'
-   then return false; end if;
- raw:=serie->'serie'->>to_char(target,'YYYYMM');
+ -- Cabeçalho e uma linha do SIDRA. A ausência de linha nunca equivale a IPCA zero.
+ if jsonb_typeof(doc) is distinct from 'array' or jsonb_array_length(doc)<>2 then return false; end if;
+ serie:=doc->1;
+ if serie->>'NC' is distinct from '1' or serie->>'D1C' is distinct from '1'
+   or serie->>'MN' is distinct from '%' or serie->>'D2C' is distinct from '63'
+   or serie->>'D3C' is distinct from to_char(target,'YYYYMM') then return false; end if;
+ raw:=serie->>'V';
  if raw is null or raw!~'^[+-]?[0-9]{1,2}([.][0-9]{1,2})?$' then return false; end if;
  rate:=(raw::numeric*100)::integer;
  if abs(rate)>2000 then return false; end if;
@@ -93,14 +93,14 @@ begin
    end;
   end if;
   update pontal_mora.sync set request_id=null,status=case when ok then 'ok'
-    when res.status_code=200 and d<s.target+interval '1 month 16 days' then 'waiting' else 'failed' end;
+    when d<s.target+interval '1 month 16 days' then 'waiting' else 'failed' end;
   if not ok and now()-s.requested_at<interval '12 hours' then return; end if;
  end if;
  select coalesce((max(month)+interval '1 month')::date,date '2027-01-01') into m from pontal_mora.ipca;
  if m>=date_trunc('month',d)::date or (s.requested_at is not null and s.target=m
    and now()-s.requested_at<interval '12 hours') then return; end if;
- select net.http_get(url:='https://servicodados.ibge.gov.br/api/v3/agregados/1737/periodos/'||
-  to_char(m,'YYYYMM')||'/variaveis/63?localidades=N1%5Ball%5D',timeout_milliseconds:=15000) into req;
+ select net.http_get(url:='https://apisidra.ibge.gov.br/values/t/1737/n1/all/v/63/p/'||
+  to_char(m,'YYYYMM')||'?formato=json',timeout_milliseconds:=15000) into req;
  update pontal_mora.sync set request_id=req,requested_at=now(),target=m,status='pending';
 end $$;
 revoke all on all functions in schema pontal_mora from public,anon,authenticated;

@@ -44,7 +44,9 @@ function reminderText(ledger, inv, data) {
 }
 function prepare(j){
  if(!j||j.kind!=="reminder"||j.notify_on!==j.today||!isDate(j.deadline)||j.deadline<=j.today||!/^55[1-9]\d9\d{8}$/.test(j.phone))return null;
- const ledger=ownerLedger(j.data,j.owner_id,j.today);
+ const asOf=j.as_of||j.today;
+ if(!isDate(asOf)||asOf>=j.deadline)return null;
+ const ledger=ownerLedger(j.data,j.owner_id,asOf);
  const inv=ledger.rows.find(x=>x.id===j.source_id&&x.period===j.period_id);
  if(!inv||ledger.pending||!(ledger.balance>0)||!(inv.remaining>0)||!Number.isFinite(inv.remaining)||!j.full_name)return null;
  const detail=reminderText(ledger,{...inv,due_date:j.deadline},j.data);
@@ -86,11 +88,28 @@ Deno.serve(async req=>{
  const res=await fetch("https://graph.facebook.com/"+config.graph+"/"+config.accountId+path,{headers:{Authorization:"Bearer "+config.token},redirect:"error",signal:AbortSignal.timeout(9000)});
  return await res.json();
  };
+ const sender=await (async()=>{
+  try{
+   const res=await fetch("https://graph.facebook.com/"+"v27.0/"+config.phoneId+"?fields=id,name_status,status,verified_name,new_display_name,new_name_status",{headers:{Authorization:"Bearer "+config.token},redirect:"error",signal:AbortSignal.timeout(9000)});
+   const phone=await res.json();
+   const clean=s=>typeof s==="string"&&/^[A-Z_]{2,40}$/.test(s)?s:"UNKNOWN";
+   const health=await (async()=>{try{
+    const check=await fetch("https://graph.facebook.com/"+config.graph+"/"+config.phoneId+"?fields=health_status",{headers:{Authorization:"Bearer "+config.token},redirect:"error",signal:AbortSignal.timeout(6000)});
+    const json=await check.json();return clean(json.health_status?.can_send_message);
+   }catch{return "UNKNOWN"}})();
+   return {senderHealth:health,nextStatus:clean(phone.new_name_status),nextRequested:phone.new_display_name==="Pontal da Serra",targetActive:phone.verified_name==="Pontal da Serra",senderStatus:clean(phone.status),senderName:clean(phone.name_status),senderError:Number(phone.error?.code)||null,
+    senderReady:health!=="BLOCKED"&&res.ok&&!phone.error&&phone.id===config.phoneId&&config.phoneId==="1482369851636079"&&phone.status==="CONNECTED"&&phone.name_status==="APPROVED"};
+  }catch{return {senderReady:false,senderStatus:"UNAVAILABLE"}}
+ })();
+ if(!sender.senderReady&&!gate.preview){
+   await rpc("report",{id,report:{...sender,checked:0,eligible:0,counts:{sender_blocked:1}}});
+   return new Response("ok");
+ }
  const models=await graphGet("/message_templates?fields=name,status,language,category,components&limit=100");
  const info=await graphGet("?fields=currency");
  const rows=(models.data||[]).filter(t=>t.name.startsWith('pontal_lembrete_vencimento')&&t.language==='pt_BR').map(t=>({name:t.name,status:t.status,category:t.category,body:t.components?.find(x=>x.type==='BODY')?.text}));
 
- const report={currency:info.currency||null,error:models.error?.code,checked:0,eligible:0,counts:{}};
+ const report={...sender,currency:info.currency||null,error:models.error?.code,checked:0,eligible:0,counts:{}};
  const record=state=>report.counts[state]=(report.counts[state]||0)+1;
  try{
  const keys=await rpc("jobs",{id});
@@ -123,6 +142,7 @@ Deno.serve(async req=>{
    }catch{}
    if(!await rpc("status",{id:slot.id,...result}))throw Error();
    record(result.state);
+   if(result.code)report.failureCode=result.code;
    if(result.state!=="accepted"&&result.code!=="131026")break;
  }
  }catch{report.incomplete=true;}

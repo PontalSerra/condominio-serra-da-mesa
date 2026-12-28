@@ -4,7 +4,8 @@ import {chargeLines,lateNote,FIRST_DUE} from './encargos.js';
 export function latePanel(terms,{h,fmtDate}){
  const rates=terms?.rates||[],last=rates.at(-1);
  return '<section class="card" id="encargos-atraso"><h2>Encargos por atraso</h2>'+
-  (terms?.enabled?'<span class="pill green">Cobrança ativa</span>':'<span class="pill">Cobrança desativada</span>')+
+  (terms?.enabled?'<span class="pill green">Cobrança ativa</span>':
+    terms?.scheduled?'<span class="pill">Programada para 21/01/2027</span>':'<span class="pill">Cobrança desativada</span>')+
   '<p>A fatura de dezembro de 2026 e os saldos anteriores ficam sem acréscimos até 20/01/2027. Nos meses seguintes, vale o vencimento de cada fatura.</p>'+
   '<p>Sobre o saldo vencido, multa única de 2%, juros de 1% ao mês por dia de atraso e IPCA proporcional aos dias de cada mês.</p>'+
   '<p>Os pagamentos parciais abatem os encargos vencidos e depois o principal. A correção de uma parcela paga fica encerrada na data do pagamento.</p>'+

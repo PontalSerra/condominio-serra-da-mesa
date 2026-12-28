@@ -28,12 +28,14 @@ try{
  await page.route('**/app.js',async route=>route.fulfill({contentType:'text/javascript',body:(await readFile(new URL('app.js',root),'utf8'))+`
  window.test190=(person,target,enabled)=>{
  hideModal();role=person;active=target;currentOwnerId=store.owners[0].id;
- store.late_fees={enabled,today:'2027-02-19',version:1,rates:[{month:'2027-01',bp:31,available_on:'2027-02-10'}]};
+ store.late_fees={enabled:enabled===true,scheduled:enabled==='scheduled',today:'2027-02-19',version:1,rates:[{month:'2027-01',bp:31,available_on:'2027-02-10'}]};
  store.invoices=[{id:'d',period_id:'2026-12',owner_id:currentOwnerId,current_amount:100,due_date:'2027-01-20',items:[{label:'Taxa ordinária',amount:100,code:'fee'}],snapshot:{owner_name:'Exemplo',lot_numbers:['4']}}];
  store.payments=[];store.payment_config=[{pix_enabled:true,pix_name:'TESTE',pix_key:'teste@example.invalid',pix_city:'TESTE'}];
  render();
  };`}));
  await page.goto(origin+'/');await page.waitForFunction(()=>window.test190&&document.querySelector('.shell'));
+ await page.evaluate(()=>test190('admin','ajustes','scheduled'));
+ assert.match(await page.locator('#encargos-atraso').innerText(),/Programada para 21.01.2027/);
  await page.evaluate(()=>test190('admin','ajustes',false));
  const panel=page.locator('#encargos-atraso'),result=panel.locator('[data-late-result]');
  await panel.locator('summary').last().click();
