@@ -1,5 +1,6 @@
 import {pdfLogo,drawLogo} from './marca-documentos.js';
 import {invoicePrintScale} from './invoice-print.js';
+import {competenceText} from './cobrancas-individuais.js';
 import {compareLots} from './ordenacao.js';
 import {handwritingWidths,handwritingBox,handwritingAscent,handwritingDescent,handwritingLength,handwritingFont} from './invoice-handwriting.js';
 
@@ -51,6 +52,20 @@ export function makeInvoiceBundle(pages,measure){
 }
 export function makeInvoicePdf(data,options){
  return pdfFile([invoicePage(data,options)]);
+}
+
+// A impressão usa a seleção já conferida, sem alterar a ordem dos alvos do Pix.
+export function consolidatedInvoiceData(selection,{owner,lots,address,issuedAt,ranch,pix},{brl,fmtDate}){
+ const lines=[...selection.lines].sort((a,b)=>a.period.localeCompare(b.period));
+ const months=lines.map(({period})=>competenceText(period).slice(0,3)+'/'+period.slice(0,4));
+ return {
+  title:'Fatura consolidada',period:new Intl.ListFormat('pt-BR').format(months),
+  owner,lots:lots.length?(lots.length===1?'Lote ':'Lotes ')+lots.join(' / '):'',address,issuedAt,ranch,pix,
+  competences:lines.map(line=>({month:competenceText(line.period),
+   due:line.due_date?fmtDate(line.due_date):'Não informado',balance:brl(line.amount)})),
+  total:brl(selection.amount),
+  foot:'Os vencimentos originais de cada mês permanecem válidos. Este documento não comprova pagamento.'
+ };
 }
 const standardWidths={
  F1:[
@@ -162,7 +177,11 @@ function invoicePage(data,{measure=pdfMeasure,matrix}={}){
   y+=headerSize+2;
  }
  const title=data.title||'Fatura individual';
- if(data.month&&data.year)headerLine([[title+' · ','F1'],[data.month,'F2'],[' de '+data.year,'F1']]);
+ if(data.competences){
+  y+=3;
+  block(title,{x:headerX,w:INNER-215,z:14,font:'F2',color:white});
+  block(data.period,{x:headerX,w:INNER-215,z:10,color:white});
+ }else if(data.month&&data.year)headerLine([[title+' · ','F1'],[data.month,'F2'],[' de '+data.year,'F1']]);
  else block([title,data.period].filter(Boolean).join(' · '),{x:headerX,w:INNER-215,z:headerSize,font:'F2',color:white});
  if(data.due)headerLine([['Vencimento: ','F1'],[data.due,'F2']]);
  else if(data.month)block('Vencimento original não informado',{x:headerX,w:INNER-215,z:headerSize,color:white});
@@ -180,6 +199,26 @@ function invoicePage(data,{measure=pdfMeasure,matrix}={}){
  y+=7;
  const amountEnd=INNER-5,amountWidth=112,descriptionWidth=INNER-amountWidth-10;
  const rule=()=>rect(0,y,INNER,0.45,'0.78 0.85 0.85');
+ if(data.competences){
+  const height=data.competences.length>16?17:24;
+  rect(0,y,INNER,24,'0.91 0.95 0.95');
+  text('Competência',8,y+16,10,'F2');
+  text('Vencimento original',222,y+16,10,'F2');
+  right('Saldo em aberto',INNER-8,y+16,10);
+  y+=24;
+  for(const row of data.competences){
+   const baseline=y+height/2+3.5;
+   text(row.month,8,baseline,10);
+   text(row.due,222,baseline,10);
+   right(row.balance,INNER-8,baseline,10);
+   y+=height;
+   rule();
+  }
+  rect(0,y,INNER,32,'0.86 0.93 0.91');
+  text('Total a pagar',8,y+21,13,'F2');
+  right(data.total,INNER-8,y+21,13);
+  y+=37;
+ }
  if(data.items?.length){label('Descrição');right('Valor',amountEnd,y-2,9);}
  let lastRowStart=y;
  for(const row of data.items??[]){
@@ -222,7 +261,7 @@ function invoicePage(data,{measure=pdfMeasure,matrix}={}){
   y+=8;const boxTop=y, pad=11, qrSize=110, qrX=INNER-qrSize-pad;
   y+=pad;
   block('Pagamento por Pix',{x:pad,w:qrX-2*pad,z:13,font:'F2'});
-  block(data.pix.amount,{x:pad,w:qrX-2*pad,z:10,font:'F2'});
+  if(!data.competences)block(data.pix.amount,{x:pad,w:qrX-2*pad,z:10,font:'F2'});
   block(data.pix.reference,{x:pad,w:qrX-2*pad,z:9});
   block(data.pix.code,{x:pad,w:qrX-2*pad,z:8,font:'F3'});
   block(data.pix.note,{x:pad,w:qrX-2*pad,z:8});

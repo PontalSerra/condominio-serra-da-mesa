@@ -1,3 +1,7 @@
+## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Em validação
+
+A consolidação em Faturas e Pix vale apenas para a impressão de múltiplas faturas em aberto de um único responsável. A soma considera os saldos remanescentes das competências selecionadas, em centavos. A impressão conserva os vencimentos, os lançamentos e os vínculos de baixa originais. Emitir ou imprimir o documento não quita dívidas. Faturas pagas e recibos continuam disponíveis para consulta fora do seletor de cobrança.
+
 ## 0.3.129 · Fechamento por lote e auditoria da fase 5.3 · 27/12/2026
 
 A consulta compartilhada do fechamento apresenta lote, energia, água, condomínio, rateios, total e situação, sem nomes. Acesso pela área individual de titulares e coproprietários de cadastros ativos, sem estender a consulta a convidados ou ao caseiro. Novas competências correntes aparecem depois do fechamento e da emissão das faturas. Preserva-se o histórico já disponível. A liberação não altera saldos, cobranças, pagamentos, extratos, vínculos ou permissões administrativas.

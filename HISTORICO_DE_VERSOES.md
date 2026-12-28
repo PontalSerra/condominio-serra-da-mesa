@@ -1,3 +1,7 @@
+## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Em validação
+
+Faturas e Pix mostra somente faturas em aberto e confere os saldos novamente antes de gerar o documento. Ao selecionar duas ou mais competências, a impressão apresenta os meses, os vencimentos originais, os saldos e o total em uma folha A4. O PDF baixado ou compartilhado mantém as páginas individuais. O código Pix cabe na largura da tela do celular.
+
 ## 0.3.134 · Melhoria 188 · Agendamento de avisos
 
 O formulário mostra os dois campos de data e confirma o público. O botão indica quando a publicação será agendada. O Início deixa de mostrar avisos vencidos, inclusive os antigos. O destaque de abertura continua opcional e obedece ao período. Sem disparo de WhatsApp.
