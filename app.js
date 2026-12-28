@@ -27,7 +27,7 @@ import {debtOverview,delinquencyChartHtml,dueSoonContent} from './visao-debitos.
 import {delinquencyReport,mountDelinquencyPicture} from './inadimplencia-imagem.js';
 import {consumoAgua, leituraAgua, volumeAgua, detalheLeitura} from './agua.js';
 import {invoiceEmailRecipient,invoiceEmailMime,connectInvoiceGmail,preloadInvoiceGmail,sendInvoiceGmail,isGmailClientId} from './invoice-email.js';
-import {invoicePdfFilename,invoicePeriodFileTag,makeInvoicePdf,makeInvoiceBundle,zipInvoiceFiles} from './invoice-export.js';
+import {invoicePdfFilename,invoicePeriodFileTag,makeInvoicePdf,makeInvoiceBundle,consolidatedInvoiceData,zipInvoiceFiles} from './invoice-export.js';
 import {reportFromElement} from './report-pdf.js';
 import {documentBytes,pdfActions,pdfFilename} from './pdf-acoes.js';
 import {mountMemberClosing} from './fechamento-individual.js';
@@ -69,7 +69,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.134';
+const VERSION='0.3.135';
 let receiptOwnerFilter='',showReceiptReversals=false,receiptPaidMonth='',receiptBillMonth='';
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -939,17 +939,17 @@ function openAdminBills(){
  showModal('Faturas e Pix',`<div class="field"><label for="assist-owner">Escolha o responsável pelo nome ou lote</label><select id="assist-owner"><option value="">Selecione o responsável</option>${orderedOwners().map(o=>`<option value="${h(o.id)}">${h(o.name)} · ${h(ownLots(o.id).map(l=>l.number).join(' / ')||'Sem lote')}</option>`).join('')}</select></div><div id="assist-bills"></div>`,true);
  renderAssistedBills();
 }
+function openAssistedInvoices(ownerId){
+ // O saldo de abertura não é uma fatura emitida. A consulta ao histórico fica em Enviar faturas.
+ return openDebts(ownerId).filter(d=>!d.opening&&validMonth(d.period))
+  .sort((a,b)=>String(b.due_date||'').localeCompare(String(a.due_date||''))||b.period.localeCompare(a.period));
+}
 function renderAssistedBills(){
  const host=$('#assist-bills'),ownerId=$('#assist-owner').value;
- const invoices=allOwnerInvoices(ownerId),ledger=ownerLedger(store,ownerId,todayISO());
- host.innerHTML=!ownerId?'':!invoices.length?'<p>Nenhuma fatura emitida para este responsável.</p>':`<fieldset><legend>Escolha uma ou mais faturas</legend>${invoices.map(i=>{
-  const row=ledger.rows.find(r=>r.id===i.id);
-  return `<label class="open-invoice"><input type="checkbox" name="assist-id" value="${h(i.id)}" ${invoices.length===1?'checked':''}><span>${competenceHtml(i.period_id,i.due_date,{h})}${invoiceBadge(row,i)}Saldo: <b>${brl(row?.remaining??i.current_amount)}</b></span></label>`;
- }).join('')}</fieldset><label class="field">O que o morador pediu?<select id="assist-format"><option value="both">Fatura e Pix</option><option value="invoice">Só a fatura</option><option value="pix">Só o código Pix</option></select></label><button class="btn primary" data-action="assist-prepare">Preparar para envio</button>`;
- if(ownerId&&!DEMO){
-  host.insertAdjacentHTML('beforeend','<h3>Faturas de 2025 · somente consulta</h3>'+archivePanel(false));
-  mountDocumentaryInvoices(host.querySelector('[data-archive]'),ownLots(ownerId));
- }
+ const invoices=ownerId?openAssistedInvoices(ownerId):[];
+ host.innerHTML=!ownerId?'':!invoices.length?'<p role="status">Nenhuma fatura em aberto para este responsável.</p>':`<fieldset><legend>Escolha uma ou mais faturas em aberto</legend>${invoices.map(row=>{
+  return `<label class="open-invoice"><input type="checkbox" name="assist-id" value="${h(row.id)}" ${invoices.length===1?'checked':''}><span>${competenceHtml(row.period,row.due_date,{h})}${invoiceStatus(row,{h,fmtDate,today:todayISO()})}Saldo: <b>${brl(row.remaining)}</b></span></label>`;
+ }).join('')}</fieldset><label class="field">O que o morador pediu?<select id="assist-format"><option value="both">Fatura e Pix</option><option value="invoice">Só a fatura</option><option value="pix">Só o código Pix</option></select></label><button class="btn primary" data-action="assist-prepare">Preparar para imprimir ou enviar</button>`;
 }
 async function prepareAssistedBills(button){
  assertAdmin();
@@ -957,12 +957,12 @@ async function prepareAssistedBills(button){
  const sameAdmin=()=>button.isConnected&&adminAllowed()&&!collectorScreen&&!registrationGate&&(DEMO||actor===remoteUser?.id);
  const ownerSelect=$('#assist-owner'),host=$('#assist-bills');
  const ownerId=ownerSelect.value,mode=$('#assist-format').value;
- const ids=[...host.querySelectorAll('input:checked')].map(input=>input.value);
+ const ids=[...host.querySelectorAll('[name="assist-id"]:checked')].map(input=>input.value);
  if(!ids.length)throw Error('Escolha pelo menos uma fatura.');
  const withPix=mode!=='invoice';
- const before=withPix?selectedPayment(openDebts(ownerId),ids):null;
  ownerSelect.disabled=true;host.inert=true;
  try{
+  const before=selectedPayment(openAssistedInvoices(ownerId),ids);
   if(!DEMO){
    if(!navigator.onLine)throw Error('Conecte-se à internet para conferir as faturas.');
    if(await load()===false)return;
@@ -972,11 +972,11 @@ async function prepareAssistedBills(button){
   if(collectorScreen)throw Error('Abra a área administrativa para continuar.');
   const owner=store.owners.find(o=>o.id===ownerId),invoices=ids.map(id=>invoiceRecord(id));
   if(!owner||invoices.some(i=>!i||i.owner_id!==ownerId))throw Error('A seleção mudou. Escolha novamente as faturas deste responsável.');
-  let pix,matrix,selection;
+  const selection=selectedPayment(openAssistedInvoices(ownerId),ids);
+  if(selection.lines.some((line,i)=>line.amount!==before.lines[i].amount))throw Error('O saldo mudou. Confira os valores e selecione as faturas novamente.');
+  let pix,matrix;
   if(withPix){
    if(owner.opening_balance_reviewed===false)throw Error('Confira o saldo de abertura deste responsável antes de gerar Pix.');
-   selection=selectedPayment(openDebts(ownerId),ids);
-   if(selection.lines.some((line,i)=>line.amount!==before.lines[i].amount))throw Error('O saldo mudou. Confira os valores e selecione as faturas novamente.');
    if(!window.QRCode?.create)throw Error('Atualize o aplicativo para carregar o QR Code.');
    const {code,reference}=await requestPix(ownerId,selection);
    pix={code,reference:'Identificação: '+reference,amount:brl(selection.amount),note:'Saldo consultado em '+fmtDate(todayISO())+'. Se já pagou, não pague novamente.'};
@@ -996,8 +996,26 @@ async function prepareAssistedBills(button){
   const lots=invoices[0].snapshot?.lot_numbers||ownLots(ownerId).map(l=>l.number);
   const filename=ids.length===1?invoicePdfFilename(invoices[0].period_id,lots).replace(/^Fatura/,mode==='pix'?'Pix':'Fatura'):pdfFilename((mode==='pix'?'Pix':'Faturas')+' '+owner.name+' '+invoices.map(i=>i.period_id).sort().filter((m,i,a)=>i===0||i===a.length-1).join(' a '));
   const bytes=makeInvoiceBundle(pages);
-  showModal(mode==='pix'?'Pix pronto':'Fatura pronta para envio',`${documentBrand}<p><b>${h(owner.name)}</b> · ${invoices.map(i=>h(labelMonth(i.period_id))).join(' / ')}</p>${pix?`<p>Pix das faturas selecionadas: <b>${brl(selection.amount)}</b></p><p class="pixtext">${h(pix.code)}</p><button class="btn outline" data-action="copy" data-text="${h(pix.code)}">Copiar código Pix</button> <a class="btn outline" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(pix.code)}">Enviar só o código pelo WhatsApp</a>`:''}<div id="assist-output"></div><p class="mini muted">${h(billingHint(owner))}</p>`,true);
-  $('#assist-output').replaceWith(pdfActions(()=>bytes,filename,{shareLabel:'Enviar PDF pelo WhatsApp',shareText:mode==='both'?pix.code:undefined}));
+  let print,months=invoices.map(i=>labelMonth(i.period_id)).join(' / ');
+  if(mode!=='pix'&&ids.length>1){
+   const lotNumbers=[...new Set(invoices.flatMap(i=>i.snapshot?.lot_numbers||ownLots(ownerId).map(l=>l.number)))].sort(compareLots);
+   const data=consolidatedInvoiceData(selection,{owner:owner.name,lots:lotNumbers,address:PONTAL_ADDRESS,
+    issuedAt:pages[0].data.issuedAt,ranch:pages[0].data.ranch,pix},{brl,fmtDate});
+   months=data.period;
+   print={label:'Imprimir fatura consolidada',filename:filename.replace(/^Faturas_/,'Fatura_consolidada_'),
+    makeBytes:()=>makeInvoicePdf(data,{matrix})};
+  }
+  const title=mode==='pix'?'Pix pronto':print?'Faturas selecionadas':'Fatura pronta para envio';
+  showModal(title,`${documentBrand}<div class="payment-selection">
+   <p><b>${h(owner.name)}</b><br>${h(months)}</p>
+   ${pix?`<p>Valor do Pix <b>${brl(selection.amount)}</b></p>`:''}
+   ${print?'<p>A impressão reúne os meses em uma página. Ao baixar ou enviar o PDF, cada mês fica em uma página separada.</p>':''}
+   <div id="assist-output"></div>
+   ${pix?`<details${mode==='pix'?' open':''}><summary>Ver código Pix</summary><p class="pixtext">${h(pix.code)}</p></details>
+    <button class="btn outline" data-action="copy" data-text="${h(pix.code)}">Copiar código Pix</button>
+    <a class="btn outline" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(pix.code)}">Enviar só o código pelo WhatsApp</a>`:''}
+   <p class="mini muted">${h(billingHint(owner))}</p></div>`,true);
+  $('#assist-output').replaceWith(pdfActions(()=>bytes,filename,{shareLabel:'Enviar PDF pelo WhatsApp',shareText:mode==='both'?pix.code:undefined,print}));
  }catch(error){if(host.isConnected)renderAssistedBills();throw error;}
  finally{ownerSelect.disabled=false;host.inert=false;}
 }

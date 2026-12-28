@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright-core';
+import {checkAssistedBills} from './test-impressao-faturas.mjs';
 const root=new URL('../',import.meta.url);
 const types={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png',webp:'image/webp',jpg:'image/jpeg',woff:'font/woff',woff2:'font/woff2',mp4:'video/mp4'};
 const server=createServer(async(req,res)=>{
@@ -185,13 +186,14 @@ try{
  await nav('dashboard');
  await el('.main [data-action="admin-bills"]:visible').click();
  await el('#assist-owner').selectOption(owner);
- await page.locator('[name="assist-id"]').first().check();
- await page.locator('[name="assist-id"]').last().check();
+ assert.deepEqual(await page.locator('[name="assist-id"]').evaluateAll(rows=>rows.map(r=>r.value)),[b]);
+ assert.equal(await page.locator('[name="assist-id"]').isChecked(),true);
  await el('#assist-format').selectOption('invoice');
  await el('[data-action="assist-prepare"]').click();
  await el('.modal .pdf-actions').waitFor();
  assert.deepEqual(errors,[]);
- console.log('Faturas e Pix com dois meses OK');
+ assert.equal(await modal.getByRole('link',{name:'Abrir PDF para imprimir'}).count(),1);
+ await checkAssistedBills({browser,origin,seed,owner,invoice,period});
  // Exercitar o arquivo em uma sessão independente da fatura corrente e dos recibos.
  const archive=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  await archive.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());

@@ -1,3 +1,7 @@
+## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Em validação
+
+Em Início → Faturas e Pix, a administração escolhe o responsável e as faturas com saldo em aberto. Em Preparar para imprimir ou enviar, a opção Imprimir fatura consolidada reúne os meses selecionados em uma página. Para imprimir com um único QR Code, usar Fatura e Pix. A consulta de faturas anteriores continua em Enviar faturas e no histórico do morador. A versão aguarda autorização para publicação.
+
 ## 0.3.134 · Melhoria 188 · Agendamento de avisos
 
 Em Avisos → Novo aviso, a administração pode programar a publicação. A data inicial vem preenchida com o dia de Brasília. O campo Destaque até é opcional. Após esse dia, apenas o histórico do mural mantém o aviso e os destinatários originais. A implantação requer a migração supabase/avisos_agendados_134.sql antes da interface.

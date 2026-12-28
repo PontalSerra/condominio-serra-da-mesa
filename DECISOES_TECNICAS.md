@@ -1,3 +1,9 @@
+## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Em validação
+
+Faturas e Pix usa a mesma lista de débitos abertos para mostrar e validar a seleção nos três formatos. Um saldo inicial sem fatura emitida fica fora do seletor. Se uma baixa ou retificação mudar o saldo ou a disponibilidade durante a consulta, a preparação é interrompida e a lista é atualizada.
+
+A impressão usa uma cópia em ordem cronológica das linhas já conferidas. O arquivo de impressão é gerado no primeiro clique e fica separado do arquivo de download e compartilhamento. A opção Fatura e Pix reutiliza o código e a matriz QR do atendimento. Não há nova solicitação ao imprimir. Para reverter, restaurar os arquivos da interface e o cache da versão 0.3.134. Não há migração.
+
 ## 0.3.134 · Melhoria 188 · Agendamento de avisos
 
 O campo publish_on é uma data civil em Brasília, independente do instante created_at. Valor nulo preserva avisos antigos. A restrição de leitura é cumulativa com as políticas de público. Minha área e as consultas de abertura também conferem o período. O fim inclusivo usa urgent_until e afeta o Início e o destaque de abertura. O mural mantém o conteúdo. Na virada do dia a interface atualiza os avisos sem fechar formulários. Se for preciso voltar à interface 0.3.133, manter o filtro e os dados no banco até resolver os agendamentos.

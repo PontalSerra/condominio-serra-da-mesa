@@ -14,7 +14,7 @@ export function pdfFilename(title){
   .replace(/^_+|_+$/g,'').slice(0,100)+'.pdf';
 }
 
-export function pdfActions(makeBytes,filename,{shareLabel,shareText}={}){
+export function pdfActions(makeBytes,filename,{shareLabel,shareText,print}={}){
  const actions=document.createElement('div');
  actions.className='actions no-print pdf-actions';
  const status=document.createElement('p');
@@ -22,22 +22,27 @@ export function pdfActions(makeBytes,filename,{shareLabel,shareText}={}){
  status.setAttribute('role','status');
  status.hidden=true;
  const say=text=>{status.hidden=!text;status.textContent=text;};
- let file;
- function pdf(){
+ let file,printFile;
+ function pdf(forPrint=false){
+  if(forPrint&&print){
+   printFile??=new File([print.makeBytes()],print.filename,{type:'application/pdf'});
+   return printFile;
+  }
   file??=new File([makeBytes()],filename,{type:'application/pdf'});
   return file;
  }
  function link(label,download){
   const a=document.createElement('a');
   a.href='#';
-  a.className='btn '+(download&&!shareLabel?'primary':'outline');
+  const primary=download?!shareLabel&&!print:!!print;
+  a.className=primary?'btn primary':'btn outline';
   a.textContent=label;
   if(download)a.download=filename;
   else{a.target='_blank';a.rel='noopener';}
   a.addEventListener('click',event=>{
    say('');
    try{
-    const url=URL.createObjectURL(pdf());
+    const url=URL.createObjectURL(pdf(!download));
     a.href=url;
     setTimeout(()=>{
      URL.revokeObjectURL(url);
@@ -50,10 +55,11 @@ export function pdfActions(makeBytes,filename,{shareLabel,shareText}={}){
   });
   return a;
  }
+ if(print)actions.append(link(print.label,false));
  if(shareLabel){
   const share=document.createElement('button');
   share.type='button';
-  share.className='btn primary';
+  share.className=print?'btn outline':'btn primary';
   share.textContent=shareLabel;
   share.addEventListener('click',async()=>{
    say('');
@@ -72,6 +78,8 @@ export function pdfActions(makeBytes,filename,{shareLabel,shareText}={}){
   });
   actions.append(share);
  }
- actions.append(link('Baixar PDF',true),link('Abrir PDF para imprimir',false),status);
+ actions.append(link('Baixar PDF',true));
+ if(!print)actions.append(link('Abrir PDF para imprimir',false));
+ actions.append(status);
  return actions;
 }

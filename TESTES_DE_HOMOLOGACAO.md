@@ -1,3 +1,9 @@
+## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Em validação
+
+Em demonstração isolada, a escolha incluiu quatro meses em aberto, com pagamento parcial e saldo histórico. O seletor excluiu faturas quitadas, saldo zero, retificação e saldo inicial sem fatura. A impressão com Pix gerou uma página A4. A leitura do QR no PDF renderizado coincidiu com o código exibido na tela. O download e o compartilhamento simulado mantiveram quatro páginas individuais e uma de Pix. Também foram conferidos a impressão sem Pix, o Pix avulso, um único mês, o retorno à seleção e o responsável sem pendências.
+
+O teste de navegador verifica 320, 360, 390, 430, 768 e 1280 px em três tamanhos de texto. Testes automatizados cobrem mudança do saldo entre seleção e emissão, datas ausentes, troca de ano e seleção de meses não consecutivos. Não houve envio real, operação bancária ou impressão em aparelho físico.
+
 ## 0.3.134 · Melhoria 188 · Agendamento de avisos
 
 Na base isolada, a migração foi reaplicada. Foram verificados acesso administrativo, dois destinatários distintos, aviso geral e selecionado, início futuro, período de um único dia, histórico, abertura, Minha área e rejeição do período invertido. O teste de navegador cobre a gravação, a reabertura e as duas viradas de data em Brasília, com seis larguras e três tamanhos de letra. A validação em aparelho físico é separada.
