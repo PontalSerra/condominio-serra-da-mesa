@@ -1,4 +1,4 @@
-## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Em validação
+## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 
 Faturas e Pix usa a mesma lista de débitos abertos para mostrar e validar a seleção nos três formatos. Um saldo inicial sem fatura emitida fica fora do seletor. Se uma baixa ou retificação mudar o saldo ou a disponibilidade durante a consulta, a preparação é interrompida e a lista é atualizada.
 

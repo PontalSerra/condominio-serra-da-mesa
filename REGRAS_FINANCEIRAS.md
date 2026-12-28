@@ -1,4 +1,4 @@
-## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Em validação
+## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 
 A consolidação em Faturas e Pix vale apenas para a impressão de múltiplas faturas em aberto de um único responsável. A soma considera os saldos remanescentes das competências selecionadas, em centavos. A impressão conserva os vencimentos, os lançamentos e os vínculos de baixa originais. Emitir ou imprimir o documento não quita dívidas. Faturas pagas e recibos continuam disponíveis para consulta fora do seletor de cobrança.
 

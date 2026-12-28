@@ -1,6 +1,8 @@
-## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Em validação
+## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 
-Em Início → Faturas e Pix, a administração escolhe o responsável e as faturas com saldo em aberto. Em Preparar para imprimir ou enviar, a opção Imprimir fatura consolidada reúne os meses selecionados em uma página. Para imprimir com um único QR Code, usar Fatura e Pix. A consulta de faturas anteriores continua em Enviar faturas e no histórico do morador. A versão aguarda autorização para publicação.
+Em Início → Faturas e Pix, a administração escolhe o responsável e as faturas com saldo em aberto. Em Preparar para imprimir ou enviar, a opção Imprimir fatura consolidada reúne os meses selecionados em uma página. Para imprimir com um único QR Code, usar Fatura e Pix. A consulta de faturas anteriores continua em Enviar faturas e no histórico do morador.
+
+A [revisão 48](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/48) foi publicada pelo [GitHub Pages nº 178](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52272079302) na revisão 942a978. Os arquivos do site oficial e do cache da 0.3.135 foram conferidos. O Controle de Melhorias registra a conclusão da melhoria 189.
 
 ## 0.3.134 · Melhoria 188 · Agendamento de avisos
 

@@ -1,4 +1,6 @@
-## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Em validação
+## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
+
+Os 523 testes locais passaram. A [validação 83](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52271746526) aprovou a compilação e os três roteiros de navegador, incluindo o de acesso cujo navegador local havia encerrado durante o teste de autenticação virtual. A simulação de Faturas e Pix foi repetida com os arquivos obtidos do site oficial após a publicação.
 
 Em demonstração isolada, a escolha incluiu quatro meses em aberto, com pagamento parcial e saldo histórico. O seletor excluiu faturas quitadas, saldo zero, retificação e saldo inicial sem fatura. A impressão com Pix gerou uma página A4. A leitura do QR no PDF renderizado coincidiu com o código exibido na tela. O download e o compartilhamento simulado mantiveram quatro páginas individuais e uma de Pix. Também foram conferidos a impressão sem Pix, o Pix avulso, um único mês, o retorno à seleção e o responsável sem pendências.
 
