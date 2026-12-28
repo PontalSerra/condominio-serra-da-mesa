@@ -259,5 +259,62 @@ try{
  assert.equal(cash.finance_settlements[0].entry_id,cash.finance_entries[0].id);
  assert.equal(cash.finance_settlements[0].receipt_name,'teste.pdf');assert.deepEqual(errors,[]);
  console.log('Despesa repetida, retorno com comprovante e baixa única OK');
+ // 188 · Antes de meia-noite em Brasília, a data UTC já é a do dia seguinte.
+ const dates=await browser.newContext({viewport:{width:390,height:844},timezoneId:'UTC',serviceWorkers:'block'});
+ await dates.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ await dates.addInitScript(seed=>{
+  const key='pontal_da_serra_demo_v031';
+  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(seed));
+ },seed);
+ const screen=await dates.newPage(),firstAt=s=>screen.locator(s).first();
+ screen.on('pageerror',e=>errors.push(e.message));
+ screen.on('dialog',d=>{confirmations.push(d.message());return d.accept();});
+ await screen.clock.setFixedTime(new Date('2026-12-30T02:59:00Z'));
+ await screen.goto(origin+'/',{waitUntil:'domcontentloaded'});
+ const go=id=>firstAt('.nav.mobile [data-id="'+id+'"]').click();
+ await go('mais');await firstAt('.simple-menu:not(.home-search) [data-id="mensagens"]').click();
+ await firstAt('[data-action="noticenew"]').click();
+ const field=name=>screen.locator('#notice-form [name="'+name+'"]');
+ await field('title').fill('Virada 188');await field('body').fill('Mensagem programada de teste.');
+ assert.equal(await field('publish_on').inputValue(),'2026-12-29');
+ await field('urgent_until').fill('2026-12-29');
+ await field('publish_on').fill('2026-12-30');
+ const send=screen.locator('#notice-form [type=submit]');
+ assert(await send.isDisabled());
+ await field('urgent_until').fill('2026-12-31');
+ assert.match(await send.innerText(),/Agendar para todos/);
+ for(const size of ['','grande','maior']){
+  await screen.evaluate(v=>document.documentElement.dataset.texto=v,size);
+  for(const width of [320,360,390,430,768,1280]){
+   await screen.setViewportSize({width,height:844});
+   assert(await screen.locator('#notice-form').evaluate(el=>el.scrollWidth<=el.clientWidth+3),'Datas cortadas em '+width+' '+size);
+  }
+ }
+ await screen.setViewportSize({width:390,height:844});
+ await send.click();await firstAt('.notice-entry h2').waitFor();
+ assert.match(confirmations.at(-1),/30\/12\/2026[\s\S]*31\/12\/2026/);
+ assert.match(await firstAt('.notice-entry').innerText(),/Agendado para 30\/12\/2026/);
+ await screen.reload({waitUntil:'domcontentloaded'});
+ await firstAt('[data-action=toggle]').evaluate(e=>e.click());
+ assert.doesNotMatch(await firstAt('.resident-stack').innerText(),/Virada 188/);
+ await go('avisos');
+ assert.doesNotMatch(await firstAt('.notice-board').innerText(),/Virada 188/);
+ const asOf=async at=>{
+  await screen.clock.setFixedTime(new Date(at));
+  await screen.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+ };
+ await asOf('2026-12-30T03:00:00Z');
+ assert.match(await firstAt('.notice-board').innerText(),/Virada 188/);
+ await go('inicio');
+ assert.match(await firstAt('#home-featured-notices').innerText(),/Virada 188/);
+ await asOf('2027-01-01T02:59:59Z');
+ assert.match(await firstAt('#home-featured-notices').innerText(),/Virada 188/);
+ await asOf('2027-01-01T03:00:00Z');
+ assert.doesNotMatch(await firstAt('.resident-stack').innerText(),/Virada 188/);
+ await go('avisos');
+ assert.match(await firstAt('.notice-board').innerText(),/Virada 188[\s\S]*Histórico/);
+ assert.deepEqual(errors,[]);
+ await dates.close();
+ console.log('188 · Agendamento, reinício, período em Brasília, seis larguras, três tamanhos e histórico OK');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 execFileSync(process.execPath,[fileURLToPath(new URL('../tests/vida-pontal-browser.cjs',import.meta.url))],{stdio:'inherit',timeout:120000});

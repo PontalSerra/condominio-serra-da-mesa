@@ -173,7 +173,7 @@ export function createOpeningNotices(app,getClient) {
   }
 
   async function manageNotices() {
-    const controls = [...app.querySelectorAll('.main [data-action="noticewa"]')];
+    const controls = [...app.querySelectorAll('.main [data-action="noticewa"]:not([data-expired])')];
     const missing = controls.filter(control => !control.parentElement.querySelector('[data-feature-notice]'));
     if (!missing.length || !app.querySelector('.sidebar .nav [data-id="mensagens"].active')) return;
     const entries = missing.map(control => {

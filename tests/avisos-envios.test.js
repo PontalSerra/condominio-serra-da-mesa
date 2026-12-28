@@ -21,10 +21,10 @@ test('Novo aviso vem antes da lista e o mural respeita o perfil',()=>{
  assert.doesNotMatch(view.announcementsView(),/invoicepack|Faturas|WhatsApp/);
  const row={id:'a',title:'Festa',body:'Venha',audience:'selected',urgent_until:'2026-12-25',created_at:'2026-12-24'};
  const owner=view.noticeList([row]);
- assert.match(owner,/Urgente até 2026-12-25/);
+ assert.match(owner,/Destaque até 2026-12-25/);
  assert.doesNotMatch(owner,/noticewa|notice-remove|noticenew/);
  assert.match(view.noticeList([row],true),/notice-remove/);
- assert.doesNotMatch(view.noticeList([{...row,urgent_until:'2026-12-23'}]),/Urgente/);
+ assert.doesNotMatch(view.noticeList([{...row,urgent_until:'2026-12-23'}]),/Destaque até/);
 });
 test('fechamento encaminha para faturas sem passar pelo mural',()=>{
  const guide=source('roteiro.js');

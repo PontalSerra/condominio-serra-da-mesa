@@ -1,3 +1,7 @@
+## 0.3.134 · Melhoria 188 · Agendamento de avisos
+
+O campo publish_on é uma data civil em Brasília, independente do instante created_at. Valor nulo preserva avisos antigos. A restrição de leitura é cumulativa com as políticas de público. Minha área e as consultas de abertura também conferem o período. O fim inclusivo usa urgent_until e afeta o Início e o destaque de abertura. O mural mantém o conteúdo. Na virada do dia a interface atualiza os avisos sem fechar formulários. Se for preciso voltar à interface 0.3.133, manter o filtro e os dados no banco até resolver os agendamentos.
+
 ## 0.3.133 · Cadastro unificado de pessoas e lotes · Publicada em 27/12/2026
 
 Os identificadores de pessoa, grupo de cobrança, lote e casa independente permanecem separados. O número pesquisado é comparado com os lotes do grupo financeiro. O vínculo de consulta fica identificado na ficha e não dá titularidade. A resolução do mapa exige correspondência inequívoca com os dados autorizados da sessão. Os dados pessoais são consultados ao abrir a pessoa, sem ampliar a resposta pública do mapa. O estado de uso pelo ícone é restrito à administração técnica.

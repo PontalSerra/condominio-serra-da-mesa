@@ -1,3 +1,7 @@
+## 0.3.134 · Melhoria 188 · Agendamento de avisos
+
+Na base isolada, a migração foi reaplicada. Foram verificados acesso administrativo, dois destinatários distintos, aviso geral e selecionado, início futuro, período de um único dia, histórico, abertura, Minha área e rejeição do período invertido. O teste de navegador cobre a gravação, a reabertura e as duas viradas de data em Brasília, com seis larguras e três tamanhos de letra. A validação em aparelho físico é separada.
+
 ## 0.3.133 · Cadastro unificado de pessoas e lotes · Publicada em 27/12/2026
 
 A [validação final nº 81](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52172519917) passou com 520 testes, nenhum ignorado e nenhuma falha. No navegador, a demonstração usou dados fictícios em 320 e 390 px. A busca exata, a navegação da pessoa ao lote e ao resumo, a edição com prévia, a volta com filtro, a reabertura e a preservação de leituras e observações pendentes foram verificadas. No banco isolado foram testadas a reaplicação da migração, as permissões de consulta e a auditoria da alteração de lote.
