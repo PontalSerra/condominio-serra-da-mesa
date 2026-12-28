@@ -1,3 +1,7 @@
+## 0.3.136 · Melhoria 190 · Encargos por atraso · Em preparação
+
+Preparados cálculo por vencimento, histórico mensal do IPCA do IBGE, discriminação de encargos na fatura e simulação administrativa. A mesma posição por titular alimenta o Pix, a impressão consolidada, o recebimento, o recibo, os relatórios de saldo e os lembretes. A instalação inicia com a cobrança desligada.
+
 ## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 
 Faturas e Pix mostra somente faturas em aberto e confere os saldos novamente antes de gerar o documento. Ao selecionar duas ou mais competências, a impressão apresenta os meses, os vencimentos originais, os saldos e o total em uma folha A4. O PDF baixado ou compartilhado mantém as páginas individuais. O código Pix cabe na largura da tela do celular.

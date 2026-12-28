@@ -1,3 +1,7 @@
+## 0.3.136 · Melhoria 190 · Encargos por atraso · Em preparação
+
+A versão em produção continua separada desta proposta. Nenhuma cobrança foi ativada. Em Configurações → Encargos por atraso, a administração pode simular um pagamento sem gravá-lo. A publicação do código e a ativação financeira são decisões distintas. Antes de cobrar, confirmar em ata a transição, a base de 30 dias e a ordem de abatimento parcial. A enquete anterior não inclui o IPCA.
+
 ## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 
 Em Início → Faturas e Pix, a administração escolhe o responsável e as faturas com saldo em aberto. Em Preparar para imprimir ou enviar, a opção Imprimir fatura consolidada reúne os meses selecionados em uma página. Para imprimir com um único QR Code, usar Fatura e Pix. A consulta de faturas anteriores continua em Enviar faturas e no histórico do morador.

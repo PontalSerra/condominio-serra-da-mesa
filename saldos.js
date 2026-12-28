@@ -1,3 +1,4 @@
+import {lateTerms,accrue,allocateLate,chargedCents,lateSummary,chargeLines} from './encargos.js';
 import {competenceHtml} from './cobrancas-individuais.js';
 /* Razão reproduzível: valores em centavos; pagamentos originais e estornos imutáveis. */
 const cents=v=>Math.round((Number(v||0)+Number.EPSILON)*100);
@@ -26,6 +27,8 @@ export function visibleHistoricalInvoices(data,ownerId){
   .map(i=>({...i,period_id:historicalPeriod(i)}));
 }
 export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
+ const terms=lateTerms(data.late_fees);
+ if(terms&&until==='9999-12-31')until=terms.today;
  const owner=(data.owners||[]).find(o=>o.id===ownerId)||{},opening=cents(owner.opening_balance),entries=[],allocations=[];
  const imported=importedDebts(data,ownerId),historyBasis=new Map();
  const debtId=id=>imported.get(id)||id;
@@ -89,30 +92,35 @@ export function ownerLedger(data,ownerId,until='9999-12-31',upTo=null){
   const later=lastPeriod?entries.filter(e=>!e.opening&&e.period>lastPeriod):[];
   const targets=chosen.length?[...new Set([...chosen.filter(Boolean),...later])]:entries;
   for(const entry of targets){
-   const take=Math.min(left,Math.max(0,entry.originalCents-entry.paidCents));
+   if(left<=0)break;
+   accrue(entry,source.date,terms);
+   const take=Math.min(left,Math.max(0,chargedCents(entry)-entry.paidCents));
    if(take<=0)continue;
+   const parts=allocateLate(entry,take);
    entry.paidCents+=take;
-   if(entry.paidCents===entry.originalCents){
+   if(entry.paidCents===chargedCents(entry)){
     entry.paid_date=source.date||null;
     if(source.date)entry.settlement_payment_id=source.id;
    }
-   left-=take;allocations.push({payment_id:source.id,debt_id:entry.id,period:entry.period,amount:take/100});
+   left-=take;allocations.push({payment_id:source.id,debt_id:entry.id,period:entry.period,amount:take/100,...parts});
    if(left<=0)break;
   }
   creditCents+=left;
  }
  const rows=entries.map(e=>{
-  const settled=e.originalCents>0&&e.paidCents===e.originalCents;
+  accrue(e,until,terms);
+  const settled=e.originalCents>0&&e.paidCents===chargedCents(e);
   const fullyLinked=e.linkedCents===e.originalCents;
   const paidDate=settled&&(e.paid_date||(fullyLinked?e.linkedPaidDate:null))||null;
   const paymentId=settled&&(e.settlement_payment_id||(fullyLinked&&paidDate===e.linkedPaidDate?e.linkedPaymentId:null));
   return {id:e.id,period:e.period,label:e.label,due_date:e.due_date||null,opening:e.opening,
    historical:!!e.historical,paid_date:paidDate,pending:!!e.pending,
    ...(paymentId?{settlement_payment_id:paymentId}:{}),...(e.deferred?{deferred:e.deferred}:{}),
-   original:e.originalCents/100,paid:e.paidCents/100,remaining:(e.originalCents-e.paidCents)/100};
+   original:e.originalCents/100,paid:e.paidCents/100,remaining:(chargedCents(e)-e.paidCents)/100,...lateSummary(e)};
  });
  const total=key=>rows.reduce((n,r)=>n+cents(r[key]),0)/100;
- return {owner_id:ownerId,as_of:until,rows,allocations,original:total('original'),paid:total('paid'),outstanding:total('remaining'),credit:creditCents/100,balance:(rows.reduce((n,r)=>n+cents(r.remaining),0)-creditCents)/100,pending:rows.some(r=>r.pending)};
+ return {owner_id:ownerId,as_of:until,rows,allocations,original:total('original'),
+  ...(terms?{charged:rows.reduce((n,r)=>n+cents(r.charged??r.original),0)/100}:{}),paid:total('paid'),outstanding:total('remaining'),credit:creditCents/100,balance:(rows.reduce((n,r)=>n+cents(r.remaining),0)-creditCents)/100,pending:rows.some(r=>r.pending)};
 }
 // A apresentação lê as alocações do razão sem refazer a distribuição.
 function residentBalances(ledger,{h,brl,fmtDate},data){
@@ -138,7 +146,7 @@ function residentBalances(ledger,{h,brl,fmtDate},data){
   return `<article class="month-balance">
    <h3>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}</h3>
    ${r.historical?'<small>Histórico importado</small>':''}
-   <dl>${line('Cobrado',brl(r.original))}
+   <dl>${line('Cobrado',brl(r.original))}${chargeLines(r.late).map(([label,value])=>line(label,brl(value))).join('')}
    ${paid>0?line(r.remaining>0?'Pagamento parcial':'Pago',brl(paid/100)):''}
    ${credit?line('Crédito usado',brl(credit/100)):''}
    ${line(r.remaining?'Falta pagar':'Saldo',brl(r.remaining))}
@@ -148,7 +156,7 @@ function residentBalances(ledger,{h,brl,fmtDate},data){
   </article>`;
  }).join('');
  return `<div class="monthly-balances">${rows||'<p>Sem cobranças emitidas.</p>'}
-  ${rows?`<article class="month-balance"><h3>Totais</h3><dl>${line('Cobrado',brl(ledger.original))}${line([...parts.values()].some(p=>p.credit)?'Pagamentos e créditos usados':'Pago',brl(ledger.paid))}${line(ledger.outstanding?'Falta pagar':'Saldo',brl(ledger.outstanding))}</dl></article>`:''}
+  ${rows?`<article class="month-balance"><h3>Totais</h3><dl>${line('Cobrado',brl(ledger.charged??ledger.original))}${line([...parts.values()].some(p=>p.credit)?'Pagamentos e créditos usados':'Pago',brl(ledger.paid))}${line(ledger.outstanding?'Falta pagar':'Saldo',brl(ledger.outstanding))}</dl></article>`:''}
   ${ledger.credit?`<p>Crédito disponível <strong>${brl(ledger.credit)}</strong></p>`:''}
   ${ledger.credit&&ledger.outstanding?`<p>Saldo líquido <strong>${brl(ledger.balance)}</strong></p>`:''}
   ${ledger.pending?'<p class="note alert">O mês do saldo anterior ainda precisa ser conferido.</p>':''}</div>`;
@@ -156,7 +164,7 @@ function residentBalances(ledger,{h,brl,fmtDate},data){
 
 export function ledgerHtml(ledger,{h,brl,residentData,fmtDate=d=>d.split('-').reverse().join('/')},title='Saldos por mês'){
  if(residentData)return residentBalances(ledger,{h,brl,fmtDate},residentData);
- return `<section class="debt-ledger"><h3>${h(title)}</h3><p>O pagamento vai para as faturas indicadas. Sem indicação, o sistema começa pela dívida mais antiga.</p><div class="table-wrap"><table><thead><tr><th>Competência / origem</th><th>Cobrado</th><th>Pagamentos e créditos usados</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}${r.historical?'<small>Histórico importado</small>':''}${r.deferred?'<small>'+brl(r.deferred)+' transferidos para a próxima fatura</small>':''}</td><td class="amount">${brl(r.original)}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
+ return `<section class="debt-ledger"><h3>${h(title)}</h3><p>O pagamento vai para as faturas indicadas. Sem indicação, o sistema começa pela dívida mais antiga.</p><div class="table-wrap"><table><thead><tr><th>Competência / origem</th><th>Cobrado</th><th>Pagamentos e créditos usados</th><th>Saldo pendente</th><th>Data da quitação</th></tr></thead><tbody>${ledger.rows.map(r=>`<tr><td>${r.period?competenceHtml(r.period,r.due_date,{h}):h(r.label)}${r.historical?'<small>Histórico importado</small>':''}${r.deferred?'<small>'+brl(r.deferred)+' transferidos para a próxima fatura</small>':''}</td><td class="amount">${brl(r.charged??r.original)}${r.late?'<small>Inclui '+brl(r.late.total)+' de encargos</small>':''}</td><td class="amount">${brl(r.paid)}</td><td class="amount">${brl(r.remaining)}</td><td>${r.paid_date?h(fmtDate(r.paid_date)):r.remaining>0||r.original===0?'—':'Não informada'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cobranças emitidas.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${brl(ledger.charged??ledger.original)}</th><th>${brl(ledger.paid)}</th><th>${brl(ledger.outstanding)}</th><td></td></tr></tfoot></table></div><p>Crédito disponível: <strong>${brl(ledger.credit)}</strong> · Saldo líquido: <strong>${brl(ledger.balance)}</strong></p>${ledger.pending?'<p class="note alert">O saldo anterior não foi individualizado por mês. Nenhuma competência foi presumida.</p>':''}</section>`;
 }
 
 // Uma fatura carimbada é quitada integralmente, sem saldo transferido nem retificação.

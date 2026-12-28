@@ -1,3 +1,11 @@
+## 0.3.136 · Melhoria 190 · Encargos por atraso · Em preparação
+
+Primeiro vencimento em 20/01/2027, competência dezembro de 2026. Saldos antigos identificados ou com origem histórica conferida têm o mesmo prazo de regularização. Manter os vencimentos originais, sem cobrar dias anteriores a 21/01/2027. Para as demais faturas usar o dia seguinte ao vencimento efetivamente registrado. Preservar fins de semana já ajustados e parcelas pagas. Saldo sem origem conferida fica pendente de revisão.
+
+A multa única de 2% recai sobre o principal pendente no início do atraso. Juros simples de 1% ao mês sobre o principal por intervalo até a data do depósito, com mês comercial de 30 dias. O IPCA usa a variação nacional mensal vezes a fração de dias em atraso sobre os dias civis daquele mês. Acumular os fatores mensais, inclusive índices negativos, sem juros sobre juros. Arredondar por rubrica em centavos. A baixa parcial liquida os encargos vencidos e depois o principal. Índice ainda não disponível na baixa alcança só o principal remanescente. Uma quitação não é reaberta por índices posteriores. Preservar a data do pagamento ao registrar um depósito antigo e o tratamento de cancelamentos do razão.
+
+A base de 30 dias e a prioridade dos encargos na baixa parcial são critérios propostos para validação. A implantação exige tratar expressamente a regra de transição em relação à minuta do art. 37.
+
 ## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 
 A consolidação em Faturas e Pix vale apenas para a impressão de múltiplas faturas em aberto de um único responsável. A soma considera os saldos remanescentes das competências selecionadas, em centavos. A impressão conserva os vencimentos, os lançamentos e os vínculos de baixa originais. Emitir ou imprimir o documento não quita dívidas. Faturas pagas e recibos continuam disponíveis para consulta fora do seletor de cobrança.

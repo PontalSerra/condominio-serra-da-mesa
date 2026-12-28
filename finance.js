@@ -76,7 +76,7 @@ export function fee(data, owner, ym) {
   return money(total(lots.map(l => validNumber(l.monthly_fee) ? l.monthly_fee : l.independent ? 0 : l.built ? 75 : 35)));
 }
 export function balance(data, ownerId, upTo = null, until = null) {
-  if(data.invoice_deferrals?.length||data.historical_invoices?.length||data.historical_payment_links?.length||(data.payments||[]).some(p=>p.debt_targets?.length))return ownerLedger(data,ownerId,until||'9999-12-31',upTo).balance;
+  if(data.late_fees?.enabled||data.invoice_deferrals?.length||data.historical_invoices?.length||data.historical_payment_links?.length||(data.payments||[]).some(p=>p.debt_targets?.length))return ownerLedger(data,ownerId,until||'9999-12-31',upTo).balance;
   const owner = data.owners.find(o => o.id === ownerId);
   const charges = total(data.invoices.filter(i => i.owner_id === ownerId && (!upTo || i.period_id <= upTo)).map(i => i.current_amount));
   const payments = total(paymentMovements(data).filter(p => p.owner_id === ownerId && (!until || p.paid_at <= until)).map(p => p.amount));
