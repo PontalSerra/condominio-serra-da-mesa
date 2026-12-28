@@ -1,8 +1,8 @@
-## 0.3.136 · Melhoria 190 · Encargos por atraso · Em preparação
+## 0.3.136 · Melhoria 190 · Encargos por atraso · Publicada em 28/12/2026
 
-Validação local em 28/12/2026 com dados fictícios. Passaram 536 testes, a conferência de sintaxe e a compilação isolada. A bateria inclui migração reaplicada em PostgreSQL local, permissões, respostas simuladas do IBGE, atraso de divulgação, pagamentos em dia e atrasados, parcial, crédito, estorno, histórico, fim de semana, deflação, fevereiro bissexto, Pix e documento consolidado. O teste do lembrete isolado passou em seis cenários.
+Passaram 536 testes na preparação, o conjunto direcionado de 25 testes após ajuste do SIDRA, seis cenários de lembretes e a [validação final do GitHub](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52277400799). Banco local com migração repetida, perfis de acesso, data de início, juros, correção, créditos, pagamento parcial, estorno, histórico, fim de semana, deflação e fevereiro bissexto. Em Chromium, simulação administrativa de 320 a 1280 px e três tamanhos de texto, visualização individual, demonstrativo e valor codificado no Pix.
 
-Em Chromium, a simulação administrativa foi verificada de 320 a 1280 px com três tamanhos de texto. Conferidos também a visualização individual e o valor codificado no Pix de demonstração. Exemplo de R$ 100 vencidos em 20/01/2027, sem acréscimos até essa data, R$ 102,03 no dia 21 e R$ 103,11 em 19/02 com índice fictício de 0,31% para 11 dos 31 dias de janeiro. Pendem a coleta externa real, o agendamento em ambiente de homologação e os testes em aparelhos físicos. Sem alteração de dados financeiros ou disparo de mensagens.
+Após publicação, foram verificadas 23 respostas de arquivos e cache, os resumos do instalador, a simulação administrativa e o Pix de exemplo com os arquivos oficiais em ambiente isolado. Coleta real pelo SIDRA para outubro e novembro de 2026 conferida com a série 433 do Banco Central. A consulta sem índice retornou só o cabeçalho. Confirmadas a programação, as permissões e a ausência de índices fictícios na base. Ainda não há índice de janeiro de 2027 nem verificação em aparelhos físicos.
 
 ## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 

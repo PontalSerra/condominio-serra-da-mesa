@@ -1,6 +1,6 @@
-## 0.3.136 · Melhoria 190 · Encargos por atraso · Em preparação
+## 0.3.136 · Melhoria 190 · Encargos por atraso · Publicada em 28/12/2026
 
-A versão em produção continua separada desta proposta. Nenhuma cobrança foi ativada. Em Configurações → Encargos por atraso, a administração pode simular um pagamento sem gravá-lo. A publicação do código e a ativação financeira são decisões distintas. Antes de cobrar, confirmar em ata a transição, a base de 30 dias e a ordem de abatimento parcial. A enquete anterior não inclui o IPCA.
+A [revisão 49](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/49) foi publicada no [GitHub Pages](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52277697601). Confirmados no banco o agendamento para 21/01/2027 e a ausência de encargos antes dessa data. A administração encontra a simulação em Configurações → Encargos por atraso. Os índices serão buscados pelo SIDRA a partir de fevereiro, começando por janeiro. A autorização administrativa para a programação foi informada em 28/12/2026. O registro técnico não certifica uma assembleia.
 
 ## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 

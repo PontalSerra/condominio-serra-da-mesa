@@ -1,6 +1,6 @@
-## 0.3.136 · Melhoria 190 · Encargos por atraso · Em preparação
+## 0.3.136 · Melhoria 190 · Encargos por atraso · Publicada em 28/12/2026
 
-Preparados cálculo por vencimento, histórico mensal do IPCA do IBGE, discriminação de encargos na fatura e simulação administrativa. A mesma posição por titular alimenta o Pix, a impressão consolidada, o recebimento, o recibo, os relatórios de saldo e os lembretes. A instalação inicia com a cobrança desligada.
+A versão 0.3.136 reúne cálculo por vencimento, simulação administrativa, demonstrativo na fatura, Pix, impressão, recebimentos, recibos, relatórios de saldo e lembretes. Programados os encargos a partir de 21/01/2027 para o saldo de dezembro de 2026 e saldos anteriores. O sistema preserva as datas originais e aplica os vencimentos individuais nas competências posteriores.
 
 ## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 
