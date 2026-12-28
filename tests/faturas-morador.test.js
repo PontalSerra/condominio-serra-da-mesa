@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source=await readFile(new URL('../app.js',import.meta.url),'utf8');
-const portal=source.slice(source.indexOf('function portalInvoices()'),source.indexOf('function divisorAgua'));
+const portal=source.slice(source.indexOf('function dateChoice('),source.indexOf('function readPayOn('))+source.slice(source.indexOf('function portalInvoices()'),source.indexOf('function divisorAgua'));
 function render(debts=[],credit=0,outstanding=0){
  const context={archivePanel,groupKey,ownLots:()=>[{number:'90'},{number:'91'}],currentOwnerId:'teste',store:{},DEMO:false,todayISO:()=>'',ownerLedger:()=>({rows:[],credit,outstanding}),
   openDebts:()=>debts,brl:n=>'R$ '+n.toFixed(2),h:String,competenceHtml:()=>'Mês',ledgerHtml:()=>'Extrato',

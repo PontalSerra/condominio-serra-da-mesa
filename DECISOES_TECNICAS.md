@@ -1,3 +1,9 @@
+## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
+
+O razão reproduz pagamentos, créditos e estornos em centavos. O acerto usa a diferença entre valores apurados e itens já faturados, por responsável, dívida, baixa e rubrica. Suportar a versão anterior para leitura e implantar os dois serviços de lembretes com a versão nova antes de mudar a regra para 2. A migração 20261228140000 preserva a programação, inclui a regra na conferência fiscal e valida os vínculos antes da emissão. A data prevista da solicitação não é usada como prova. O ID bancário opcional fica em tabela privada com unicidade e operação atômica administrativa.
+
+Em caso de falha, preservar todas as faturas, comprovantes e vínculos. Antes da primeira incidência, restaurar em conjunto as funções anteriores do banco, serviços e pacote da interface. Após emissão com encargos, manter o leitor da regra 2 e fazer correção adiante, sem apagar itens ou movimentos. Não restaurar só a interface antiga com a regra 2 ativa.
+
 ## 0.3.136 · Melhoria 190 · Encargos por atraso · Publicada em 28/12/2026
 
 A migração encargos_190_ipca_sidra instalou a regra restrita, a série e a verificação da data do Pix. A configuração administrativa está programada para o primeiro dia de atraso em Brasília. A RPC pontal_late_terms fornece a regra e a série para consulta, sem permissão de escrita pelos perfis do aplicativo. O razão avança até cada baixa e até a consulta, mantendo o principal registrado. Os lembretes usam o mesmo cálculo, mantendo os controles de remetente.

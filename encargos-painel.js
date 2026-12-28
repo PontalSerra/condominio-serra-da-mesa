@@ -8,7 +8,7 @@ export function latePanel(terms,{h,fmtDate}){
     terms?.scheduled?'<span class="pill">Programada para 21/01/2027</span>':'<span class="pill">Cobrança desativada</span>')+
   '<p>A fatura de dezembro de 2026 e os saldos anteriores ficam sem acréscimos até 20/01/2027. Nos meses seguintes, vale o vencimento de cada fatura.</p>'+
   '<p>Sobre o saldo vencido, multa única de 2%, juros de 1% ao mês por dia de atraso e IPCA proporcional aos dias de cada mês.</p>'+
-  '<p>Os pagamentos parciais abatem os encargos vencidos e depois o principal. A correção de uma parcela paga fica encerrada na data do pagamento.</p>'+
+  '<p>Escolha a data prevista no Pix ou no PDF. O depósito confirmado abate primeiro o principal. Encargos não pagos seguem para a próxima fatura, sem nova multa sobre eles. Só o principal restante continua gerando juros e correção.</p>'+
   (terms?.sync==='failed'?'<p class="note alert" role="alert">A consulta do IPCA falhou. Confira a série no IBGE antes de emitir cobranças em atraso.</p>':'')+
   (last?'<details><summary>IPCA do IBGE até '+h(last.month.split('-').reverse().join('/'))+'</summary>'+
    rates.map(r=>'<p>'+h(r.month.split('-').reverse().join('/'))+' · '+(r.bp/100).toFixed(2).replace('.',',')+'% · disponível desde '+h(fmtDate(r.available_on))+'</p>').join('')+'</details>':

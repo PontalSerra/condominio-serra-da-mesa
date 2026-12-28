@@ -1,3 +1,11 @@
+## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
+
+A regra 2 substitui a ordem de abatimento da 0.3.136. Vale a data do crédito efetivo em Brasília. A escolha da data futura só simula o saldo da via impressa ou do Pix. Não prorroga o vencimento e não há índice estimado. Usar a série conhecida na data de pagamento, sem reabrir parcela paga. Manter a multa única de 2%, juros simples de 1% ao mês comercial e a fração mensal do IPCA sobre o principal em atraso, respeitando o início em 21/01/2027.
+
+O depósito abate o principal antes dos encargos novos. Em Pix consolidado, reservar o valor nominal das outras competências indicadas. Se houver pagamento parcial, cobrar na próxima fatura apenas os acréscimos apurados até o depósito e não cobertos por ele. Somente o principal que restou continua gerando encargos. Sem depósito, manter o débito original atualizado. Pix a maior segue a regra de créditos. O recebimento com encargos transferidos gera recibo com ressalva, sem carimbo de quitação integral.
+
+No próximo fechamento automático ou manual, incluir uma linha por rubrica, com as competências de origem, antes do arredondamento mensal. Preservar os centavos adiados. Não calcular mora em cascata sobre encargos anteriores. Não reabrir fatura emitida para adicionar encargos. Cancelamento após o fechamento gera diferença compensatória no próximo documento. Se o crédito superar o valor da fatura, interromper para conferência. A autorização técnica não substitui eventual ata ou convenção aplicável.
+
 ## 0.3.136 · Melhoria 190 · Encargos por atraso · Publicada em 28/12/2026
 
 O primeiro vencimento é 20/01/2027 para a competência dezembro de 2026. Saldos antigos identificados ou com origem histórica conferida têm o mesmo prazo de regularização. Manter vencimentos originais, sem cobrar dias anteriores a 21/01/2027. Nas faturas seguintes usar o dia posterior ao vencimento efetivo. Preservar fins de semana já ajustados e parcelas pagas. Saldo sem origem conferida fica pendente de revisão.

@@ -10,7 +10,7 @@ import {consolidatedInvoiceData,makeInvoicePdf} from '../invoice-export.js';
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n).replace(/\s/g,' ');
 const fmtDate=d=>d.split('-').reverse().join('/');
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
-const source=app.slice(app.indexOf('function openAssistedInvoices('),app.indexOf('function dashboard('));
+const source=app.slice(app.indexOf('function dateChoice('),app.indexOf('function openAdminBills('))+app.slice(app.indexOf('function openAssistedInvoices('),app.indexOf('function dashboard('));
 const todayISO=()=>'2026-12-28';
 
 test('189 · a impressão usa os saldos conferidos e preserva a ordem original do Pix',()=>{
@@ -49,7 +49,7 @@ test('189 · quitada antes de preparar, baixa parcial ou retificação durante a
   const context={assertAdmin:()=>{},adminAllowed:()=>true,registrationGate:false,collectorScreen:false,remoteUser:{id:'test'},
    DEMO:false,navigator:{onLine:true},store,todayISO,validMonth,invoiceStatus,competenceHtml,h:String,brl,fmtDate,
    $:s=>({'#assist-bills':host,'#assist-owner':owner,'#assist-format':{value:mode}})[s],
-   invoiceRecord:()=>store.invoices[0],selectedPayment,
+   invoiceRecord:()=>store.invoices[0],selectedPayment,ownerLedger,selectableDebts,revising:()=>revising,
    openDebts:id=>revising?[]:selectableDebts(store,id,ownerLedger(store,id,todayISO())),
    load:async()=>{if(change==='revision')revising=true;else store.payments.push(payment);return true;},
    requestPix:()=>assert.fail('Pix indevido'),billForExport:()=>assert.fail('PDF indevido')};

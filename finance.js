@@ -1,5 +1,5 @@
 import {manualCalculation,sheetItemLabel,monthlyRounding} from './manual.js';
-import {paymentMovements,ownerLedger} from './saldos.js';
+import {paymentMovements,ownerLedger,nextFeeItems} from './saldos.js';
 /* Cálculos determinísticos. Não acessa navegador, rede ou banco. */
 import {effectiveRule,calculateAllocations,allocationDetail} from "./rateios.js";
 export const validNumber = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
@@ -184,6 +184,8 @@ export function calculate(data, p) {
       ...extraShares.map(({expense:e,weights:w,shares})=>item('expense:'+e.id,e.title,shares[o.id],`${e.mode==='installments'?'Parcela do total':'Valor mensal'}; ${e.start_period} a ${e.end_period}; critério ${e.scope}; ${w[o.id]||0} de ${total(Object.values(w))} cota(s); ${Object.values(w).filter(x=>x>0).length} participante(s)`)),
       item('legacyExtra','Despesa extraordinária do período',legacyExtra[o.id],`Critério ${p.extra_scope}`),
       item('solar','Energia solar — cobrança mensal legada',solar,'Uma cota por responsável participante, independentemente do número de lotes')];
+    if(lots[o.id].length)items.push(...nextFeeItems(data,p.id,o.id));
+    if(total(items.map(i=>i.amount))<0)errors.push('Confira o crédito por estorno antes de fechar a fatura de '+o.name+'.');
     if(data.roundMonthlyInvoices && lots[o.id].length)monthlyRounding(data,p.id,o.id,items);
     return {owner:o,lots:lots[o.id],row,energyKwh:energies[o.id],waterM3:waters[o.id],items,total:money(total(items.map(i=>i.amount))),missing:missing.includes(o.id)};
   });

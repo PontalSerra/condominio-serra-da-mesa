@@ -26,11 +26,16 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.clock.setFixedTime(new Date('2027-02-19T16:00:00Z'));
  await page.route('**/app.js',async route=>route.fulfill({contentType:'text/javascript',body:(await readFile(new URL('app.js',root),'utf8'))+`
+ window.testAdminDate=()=>{openAdminBills();const box=document.querySelector('#assist-owner');box.value=currentOwnerId;renderAssistedBills();};
+ window.testOldPix=()=>{
+ store.payments=[{id:'pg',owner_id:currentOwnerId,paid_at:'2027-01-30',amount:100,method:'pix',debt_targets:['d']}];
+ hideModal();render();
+ };
  window.test190=(person,target,enabled)=>{
  hideModal();role=person;active=target;currentOwnerId=store.owners[0].id;
- store.late_fees={enabled:enabled===true,scheduled:enabled==='scheduled',today:'2027-02-19',version:1,rates:[{month:'2027-01',bp:31,available_on:'2027-02-10'}]};
+ store.late_fees={enabled:enabled===true,scheduled:enabled==='scheduled',today:'2027-02-19',version:2,rates:[{month:'2027-01',bp:31,available_on:'2027-02-10'}]};
  store.invoices=[{id:'d',period_id:'2026-12',owner_id:currentOwnerId,current_amount:100,due_date:'2027-01-20',items:[{label:'Taxa ordinária',amount:100,code:'fee'}],snapshot:{owner_name:'Exemplo',lot_numbers:['4']}}];
- store.payments=[];store.payment_config=[{pix_enabled:true,pix_name:'TESTE',pix_key:'teste@example.invalid',pix_city:'TESTE'}];
+ store.payments=[];store.owners[0].opening_balance=0;store.owners[0].opening_balance_reviewed=true;store.payment_config=[{pix_enabled:true,pix_name:'TESTE',pix_key:'teste@example.invalid',pix_city:'TESTE'}];
  render();
  };`}));
  await page.goto(origin+'/');await page.waitForFunction(()=>window.test190&&document.querySelector('.shell'));
@@ -56,13 +61,45 @@ try{
  await page.evaluate(()=>test190('owner','faturas',true));
  assert.equal(await page.locator('#encargos-atraso').count(),0);
  assert.match(await page.locator('#select-payment-form').innerText(),/103,11/);
+ const date=page.locator('#select-payment-form [data-pay-on]');
+ await date.fill('2027-02-25');
+ await date.dispatchEvent('change');
+ assert.match(await page.locator('#select-payment-form output').innerText(),/103,31/);
  await page.locator('[data-action="invoice"][data-id="d"]').first().click();
  const bill=page.locator('#fatura-impressao');
  const txt=await bill.innerText();assert.match(txt,/Multa única/);assert.match(txt,/103,11/);assert.match(txt,/IPCA/);
  assert(await bill.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'fatura');
+ const modalDate=page.locator('.invoice-action [data-pay-on]');
+ await modalDate.fill('2027-02-25');
+ await modalDate.dispatchEvent('change');
+ assert.match(await bill.innerText(),/103,31/);
+ for(const width of [320,360,390,430,768,1280]){
+  await page.setViewportSize({width,height:844});
+  for(const size of ['','grande','maior']){
+   await page.evaluate(size=>document.documentElement.dataset.texto=size,size);
+   assert(await page.locator('.invoice-action').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'data '+width+' '+size);
+  }
+ }
+ await page.setViewportSize({width:390,height:844});
+ const got=page.waitForEvent('download');
+ await page.locator('[data-action="printinvoice"]').first().click();
+ const download=await got;
+ const bytes=await readFile(await download.path());
+ assert.match(bytes.toString('latin1'),/\/Count 1\b/);
+ if(process.env.PONTAL_TEST_PDF)await download.saveAs(process.env.PONTAL_TEST_PDF);
  await page.locator('[data-action="paydebt"]').first().click();
  await page.locator('#pix-qrcode').waitFor();
- assert.match(await page.locator('.pixtext').textContent(),/5406103.11/);
+ assert.match(await page.locator('.pixtext').textContent(),/5406103.31/);
+ await page.evaluate(()=>testOldPix());
+ assert.match(await page.locator('.shell').innerText(),/2,33/);
+ assert.equal(await page.locator('#select-payment-form').count(),0);
+ await page.evaluate(()=>{test190('admin','ajustes',true);testAdminDate()});
+ const assistance=page.locator('#assist-bills [data-pay-on]');
+ await assistance.fill('2027-02-25');await assistance.dispatchEvent('change');
+ assert.match(await page.locator('[data-quote-total]').last().innerText(),/103,31/);
+ await page.locator('[data-action="assist-prepare"]').click();
+ await page.locator('.pixtext').waitFor({state:'attached'});
+ assert.match(await page.locator('.pixtext').textContent(),/5406103.31/);
  assert.deepEqual(errors,[]);
- console.log('190 · simulação, tela administrativa, morador, detalhamento e Pix no navegador OK');
+ console.log('191 · datas, PDF, tela administrativa, morador, acerto e Pix no navegador OK');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

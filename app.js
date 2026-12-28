@@ -43,7 +43,7 @@ import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
 import {matchesReceiptMonth,receiptSummary,proofField,validateProof,saveBankProof,mountBankProof,fetchReceiptContext,paymentAllocationPreview} from './recebimentos.js';
-import {ownerLedger,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices,invoiceHasPaidStamp,paymentReceiptInvoices} from './saldos.js';
+import {ownerLedger,paymentQuote,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices,invoiceHasPaidStamp,paymentReceiptInvoices} from './saldos.js';
 import {competenceHtml,competenceText,dueParts,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
 import {addressForm,addressFromForm,addressErrors,bindAddress} from './endereco.js';
@@ -71,7 +71,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.136';
+const VERSION='0.3.137';
 let receiptOwnerFilter='',showReceiptReversals=false,receiptPaidMonth='',receiptBillMonth='';
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -938,6 +938,63 @@ function refreshInvoiceLookup(){
  results.innerHTML=archivePanel();
  mountDocumentaryInvoices(results.querySelector('[data-archive]'),lots,{all:!group,month:month==='2025'?'':month,table:month!=='2025'});
 }
+// Prévia descartável. A data jamais muda o vencimento ou registra uma baixa.
+function dateChoice(){
+ const policy=store.late_fees;
+ if(policy?.version!==2||!(policy.enabled||policy.scheduled))return '';
+ const d=todayISO();
+ return '<div class="field no-print" style="min-width:0;max-width:100%;width:100%">'+
+  '<label>Data prevista do pagamento<input type="date" required data-pay-on min="'+d+'" value="'+d+'" style="box-sizing:border-box;width:100%;min-width:0"></label>'+
+  '<small>O vencimento continua o mesmo. O Pix e o PDF usam a data escolhida. A diferença será acertada pelo depósito confirmado.</small>'+
+  '<strong data-quote-total aria-live="polite"></strong></div>';
+}
+function readPayOn(root){
+ const el=root?.querySelector?.('[data-pay-on]');
+ if(el&&(!el.value||!el.checkValidity()))throw Error('Escolha a data de hoje ou uma data futura.');
+ return el?.value||todayISO();
+}
+function quoteContext(ownerId,day){
+ const ledger=store.late_fees?.version===2?paymentQuote(store,ownerId,day):ownerLedger(store,ownerId,todayISO());
+ return {data:store,ledger,isRevising:revising,day};
+}
+function quotedDebts(ownerId,day){
+ return selectableDebts(store,ownerId,quoteContext(ownerId,day).ledger).filter(d=>d.historical||!revising(d.period));
+}
+function quoteNote(selection){
+ return 'Valor para '+fmtDate(selection.payOn||todayISO())+'. Diferenças pela data e pelo valor recebidos serão ajustadas na próxima fatura. Se já pagou, não pague de novo.';
+}
+function quoteBreakdown(selection){
+ const fees=round(selection.lines.reduce((n,x)=>n+(x.late?.fees_due||0),0));
+ return 'Total de '+brl(selection.amount)+(fees?' · inclui '+brl(fees)+' de encargos em aberto':'');
+}
+function updateDatedBill(el){
+ const host=el.closest('#assist-bills')||el.closest('[role="dialog"]');
+ const date=host?.querySelector('[data-pay-on]');
+ if(!date)return;
+ const output=host.querySelector('[data-quote-total]');
+ try{
+  const day=readPayOn(host);
+  if(host.id==='assist-bills'){
+   const ids=[...host.querySelectorAll('[name=assist-id]:checked')].map(x=>x.value);
+   output.textContent=ids.length?quoteBreakdown(selectedPayment(quotedDebts($('#assist-owner').value,day),ids)):'';
+   return;
+  }
+  const pdf=host.querySelector('[data-action=printinvoice]');
+  if(!pdf)return;
+  host.querySelector('[data-invoice-pdf-actions]')?.remove();
+  const id=pdf.dataset.id,invoice=invoiceRecord(id);
+  const context=quoteContext(invoice.owner_id,day);
+  const r=context.ledger.rows.find(x=>x.id===id);
+  if(!r?.remaining)return;
+  const text='Gerar Pix de '+brl(r.remaining);
+  const action=host.querySelector('[data-action=paydebt]');
+  if(action)action.textContent=text;
+  host.querySelector('[data-bill-amount]').textContent='Saldo para '+fmtDate(day)+' · '+brl(r.remaining);
+  host.querySelector('.bill').replaceWith(billForExport(invoice,id.startsWith('history:'),context));
+  output.textContent='';
+ }catch(error){output.textContent=error.message;}
+}
+
 function openAdminBills(){
  assertAdmin();
  showModal('Faturas e Pix',`<div class="field"><label for="assist-owner">Escolha o responsável pelo nome ou lote</label><select id="assist-owner"><option value="">Selecione o responsável</option>${orderedOwners().map(o=>`<option value="${h(o.id)}">${h(o.name)} · ${h(ownLots(o.id).map(l=>l.number).join(' / ')||'Sem lote')}</option>`).join('')}</select></div><div id="assist-bills"></div>`,true);
@@ -953,7 +1010,7 @@ function renderAssistedBills(){
  const invoices=ownerId?openAssistedInvoices(ownerId):[];
  host.innerHTML=!ownerId?'':!invoices.length?'<p role="status">Nenhuma fatura em aberto para este responsável.</p>':`<fieldset><legend>Escolha uma ou mais faturas em aberto</legend>${invoices.map(row=>{
   return `<label class="open-invoice"><input type="checkbox" name="assist-id" value="${h(row.id)}" ${invoices.length===1?'checked':''}><span>${competenceHtml(row.period,row.due_date,{h})}${invoiceStatus(row,{h,fmtDate,today:todayISO()})}Saldo: <b>${brl(row.remaining)}</b></span></label>`;
- }).join('')}</fieldset><label class="field">O que o morador pediu?<select id="assist-format"><option value="both">Fatura e Pix</option><option value="invoice">Só a fatura</option><option value="pix">Só o código Pix</option></select></label><button class="btn primary" data-action="assist-prepare">Preparar para imprimir ou enviar</button>`;
+ }).join('')}</fieldset>${dateChoice()}<label class="field">O que o morador pediu?<select id="assist-format"><option value="both">Fatura e Pix</option><option value="invoice">Só a fatura</option><option value="pix">Só o código Pix</option></select></label><button class="btn primary" data-action="assist-prepare">Preparar para imprimir ou enviar</button>`;
 }
 async function prepareAssistedBills(button){
  assertAdmin();
@@ -963,10 +1020,10 @@ async function prepareAssistedBills(button){
  const ownerId=ownerSelect.value,mode=$('#assist-format').value;
  const ids=[...host.querySelectorAll('[name="assist-id"]:checked')].map(input=>input.value);
  if(!ids.length)throw Error('Escolha pelo menos uma fatura.');
- const withPix=mode!=='invoice';
+ const withPix=mode!=='invoice',day=readPayOn(host);
  ownerSelect.disabled=true;host.inert=true;
  try{
-  const before=selectedPayment(openAssistedInvoices(ownerId),ids);
+  const before=selectedPayment(quotedDebts(ownerId,day),ids);
   if(!DEMO){
    if(!navigator.onLine)throw Error('Conecte-se à internet para conferir as faturas.');
    if(await load()===false)return;
@@ -976,21 +1033,23 @@ async function prepareAssistedBills(button){
   if(collectorScreen)throw Error('Abra a área administrativa para continuar.');
   const owner=store.owners.find(o=>o.id===ownerId),invoices=ids.map(id=>invoiceRecord(id));
   if(!owner||invoices.some(i=>!i||i.owner_id!==ownerId))throw Error('A seleção mudou. Escolha novamente as faturas deste responsável.');
-  const selection=selectedPayment(openAssistedInvoices(ownerId),ids);
+  const selection=selectedPayment(quotedDebts(ownerId,day),ids);
   if(selection.lines.some((line,i)=>line.amount!==before.lines[i].amount))throw Error('O saldo mudou. Confira os valores e selecione as faturas novamente.');
+  selection.payOn=day;
+  const context=quoteContext(ownerId,day);
   let pix,matrix;
   if(withPix){
    if(owner.opening_balance_reviewed===false)throw Error('Confira o saldo de abertura deste responsável antes de gerar Pix.');
    if(!window.QRCode?.create)throw Error('Atualize o aplicativo para carregar o QR Code.');
    const {code,reference}=await requestPix(ownerId,selection);
-   pix={code,reference:'Identificação: '+reference,amount:brl(selection.amount),note:'Saldo consultado em '+fmtDate(todayISO())+'. Se já pagou, não pague novamente.'};
+   pix={code,reference:'Identificação: '+reference,amount:brl(selection.amount),note:quoteNote(selection)};
    matrix=window.QRCode.create(code,{errorCorrectionLevel:'M'}).modules;
   }
   if(!sameAdmin())return;
   const pages=[];
   if(mode!=='pix')for(const [i,invoice] of invoices.entries()){
    const embed=withPix&&ids.length===1;
-   pages.push({data:await pdfInvoiceData(billForExport(invoice,ids[i].startsWith('history:')),invoice,embed?pix:null),matrix:embed?matrix:null});
+   pages.push({data:await pdfInvoiceData(billForExport(invoice,ids[i].startsWith('history:'),context),invoice,embed?pix:null,context),matrix:embed?matrix:null});
   }
   if(!sameAdmin())return;
   if(withPix&&(mode==='pix'||ids.length>1))pages.push({data:{
@@ -1013,6 +1072,7 @@ async function prepareAssistedBills(button){
   showModal(title,`${documentBrand}<div class="payment-selection">
    <p><b>${h(owner.name)}</b><br>${h(months)}</p>
    ${pix?`<p>Valor do Pix <b>${brl(selection.amount)}</b></p>`:''}
+   <p>${h(quoteNote(selection))}</p>
    ${print?'<p>A impressão reúne os meses em uma página. Ao baixar ou enviar o PDF, cada mês fica em uma página separada.</p>':''}
    <div id="assist-output"></div>
    ${pix?`<details${mode==='pix'?' open':''}><summary>Ver código Pix</summary><p class="pixtext">${h(pix.code)}</p></details>
@@ -1674,19 +1734,19 @@ function portalHome(){
  const o=store.owners.find(x=>x.id===currentOwnerId);
  if(!o)return claimHtml(remoteUser?.email,h);
  const invoices=allOwnerInvoices(o.id),debts=openDebts(o.id);
- const balance=ownerLedger(store,o.id,todayISO()).balance;
+ const {balance,nextFees}=ownerLedger(store,o.id,todayISO());
  const review=o.opening_balance_reviewed===false||invoices.some(i=>!i.historical&&revising(i.period_id));
  const single=debts.length===1?debts[0]:null;
- const settled=!review&&!debts.length&&balance===0&&invoices.length>0;
+ const settled=!review&&!debts.length&&!nextFees&&balance===0&&invoices.length>0;
  const hasReceipts=hasOwnerReceipt(o.id);
- const showReceipts=hasReceipts&&!review&&!debts.length&&balance<=0;
+ const showReceipts=hasReceipts&&!review&&!debts.length&&!nextFees&&balance<=0;
  const now=todayISO();
  const due=debts.filter(row=>row.due_date&&!row.pending).map(row=>row.due_date).sort();
  const late=due.filter(date=>date<now).length,expires=due.filter(date=>date===now).length;
  const badge=!review&&debts.length?(late?`<span class="bill-late">${late>1?late+' em atraso':'Em atraso'}</span>`:
   expires?`<span class="bill-today">${expires>1?expires+' vencem hoje':'Vence hoje'}</span>`:'<span>Em aberto</span>'):'';
  const directInvoice=single?.id&&!single.opening&&!review;
- const title=review?'Em conferência':single?.period?'Fatura de '+labelMonth(single.period):debts.length||balance>0?'Saldo em aberto':balance<0?'Crédito disponível':settled?'Tudo em dia':'Aguardando a primeira fatura';
+ const title=review?'Em conferência':single?.period?'Fatura de '+labelMonth(single.period):debts.length||balance>0?'Saldo em aberto':balance<0?'Crédito disponível':nextFees?'Ajuste na próxima fatura':settled?'Tudo em dia':'Aguardando a primeira fatura';
  const total=single?.remaining??Math.abs(balance);
  const first=referenceName(o,remoteUser?.id,memberCard?.full_name).trim().split(/\s+/)[0];
  const name=first===first.toLocaleUpperCase('pt-BR')?first.charAt(0)+first.slice(1).toLocaleLowerCase('pt-BR'):first;
@@ -1696,6 +1756,7 @@ function portalHome(){
  return `<header class="resident-cover"><div><b><img src="assets/icon-192.png" alt="">Pontal da Serra</b>${sizeControl()}</div><h1>Olá, ${h(name)}!</h1><div class="resident-map-line"><strong><small class="resident-link-role">${h(residentRelationship(o))} · </small>${lots.length>1?'Lotes':'Lote'} ${h(lots.join(' e ')||'—')}</strong><button class="btn outline" type="button" data-action="nav" data-id="mapalotes">Mapa dos lotes</button></div>${myRanch?.name?`<p>${h(/^rancho(?:\s|$)/i.test(myRanch.name.trim())?myRanch.name.trim():'Rancho '+myRanch.name.trim())}</p>`:''}</header>
  <div class="resident-stack"><button type="button" class="btn outline" data-resume-install data-action="installapp" ${pendingSetup()?'':'hidden'}>Retomar instalação do Pontal</button>${!workingProfile&&accountIsAdmin&&individualMode?'<button class="btn outline area-switch" data-action="myarea">Voltar à administração</button>':''}<div id="home-featured-notices" style="display:contents">${notices.featured}</div>
  ${councilCard}<section class="card resident-invoice"><div class="resident-heading"><h2>${h(title)}</h2>${badge}</div>${!review&&total?`<b class="resident-amount">${brl(total)}</b>`:''}
+ ${nextFees&&!review?'<p>'+(nextFees<0?'Crédito de ':'Encargos de ')+brl(Math.abs(nextFees))+' na próxima fatura. Aguarde a emissão.</p>':''}
  ${debts.length>1&&!review?`<p>${debts.length} faturas em aberto. ${late?'A mais antiga venceu em '+h(fmtDate(due[0]))+'.':due[0]&&!expires?'Próximo vencimento em '+h(fmtDate(due[0]))+'.':'Escolha quais deseja consultar.'}</p>`:''}
  ${review?'<p>A administração está conferindo os valores. Consulte o histórico de faturas abaixo.</p>':''}
  ${single?.due_date&&!review&&!expires?`<p>${single.due_date<now?'Venceu em':'Vence em'} ${h(fmtDate(single.due_date))}</p>`:''}
@@ -1718,16 +1779,18 @@ function invoiceCardAmount(invoice,row){
  if((row?.paid>0||row?.late)&&row.remaining>0&&(invoice.historical||!revising(invoice.period_id)))return {label:'Saldo da fatura',amount:row.remaining};
  return {label:'Última fatura',amount:row?.charged??invoice.current_amount};
 }
-function invoiceBadge(row,i,isRevising=revising){
+function invoiceBadge(row,i,isRevising=revising,day=null){
+ if(day&&day>todayISO()&&row?.remaining>0&&(i.historical||!isRevising(i.period_id)))
+  return '<div class="invoice-status"><span class="pill">Valor para '+h(fmtDate(day))+'</span></div>';
  return !i.historical&&isRevising(i.period_id)?'<div class="invoice-status"><span class="pill yellow">Em retificação</span></div>':invoiceStatus(row,{h,fmtDate,today:todayISO()});
 }
 function portalInvoices(){
  const id=currentOwnerId;if(!id)return '<div class="note">Conta não vinculada.</div>';
  const ledger=ownerLedger(store,id,todayISO()),debts=openDebts(id);
- const payment=debts.length?`<div class="sect"><h2>Faturas em aberto</h2><span class="pill">Cada fatura é independente</span></div><p>Escolha uma fatura ou selecione várias para pagar juntas por Pix. Faturas antigas continuam em aberto no próprio mês.</p><form id="select-payment-form"><div class="independent-invoices">${debts.map(d=>`<label class="open-invoice"><input type="checkbox" name="debt_id" value="${h(d.id)}" ${debts.length===1?'checked':''}><span><strong class="open-invoice-amount">${brl(d.remaining)}</strong>${competenceHtml(d.period,d.due_date,{h},d.label)}${d.due_date?invoiceStatus(d,{h,fmtDate,today:todayISO()}):''}${d.late?'<small>Principal '+brl(d.late.principal)+' · Encargos em aberto '+brl(d.late.fees_due)+'</small>':''}</span></label>`).join('')}</div><output aria-live="polite"></output><p data-unselected></p><button type="submit" class="btn primary" disabled>Gerar Pix</button></form>`
+ const payment=debts.length?`<div class="sect"><h2>Faturas em aberto</h2><span class="pill">Cada fatura é independente</span></div><p>Escolha uma fatura ou selecione várias para pagar juntas por Pix. Faturas antigas continuam em aberto no próprio mês.</p><form id="select-payment-form"><div class="independent-invoices">${debts.map(d=>`<label class="open-invoice"><input type="checkbox" name="debt_id" value="${h(d.id)}" ${debts.length===1?'checked':''}><span><strong class="open-invoice-amount">${brl(d.remaining)}</strong>${competenceHtml(d.period,d.due_date,{h},d.label)}${d.due_date?invoiceStatus(d,{h,fmtDate,today:todayISO()}):''}<small data-due-breakdown>${d.late?'Encargos em aberto · '+brl(d.late.fees_due):''}</small></span></label>`).join('')}</div>${dateChoice()}<output aria-live="polite"></output><p data-unselected></p><button type="submit" class="btn primary" disabled>Gerar Pix</button></form>`
   :ledger.outstanding>0?'<h2>Faturas em retificação</h2>'
   :`<h2 class="invoice-clear"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="11" fill="#19734e"/><path d="m6.5 12 3.5 3.5 7.5-7.5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nenhuma fatura em aberto</span></h2>`;
- return `${DEMO?'':'<details hidden id="wa-preference-card" class="card no-print"><summary style="cursor:pointer;font-weight:700">Avisos pelo WhatsApp</summary><div id="wa-preference"></div></details>'}<section class="card">${payment}<div class="actions receipt-jump"><button class="btn outline" data-action="nav" data-id="pagamentos">Pagamentos e recibos</button></div>${ledger.credit?`<p>Crédito disponível: <b>${brl(ledger.credit)}</b></p>`:''}</section>
+ return `${DEMO?'':'<details hidden id="wa-preference-card" class="card no-print"><summary style="cursor:pointer;font-weight:700">Avisos pelo WhatsApp</summary><div id="wa-preference"></div></details>'}<section class="card">${payment}${ledger.nextFees?'<p class="note">Ajuste por atraso na próxima fatura · <b>'+brl(ledger.nextFees)+'</b>. Consulte a origem em Saldos por mês.</p>':''}<div class="actions receipt-jump"><button class="btn outline" data-action="nav" data-id="pagamentos">Pagamentos e recibos</button></div>${ledger.credit?`<p>Crédito disponível: <b>${brl(ledger.credit)}</b></p>`:''}</section>
  <section class="card"><h2>Histórico de faturas</h2><div class="independent-invoices">${allOwnerInvoices(id).map(i=>{const row=ledger.rows.find(r=>r.id===i.id),lots=i.snapshot?.lot_numbers||ownLots(id).map(l=>l.number);return `<article class="history-invoice ${row?.remaining>0?'invoice-open':'invoice-paid'}"><div><strong>${brl(invoiceCardAmount(i,row).amount)}</strong>${competenceHtml(i.period_id,i.due_date,{h})}${invoiceBadge(row,i)}${lots.length?`<small>${lots.length>1?'Lotes':'Lote'} ${h(groupKey(lots))}${i.historical?' · Histórico importado':''}</small>`:i.historical?'<small>Histórico importado</small>':''}</div><div class="actions"><button class="btn outline" data-action="invoice" data-id="${h(i.id)}">Abrir fatura</button>${row?.settlement_payment_id&&invoiceHasPaidStamp(row,!i.historical&&revising(i.period_id))?`<button class="btn light" data-action="paymentreceipt" data-id="${h(row.settlement_payment_id)}">Ver recibo de quitação</button>`:''}</div></article>`;}).join('')|| (DEMO?'<p>Ainda não há faturas.</p>':'')}</div>${DEMO?'':archivePanel()}</section><details class="card"><summary>Saldos por mês</summary>${ledgerHtml(ledger,{h,brl,residentData:store})}</details>`;
 }
 function divisorAgua(month){
@@ -1958,7 +2021,7 @@ async function openWaReceipt(wa){
 function showPaymentForm(waProof=null){
  const ownerId='';
  assertAdmin();
- showModal('Registrar recebimento',`<form id="payment-form"><div class="form-grid two"><div class="field full"><label for="payment-owner">Titular do recebimento</label><select name="owner_id" id="payment-owner" required><option value="" disabled selected>Escolha o titular</option>${orderedOwners().map(o=>`<option value="${o.id}">${h(o.name)}</option>`).join('')}</select></div>${field('paid_at','Data efetiva do recebimento',todayISO(),'date')}${field('amount','Valor efetivamente recebido (R$)','','number',false,'required min="0.01" step="0.01"')}<div class="field"><label>Forma de pagamento</label><select name="method"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></div>${field('reference','Descrição / referência','')}<div class="field full"><label for="payment-period">Competência da fatura</label><select id="payment-period">${paymentPeriodOptions(ownerId)}</select></div><div id="payment-request-box" class="field full" hidden><label for="payment-request">Pix escolhido pelo condômino</label><select name="payment_request_id" id="payment-request">${paymentRequestOptions(ownerId)}</select></div><div class="field full"><div id="payment-info" aria-live="polite">Escolha o titular para ver as faturas em aberto.</div>
+ showModal('Registrar recebimento',`<form id="payment-form"><div class="form-grid two"><div class="field full"><label for="payment-owner">Titular do recebimento</label><select name="owner_id" id="payment-owner" required><option value="" disabled selected>Escolha o titular</option>${orderedOwners().map(o=>`<option value="${o.id}">${h(o.name)}</option>`).join('')}</select></div>${field('paid_at','Data efetiva do recebimento',todayISO(),'date')}${field('amount','Valor efetivamente recebido (R$)','','number',false,'required min="0.01" step="0.01"')}<div class="field"><label>Forma de pagamento</label><select name="method"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></div>${field('reference','Descrição / referência','')}${!DEMO&&store.late_fees?.version===2?'<label class="field full">ID da transação Pix (se disponível)<input name="bank_id" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"><small>Use o identificador de 32 caracteres do extrato para impedir o registro do mesmo Pix duas vezes.</small></label>':''}<div class="field full"><label for="payment-period">Competência da fatura</label><select id="payment-period">${paymentPeriodOptions(ownerId)}</select></div><div id="payment-request-box" class="field full" hidden><label for="payment-request">Pix escolhido pelo condômino</label><select name="payment_request_id" id="payment-request">${paymentRequestOptions(ownerId)}</select></div><div class="field full"><div id="payment-info" aria-live="polite">Escolha o titular para ver as faturas em aberto.</div>
  <details id="payment-specific" hidden><summary>Escolher faturas específicas</summary><label for="payment-targets">Faturas para a baixa</label><select name="debt_targets" id="payment-targets" multiple size="5">${paymentTargetOptions(ownerId)}</select><small>Ao escolher faturas, só elas recebem o abatimento. Se sobrar valor, ele fica como crédito.</small></details></div>${DEMO?'':proofField()+'<button hidden type="button" id="clear-bank-proof" class="btn light">Retirar arquivo</button>'}</div><button class="btn primary" type="submit">Confirmar recebimento conferido</button></form>`,true);
  const input=$('#payment-form #bank-proof'),clear=$('#clear-bank-proof');
  if(waProof&&input){
@@ -2085,8 +2148,8 @@ function invoiceHtml(i,historical=false,context=null){
  const source=context?.data||store,isRevising=context?.isRevising||revising;
  const o=source.owners.find(x=>x.id===i.owner_id);if(!o)return '<p>Condômino não encontrado.</p>';
  const id=historical?'history:'+i.id:i.id,ledger=context?.ledger||ownerLedger(source,o.id,todayISO()),row=ledger.rows.find(r=>r.id===id),remaining=Math.max(0,row?.remaining??Number(historical?i.remaining_amount:i.current_amount)),original=historical?i.original_amount:i.current_amount;
- return `<div class="bill" id="fatura-impressao"${historical?' data-invoice-historical':''}><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><p class="bill-community-address">${h(PONTAL_ADDRESS)}</p><div>Fatura individual</div>${invoiceBadge(row,{...i,historical},isRevising)}</div><div>${competenceHtml(i.period_id,i.due_date,{h})}</div></div><div class="bill-body">${!historical&&isRevising(i.period_id)?'<p class="note alert">Fatura em retificação. Aguarde o novo fechamento para pagar esta competência.</p>':''}
- ${i.snapshot?.manual_billing&&!i.snapshot.manual_billing.consolidated_columns?`<p class="note">Valores lançados manualmente por <strong>${h(i.snapshot.manual_billing.author_label||'Administração')}</strong>.${i.snapshot.revised_at?' Fatura retificada em '+h(fmtDate(i.snapshot.revised_at))+'.':''}</p>`:''}<div class="bill-grid"><div><small>Responsável pela cobrança</small><h3>${h(i.snapshot?.owner_name||o.name)}</h3><p>Lote(s): ${h((i.snapshot?.lot_numbers||ownLots(o.id).map(l=>l.number)).join(', '))}</p></div><div><small>Identificação</small><p>${h(id)}</p></div></div>${historical?'<p class="note">Histórico transcrito da planilha consolidada. Os valores não foram recalculados.</p>':''}<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor</th></tr></thead><tbody>${(i.items||[]).filter(x=>num(x.amount)!==0).map(it=>`<tr><td><b>${h(it.label)}</b><small>${h(detalheLeitura(it))}</small>${!DEMO&&['energy','water'].includes(it.code)?`<button class="btn sm outline no-print" data-action="invoice-photo" data-id="${h(id)}" data-kind="${it.code}">Foto do medidor</button>`:''}</td><td class="amount">${brl(it.amount)}</td></tr>`).join('')}</tbody></table></div><div class="balance-row"><span>Valor original desta fatura</span><strong>${brl(original)}</strong></div>${row?.deferred?'<div class="balance-row"><span>Centavos transferidos para a próxima fatura</span><strong>'+brl(-row.deferred)+'</strong></div>':''}${row?.late?chargeLines(row.late).map(([label,value])=>'<div class="balance-row"><span>'+h(label)+'</span><strong>'+brl(value)+'</strong></div>').join('')+'<p class="note">'+h(lateNote(row.late))+'</p>':''}<div class="balance-row"><span>Abatimentos desta fatura</span><strong>${brl(row?.paid||0)}</strong></div><div class="bill-total"><div><small>Saldo desta fatura</small>${competenceHtml(i.period_id,i.due_date,{h})}</div><strong class="big">${brl(remaining)}</strong></div>${!historical&&num(i.previous_balance_at_issue)!==0?`<details><summary>Informação histórica da emissão anterior</summary><p>Na emissão original foi apresentado saldo anterior de ${brl(i.previous_balance_at_issue)}. Esse valor permanece apenas como registro histórico e é consultado nas faturas próprias, sem nova cobrança nesta fatura.</p></details>`:''}<p class="foot">Gerar Pix não confirma recebimento. A administração registra o pagamento após conferir o extrato bancário.</p><div data-invoice-pix hidden></div></div></div>`;
+ return `<div class="bill" id="fatura-impressao"${historical?' data-invoice-historical':''}><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><p class="bill-community-address">${h(PONTAL_ADDRESS)}</p><div>Fatura individual</div>${invoiceBadge(row,{...i,historical},isRevising,context?.day)}</div><div>${competenceHtml(i.period_id,i.due_date,{h})}</div></div><div class="bill-body">${!historical&&isRevising(i.period_id)?'<p class="note alert">Fatura em retificação. Aguarde o novo fechamento para pagar esta competência.</p>':''}
+ ${i.snapshot?.manual_billing&&!i.snapshot.manual_billing.consolidated_columns?`<p class="note">Valores lançados manualmente por <strong>${h(i.snapshot.manual_billing.author_label||'Administração')}</strong>.${i.snapshot.revised_at?' Fatura retificada em '+h(fmtDate(i.snapshot.revised_at))+'.':''}</p>`:''}<div class="bill-grid"><div><small>Responsável pela cobrança</small><h3>${h(i.snapshot?.owner_name||o.name)}</h3><p>Lote(s): ${h((i.snapshot?.lot_numbers||ownLots(o.id).map(l=>l.number)).join(', '))}</p></div><div><small>Identificação</small><p>${h(id)}</p></div></div>${historical?'<p class="note">Histórico transcrito da planilha consolidada. Os valores não foram recalculados.</p>':''}<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor</th></tr></thead><tbody>${(i.items||[]).filter(x=>num(x.amount)!==0).map(it=>`<tr><td><b>${h(it.label)}</b><small>${h(detalheLeitura(it))}</small>${!DEMO&&['energy','water'].includes(it.code)?`<button class="btn sm outline no-print" data-action="invoice-photo" data-id="${h(id)}" data-kind="${it.code}">Foto do medidor</button>`:''}</td><td class="amount">${brl(it.amount)}</td></tr>`).join('')}</tbody></table></div><div class="balance-row"><span>Valor original desta fatura</span><strong>${brl(original)}</strong></div>${row?.deferred?'<div class="balance-row"><span>Centavos transferidos para a próxima fatura</span><strong>'+brl(-row.deferred)+'</strong></div>':''}${row?.transferred?'<p class="note">Recebimento aplicado ao principal. Encargos separados para faturamento · '+brl(row.late.forwarded)+'. '+(row.unbilled?'A lançar · '+brl(row.unbilled)+'.':'Já considerados em fatura posterior.')+'</p>':''}${row?.late&&(!row.transferred||row.late.total)?chargeLines(row.late).map(([label,value])=>'<div class="balance-row"><span>'+h(label)+'</span><strong>'+brl(value)+'</strong></div>').join('')+'<p class="note">'+h(lateNote(row.late))+'</p>':''}<div class="balance-row"><span>Abatimentos desta fatura</span><strong>${brl(row?.paid||0)}</strong></div><div class="bill-total"><div><small>Saldo desta fatura</small>${competenceHtml(i.period_id,i.due_date,{h})}</div><strong class="big">${brl(remaining)}</strong></div>${!historical&&num(i.previous_balance_at_issue)!==0?`<details><summary>Informação histórica da emissão anterior</summary><p>Na emissão original foi apresentado saldo anterior de ${brl(i.previous_balance_at_issue)}. Esse valor permanece apenas como registro histórico e é consultado nas faturas próprias, sem nova cobrança nesta fatura.</p></details>`:''}<p class="foot">${context?.day&&!row?.paid_date?'Valor para '+h(fmtDate(context.day))+'. Eventual diferença será ajustada pela data e pelo valor recebidos. ':''}Gerar Pix não confirma recebimento. A administração registra o pagamento após conferir o extrato bancário.</p><div data-invoice-pix hidden></div></div></div>`;
 }
 async function openBillPhoto(id,kind,button){
  if(!['water','energy'].includes(kind))return;
@@ -2145,11 +2208,12 @@ async function requestPix(ownerId,selection){
  let reference='DEMONSTRACAO';
  if(!DEMO){
   const terms=store.late_fees;
-  if(terms?.enabled&&(terms.today!==todayISO()||selection.lines.some(l=>l.late&&l.late.as_of!==terms.today)))
+  const payOn=selection.payOn||todayISO(),dated=terms?.version===2&&(terms.enabled||terms.scheduled);
+  if((terms?.enabled||dated)&&(terms.today!==todayISO()||payOn<terms.today||selection.lines.some(l=>l.late&&l.late.as_of!==payOn)))
    throw Error('A data mudou. Atualize as faturas para conferir o saldo de hoje.');
   if(terms?.enabled&&terms.sync==='failed'&&selection.lines.some(l=>l.late))
    throw Error('IPCA em conferência. Aguarde a administração antes de gerar o Pix em atraso.');
-  const lines=terms?.enabled?selection.lines.map(l=>({...l,as_of:terms.today,terms_version:terms.version})):selection.lines;
+  const lines=terms?.enabled||dated?selection.lines.map(l=>({...l,as_of:terms.today,pay_on:payOn,terms_version:terms.version})):selection.lines;
   const {data,error}=await sb.rpc('pontal_create_payment_request',{p_owner:ownerId,p_targets:selection.targets,p_amount:selection.amount,p_lines:lines});
   if(error)throw Error(error.message);
   reference=data?.code;
@@ -2206,23 +2270,23 @@ async function pdfInvoiceData(bill,invoice,pix,context=null){
     {label:'Saldo desta fatura',amount:query('.bill-total .big')}],
   history:all('.bill-body > details p').map(cleanInvoiceText),foot:query('.bill .foot'),pix};
 }
-async function prepareInvoicePDF(bill,invoice,pix){
+async function prepareInvoicePDF(bill,invoice,pix,context=null){
  const lots=invoice.snapshot?.lot_numbers||ownLots(invoice.owner_id).map(l=>l.number);
  const matrix=pix?window.QRCode.create(pix.code,{errorCorrectionLevel:'M'}).modules:undefined;
- return {filename:invoicePdfFilename(invoice.period_id,lots),data:makeInvoicePdf(await pdfInvoiceData(bill,invoice,pix),{matrix})};
+ return {filename:invoicePdfFilename(invoice.period_id,lots),data:makeInvoicePdf(await pdfInvoiceData(bill,invoice,pix,context),{matrix})};
 }
 function browserDownload(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-async function invoicePaymentDetails(invoice,id,debt){
+async function invoicePaymentDetails(invoice,id,debt,day=todayISO()){
  if(!debt)return null;
  const payer=store.owners.find(o=>o.id===invoice.owner_id);
  if(!payer||payer.opening_balance_reviewed===false)throw Error('O saldo está em conferência. Aguarde a administração antes de emitir uma fatura com Pix.');
  if(!window.QRCode?.create)throw Error('O QR Code não carregou. Atualize o aplicativo e tente de novo.');
- const selection=selectedPayment([debt],[id]);
+ const selection=selectedPayment([debt],[id]);selection.payOn=day;
  const {code,reference}=await requestPix(invoice.owner_id,selection);
- return {code,reference:'Identificação: '+reference,amount:brl(selection.amount)+' · somente esta fatura',note:'Saldo consultado em '+fmtDate(todayISO())+'. Se já pagou, não pague novamente.'};
+ return {code,reference:'Identificação: '+reference,amount:brl(selection.amount)+' · somente esta fatura',note:quoteNote(selection)};
 }
 function billForExport(invoice,historical,context=null){
  const t=document.createElement('template');t.innerHTML=invoiceHtml(invoice,historical,context);const bill=t.content.querySelector('.bill');
@@ -2232,6 +2296,8 @@ function billForExport(invoice,historical,context=null){
 async function printInvoice(id,button){
  const modal=button.closest('[role="dialog"]'),historical=id.startsWith('history:');
  if(!modal?.isConnected)return;
+ const day=readPayOn(modal),dateField=modal.querySelector('[data-pay-on]');
+ if(dateField)dateField.disabled=true;
  const original=button.textContent,actor=remoteUser?.id,access=role,ownerId=currentOwnerId;
  const sameViewer=()=>modal.isConnected&&!collectorScreen&&!registrationGate&&role===access&&currentOwnerId===ownerId&&(DEMO||remoteUser?.id===actor);
  button.textContent='Conferindo saldo…';
@@ -2243,10 +2309,11 @@ async function printInvoice(id,button){
   }
   const invoice=invoiceRecord(id);
   if(!invoice||collectorScreen||!(role==='admin'||role==='owner'&&accessibleOwners().some(o=>o.id===invoice.owner_id)))throw Error('Fatura indisponível. Reabra a fatura para conferir.');
-  const bill=billForExport(invoice,historical);
-  const pix=await invoicePaymentDetails(invoice,id,openDebts(invoice.owner_id).find(d=>d.id===id));
+  const context=quoteContext(invoice.owner_id,day);
+  const bill=billForExport(invoice,historical,context);
+  const pix=await invoicePaymentDetails(invoice,id,quotedDebts(invoice.owner_id,day).find(d=>d.id===id),day);
   if(!sameViewer())return;
-  const {filename,data}=await prepareInvoicePDF(bill,invoice,pix);
+  const {filename,data}=await prepareInvoicePDF(bill,invoice,pix,context);
   if(!sameViewer())return;
   modal.querySelector('.bill').replaceWith(bill);
   if(adminAllowed()){
@@ -2257,7 +2324,8 @@ async function printInvoice(id,button){
    info.textContent=[name,lots.length?'Lote(s) '+lots.join(' / '):'',labelMonth(invoice.period_id),isNum(amount)?'Valor emitido de '+brl(amount):''].filter(Boolean).join(' · ')+'. '+billingHint(store.owners.find(o=>o.id===invoice.owner_id));
    const actions=pdfActions(()=>data,filename,{shareLabel:'Enviar fatura'});
    actions.dataset.invoicePdfActions='';
-   button.replaceWith(info,actions);
+   if(dateField){button.after(actions);actions.prepend(info);}
+   else button.replaceWith(info,actions);
    actions.querySelector('button').focus();
    return;
   }
@@ -2266,7 +2334,7 @@ async function printInvoice(id,button){
   button.after(actions);
   if(!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.maxTouchPoints<2)actions.querySelector('a[download]').click();
   message('PDF de uma página pronto para baixar ou imprimir.');
- }finally{if(button.isConnected)button.textContent=original;}
+ }finally{if(dateField)dateField.disabled=false;if(button.isConnected)button.textContent=original;}
 }
 async function downloadInvoicePack(month,button){
  assertAdmin();
@@ -2406,7 +2474,19 @@ function bindPixSelection(form){
  if(Array.isArray(previous))for(const box of inputs)box.checked=previous.includes(box.value);
  function update(){
   const ids=inputs.filter(el=>el.checked).map(el=>el.value);
-  const selected=ids.length?selectedPayment(debts,ids):null;
+  let selected;
+  try{
+   const choices=form.querySelector('[data-pay-on]')?quotedDebts(owner,readPayOn(form)):debts;
+   for(const input of inputs){
+    const choice=choices.find(d=>d.id===input.value);
+    if(!choice)continue;
+    const label=input.closest('label');
+    label.querySelector('.open-invoice-amount').textContent=brl(choice.remaining);
+    const breakdown=label.querySelector('[data-due-breakdown]');
+    if(breakdown)breakdown.textContent=choice.late?'Encargos em aberto · '+brl(choice.late.fees_due):'';
+   }
+   selected=ids.length?selectedPayment(choices,ids):null;
+  }catch(error){form.querySelector('output').textContent=error.message;form.querySelector('[type=submit]').disabled=true;return;}
   const rest=debts.filter(d=>!ids.includes(d.id));
   const amount=selected?.amount||0;
   form.querySelector('output').textContent=ids.length+' '+(ids.length===1?'fatura':'faturas')+' · '+brl(amount);
@@ -2429,7 +2509,7 @@ function invoiceAction(i,id){
  return `<section class="invoice-action no-print">${competenceHtml(i.period_id,i.due_date,{h})}
  ${receipt?`<button class="btn primary" data-action="paymentreceipt" data-id="${h(row.settlement_payment_id)}">Ver recibo de quitação</button>`:
  payer.opening_balance_reviewed===false?'<p>Saldo em conferência pela administração.</p>':
- `<strong>Saldo desta fatura · ${brl(row.remaining)}</strong>
+ `<strong data-bill-amount>Saldo desta fatura · ${brl(row.remaining)}</strong>${dateChoice()}
  <button class="btn primary" data-action="paydebt" data-id="${h(id)}" data-owner="${h(i.owner_id)}">Gerar Pix de ${brl(row.remaining)}</button>
  <small>Somente esta fatura. Para juntar meses, escolha as faturas em Faturas.</small>`}</section>`;
 }
@@ -2462,7 +2542,7 @@ function bindPixReview(panel,ownerId,selection,valid){
       role==='owner'&&!accessibleOwners().some(o=>o.id===ownerId)){
     hideModal();render();return;
    }
-   const current=openDebts(ownerId);
+   const current=quotedDebts(ownerId,selection.payOn||todayISO());
    const same=selection.lines.every(line=>current.some(d=>d.id===line.id&&round(d.remaining)===line.amount));
    if(same){
     note.textContent='Saldo ainda em aberto. Se já pagou, aguarde a baixa pela administração. Não repita o pagamento.';
@@ -2476,21 +2556,22 @@ function bindPixReview(panel,ownerId,selection,valid){
   finally{check.disabled=false;}
  };
 }
-async function generateSelectedPayment(ids,ownerId=currentOwnerId){
+async function generateSelectedPayment(ids,ownerId=currentOwnerId,day=todayISO()){
  const actor=remoteUser?.id,mode=role,valid=()=>actor===remoteUser?.id&&role===mode&&(mode!=='owner'||ownerId===currentOwnerId);
  if(!valid()||(role==='owner'&&!accessibleOwners().some(o=>o.id===ownerId)))throw Error('Cadastro não autorizado.');
- const expected=selectedPayment(openDebts(ownerId),ids);
+ const expected=selectedPayment(quotedDebts(ownerId,day),ids);
  if(!DEMO){const ok=await load();if(ok===false)return;}
  if(!valid()||registrationGate||profileRequired||identityRequired||ranchRequired||collectorScreen)return;
  const owner=store.owners.find(o=>o.id===ownerId);
  if(!owner||owner.opening_balance_reviewed===false)throw Error('O saldo está em conferência. Aguarde a administração.');
- const selection=selectedPayment(openDebts(ownerId),ids);
+ const selection=selectedPayment(quotedDebts(ownerId,day),ids);
+ selection.payOn=day;
  if(selection.lines.some((l,i)=>l.amount!==expected.lines[i].amount))throw Error('O saldo mudou. Atualize as faturas e confira os valores antes de gerar o Pix.');
  const {code,reference}=await requestPix(ownerId,selection);
  if(!valid())return;
  showModal('Pix gerado',`<div class="payment-selection"><h2>${brl(selection.amount)}</h2>
  ${selection.lines.map(l=>`<div class="balance-row"><div>${competenceHtml(l.period,l.due_date,{h},l.label)}${l.late?'<small>Inclui '+brl(l.late.fees_due)+' de encargos em aberto em '+h(fmtDate(l.late.as_of))+'.</small>':''}</div><b>${brl(l.amount)}</b></div>`).join('')}
- <p>O recibo aparece após a conferência do pagamento pela administração. Se já pagou, não pague de novo.</p>
+ <p>${h(quoteNote(selection))}</p><p>O recibo aparece após a conferência do pagamento pela administração.</p>
  <button class="btn primary" data-action="copy-pix">Copiar código Pix</button>
  <div class="note" role="status" data-pix-status></div>
  <button class="btn outline" type="button" data-check-balance>Voltei do banco · Consultar saldo</button>
@@ -2843,6 +2924,8 @@ async function preparePaymentReceipt(context,authorized){
   return {label:row?.period?labelMonth(row.period):row?.label||'Saldo anterior',amount:brl(cents/100)};
  });
  if(unapplied>0)lines.push({label:'Crédito não utilizado neste recebimento',amount:brl(unapplied)});
+ const forwarded=allocations.reduce((n,a)=>n+Math.round(100*(a.nextFees||0)),0)/100;
+ const reserve=forwarded?'Encargos de atraso separados para cobrança em fatura posterior · '+brl(forwarded)+'. Este recibo confirma somente o valor recebido.':'';
  const pages=[];let unsigned=false;
  for(const row of rows){
   if(!authorized())throw Error('Sessão alterada.');
@@ -2857,6 +2940,7 @@ async function preparePaymentReceipt(context,authorized){
  // PDF inclui todas as competências e, se necessário, explica a diferença do depósito.
  if(pages.length){
   const first=pages[0].data;
+  if(reserve)first.notes=[...(first.notes||[]),reserve];
   if(rows.length!==1||Math.round(net*100)!==Math.round((rows[0].charged??rows[0].original)*100)||amounts.size!==1||unapplied||Math.round(p.amount*100)!==Math.round(net*100)){
    const details=['Valor líquido deste recebimento: '+brl(net),...lines.map(line=>line.label+': '+line.amount)];
    if(Math.round(p.amount*100)!==Math.round(net*100))details.unshift('Valor originalmente recebido: '+brl(p.amount));
@@ -2869,7 +2953,7 @@ async function preparePaymentReceipt(context,authorized){
   pages.push({data:{title:'Recibo de recebimento',address:PONTAL_ADDRESS,owner:owner?.name||'Cadastro histórico',
    lots:lots.length?'Lote(s): '+lots.join(', '):'',identifier:'Identificador do recebimento: '+p.id,
    status:'Recebimento registrado — sem quitação integral de fatura',
-   notes:['Recebido em '+fmtDate(p.paid_at)+' · '+p.method, ...(p.reference?[p.reference]:[])],items:itemRows,
+   notes:['Recebido em '+fmtDate(p.paid_at)+' · '+p.method,...(reserve?[reserve]:[]), ...(p.reference?[p.reference]:[])],items:itemRows,
    totals:[{label:'Valor originalmente recebido',amount:brl(p.amount)},{label:'Valor líquido do recebimento',amount:brl(net)}],
    history:adjustments.map(e=>(e.kind==='refund'?'Devolução':'Cancelamento')+' de '+brl(e.amount)+' em '+fmtDate(e.effective_on)),
    issuedAt:new Date(),foot:'Este recibo não declara quitação integral de fatura.'}});
@@ -2877,7 +2961,7 @@ async function preparePaymentReceipt(context,authorized){
  const only=rows.length===1&&invoiceRecord(rows[0].id,data);
  const filename=only?invoicePdfFilename(only.period_id,only.snapshot?.lot_numbers||lots).replace(/^Fatura/,'Recibo'):
   pdfFilename('Recibo Pontal '+p.paid_at+' '+p.id);
- return {owner,lots,net,rows,unsigned,filename,bytes:makeInvoiceBundle(pages)};
+ return {owner,lots,net,rows,unsigned,filename,reserve,bytes:makeInvoiceBundle(pages)};
 }
 function receiptShell(justRecorded){
  return showModal('Recibo',`
@@ -2928,6 +3012,7 @@ async function mountPaymentReceipt(host,id,justRecorded,proofFailed){
    <p><strong>${h(result.owner?.name||'Cadastro histórico')}</strong>${result.lots.length?' · Lote(s) '+h(result.lots.join(', ')):''}</p>
    <p>${result.cancelled?'Recebimento integralmente cancelado ou devolvido.':competencies?'Quitação: '+h(competencies):'Recebimento registrado, sem quitação integral de fatura.'}</p>
    <div class="balance-row"><span>${result.cancelled?'Valor líquido':'Recebido em '+h(fmtDate(p.paid_at))}</span><strong>${brl(result.net)}</strong></div>
+   ${result.reserve?'<p class="note">'+h(result.reserve)+'</p>':''}
    ${result.unsigned?'<p class="mini muted">Assinatura não cadastrada para este recebimento.</p>':''}`;
   if(result.bytes)host.append(pdfActions(()=>result.bytes,result.filename,{shareLabel:'Enviar recibo pelo WhatsApp'}));
   if(adminAllowed()&&!DEMO){
@@ -2967,6 +3052,11 @@ function readinessView(){const p=activePeriod(),c=p?calcMonth(p):null,pix=store.
 }
 function fail(e){console.error(e);message('Não foi possível concluir: '+(e?.message||e))}
 async function closeMonth(){assertAdmin();const p=activePeriod();if(!p||p.status==='closed')return;
+ if(!DEMO&&store.late_fees?.version===2){
+  const policy=await readLateTerms(sb);assertAdmin();
+  if(policy.enabled&&policy.sync==='failed')throw Error('Confira a atualização do IPCA antes de fechar o mês.');
+  if(JSON.stringify(policy)!==JSON.stringify(store.late_fees)||activePeriod()?.id!==p.id)throw Error('Atualize as faturas antes de fechar. A competência, a data ou o IPCA mudou.');
+ }
  const c=calcMonth(p);if(c.errors.length)throw Error(c.errors.join(' '));
  const targets=c.manual?c.result:c.result.filter(r=>r.lots.length||r.total>0);
  if(targets.some(r=>approvedInvoices.get(r.owner.id)!==approvalKey(r)))throw Error('Confira e aprove cada fatura antes de fechar.');
@@ -3059,7 +3149,7 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
   if(error)throw Error(error.message);
   await returnAfterRegistryEdit();message('Representantes atualizados para as próximas consultas.');return;
  }
- if(form.id==='select-payment-form'){await generateSelectedPayment([...form.querySelectorAll('[name=debt_id]:checked')].map(x=>x.value));return;}
+ if(form.id==='select-payment-form'){await generateSelectedPayment([...form.querySelectorAll('[name=debt_id]:checked')].map(x=>x.value),currentOwnerId,readPayOn(form));return;}
  if(form.id==='profile-edit-request-form'){
   if(profileOwner().id!==form.dataset.owner)throw Error('Cadastro não autorizado.');
   const {error}=await sb.rpc('pontal_request_profile_edit',{p_owner:form.dataset.owner,p_reason:getForm(form).reason});
@@ -3193,16 +3283,22 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
     assertAdmin();
     if(JSON.stringify(terms)!==JSON.stringify(store.late_fees)||terms.today!==todayISO())throw Error('A data ou os índices mudaram. Atualize antes da baixa.');
    }
+   const bankId=d.bank_id?.trim()||'';delete d.bank_id;
+   if(bankId&&(d.method!=='pix'||!/^[a-zA-Z0-9]{32}$/.test(bankId)))throw Error('Confira o ID da transação Pix no extrato. Informe os 32 caracteres.');
+   if(!bankId&&store.payments.some(p=>p.owner_id===titular.id&&p.paid_at===d.paid_at&&Number(p.amount)===d.amount&&p.id!==d.id)&&
+    !confirm('Já existe um recebimento do mesmo valor para este titular nesta data. Confira o extrato. São dois depósitos diferentes?'))return;
    const preview=paymentAllocationPreview(store,d,todayISO());
    const lines=preview.rows.map(row=>'- '+(row.period?labelMonth(row.period):row.label)+': '+brl(row.amount)+' de abatimento'+(row.fees?' ('+brl(row.fees)+' de encargos e '+brl(row.principal)+' de principal)':''));
+   const forwarded=round(preview.rows.reduce((n,a)=>n+(a.nextFees||0),0));
+   if(forwarded)lines.push('Encargos para a próxima fatura · '+brl(forwarded));
    const allocationText=(lines.length?lines.join('\n'):'Nenhuma fatura receberá abatimento com os dados carregados.')+
      (preview.unallocated>0?'\nValor sem alocação nesta simulação: '+brl(preview.unallocated):'');
    if(!confirm('Registrar '+brl(d.amount)+' para '+titular.name+'?\nLotes: '+(lots||'sem lote')+' · '+fmtDate(d.paid_at)+
      '\n\nPrevisão de abatimento pelo saldo atual:\n'+allocationText+
-     '\nPosição líquida prevista: '+brl(Math.abs(preview.balance))+(preview.balance<0?' de crédito':preview.balance>0?' em aberto':' · em dia')+
+     '\nPosição líquida prevista: '+brl(Math.abs(preview.balance))+(preview.balance<0?' de crédito':preview.balance>0?' em aberto':forwarded?' · principal pago, encargos a faturar':' · em dia')+
      '\nConfira o titular, o depósito e as competências antes de confirmar.'+
      (wa?'\nO comprovante do WhatsApp será anexado.':proof?'\nAnexar o comprovante bancário selecionado a este recebimento.':'')))return;
-   if(DEMO)await saveRow('payments',d);else{const {error}=await sb.rpc(wa?'pontal_record_wa_payment':'pontal_record_payment',{...(wa?{p_event:wa.id}:{}),p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}
+   if(DEMO)await saveRow('payments',d);else{const {error}=await sb.rpc(bankId?'pontal_payment_with_id':wa?'pontal_record_wa_payment':'pontal_record_payment',{...(bankId?{p_bank_id:bankId,p_event:wa?.id||null}:wa?{p_event:wa.id}:{}),p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}
    // Falha no arquivo não desfaz o crédito e nunca repete a RPC financeira.
    hideModal();
    let proofFailed=false;
@@ -3399,7 +3495,7 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  if(action==='admin-bills'){openAdminBills();return;}
  if(action==='assist-prepare'){await prepareAssistedBills(el);return;}
  if(action==='copy-pix'||action==='share-pix')return await pixAction(el);
- if(action==='paydebt'){await generateSelectedPayment([id],el.dataset.owner);return;}
+ if(action==='paydebt'){await generateSelectedPayment([id],el.dataset.owner,readPayOn(el.closest('[role=dialog]')));return;}
  if(action==='profile-exit'){await exitWorkingProfile();return;}
  if(action==='profile-preview'){await openWorkingProfile(id);return;}
  if(action==='support-diagnostics'){await showTechnicalDiagnostics();return;}
@@ -4339,6 +4435,7 @@ async function boot(){try{
  const ok=await (directLink?load():loadWithEntry());if(ok!==false){
   render();if(!registrationGate&&location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();else invitePhone();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});
  document.addEventListener('change',e=>{
+  if(e.target.matches?.('[data-pay-on],[name=assist-id]'))updateDatedBill(e.target);
  if(e.target.form?.id==='readings-form'&&e.target.name==='due_date'){
   const date=draftDueDate(activePeriod(),e.target.value);
   if(date!==e.target.value){e.target.value=date;message('Vencimento ajustado para segunda-feira, '+fmtDate(date)+'.');}

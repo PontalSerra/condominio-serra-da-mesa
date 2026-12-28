@@ -9,7 +9,7 @@ const sumFees=s=>s.fine+s.interest+s.correction;
 
 export function lateTerms(terms){
  if(!terms?.enabled)return null;
- if(terms.enabled!==true||terms.version!==1||!validDate(terms.today)||!Array.isArray(terms.rates))
+ if(terms.enabled!==true||![1,2].includes(terms.version)||!validDate(terms.today)||!Array.isArray(terms.rates))
   throw Error('Não foi possível confirmar os encargos da fatura.');
  const rates=[...terms.rates].sort((a,b)=>String(a.month).localeCompare(String(b.month)));
  let expected='2027-01',previous='';
@@ -45,7 +45,7 @@ export function accrue(entry,day,terms){
  const start=cutoff(entry);
  if(!start||day<=start||!validDate(day))return;
  if(!entry.late){
-  const base=entry.originalCents-entry.paidCents;
+  const base=entry.originalCents-entry.paidCents-(entry.billedFees||0);
   if(base<=0)return;
   entry.late={start,last:start,principal:base,fine:Number(round(BigInt(base)*2n,100n)),
    interest:0,interestUnits:0n,correction:0,ipcaUnits:0n,indexBase:BigInt(base)*scale,
@@ -77,7 +77,7 @@ export function accrue(entry,day,terms){
  s.correction=Math.max(Number(round(s.ipcaUnits,scale)),entry.paidCents-entry.originalCents-s.fine-s.interest);
 }
 
-export const chargedCents=entry=>entry.originalCents+(entry.late?sumFees(entry.late):0);
+export const chargedCents=entry=>entry.originalCents+(entry.late?sumFees(entry.late)-sentTotal(entry.late):0);
 export function allocateLate(entry,take){
  const s=entry.late;
  if(!s)return {};
@@ -92,10 +92,12 @@ export function allocateLate(entry,take){
 export function lateSummary(entry){
  const s=entry.late;
  if(!s)return {};
+ const sent=s.sent||{};
  return {charged:chargedCents(entry)/100,late:{
-  start:s.start,as_of:s.last,days:days(s.start,s.last),fine:s.fine/100,interest:s.interest/100,
-  correction:s.correction/100,total:sumFees(s)/100,indices:s.indices,principal:s.principal/100,
-  fees_due:(chargedCents(entry)-entry.paidCents-s.principal)/100
+  start:s.start,as_of:s.last,days:days(s.start,s.last),fine:(s.fine-(sent.fine||0))/100,interest:(s.interest-(sent.interest||0))/100,
+  correction:(s.correction-(sent.correction||0))/100,total:(sumFees(s)-sentTotal(s))/100,indices:s.indices,principal:s.principal/100,
+  fees_due:(s.sent?sumFees(s)-sumFees(s.cut):chargedCents(entry)-entry.paidCents-s.principal)/100,
+  ...(s.sent?{forwarded:sentTotal(s)/100}:{})
  }};
 }
 
@@ -109,4 +111,46 @@ export function lateNote(late){
  return 'Encargos até '+fmt(late.as_of)+'. Juros simples de 1% ao mês, proporcionais aos dias de atraso. '+
   (late.indices.length?'IPCA do IBGE · '+late.indices.map(i=>i.month.split('-').reverse().join('/')+' ('+(i.bp/100).toFixed(2).replace('.',',')+'% por '+i.days+'/'+i.daysInMonth+' dias)').join(', ')+'.':
   'Ainda não há IPCA disponível para o período de atraso.');
+}
+// A data informada no Pix serve apenas à simulação. A baixa é refeita com a data do extrato.
+export function quoteTerms(terms,day){
+ if(!validDate(day)||day<terms.today||day>'9999-12-30')throw Error('Escolha uma data de pagamento a partir de hoje.');
+ return {...terms,enabled:terms.enabled||!!terms.scheduled&&day>FIRST_DUE};
+}
+export const feeCodes={fine:'lateFine',interest:'lateInterest',correction:'lateIPCA'};
+export const isCarry=item=>Object.values(feeCodes).includes(item.code);
+const emptyFees=()=>({fine:0,interest:0,correction:0});
+const sentTotal=s=>s.sent?sumFees(s.sent):0;
+
+// Regra 2. A multa é única. A cada recebimento, separar a parcela já coberta
+// da que irá para a próxima fatura. Os acumuladores conservam frações de centavo.
+export function allocateReconciled(entry,take,source){
+ const s=entry.late;
+ if(!s)return {};
+ const before=s.cut||emptyFees(),delta=sumFees(s)-sumFees(before);
+ const left=chargedCents(entry)-entry.paidCents-delta;
+ const paidFee=Math.max(Math.min(delta,0),take-left);
+ const principal=take-paidFee;
+ s.principal=Math.max(0,s.principal-principal);
+ if(principal>0)s.indexBase=BigInt(s.principal)*scale;
+ s.sent??=emptyFees();
+ const current={fine:s.fine,interest:s.interest,correction:s.correction};
+ let extra=paidFee;
+ const charges={};
+ for(const key of Object.keys(feeCodes)){
+  const gross=current[key]-before[key];
+  const covered=paidFee===delta?gross:extra<0?Math.max(Math.min(0,gross),extra):Math.min(extra,Math.max(0,gross));
+  extra-=covered;
+  s.sent[key]+=gross-covered;
+  charges[key]=(gross-covered)/100;
+ }
+ s.cut=current;
+ if(delta!==paidFee){
+  (entry.transfers??=[]).push({payment_id:source.id,paid_at:source.date,charges});
+ }
+ return {principal:principal/100,fees:paidFee/100,nextFees:(delta-paidFee)/100};
+}
+export function nominalLeft(e){
+ const s=e.late;
+ return Math.max(0,chargedCents(e)-e.paidCents-(s?Math.max(0,sumFees(s)-sumFees(s.cut||emptyFees())):0));
 }

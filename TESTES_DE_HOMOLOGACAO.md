@@ -1,3 +1,9 @@
+## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
+
+Executar npm run check, npm test, npm run build, scripts/test-encargos-browser.mjs e scripts/test-recibo-browser.mjs. Conferir QR decodificado, data simulada nos documentos e preservação dos vencimentos. Para R$ 100 com vencimento em 20/01/2027 e sem IPCA publicado, conferir R$ 102,33 em 30/01, crédito de R$ 0,16 se o mesmo valor chegar dia 25 e diferença de R$ 0,04 se chegar dia 31. Com R$ 40 no dia 30, esperar R$ 60 de principal e R$ 2,33 para a próxima fatura.
+
+Conferir múltiplos meses, emissão já realizada, pagamento sem seleção, abatimento parcial, índice conhecido posteriormente, cancelamento, regra de centavos, relatório e revisão fiscal. Em banco isolado, repetir a migração, recusar cliente desatualizado, usuário sem permissão, ID de depósito repetido, ajuste sem origem ou já lançado. Conferir morador e administração em seis larguras e três tamanhos de texto. Em produção, verificar só versões, política, integridade das séries, recibos e contagens, sem simular depósitos reais.
+
 ## 0.3.136 · Melhoria 190 · Encargos por atraso · Publicada em 28/12/2026
 
 Passaram 536 testes na preparação, o conjunto direcionado de 25 testes após ajuste do SIDRA, seis cenários de lembretes e a [validação final do GitHub](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52277400799). Banco local com migração repetida, perfis de acesso, data de início, juros, correção, créditos, pagamento parcial, estorno, histórico, fim de semana, deflação e fevereiro bissexto. Em Chromium, simulação administrativa de 320 a 1280 px e três tamanhos de texto, visualização individual, demonstrativo e valor codificado no Pix.
