@@ -69,3 +69,23 @@ test('131 · a soma cobrada mais os centavos adiados equivale ao valor exato, in
   assert.equal(billed,Math.floor((old+next)/100)*100);assert.equal(billed+rest,old+next);
  }
 });
+
+test('191 · planilha manual e automática recebem rubricas antes de adiar os centavos',async()=>{
+ const {manualFields}=await import('../manual.js');
+ for(const manual of [false,true]){
+  const d=fixture(),p={...period(),id:'2027-01'};
+  d.roundMonthlyInvoices=true;
+  d.late_fees={version:2,today:'2027-01-30',rates:[],enabled:true};
+  d.meter_readings.forEach(m=>m.period_id=p.id);
+  d.invoices=[{id:'d',owner_id:'c',period_id:'2026-12',current_amount:100,due_date:'2027-01-20'}];
+  d.payments=[{id:'p',owner_id:'c',paid_at:'2027-01-30',amount:100}];
+  d.lots.find(l=>l.owner_id==='c').monthly_fee=100;
+  if(manual)p.manual_billing={rows:Object.fromEntries(d.owners.map(o=>[o.id,Object.fromEntries(Object.keys(manualFields).map(k=>[k,k==='fee'?100:0]))]))};
+  const c=calculate(d,p);assert.deepEqual(c.errors,[]);
+  const row=c.result.find(r=>r.owner.id==='c');
+  assert.deepEqual(row.items.filter(x=>x.code.startsWith('late')).map(x=>x.amount),[2,.33]);
+  assert.equal(row.total,102);
+  assert.equal(row.items.find(x=>x.code==='rounding_deferred').amount,-.33);
+  assert.equal(c.result.filter(r=>r.items.some(x=>x.code==='lateFine')).length,1);
+ }
+});

@@ -1,3 +1,7 @@
+## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
+
+Faturas e Pix ganham o campo Data prevista do pagamento. O morador pode recalcular o valor para imprimir e pagar. No recebimento, o depósito efetivo determina a parcela paga, o crédito e os encargos para a primeira fatura ainda não emitida. Cada diferença fica discriminada por rubrica. A administração pode vincular o ID bancário para impedir a repetição do depósito.
+
 ## 0.3.136 · Melhoria 190 · Encargos por atraso · Publicada em 28/12/2026
 
 A versão 0.3.136 reúne cálculo por vencimento, simulação administrativa, demonstrativo na fatura, Pix, impressão, recebimentos, recibos, relatórios de saldo e lembretes. Programados os encargos a partir de 21/01/2027 para o saldo de dezembro de 2026 e saldos anteriores. O sistema preserva as datas originais e aplica os vencimentos individuais nas competências posteriores.

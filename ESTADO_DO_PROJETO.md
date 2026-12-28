@@ -1,3 +1,7 @@
+## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
+
+A versão 0.3.137 leva a data prevista ao Pix individual, à seleção de faturas e ao PDF. A baixa usa o crédito bancário conferido pela administração e reserva as diferenças por origem. A programação de 21/01/2027 continua vinculada à configuração anterior. Esta entrega não ativa nem desativa a regra, não formaliza deliberações, não emite faturas nem altera movimentos. O documento de Estatuto disponível é uma proposta. Conferir a ata, a regra de imputação, o tratamento dos saldos anteriores e a vigência com a administração antes da cobrança.
+
 ## 0.3.136 · Melhoria 190 · Encargos por atraso · Publicada em 28/12/2026
 
 A [revisão 49](https://github.com/PontalSerra/condominio-serra-da-mesa/pull/49) foi publicada no [GitHub Pages](https://github.com/PontalSerra/condominio-serra-da-mesa/actions/runs/52277697601). Confirmados no banco o agendamento para 21/01/2027 e a ausência de encargos antes dessa data. A administração encontra a simulação em Configurações → Encargos por atraso. Os índices serão buscados pelo SIDRA a partir de fevereiro, começando por janeiro. A autorização administrativa para a programação foi informada em 28/12/2026. O registro técnico não certifica uma assembleia.

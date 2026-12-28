@@ -12,6 +12,7 @@ const sections=[
  '\n-- 0.3.66\nBEGIN;\n'+await sql('66')+'\nCOMMIT;',
  '\n-- 0.3.67 · Apenas a administração técnica acessa os recursos reservados.\nBEGIN;\n'+technical+'\n\n'+await sql('67')+'\nCOMMIT;',
  '\n'+(await fs.readFile('supabase/migrations/20261228110000_encargos_190.sql','utf8')).trim(),
+ '\n'+(await fs.readFile('supabase/migrations/20261228140000_encargos_conciliacao_191.sql','utf8')).trim(),
  '\n'+await sql('129_medidores')
 ];
 await fs.writeFile('supabase/INSTALAR_OU_ATUALIZAR.sql',base+sections.join('\n')+'\n');

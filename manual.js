@@ -1,3 +1,4 @@
+import {nextFeeItems} from './saldos.js';
 export const manualFields={
  energy:'Energia elétrica',water:'Água',fee:'Taxa de condomínio',salary:'Salário do caseiro',
  caretakerUtilities:'Consumos da casa do caseiro',lighting:'Iluminação e áreas comuns',
@@ -57,6 +58,7 @@ export function manualCalculation(data,p,reference,financialLots){
    if(typeof adjustment!=='number'||!Number.isFinite(adjustment)||Math.abs(adjustment)>0.09||cents(adjustment)/100!==adjustment)errors.push('Confira o arredondamento da planilha de '+owner.name+'.');
    items.push({code:sheetRounding,label:sheetRoundingLabel,amount:Number(adjustment)||0});
   }
+  items.push(...nextFeeItems(data,p.id,owner.id));
   monthlyRounding(data,p.id,owner.id,items,true);
   const total=items.reduce((sum,i)=>sum+cents(i.amount),0);
   if(total<0)errors.push('O valor da fatura não pode ser negativo.');

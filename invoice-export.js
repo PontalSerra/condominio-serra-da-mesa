@@ -65,7 +65,7 @@ export function consolidatedInvoiceData(selection,{owner,lots,address,issuedAt,r
    due:line.due_date?fmtDate(line.due_date):'Não informado',balance:brl(line.amount),
    ...(line.late?{detail:'Principal '+brl(line.late.principal)+'   ·   Encargos pendentes '+brl(line.late.fees_due)+' em '+fmtDate(line.late.as_of)}:{})})),
   total:brl(selection.amount),
-  foot:'Os vencimentos originais de cada mês permanecem válidos. Este documento não comprova pagamento.'
+  foot:(selection.payOn?'Valor para '+fmtDate(selection.payOn)+'. A diferença será ajustada na próxima fatura. ':'')+'Os vencimentos originais de cada mês permanecem válidos. Este documento não comprova pagamento.'
  };
 }
 const standardWidths={
