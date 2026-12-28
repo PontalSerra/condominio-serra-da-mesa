@@ -1,3 +1,7 @@
+## 0.3.134 · Melhoria 188 · Agendamento de avisos
+
+O formulário mostra os dois campos de data e confirma o público. O botão indica quando a publicação será agendada. O Início deixa de mostrar avisos vencidos, inclusive os antigos. O destaque de abertura continua opcional e obedece ao período. Sem disparo de WhatsApp.
+
 ## 0.3.133 · Cadastro unificado de pessoas e lotes · Publicada em 27/12/2026
 
 Em Pessoas, a busca por nome, familiar, cargo ou lote abre a ficha do grupo. Nela, é possível percorrer os lotes, consultar vínculos e abrir faturas, pagamentos, leituras e energia solar. Pela lista de lotes ou pelo mapa, a administração chega à mesma ficha. O mapa comunitário mantém as informações já compartilhadas e oferece “Meu cadastro” no vínculo da própria conta.

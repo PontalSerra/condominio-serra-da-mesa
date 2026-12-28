@@ -16,7 +16,7 @@ const aliases={
  pagamentos:'já paguei ver recibo baixar recibo comprovante de pagamento pagamentos feitos histórico',
  explicacao:'por que aumentou cálculo do mês entender valor tarifa',
  consumo:'conta água hidrômetro energia luz leituras relógio',gestao:'assembleia conselho síndico administração',
- avisos:'mensagens comunicados mural',mensagens:'criar publicar novo aviso comunicados mural',envios:'enviar faturas whatsapp envios lembretes pdf email e-mail',vida:'comunidade lazer',
+ avisos:'mensagens comunicados mural',mensagens:'criar publicar agendar programar novo aviso comunicados mural',envios:'enviar faturas whatsapp envios lembretes pdf email e-mail',vida:'comunidade lazer',
  profissionais:'indicação profissionais contatos serviços eletricista pedreiro',
  mapalotes:'mapa planta croqui localização lote rancho proprietários quem é quem fotos moradores',
  barco:'lancha embarcação pescaria passeio saída volta plano de navegação',
@@ -41,7 +41,7 @@ export function matchesRecipient({name,lots},input){
  });
  return normalize(name||'').includes(normalize(input));
 }
-export function noticeConfirmation(title,audience,ids,owners,lotsFor){
+export function noticeConfirmation(title,audience,ids,owners,lotsFor,start='',until=''){
  if(!['all','selected'].includes(audience)||audience==='selected'&&!ids.length)throw Error('Escolha quem deve receber o aviso.');
  const selected=ids.map(id=>{
   const owner=owners.find(person=>person.id===id);
@@ -51,7 +51,8 @@ export function noticeConfirmation(title,audience,ids,owners,lotsFor){
  });
  const destination=audience==='all'?'TODOS os condôminos':selected.length===1?selected[0]:
   selected.length+' destinatários selecionados'+(selected.length<=4?'\n'+selected.join('\n'):'');
- return 'Publicar “'+title+'” no mural para '+destination+'?\n\nO Pontal não enviará mensagens pelo WhatsApp.';
+ const question=start?'Agendar “'+title+'” para '+start+'?\nDestinatários · '+destination:'Publicar “'+title+'” no mural para '+destination+'?';
+ return question+(until?'\nDestaque até '+until+', inclusive.':'')+'\n\nO Pontal não enviará mensagens pelo WhatsApp.';
 }
 function invitationSearch(input){
  const term=normalize(input);

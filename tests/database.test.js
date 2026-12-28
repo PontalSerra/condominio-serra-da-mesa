@@ -2087,3 +2087,43 @@ test('133 · edição de lote gera um registro por operação e o histórico con
   assert.deepEqual((await history(userA)).rows,[]);
  }finally{await db.exec('rollback;reset role');}
 });
+
+test('188 · agendamento, destaque inclusivo, histórico e destinatários nas consultas e na abertura',async()=>{
+ const sql=await fs.readFile(new URL('../supabase/avisos_agendados_134.sql',import.meta.url),'utf8');
+ await db.exec('begin');
+ try{
+  await db.exec(sql);await db.exec(sql);
+  const date="(statement_timestamp() at time zone 'America/Sao_Paulo')::date";
+  await db.query('update public.owners set active=true,login_user_id=$1 where id=$2',[userA,ownerA]);
+  await db.query('update public.owners set active=true,login_user_id=$1 where id=$2',[userB,ownerB]);
+  const id=crypto.randomUUID();
+  const visible=(actor)=>asUser(actor,async()=>{
+   const table=(await db.query('select id from public.announcements where id=$1',[id])).rows.length===1;
+   const area=(await db.query("select public.pontal_my_area()->'announcements' as rows")).rows[0].rows||[];
+   return [table,area.some(row=>row.id===id)];
+  });
+  const popup=async(actor)=>(await asUser(actor,()=>db.query("select public.pontal_opening_notice_next()->>'title' as title"))).rows[0].title;
+  await db.exec('update pontal_private.opening_notices set retired_at=now() where retired_at is null');
+  await asUser(admin,()=>db.query(`insert into public.announcements(id,title,body,audience,target_owner_ids,publish_on,urgent_until)
+    values ($1,'Festa 188','Exemplo','selected',$2,${date}+1,${date}+2)`,[id,[ownerA]]));
+  await asUser(admin,()=>db.query('select public.pontal_opening_notice_admin($1,true)',[id]));
+  assert.equal((await visible(admin))[0],true);
+  assert.deepEqual(await visible(userA),[false,false]);
+  assert.deepEqual(await visible(userB),[false,false]);
+  assert.equal(await popup(userA),null);
+  await db.query(`update public.announcements set audience='all' where id=$1`,[id]);
+  assert.deepEqual(await visible(userB),[false,false]);
+  await db.query(`update public.announcements set audience='selected',publish_on=${date},urgent_until=${date} where id=$1`,[id]);
+  assert.deepEqual(await visible(userA),[true,true]);
+  assert.deepEqual(await visible(userB),[false,false]);
+  assert.equal(await popup(userA),'Festa 188');
+  assert.equal(await popup(userB),null);
+  await db.query(`update public.announcements set publish_on=${date}-2,urgent_until=${date}-1 where id=$1`,[id]);
+  assert.deepEqual(await visible(userA),[true,true]);
+  assert.deepEqual(await visible(userB),[false,false]);
+  assert.equal(await popup(userA),null);
+  await db.query("update public.announcements set audience='all',publish_on=null,urgent_until=null where id=$1",[id]);
+  assert.deepEqual(await visible(userB),[true,true]);
+  await assert.rejects(db.query(`update public.announcements set publish_on=${date}+1,urgent_until=${date} where id=$1`,[id]),/announcements_period_check/);
+ }finally{await db.exec('rollback;reset role');}
+});
