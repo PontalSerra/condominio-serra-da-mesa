@@ -62,7 +62,8 @@ export function consolidatedInvoiceData(selection,{owner,lots,address,issuedAt,r
   title:'Fatura consolidada',period:new Intl.ListFormat('pt-BR').format(months),
   owner,lots:lots.length?(lots.length===1?'Lote ':'Lotes ')+lots.join(' / '):'',address,issuedAt,ranch,pix,
   competences:lines.map(line=>({month:competenceText(line.period),
-   due:line.due_date?fmtDate(line.due_date):'Não informado',balance:brl(line.amount)})),
+   due:line.due_date?fmtDate(line.due_date):'Não informado',balance:brl(line.amount),
+   ...(line.late?{detail:'Principal '+brl(line.late.principal)+'   ·   Encargos pendentes '+brl(line.late.fees_due)+' em '+fmtDate(line.late.as_of)}:{})})),
   total:brl(selection.amount),
   foot:'Os vencimentos originais de cada mês permanecem válidos. Este documento não comprova pagamento.'
  };
@@ -212,6 +213,7 @@ function invoicePage(data,{measure=pdfMeasure,matrix}={}){
    text(row.due,222,baseline,10);
    right(row.balance,INNER-8,baseline,10);
    y+=height;
+   if(row.detail){text(row.detail,8,y+4,8);y+=10;}
    rule();
   }
   rect(0,y,INNER,32,'0.86 0.93 0.91');

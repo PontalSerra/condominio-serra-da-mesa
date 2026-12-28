@@ -1,104 +1,4 @@
-var cents = (v) => Math.round((Number(v || 0) + Number.EPSILON) * 100);
-function paymentNet(data, payment, until = "9999-12-31") {
-  return (cents(payment.amount) - (data.payment_adjustments || []).filter((e) => e.payment_id === payment.id && e.effective_on <= until).reduce((n, e) => n + cents(e.amount), 0)) / 100;
-}
-function historicalPeriod(invoice) {
-  return invoice.period_id;
-}
-function importedDebts(data, ownerId) {
-  return new Map((data.invoices || []).filter((i) => i.owner_id === ownerId && i.snapshot?.imported_debt_id).map((i) => ["history:" + i.snapshot.imported_debt_id, i.id]));
-}
-function ownerLedger(data, ownerId, until = "9999-12-31", upTo = null) {
-  const owner = (data.owners || []).find((o) => o.id === ownerId) || {}, opening = cents(owner.opening_balance), entries = [], allocations = [];
-  const imported = importedDebts(data, ownerId), historyBasis = /* @__PURE__ */ new Map();
-  const debtId = (id) => imported.get(id) || id;
-  const historicalLinks = new Set((data.historical_payment_links || []).map((l) => l.payment_id));
-  for (const i of data.historical_invoices || []) {
-    if (i.owner_id !== ownerId) continue;
-    const original = cents(i.original_amount), remaining = cents(i.remaining_amount);
-    const current = imported.get("history:" + i.id);
-    if (current) {
-      historyBasis.set(current, { paid: original - remaining, date: i.paid_date });
-      continue;
-    }
-    const period = historicalPeriod(i);
-    if (upTo && period > upTo) continue;
-    entries.push({ id: "history:" + i.id, period, label: period, due_date: i.due_date, originalCents: original, paidCents: original - remaining, opening: false, historical: true, paid_date: i.paid_date && i.paid_date <= until ? i.paid_date : null });
-  }
-  const parts = owner.opening_breakdown || [];
-  const validParts = opening > 0 && parts.length && parts.every((p) => /^\d{4}-(0[1-9]|1[0-2])$/.test(p.period) && cents(p.amount) > 0) && new Set(parts.map((p) => p.period)).size === parts.length && parts.reduce((n, p) => n + cents(p.amount), 0) === opening;
-  if (opening > 0) {
-    if (validParts) for (const p of parts) entries.push({ id: "opening:" + p.period, period: p.period, label: p.period + " \u2014 saldo inicial discriminado", originalCents: cents(p.amount), paidCents: 0, opening: true });
-    else {
-      const historical = String(owner.opening_balance_source || "").startsWith("Hist\xF3rico consolidado");
-      entries.push({ id: "opening:unknown", period: null, label: historical ? "D\xE9bito anterior ao hist\xF3rico individualizado" : "Saldo anterior importado \u2014 composi\xE7\xE3o pendente de confer\xEAncia", originalCents: opening, paidCents: 0, opening: true, pending: !historical });
-    }
-  }
-  const seen = /* @__PURE__ */ new Set();
-  for (const i of data.invoices || []) {
-    if (i.owner_id !== ownerId || seen.has(i.id) || upTo && i.period_id > upTo || i.issued_at && new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(i.issued_at)) > until) continue;
-    const historical = historyBasis.get(i.id), originalCents = cents(i.current_amount);
-    seen.add(i.id);
-    entries.push({
-      id: i.id,
-      period: i.period_id,
-      label: i.period_id,
-      due_date: i.due_date,
-      originalCents,
-      paidCents: Math.min(originalCents, historical?.paid || 0),
-      paid_date: historical?.date <= until ? historical.date : null,
-      opening: false
-    });
-  }
-  entries.sort((a, b) => Number(b.opening && b.period === null) - Number(a.opening && a.period === null) || String(a.period).localeCompare(String(b.period)) || Number(b.opening) - Number(a.opening) || a.id.localeCompare(b.id));
-  for (const link of data.historical_payment_links || []) {
-    const payment = (data.payments || []).find((p) => p.id === link.payment_id && p.owner_id === ownerId);
-    if (!payment || payment.paid_at > until) continue;
-    let restore = cents(payment.amount) - cents(paymentNet(data, payment, until));
-    const linked = link.allocations || [], reversed = /* @__PURE__ */ new Map();
-    for (const allocation of [...linked].reverse()) {
-      const entry = entries.find((e) => e.id === debtId(allocation.debt_id));
-      if (!entry) continue;
-      const amount = Math.min(restore, entry.paidCents, cents(allocation.amount));
-      entry.paidCents -= amount;
-      restore -= amount;
-      reversed.set(allocation, amount);
-      if (restore <= 0) break;
-    }
-    for (const allocation of linked) {
-      const entry = entries.find((e) => e.id === debtId(allocation.debt_id));
-      if (entry && cents(allocation.amount) > 0) {
-        const paid = cents(allocation.amount) - (reversed.get(allocation) || 0);
-        if (paid > 0) allocations.push({ payment_id: payment.id, debt_id: entry.id, period: entry.period, amount: paid / 100 });
-        entry.linkedCents = (entry.linkedCents || 0) + cents(allocation.amount);
-        entry.linkedPaidDate = !entry.linkedPaidDate || payment.paid_at > entry.linkedPaidDate ? payment.paid_at : entry.linkedPaidDate;
-      }
-    }
-  }
-  const sources = [...opening < 0 ? [{ id: "opening-credit", amount: -opening }] : [], ...(data.payments || []).filter((p) => !p.adjustment_id && !historicalLinks.has(p.id) && p.owner_id === ownerId && p.paid_at <= until).sort((a, b) => a.paid_at.localeCompare(b.paid_at) || a.id.localeCompare(b.id)).map((p) => ({ id: p.id, date: p.paid_at, amount: cents(paymentNet(data, p, until)), targets: p.debt_targets || [] }))];
-  let creditCents = 0;
-  for (const source of sources) {
-    let left = source.amount;
-    const chosen = source.targets?.map((id) => entries.find((e) => e.id === debtId(id))) || [];
-    const lastPeriod = chosen.length && chosen.every((e) => e?.period) ? chosen.map((e) => e.period).sort().at(-1) : null;
-    const later = lastPeriod ? entries.filter((e) => !e.opening && e.period > lastPeriod) : [];
-    const targets = chosen.length ? [.../* @__PURE__ */ new Set([...chosen.filter(Boolean), ...later])] : entries;
-    for (const entry of targets) {
-      const take = Math.min(left, Math.max(0, entry.originalCents - entry.paidCents));
-      if (take <= 0) continue;
-      entry.paidCents += take;
-      if (entry.paidCents === entry.originalCents) entry.paid_date = source.date || null;
-      left -= take;
-      allocations.push({ payment_id: source.id, debt_id: entry.id, period: entry.period, amount: take / 100 });
-      if (left <= 0) break;
-    }
-    creditCents += left;
-  }
-  const rows = entries.map((e) => ({ id: e.id, period: e.period, label: e.label, due_date: e.due_date || null, opening: e.opening, historical: !!e.historical, paid_date: e.paidCents === e.originalCents ? e.paid_date || (e.linkedCents === e.originalCents ? e.linkedPaidDate : null) || null : null, pending: !!e.pending, original: e.originalCents / 100, paid: e.paidCents / 100, remaining: (e.originalCents - e.paidCents) / 100 }));
-  const total = (key) => rows.reduce((n, r) => n + cents(r[key]), 0) / 100;
-  return { owner_id: ownerId, as_of: until, rows, allocations, original: total("original"), paid: total("paid"), outstanding: total("remaining"), credit: creditCents / 100, balance: (rows.reduce((n, r) => n + cents(r.remaining), 0) - creditCents) / 100, pending: rows.some((r) => r.pending) };
-}
-
+import {ownerLedger} from '../../../saldos.js';
 // supabase/functions/whatsapp-batch/service.js
 var currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 var formatDate = (d) => d.split("-").reverse().join("/");
@@ -163,12 +63,12 @@ var config = {
   token: env("PONTAL_WA_TOKEN")
 };
 async function rpc(op, arg) {
-  const route = op==="status"?"pontal_wa_run":"pontal_noon";
+  const route = op==="terms"?"pontal_late_terms":op==="status"?"pontal_wa_run":"pontal_noon";
   const res = await fetch(base + "/rest/v1/rpc/" + route, {
     method: "POST",
     headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
     redirect: "error",
-    body: JSON.stringify({ op, arg }),
+    body: JSON.stringify(op==="terms"?{}:{ op, arg }),
     signal: AbortSignal.timeout(8e3)
   });
   if (!res.ok) throw Error("Falha no registro interno");
@@ -194,9 +94,14 @@ Deno.serve(async req=>{
  const record=state=>report.counts[state]=(report.counts[state]||0)+1;
  try{
  const keys=await rpc("jobs",{id});
+ const terms=keys.length?await rpc("terms",{}):null;
  for(const key of keys){
    const j=await rpc("source",{id,key});
    report.checked++;
+   if(j?.data){
+    if(!terms||terms.today!==j.today||terms.enabled&&terms.sync==='failed'){record("skipped");continue}
+    j.data.late_fees=terms;
+   }
    const template=prepare(j);
    if(!template){record("skipped");continue}
    const model=rows.find(t=>t.name===template.name&&t.status==="APPROVED"&&t.category==="UTILITY");

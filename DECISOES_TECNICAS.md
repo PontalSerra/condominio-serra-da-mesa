@@ -1,3 +1,9 @@
+## 0.3.136 · Melhoria 190 · Encargos por atraso · Em preparação
+
+O razão avança até cada pagamento antes de aplicar o valor e depois até a consulta. Mantém o principal emitido, sem nova fatura ou movimento de caixa. A RPC pontal_late_terms fornece a série e a configuração do banco. O navegador não tem permissão de escrita. A migração 20261228110000_encargos_190.sql é reaplicável e começa desativada. O trabalho pontal-ipca-190 usa pg_cron e pg_net para consultar o agregado 1737, variável 63, Brasil. Guarda pontos-base contínuos e usa o índice a partir do primeiro dia completo após a consulta. A partir de fevereiro de 2027, consulta diariamente enquanto faltar um mês fechado. Sem previsão. Falha sinalizada em Configurações e bloqueio do Pix vencido se a coleta falhar.
+
+Para homologar, guardar backup, aplicar a migração antes de atualizar a interface e validar a resposta real do IBGE, o agendamento e a permissão com perfis distintos. Implantar pontal-noon e whatsapp-batch com o módulo de saldo compartilhado antes da ativação. Aguardar autorização de publicação e decisão específica sobre a cobrança. O banco exige referência e data da deliberação para habilitar a regra. Sem ato tempestivo, reavaliar marco de início antes de iniciar as cobranças. Para recuar antes da ativação, manter a regra desligada, retornar o código anterior e suspender o agendamento. Após a ativação, preservar a série e reconciliar pagamentos antes de qualquer reversão.
+
 ## 0.3.135 · Melhoria 189 · Impressão de faturas em aberto · Publicada em 28/12/2026
 
 Faturas e Pix usa a mesma lista de débitos abertos para mostrar e validar a seleção nos três formatos. Um saldo inicial sem fatura emitida fica fora do seletor. Se uma baixa ou retificação mudar o saldo ou a disponibilidade durante a consulta, a preparação é interrompida e a lista é atualizada.

@@ -44,5 +44,5 @@ export function selectedPayment(debts,ids){
  if(!ids?.length||new Set(ids).size!==ids.length)throw Error('Selecione uma ou mais faturas em aberto.');
  const lines=ids.map(id=>debts.find(d=>d.id===id));
  if(lines.some(d=>!d||cents(d.remaining)<=0))throw Error('Uma fatura foi alterada ou já está quitada. Atualize a consulta.');
- return {amount:lines.reduce((n,d)=>n+cents(d.remaining),0)/100,targets:lines.map(d=>d.id),lines:lines.map(d=>({id:d.id,period:d.period,due_date:d.due_date,amount:cents(d.remaining)/100,label:d.label}))};
+ return {amount:lines.reduce((n,d)=>n+cents(d.remaining),0)/100,targets:lines.map(d=>d.id),lines:lines.map(d=>({id:d.id,period:d.period,due_date:d.due_date,amount:cents(d.remaining)/100,label:d.label,...(d.late?{late:d.late}:{})}))};
 }

@@ -30,6 +30,17 @@ async function rpc(op: string, arg: Record<string,unknown>) {
     redirect:'error', body: JSON.stringify({op,arg}), signal:AbortSignal.timeout(8000)
   });
   if (!res.ok) throw Error('Falha no registro interno');
-  return await res.json();
+  const result=await res.json();
+  if(op==='source'&&result?.data&&['invoice','reminder'].includes(result.kind)){
+    const terms=await fetch(base+'/rest/v1/rpc/pontal_late_terms',{
+      method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},
+      redirect:'error',body:'{}',signal:AbortSignal.timeout(8000)
+    });
+    if(!terms.ok)throw Error('Regra de atraso indisponível');
+    const policy=await terms.json();
+    if(!policy||policy.today!==result.today||policy.enabled&&policy.sync==='failed')throw Error('Saldo em conferência');
+    result.data.late_fees=policy;
+  }
+  return result;
 }
 Deno.serve(req=>handle(req,{config,rpc,getUser}));
