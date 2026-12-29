@@ -1529,3 +1529,19 @@ body button.registry-jump span{font-size:1.15em;text-decoration:none}
 .person-file .file-person>summary,.person-file .file-person .file-access,.person-file h3{overflow-wrap:anywhere}
 .registry-debt-list{margin:16px 0}
 .registry-debt-list>summary{padding:12px 0;font-weight:700;cursor:pointer}
+
+/* Conferência e reenvio, em telas de celular e janelas da administração. */
+.fix-form,.fix-form fieldset,.fix-form .field,.fix-form .actions{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.fix-form fieldset{border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0}
+.fix-form legend{max-width:100%;padding:0 5px;font-weight:750}
+.fix-form .fix-choice{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;margin:0}
+.fix-choice+.fix-choice{border-top:1px solid var(--line)}
+.fix-form .fix-choice input[type=checkbox]{width:21px;height:21px;flex:0 0 21px;margin:0;accent-color:var(--dark)}
+.fix-form [data-preview] img{display:block;max-width:100%;max-height:190px;margin:8px auto;border-radius:8px}
+.fix-form [data-file][hidden]{display:none}
+.fix-form .actions{flex-wrap:wrap;margin:10px 0}
+.fix-form .btn,#review-actions .btn{max-width:100%;white-space:normal;height:auto;min-height:44px;overflow-wrap:anywhere}
+.fix-form [role=alert]{font-weight:700;color:var(--red)}
+.fix-form [role=alert]:empty{display:none}
+.fix-note{white-space:pre-line;overflow-wrap:anywhere}
+.fix-form textarea,.fix-form input,.fix-form select{box-sizing:border-box;max-width:100%;min-width:0}

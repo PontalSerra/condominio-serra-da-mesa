@@ -1,3 +1,7 @@
+## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
+
+Pedir correção reúne selfie, frente e verso da identidade, nome, nascimento, CPF, telefone, endereço, rancho e outro motivo. O morador recebe uma orientação na entrada e pode enviar a resposta pelo próprio Pontal. As imagens aparecem em prévia. Um pedido de esclarecimento permite tratar divergências sobre vínculos sem dar poderes para transferir lotes.
+
 ## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
 
 Faturas e Pix ganham o campo Data prevista do pagamento. O morador pode recalcular o valor para imprimir e pagar. No recebimento, o depósito efetivo determina a parcela paga, o crédito e os encargos para a primeira fatura ainda não emitida. Cada diferença fica discriminada por rubrica. A administração pode vincular o ID bancário para impedir a repetição do depósito.
