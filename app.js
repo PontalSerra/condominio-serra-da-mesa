@@ -1,3 +1,4 @@
+import {requestCorrection,correctionEntry} from './correcao-ficha.js';
 import {readLateTerms,chargeLines,lateNote} from './encargos.js';
 import {latePanel,bindLatePreview} from './encargos-painel.js';
 import {writePontalWorkbook} from './marca-planilhas.js';
@@ -71,7 +72,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.137';
+const VERSION='0.3.138';
 let receiptOwnerFilter='',showReceiptReversals=false,receiptPaidMonth='',receiptBillMonth='';
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -654,6 +655,11 @@ async function openPendingRegistration(){
 function alertPanel(editId){return openAlerts({sb,h,today:todayISO(),fmtDate,showModal,technical:technicalArea,editId});}
 function render(initialQuery=null){
  if(registrationGate){
+  if(registrationGate.fields){
+   const user=remoteUser.id,gate=registrationGate;
+   return correctionEntry({gate,h,guidePage,sb,user,valid:()=>remoteUser?.id===user&&registrationGate===gate,
+    done:async()=>{active='inicio';await refresh();if(remoteUser?.id===user)message('Correções enviadas para nova conferência.');}});
+  }
   if(identityRequired)return renderRequiredIdentity();
   if(ranchRequired)return renderRequiredRanch();
   return renderCorrectionEntry();
@@ -3967,6 +3973,24 @@ async function issueHouseholdInvite(form){
  if(form.dataset.adminOwner)await reloadAccessData(false);
 }
 
+function askRegistrationCorrection(card,update){
+ assertAdmin();
+ const actor=remoteUser?.id;
+ if(!actor||actor===card.id||workingProfile||DEMO||registrationGate||collectorScreen||card.waiting)return;
+ requestCorrection({card,h,showModal,back:goBack,send:async(args,form)=>{
+  const valid=()=>form.isConnected&&actor===remoteUser?.id&&!workingProfile&&adminAllowed()&&!registrationGate&&!collectorScreen;
+  if(!valid())throw Error('Reabra a ficha.');
+  assertAdmin();
+  const {data,error}=await sb.rpc('pontal_pedir_correcao',args);
+  if(error||!data)throw Error(error?.message||'Não foi possível confirmar o pedido. Reabra a conferência.');
+  if(!valid())return;
+  hideModal();
+  if(update)update(data);
+  else if($('#registration-notice'))void mountRegistrationReview($('#registration-notice'));
+  message('Pedido enviado. Acompanhe em Aguardando correção.');
+ }});
+}
+
 // Na entrada, só totais. Documentos ficam restritos à conferência solicitada.
 async function mountRegistrationReview(host){
  const session=remoteUser?.id;
@@ -4028,18 +4052,22 @@ async function mountRegistrationReview(host){
    const eligible=Boolean(doc&&detail?.can_approve);
    const fields=[['Nome',registryName(c.full_name)],['Nascimento',c.birth_date&&fmtDate(c.birth_date)],['CPF',c.cpf],['Telefone',c.phone],['Endereço',profileAddressText(c.address)],['Rancho',c.ranch||'Etapa pendente']];
    showModal((tracking?'Aguardando correção':'Conferência')+' · '+(position+1)+' de '+size,`<section id="review-registration" class="no-print" style="overflow-wrap:anywhere">
-    ${tracking?'<div class="note"><strong>Correção solicitada ao morador</strong><div>'+h(detail.reason)+'</div></div>':''}
+    ${!tracking&&c.guidance?'<div class="note fix-note"><strong>Pedido anterior</strong><div>'+h(c.guidance)+'</div>'+(c.response?'<strong>Resposta do morador</strong><div>'+h(c.response)+'</div>':'')+'</div>':''}
+    ${tracking?'<div class="note fix-note"><strong>Correção solicitada ao morador</strong><div>'+h(detail.reason)+'</div></div>':''}
     <div class="actions" id="review-actions">${size>1?'<button type="button" class="btn outline" id="review-next">Ver próximo</button>':''}
+    ${!tracking&&c.id!==session?'<button type="button" class="btn outline" id="review-ask">Pedir correção</button>':''}
     ${c.id!==session?'<button type="button" class="btn outline" id="review-edit">Editar dados</button>':''}
     ${tracking?'<button type="button" class="btn outline" id="review-keep">Manter para correção</button>':''}
     ${eligible?'<button type="button" class="btn primary" id="review-approve" disabled>Aprovar cadastro</button>':''}
     ${doc&&!c.waiting?'<button type="button" class="btn primary" id="review-confirm" disabled>Conferi os dados</button>':''}</div>
-    <p role="status">${tracking?(eligible?'Confira os dados e as imagens antes de dispensar a correção.':'O morador precisa concluir as etapas obrigatórias do cadastro antes da aprovação.'):c.corrected?'Correção recebida. Confira novamente os dados e o documento.':doc?'Compare os dados com as imagens. Em caso de divergência, deixe pendente.':'Cadastro incompleto. Falta anexar a frente e o verso da identidade.'}</p>
+    <p role="status">${tracking?(eligible?'Confira os dados e as imagens antes de dispensar a correção.':'O morador precisa concluir as etapas obrigatórias do cadastro antes da aprovação.'):c.corrected?'Correção recebida. Confira novamente os dados e o documento.':doc?'Compare os dados com as imagens. Se algo estiver errado, toque em Pedir correção.':'Cadastro incompleto. Falta anexar a frente e o verso da identidade.'}</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap"><div id="review-portrait"></div><div style="flex:1;min-width:145px">${fields.map(([k,v])=>'<strong>'+k+'</strong> · '+h(v||'Não informado')+'<br>').join('')}</div></div>
     <div id="review-editor"></div>
     <div id="review-sides" class="form-grid two"></div></section>`,true);
    const panel=$('#review-registration'),confirmBtn=$('#review-confirm'),next=$('#review-next');
    const live=()=>valid()&&panel?.isConnected;
+   const ask=$('#review-ask');
+   if(ask)ask.onclick=()=>{if(live()&&!waiting)askRegistrationCorrection(c,banner);};
    if(next)next.onclick=()=>{if(live()&&!waiting){hideModal();void open(start+(position+1)%size,tracking);}};
    if(confirmBtn)confirmBtn.onclick=()=>{if(live()&&!waiting&&confirm('Confirmar que os dados conferem com a identidade? A pendência será encerrada para a administração.'))void open(position===size-1?0:index,false,c);};
    const keep=$('#review-keep'),approve=$('#review-approve');
@@ -4209,16 +4237,24 @@ async function showOwnerProfile(ownerId,userId){
  if(actor!==remoteUser?.id||!adminAllowed()||origin!==$('#modal-root')?.firstChild)return;
  const review=target?.data;
  const editable=actor!==userId&&review?.revision&&profile.updated_at&&review.updated_at===profile.updated_at;
+ const canAsk=actor!==userId&&review?.request_revision&&!review.waiting&&profile.updated_at&&review.updated_at===profile.updated_at;
+ const askButton=canAsk?'<button type="button" class="btn outline" data-profile-ask>Pedir correção</button>':
+  review?.waiting?'<p class="note">Aguardando correção do morador.</p>':'';
  const correction=editable?'<button type="button" class="btn primary" data-profile-correct>Editar dados em conferência</button><div data-file-editor></div>':
   target?.error?'<p role="status">Edição da conferência indisponível. Consulte a autorização de alteração.</p>':'';
- const panel=showModal('Dados cadastrais',`${profile.full_name?`<p><strong>${h(registryName(profile.full_name))}</strong></p>${personalFields(profile,{h,fmtDate})}${photo}${identityLinks}${correction}`:'<p>Esta pessoa ainda não preencheu o cadastro.</p>'}${status}${edit?`<h3>Histórico cadastral</h3>${history?`<ul>${history}</ul>`:'<p>Nenhuma alteração registrada.</p>'}`:''}`,true);
+ const panel=showModal('Dados cadastrais',`${profile.full_name?`<p><strong>${h(registryName(profile.full_name))}</strong></p>${personalFields(profile,{h,fmtDate})}${photo}${identityLinks}${askButton}${correction}`:'<p>Esta pessoa ainda não preencheu o cadastro.</p>'}${status}${edit?`<h3>Histórico cadastral</h3>${history?`<ul>${history}</ul>`:'<p>Nenhuma alteração registrada.</p>'}`:''}`,true);
+ const ask=panel?.querySelector('[data-profile-ask]');
+ if(ask)ask.onclick=()=>{
+  if(actor!==remoteUser?.id||!panel.isConnected||!canAsk||panel.querySelector('#review-edit-form'))return;
+  askRegistrationCorrection({id:userId,revision:review.request_revision,full_name:profile.full_name,document:identityResult.data});
+ };
  const editButton=panel?.querySelector('[data-profile-correct]');
  if(editButton)editButton.onclick=async()=>{
   const valid=()=>panel.isConnected&&actor===remoteUser?.id&&adminAllowed()&&!registrationGate&&!collectorScreen;
   if(!valid()||editButton.disabled)return;
   const editor=panel.querySelector('[data-file-editor]');
-  const cancel=()=>{editor.replaceChildren();editButton.disabled=false;editButton.focus();};
-  editButton.disabled=true;
+  const cancel=()=>{editor.replaceChildren();if(ask)ask.disabled=false;editButton.disabled=false;editButton.focus();};
+  editButton.disabled=true;if(ask)ask.disabled=true;
   try{
    assertAdmin();
    let snapshot=null;

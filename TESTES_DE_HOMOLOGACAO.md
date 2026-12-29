@@ -1,3 +1,7 @@
+## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
+
+Passaram 547 testes, incluindo 75 de banco, a checagem de sintaxe e a compilação. A simulação local com dados fictícios em scripts/test-correcao-browser.mjs abriu a fila e uma ficha já conferida, cancelou e refez um pedido, enviou três imagens e conferiu a exibição de campos seletivos. Foram exercitadas larguras de 320, 360, 390, 430, 768 e 1280 px com três tamanhos de texto. O teste de banco reaplica a migração e cobre isolamento da conta, aprovação anterior, anexos incompletos, preservação do verso, resposta, renovação da fila e dispensa. A câmera e o reenvio em aparelho físico continuam sujeitos à validação do morador.
+
 ## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
 
 Executar npm run check, npm test, npm run build, scripts/test-encargos-browser.mjs e scripts/test-recibo-browser.mjs. Conferir QR decodificado, data simulada nos documentos e preservação dos vencimentos. Para R$ 100 com vencimento em 20/01/2027 e sem IPCA publicado, conferir R$ 102,33 em 30/01, crédito de R$ 0,16 se o mesmo valor chegar dia 25 e diferença de R$ 0,04 se chegar dia 31. Com R$ 40 no dia 30, esperar R$ 60 de principal e R$ 2,33 para a próxima fatura.

@@ -1,3 +1,7 @@
+## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
+
+A administração pode pedir ao morador que corrija uma ou mais partes da ficha. A opção fica em Conferir cadastros e também em Pessoas → Dados, edição e histórico, inclusive nas fichas já conferidas. Acompanhe em Aguardando correção. O reenvio volta à fila e exige outra conferência. Para ativar, aplicar a migração 20261229184845 após cadastro_unificado_133.sql e publicar o aplicativo antes do primeiro pedido.
+
 ## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
 
 A versão 0.3.137 leva a data prevista ao Pix individual, à seleção de faturas e ao PDF. A baixa usa o crédito bancário conferido pela administração e reserva as diferenças por origem. A programação de 21/01/2027 continua vinculada à configuração anterior. Esta entrega não ativa nem desativa a regra, não formaliza deliberações, não emite faturas nem altera movimentos. O documento de Estatuto disponível é uma proposta. Conferir a ata, a regra de imputação, o tratamento dos saldos anteriores e a vigência com a administração antes da cobrança.

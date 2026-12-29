@@ -1,3 +1,9 @@
+## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
+
+A fila reconhece pedidos sobre fichas já conferidas sem apagar a aprovação anterior. Uma solicitação por conta usa o filtro de entrada existente. A API valida o perfil, a revisão e os campos solicitados. O formulário salva os dados e as referências aos anexos juntos. Somente imagens novas da conta são aceitas, com uma foto para cada lado solicitado. Um documento originalmente combinado requer os dois lados. A decisão sobre o conteúdo é humana. A resposta a outro motivo é visível na conferência e não modifica permissões.
+
+Para reverter, primeiro tratar as solicitações abertas pela interface atual. Conservar os pedidos, os arquivos e os registros de conferência. Com a fila nova vazia, reverter o pacote e restaurar as funções e a vista anteriores da série 125, 127, 130 e 133. Remover a política complementar e revogar as novas entradas da API. Não remover colunas com histórico.
+
 ## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
 
 O razão reproduz pagamentos, créditos e estornos em centavos. O acerto usa a diferença entre valores apurados e itens já faturados, por responsável, dívida, baixa e rubrica. Suportar a versão anterior para leitura e implantar os dois serviços de lembretes com a versão nova antes de mudar a regra para 2. A migração 20261228140000 preserva a programação, inclui a regra na conferência fiscal e valida os vínculos antes da emissão. A data prevista da solicitação não é usada como prova. O ID bancário opcional fica em tabela privada com unicidade e operação atômica administrativa.
