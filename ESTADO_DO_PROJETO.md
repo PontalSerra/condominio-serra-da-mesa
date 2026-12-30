@@ -1,3 +1,11 @@
+## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
+
+A administração acompanha os cadastros em Pessoas e no Mapa dos lotes. Casa identifica construção e poste identifica terreno sem casa. O desenho de dia, a iluminação à noite e o texto na ficha representam o cadastro no aplicativo. O mapa comunitário usa a consulta de moradores já existente, sem indicadores administrativos.
+
+A vista 3D abre de frente para o lago quando nenhum lote está selecionado. Em Passear, a câmera percorre a via do croqui. A busca leva à frente do lote. A maquete acompanha a luz do aplicativo e permite escolher Dia, Pôr do sol ou Noite. Os moradores com acesso veem as construções e os postes com iluminação uniforme. A migração 20261230060000 acrescenta somente o campo built à consulta do mapa de moradores.
+
+Como chegar oferece o ponto do condomínio e a rota para visitas. Permanecem para avaliação futura as fotos panorâmicas, a conferência do ponto exato da entrada e qualquer recurso voluntário de presença.
+
 ## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
 
 A administração pode pedir ao morador que corrija uma ou mais partes da ficha. A opção fica em Conferir cadastros e também em Pessoas → Dados, edição e histórico, inclusive nas fichas já conferidas. Acompanhe em Aguardando correção. O reenvio volta à fila e exige outra conferência. Para ativar, aplicar a migração 20261229184845 após cadastro_unificado_133.sql e publicar o aplicativo antes do primeiro pedido.

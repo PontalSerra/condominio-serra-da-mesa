@@ -18,7 +18,7 @@ const aliases={
  consumo:'conta água hidrômetro energia luz leituras relógio',gestao:'assembleia conselho síndico administração',
  avisos:'mensagens comunicados mural',mensagens:'criar publicar agendar programar novo aviso comunicados mural',envios:'enviar faturas whatsapp envios lembretes pdf email e-mail',vida:'comunidade lazer',
  profissionais:'indicação profissionais contatos serviços eletricista pedreiro',
- mapalotes:'mapa planta croqui localização lote rancho proprietários quem é quem fotos moradores',
+ mapalotes:'ir chegar rota gps waze google maps radarbot acesso passeio rua 3d mapa planta croqui localização lote rancho proprietários quem é quem fotos moradores',
  barco:'lancha embarcação pescaria passeio saída volta plano de navegação',
  achado:'chave chaves objeto achei achados perdidos perdi encontrei',aniversarios:'aniversários datas do mês',
  ocorrencia:'síndico ajuda problema falar com administração manutenção reclamação comunicar ocorrência ocorrências',

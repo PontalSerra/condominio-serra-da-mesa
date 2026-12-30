@@ -1545,3 +1545,102 @@ body button.registry-jump span{font-size:1.15em;text-decoration:none}
 .fix-form [role=alert]:empty{display:none}
 .fix-note{white-space:pre-line;overflow-wrap:anywhere}
 .fix-form textarea,.fix-form input,.fix-form select{box-sizing:border-box;max-width:100%;min-width:0}
+
+/* Planta, cadastro no aplicativo e acesso à via interna. */
+.lot-modes{display:flex;align-items:stretch;gap:3px;padding:4px;background:var(--soft,#e5eff0);border-radius:12px;flex:none;flex-wrap:wrap}
+.lot-modes button,.lot-tour-tools button{font:650 max(.92rem,14px) system-ui;flex:1 1 auto;color:var(--ink);background:transparent;border:0;border-radius:9px;min-height:44px;padding:5px 8px;cursor:pointer;box-shadow:none}
+.lot-modes button[aria-pressed=true],.lot-tour-tools button:hover{background:#115b54;color:#fff}
+.lot-modes [data-directions]{background:#d2efdf;color:#0a4a3d}
+.lot-modes button:disabled,.lot-tour-tools button:disabled{opacity:.52}
+.lot-scene[hidden],#lot-map-view .plan-frame[hidden],#lot-map-view:is([data-view=model],[data-view=walk]) :is(.plan-zoom,.plan-hint,.plan-caption){display:none}
+#lot-map-view:not([data-view=flat]) .plan-controls select{width:100%}
+#lot-map-view:not([data-view=flat]) .plan-controls label{flex:1}
+.lot-key,.lot-registration,.registry-totals{font:600 max(13px,.88rem)/1.35 system-ui;letter-spacing:normal}
+.lot-registration,.registry-totals{display:block;margin:2px 0 4px;color:var(--muted,#4b6269)}
+.lot-registration.is-on{color:#087251}
+.lot-registration.is-pending{color:#934500}
+[data-lighting=night] .lot-registration.is-on{color:#85ebbe}
+[data-lighting=night] .lot-registration.is-pending{color:#ffd790}
+.lot-key{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 14px;padding:5px 10px 7px;background:var(--surface,#fff);color:var(--ink)}
+.lot-key .registry-totals{margin:0;color:inherit;font:inherit}
+.lot-key-on:before,.lot-key-off:before{content:"";display:inline-block;border-radius:50%;vertical-align:baseline;width:.78em;height:.78em;margin-right:.4em;background:#067558}
+.lot-key-off:before{background:#727f87}
+[data-lighting=night] .lot-key-on:before{background:#ffd854;box-shadow:0 0 6px #f6ca5c80}
+.plan-illustrated{--grass:#e0eed9;--contour:#91a889;--plan-ink:#173f40;--plan-bg:#f4f7ee;--rays:#b16b00}
+.plan-illustrated .plan-parcel>polygon{fill:var(--grass);stroke:var(--contour);stroke-width:.28}
+.plan-illustrated .plan-parcel:is(:hover,:focus)>polygon{fill:#c4dbcb;stroke:#236450;stroke-width:.58}
+.plan-illustrated .plan-parcel.selected>polygon{fill:#fff1dd;stroke:#d53338;stroke-width:.86}
+.plan-illustrated .plan-parcel:is(:hover,:focus,.selected) .lot-art text{fill:#163533}
+.plan-illustrated .plan-parcel .lot-art{pointer-events:none}
+.plan-illustrated .plan-parcel .lot-art text{font-weight:750;fill:var(--plan-ink)}
+.plan-illustrated .parcel-drawing{background:var(--plan-bg)}
+.plan-illustrated .plan-scale text{fill:var(--plan-ink)}
+.plan-illustrated .plan-scale path{stroke:var(--plan-ink)}
+.mh-on{--wall:#fff6d9;--roof:#067258;--pane:#74c0ca;--door:#18463f;--frame:#16433d;--stem:#087256;--bulb:#ffdf4e}
+.mh-off{--wall:#586771;--roof:#74848a;--pane:#35444f;--door:#35444f;--frame:#97a9aa;--stem:#697b83;--bulb:#ccd6d8}
+.mh-on{--lamp-state:inline;--door-state:inline}
+.mh-open{display:var(--door-state,none)}
+.mh-lit{display:var(--house-state,none)}
+.ml-lit{display:var(--lamp-state,none)}
+[data-lighting=night] .plan-illustrated{--grass:#214744;--contour:#5c8278;--plan-ink:#ecf8f2;--plan-bg:#123337;--rays:#ffdf6a}
+[data-lighting=night] .plan-illustrated #lot-plan-grid path{stroke:#1b4544}
+[data-lighting=night] .plan-illustrated .plan-road{fill:#816a51;stroke:#978163}
+[data-lighting=night] .mh-on{--wall:#154847;--roof:#27816b;--pane:#ffe474;--door:#795031;--frame:#ffc676;--stem:#13413c}
+[data-lighting=night] .mh-off{--wall:#263947;--roof:#607784;--pane:#526375;--door:#20323e;--frame:#5a7383;--stem:#93a4ab;--bulb:#425760}
+[data-lighting=night] .mh-on{--door-state:none;--house-state:inline}
+.plan-page .plan-sheet.plan-illustrated:not(.plan-wide){height:calc(var(--plan-size,100%) * var(--full-extent,1))}
+.plan-page .plan-sheet.plan-illustrated.plan-wide{width:calc(var(--plan-size,100%) * var(--full-extent,1))}
+.pontal-trip{display:grid;gap:12px;overflow-wrap:anywhere;font-size:max(1rem,16px)}
+.pontal-trip p{margin:0;line-height:1.45}
+.pontal-trip details p{margin-top:10px}
+.pontal-trip a{color:var(--link,#06554e);font-weight:650}
+.pontal-trip details a{display:block;margin-top:8px}
+.pontal-trip summary{cursor:pointer;min-height:44px;font-weight:650}
+.pontal-trip textarea{width:100%;font:inherit}
+.trip-links{display:grid;gap:8px}
+.trip-links a{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-radius:12px;background:var(--soft,#f0f5f3);padding:10px 16px;text-decoration:none;color:var(--ink)}
+.trip-coords{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.pontal-trip .btn{min-height:44px;white-space:normal}
+.lot-scene{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;background:#153e44;border-radius:12px}
+.lot-scene canvas{width:100%;flex:1 1 auto;min-height:0;height:clamp(320px,56vh,660px);touch-action:none;cursor:grab;display:block}
+.lot-scene canvas:active{cursor:grabbing}
+.lot-tour-info{position:absolute;top:9px;left:10px;right:10px;display:flex;gap:6px;justify-content:space-between;pointer-events:none}
+.lot-scene .lot-tour-info :is(button,select){background:#103d47ed;color:#fff;min-height:44px;max-width:60%;width:auto;font:600 15px/1.2 system-ui;border:1px solid #fbfff88a;border-radius:14px;padding:7px 10px;box-shadow:0 3px 11px #12223226;cursor:pointer;pointer-events:auto}
+.lot-scene .lot-tour-info select{appearance:auto;font-size:16px}
+.lot-tour-hint{max-width:96%;overflow:hidden;text-overflow:ellipsis;position:absolute;bottom:63px;left:50%;transform:translateX(-50%);pointer-events:none;border-radius:16px;background:#0e303ace;color:white;white-space:nowrap;padding:5px 12px;font:500 13px system-ui}
+@media(max-height:640px){.lot-tour-hint{display:none}}
+.lot-tour-tools{display:flex;align-items:stretch;gap:4px;padding:5px;flex:none;background:var(--surface,#fff)}
+.lot-tour-tools button{min-width:44px;padding:5px 4px;background:var(--soft,#edf4f1)}
+@media screen and (max-width:760px),screen and (max-height:540px) and (max-width:1024px){
+ .lot-modes{border-radius:0;padding:2px 5px}
+ .plan-page #lot-map-view .lot-scene{border-radius:0}
+ .plan-page #lot-map-view .lot-scene canvas{height:0}
+ .plan-page #lot-map-view[data-view]:not([data-view=flat]) .plan-controls:not(.has-results){display:none}
+ .plan-page #lot-map-view[data-view]:not([data-view=flat]) .map-find{padding-block:3px}
+ .plan-page #lot-map-view:is([data-view=walk],[data-view=model]) .lot-key span{display:none}
+}
+@media(max-width:380px){
+ .lot-modes button{padding:3px 6px;font-size:14px}
+ .lot-key{gap:2px 7px;font-size:13px}
+ .lot-tour-tools button{font-size:13px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .plan-page #lot-map-view .plan-key,.plan-page #lot-map-view .lot-key span,.plan-page #lot-map-view[data-view]:not([data-view=flat]) .map-find{display:none}
+ .plan-page #lot-map-view .lot-key{font-size:12px;padding-block:2px}
+ .plan-page #lot-map-view[data-view=flat]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto minmax(0,1fr)}
+ .plan-page #lot-map-view[data-view=flat] .map-find{grid-row:1;grid-column:1}
+ .plan-page #lot-map-view[data-view=flat] .plan-controls{grid-row:1;grid-column:2}
+ .plan-page #lot-map-view[data-view=flat] [data-map-status]{grid-row:2;grid-column:1/-1}
+ .plan-page #lot-map-view[data-view=flat] .lot-key{grid-row:3;grid-column:1/-1}
+ .plan-page #lot-map-view[data-view=flat] .plan-frame{grid-row:4;grid-column:1/-1}
+}
+
+.plan-page .lot-modes button,.plan-page .lot-tour-tools button{box-shadow:none!important;transform:none;border:0}
+.plan-illustrated .plan-parcel.selected .lot-art text{fill:#5a1b19}
+.plan-illustrated .plan-parcel.selected>polygon{paint-order:stroke;stroke-width:1.3}
+[data-lighting=night] .plan-key{color:#dcefee;background:#1b3d40;border-color:#486361}
+.plan-key .plan-fit{display:none}
+@media screen and (max-width:760px),screen and (max-height:540px) and (max-width:1024px){
+ .plan-key:has(.plan-fit){padding-block:1px;column-gap:6px}
+ .plan-key .plan-fit{display:inline-block;min-height:44px;background:none;box-shadow:none;border:0;color:inherit;text-decoration:underline;font:600 14px system-ui;cursor:pointer}
+}

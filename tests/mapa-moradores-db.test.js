@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const sql=await fs.readFile(new URL('../supabase/migrations/20261220131800_mapa_lotes_moradores.sql',import.meta.url),'utf8');
+const modelSql=await fs.readFile(new URL('../supabase/migrations/20261230060000_maquete_pontal_194.sql',import.meta.url),'utf8');
 const groupingSql=await fs.readFile(new URL('../supabase/migrations/20261221233000_mapa_grupos_titularidade.sql',import.meta.url),'utf8');
 test('178 · mapa comunitário: vínculo ativo, geometria e identificação mínimas, sem ampliar permissões',async()=>{
  const db=new PGlite();
@@ -47,6 +48,8 @@ test('178 · mapa comunitário: vínculo ativo, geometria e identificação mín
  await db.query('INSERT INTO public.community_items VALUES($1,false,$2,$3,now(),$4)',[id(30),'PRIVATE-CROQUI',{path:'PRIVATE-CROQUI',plan,referencias_internas:'SECRET'},'SECRET DOCUMENT']);
  await db.exec(sql);
  await db.exec(groupingSql);
+ await db.exec("UPDATE public.lots SET built=false WHERE number='5'");
+ await db.exec(modelSql);
  const rpc=async(n)=>{await db.exec('SET ROLE authenticated');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[n?id(n):'']);try{return (await db.query('SELECT public.pontal_resident_lot_map() AS data')).rows[0].data;}finally{await db.exec('RESET ROLE');}};
  const data=await rpc(1);assert.deepEqual(Object.keys(data).sort(),['lots','plan']);
  assert.deepEqual(Object.keys(data.plan).sort(),['lakeSide','parcels','road']);assert.equal(data.lots.length,6);
@@ -56,16 +59,21 @@ test('178 · mapa comunitário: vínculo ativo, geometria e identificação mín
  assert.equal(JSON.stringify(data).includes('SECRET'),false);assert.equal(JSON.stringify(data).includes('PRIVATE-CROQUI'),false);assert.equal(JSON.stringify(data).includes('Nome civil A'),false);assert.equal(JSON.stringify(data).includes('Familiar'),false);
  const four=data.lots.find(l=>l.number==='4'),five=data.lots.find(l=>l.number==='5');
  assert.equal(four.map_group,five.map_group);assert.ok(four.map_group);
- assert.deepEqual(four.people,five.people);
+ assert.deepEqual(four.people,five.people);assert.equal(four.built,true);assert.equal(five.built,false);
  assert.notEqual(a.map_group,four.map_group);assert.notEqual(b.map_group,four.map_group);
  assert.equal(inactive.map_group,null);
- for(const lot of data.lots){assert.deepEqual(Object.keys(lot).sort(),['map_group','number','people']);assert.ok(lot.map_group===null||/^\d+$/.test(lot.map_group));for(const p of lot.people)assert.deepEqual(Object.keys(p).sort(),['name','photo_path','ranch']);}
+ for(const lot of data.lots){assert.deepEqual(Object.keys(lot).sort(),['built','map_group','number','people']);assert.ok(lot.map_group===null||/^\d+$/.test(lot.map_group));for(const p of lot.people)assert.deepEqual(Object.keys(p).sort(),['name','photo_path','ranch']);}
  for(const u of [2,3,4])assert.deepEqual(await rpc(u),data);
  for(const u of [null,5,6,7])await assert.rejects(()=>rpc(u),/apenas para moradores/);
  await db.query('INSERT INTO pontal_private.resident_directory VALUES($1,false,false)',[id(1)]);
  const opted=await rpc(2);const p=opted.lots.find(l=>l.number==='9-A').people.find(p=>p.name==='Nome social A');assert.equal(p.photo_path,null);assert.equal(p.ranch,null);
  await db.exec('SET ROLE anon');try{await assert.rejects(()=>db.query('SELECT public.pontal_resident_lot_map()'),/permission denied/);}finally{await db.exec('RESET ROLE');}
  await db.exec('SET ROLE authenticated');try{await assert.rejects(()=>db.query('SELECT * FROM public.owners'),/permission denied/);await assert.rejects(()=>db.query('SELECT * FROM public.pontal_personal_profiles'),/permission denied/);await assert.rejects(()=>db.query('SELECT * FROM public.community_items'),/permission denied/);}finally{await db.exec('RESET ROLE');}
+ // Voltar ao contrato anterior e reaplicar deve manter as permissões.
+ await db.exec(groupingSql);
+ assert.equal('built' in (await rpc(4)).lots[0],false);
+ await db.exec(modelSql);
+ assert.deepEqual(await rpc(2),opted);
  // Remoção de vínculo impede novas consultas.
  await db.query('UPDATE public.owners SET active=false WHERE id=$1',[id(10)]);await assert.rejects(()=>rpc(1),/apenas para moradores/);
  }finally{await db.close();}

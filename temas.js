@@ -56,6 +56,7 @@ function displayTheme(){
  const root=document.documentElement.dataset;
  root.theme=theme;
  root.lighting=applied;
+ root.lightingMode=lighting;
  for(const [selector,value] of [['[data-theme-select]',theme],['[data-lighting-select]',lighting]]){
   for(const menu of document.querySelectorAll(selector))if(menu.value!==value)menu.value=value;
  }
