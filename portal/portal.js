@@ -1,0 +1,307 @@
+import {paintDay,data,hora} from './dados.js';
+const $=q=>document.querySelector(q);
+const config=window.PONTAL_CONFIG;
+const server=config.supabaseUrl+'/functions/v1/portal-pontal?acao=';
+const url='https://pontalserra.github.io/condominio-serra-da-mesa/portal/';
+const album=[
+ ['Amanhecer no lago','Névoa entre as serras e reflexo dourado do sol na água','O lago de Serra da Mesa recebe, entre outras, as águas dos rios Tocantins, das Almas e Maranhão. Na ilustração, o sol mal passou da serra e a névoa ainda cobre a margem.'],
+ ['A hora da pescaria','Canoa à sombra de uma árvore junto à água azul','O tucunaré atrai muitos pescadores a Serra da Mesa. Ele também está na marca do Pontal. Na beira do lago, a conversa sobre aquele peixe que escapou costuma durar mais que a pescaria.'],
+ ['Noite de luar','Céu estrelado sobre uma canoa ao luar','Tem noite em que a Lua abre um caminho de luz sobre a água. Consulte a fase e os horários da Lua em Hoje no Pontal para planejar a próxima noite na varanda.'],
+ ['Cores do Cerrado','Arara-canindé em um ipê-amarelo','O azul das costas e o amarelo do peito ajudam a reconhecer a arara-canindé. Nesta ilustração ela está entre as flores de um ipê-amarelo, outra cor marcante do Cerrado.']
+];
+let slide=0,zoom=0;
+const menu=$('#menu'),hamb=$('#abre-menu');
+function toggle(show){menu.classList.toggle('aberto',show);hamb.setAttribute('aria-expanded',String(show))}
+hamb.onclick=()=>toggle(!menu.classList.contains('aberto'));
+document.addEventListener('click',e=>{if(!hamb.contains(e.target))toggle(false)});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&menu.classList.contains('aberto')){toggle(false);hamb.focus();}
+ if($('#foto').open&&['ArrowRight','ArrowLeft'].includes(e.key))openArt(zoom+(e.key==='ArrowRight'?1:-1));
+});
+for(const b of document.querySelectorAll('.sair'))b.onclick=()=>b.closest('dialog').close();
+function notify(msg,title='Pontal da Serra'){
+ $('#titulo-msg').textContent=title;$('#mensagem p').textContent=msg;
+ if(!$('#mensagem').open)$('#mensagem').showModal();
+}
+$('#partilhar').onclick=async()=>{
+ try{
+  if(navigator.share)return await navigator.share({title:'Pontal da Serra',url});
+  await navigator.clipboard.writeText(url);notify('O endereço do portal foi copiado.');
+ }catch(e){if(e.name!=='AbortError')notify(url,'Endereço do portal')}
+};
+function cover(i){
+ slide=(i+album.length)%album.length;
+ const a=album[slide],img=$('#vista');
+ img.onerror=a[3]?()=>{img.onerror=null;cover(0)}:null;
+ img.src=a[3]||'img/pontal-'+slide+'.webp';img.alt=(a[3]?'Foto de ':'Ilustração · ')+a[1];
+ $('#desc-vista').textContent=a[0]+(a[3]?' · '+a[1]:' · Ilustração');
+ $('#contador').textContent='0'+(slide+1)+' / 0'+album.length;
+}
+function openArt(i){
+ zoom=(i+4)%4;
+ const [title,alt,desc]=album[zoom];
+ $('#arte').src='img/pontal-'+zoom+'.webp';$('#arte').alt=alt;
+ $('#legenda').textContent=title;$('#contexto').textContent=desc;
+ const a=$('#ref-arte');a.hidden=zoom===2;
+ a.href=zoom===3?'https://zoo.df.gov.br/arara-caninde-ara-ararauna':'https://goias.gov.br/turismo/conheca-goias/';
+ a.textContent=zoom===3?'Conheça a arara-canindé · Zoo de Brasília':'Leia sobre o lago · Goiás Turismo';
+ if(!$('#foto').open)$('#foto').showModal();
+}
+for(const b of document.querySelectorAll('[data-foto]'))b.onclick=()=>openArt(+b.dataset.foto);
+for(const b of document.querySelectorAll('[data-dir]'))b.onclick=()=>$('#foto').open?openArt(zoom+1):cover(slide+Number(b.dataset.dir));
+let cam;
+$('#passear').onclick=async()=>{
+ const scene=$('#cenario');
+ $('#passeio').showModal();
+ try{
+  if(!cam){scene.textContent='Preparando o passeio…';cam=(await import('./passeio.js')).passeio(scene)}
+  if($('#passeio').open)cam.show();
+ }catch{scene.textContent='Não foi possível abrir o passeio. Feche e tente novamente.'}
+};
+$('#passeio').onclose=()=>cam?.pause();
+let authClient;
+async function token(){
+ if(!authClient){
+  const {createClient}=await import('../vendor/supabase.js');
+  authClient=createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{detectSessionInUrl:false,autoRefreshToken:false}});
+  authClient.auth.onAuthStateChange(ev=>{
+   if(['SIGNED_OUT','USER_DELETED'].includes(ev)&&$('#privado').open)$('#privado').close();
+  });
+ }
+ const {data:{session},error}=await authClient.auth.getSession();
+ if(error||!session?.access_token)throw Object.assign(Error('Entre no aplicativo e depois volte a esta página.'),{status:401});
+ return session.access_token;
+}
+async function api(name,body,priv=false){
+ const headers={};
+ if(priv)headers.Authorization='Bearer '+await token();
+ const isForm=body instanceof FormData;
+ if(body&&!isForm)headers['Content-Type']='application/json';
+ let r;
+ try{r=await fetch(server+name,{headers,method:body?'POST':'GET',body:body&&!isForm?JSON.stringify(body):body,cache:'no-store',signal:AbortSignal.timeout(isForm?90000:37000)})}
+ catch{throw Error('Não foi possível confirmar a operação. Confira a conexão e tente novamente.')}
+ const result=await r.json().catch(()=>({erro:'Serviço indisponível.'}));
+ if(!r.ok)throw Object.assign(Error(result.erro||'Não foi possível concluir. Tente novamente.'),{status:r.status});
+ return result;
+}
+let cached={},busy=false,last=0;
+async function update(){
+ if(busy)return;
+ busy=true;
+ const btn=$('#atualizar');btn.disabled=true;btn.textContent='Atualizando…';
+ try{cached=await api('hoje')}catch{for(const v of Object.values(cached))v.pendente=true}
+ finally{last=Date.now();paintDay(cached);btn.disabled=false;btn.textContent='Atualizar dados';busy=false}
+}
+paintDay({},Date.now(),true);update();$('#atualizar').onclick=update;
+setInterval(()=>{if(!document.hidden){if(Date.now()-last>900000)update();if(last)paintDay(cached)}},60000);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&Date.now()-last>60000)update();
+ if(!document.hidden&&$('#privado').open&&!$('#redigir').open&&!$('#painel form'))privateArea();
+});
+window.onpagehide=()=>{if($('#privado').open)$('#privado').close()};
+
+const form=$('#envio'),controls=form.elements;
+let asMember=false;
+function allowCover(){
+ const enable=controls.publico.value==='todos'&&controls.arquivo.files[0]?.type.startsWith('image/');
+ $('#autoriza-capa').hidden=!enable;
+ if(!enable)controls.capa.checked=false;
+}
+form.onchange=allowCover;
+function compose(member=false){
+ asMember=member;allowCover();$('#redigir').showModal();
+}
+$('.escrever').onclick=()=>compose();
+async function reduce(file){
+ if(!file?.size)return;
+ if(file.type==='video/mp4'&&file.size<=8388608)return file;
+ if(!file.type.startsWith('image/')||file.size>25165824)throw Error('Escolha uma foto de até 24 MB ou um vídeo MP4 de até 8 MB.');
+ const img=new Image(),src=URL.createObjectURL(file);
+ try{
+  img.src=src;await img.decode();
+  const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.87));
+  if(!blob||blob.size>8388608)throw Error();
+  return blob;
+ }catch{throw Error('Não consegui preparar essa foto. Tente uma imagem JPEG ou PNG.')}
+ finally{URL.revokeObjectURL(src)}
+}
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const b=form.querySelector('[type=submit]'),status=form.querySelector('.aviso');
+ if(b.disabled)return;b.disabled=true;status.textContent='Preparando o envio…';
+ const fd=new FormData(form);
+ try{
+  const file=await reduce(fd.get('arquivo'));fd.delete('arquivo');
+  if(file)fd.append('arquivo',file,file.type==='image/jpeg'?'foto.jpg':'video.mp4');
+  status.textContent='Enviando para revisão…';
+  const r=await api('enviar',fd,asMember);
+  if(!r.recebido)throw Error('O envio ainda não foi confirmado.');
+  form.reset();status.textContent='';$('#redigir').close();
+  notify('A administração vai conferir o conteúdo antes de liberá-lo para o público que você escolheu.','Lembrança recebida');
+ }catch(e){status.textContent=e.message}finally{b.disabled=false}
+};
+
+function node(tag,value,cls){
+ const el=document.createElement(tag);
+ if(value!=null)el.textContent=value;
+ if(cls)el.className=cls;
+ return el;
+}
+function button(label,handler,cls='acao'){
+ const b=node('button',label,cls);b.type='button';b.onclick=async()=>{
+  if(b.disabled)return;b.disabled=true;
+  try{await handler(b)}catch(e){notify(e.message,'Não foi possível concluir')}finally{b.disabled=false}
+ };
+ return b;
+}
+const kinds={visita:'Recado',memoria:'Memória',receita:'Receita'};
+function post(x,mode,state,reload){
+ const a=node('article',null,'post'),box=node('div',null,'bloco');
+ if(x.arquivo&&x.url){
+  const photo=x.arquivo.endsWith('.jpg'),tag=node(photo?'img':'video');
+  if(photo){tag.alt='Foto enviada por '+x.assinatura;tag.loading='lazy'}
+  else{tag.controls=true;tag.playsInline=true;tag.preload='none'}
+  tag.src=x.url;
+  tag.onerror=()=>tag.replaceWith(button('Reabrir arquivo',reload,'link'));
+  a.append(tag);
+ }else if(x.arquivo)box.append(node('p','Arquivo indisponível.','aviso'));
+ const title=node('h3',x.assinatura);
+ const when=x.epoca?' · '+x.epoca:'';
+ const who=x.publico==='todos'?'Público':'Só moradores';
+ box.append(node('span',kinds[x.categoria]+when+(mode!=='livro'?' · '+who:''),'data'),title,node('p',x.relato));
+ const meta='Enviado em '+data(x.criado,{dateStyle:'short'});
+ box.append(node('small',meta+(x.capa&&mode!=='livro'?' · Capa autorizada':'')));
+ if(mode==='interno'&&state.morador&&x.capa){
+  const picked=state.voto===x.id;
+  const vote=button(picked?'Seu voto neste mês':'Votar para a próxima capa',async()=>{
+   if(picked)return;
+   await api('votar',{id:x.id},true);await reload();
+   notify('Você pode mudar seu voto até o fim do mês.','Voto registrado');
+  });
+  vote.setAttribute('aria-pressed',picked);box.append(vote);
+ }
+ if(mode==='revisar'){
+  const actions=node('div',null,'botoes'),schedule=node('input');schedule.type='datetime-local';
+  const decide=async status=>{
+   const approve=status==='aprovado',when=approve&&schedule.value?new Date(schedule.value+':00-03:00').toISOString():null;
+   if(approve&&when&&Date.parse(when)<=Date.now())throw Error('Escolha um horário futuro ou deixe a data em branco.');
+   const message=approve?'Liberar para '+(x.publico==='todos'?'qualquer pessoa na internet':'os moradores')+(when?' em '+data(when)+' às '+hora(when):' agora')+'?':'Arquivar esta publicação e retirá-la de exibição?';
+   if(!confirm(message))return;
+   await api('decidir',{id:x.id,estado:status,quando:when},true);await privateArea(true);publicFeed();
+  };
+  if(x.estado==='pendente'){
+   const label=node('label','Agendar para (opcional, hora de Brasília)');label.append(schedule);box.append(label);
+   if(!x.arquivo||x.url)actions.append(button('Aprovar',()=>decide('aprovado'),'botao'));
+  }
+  if(x.estado==='aprovado')box.append(node('small',(Date.parse(x.publicar_em)>Date.now()?'Programado para ':'Publicado em ')+data(x.publicar_em,{dateStyle:'short',timeStyle:'short'})));
+  if(x.estado!=='arquivado')actions.append(button('Arquivar',()=>decide('arquivado')));
+  box.append(actions);
+ }
+ a.append(box);return a;
+}
+function list(host,mode,preset){
+ const tabs=node('div',null,'filtros'),items=node('div'),pager=node('div',null,'botoes');
+ host.replaceChildren(tabs,items,pager);
+ const review=mode==='revisar',pub=mode==='livro';
+ const choices=review?{pendente:'Para revisar',aprovado:'Aprovadas',arquivado:'Arquivadas'}:{'':'Tudo',visita:'Recados',memoria:'Linha do tempo',receita:'Receitas',foto:'Álbum'};
+ if(!pub&&!review&&preset.morador)choices.capa='Votar na capa';
+ let filter=review?'pendente':'',page=0,seq=0;
+ async function refresh(first){
+  const id=++seq;
+  items.replaceChildren(node('p','Consultando…'));pager.replaceChildren();
+  for(const b of tabs.children)b.setAttribute('aria-pressed',b.dataset.filter===filter);
+  let result;
+  try{
+   result=first||await api(mode+'&pagina='+page+'&'+(review?'estado':'categoria')+'='+filter,undefined,!pub);
+  }catch(e){
+   if(id===seq)items.replaceChildren(node('p',e.message),button('Tentar novamente',()=>refresh(),'link'));
+   return;
+  }
+  if(id!==seq||!host.isConnected)return;
+  if(pub&&!page){
+   if(result.destaque?.url){
+    const first=album.length===4;
+    album[4]=['Foto do mês',result.destaque.assinatura,'',result.destaque.url];
+    if(slide===4||(first&&slide===0))cover(4);
+   }else if(album.length>4){album.length=4;cover(slide%4)}
+  }
+  items.replaceChildren();
+  if(result.itens.length){
+   const grid=node('div',null,filter==='memoria'?'cronologia':'grade');
+   for(const x of result.itens)grid.append(post(x,mode,result,()=>refresh()));
+   items.append(grid);
+  }else if(!page){
+   const empty=node('div',null,'vazio');
+   if(review)empty.append(node('p','Nenhuma publicação nesta fila.'));
+   else if(!filter)empty.append(node('h3','Qual é a sua primeira lembrança do Pontal?'),node('p','Vale contar da primeira pescaria, daquele almoço em família ou de uma noite de prosa na varanda. As lembranças aprovadas para este espaço vão aparecer aqui.'));
+   else empty.append(node('p',({capa:'Ainda não há fotos autorizadas para a votação.',receita:'O caderno está à espera da primeira receita.',memoria:'A linha do tempo começa com a primeira memória aprovada.',visita:'Ainda não há recados publicados.',foto:'Ainda não há fotos ou vídeos publicados.'})[filter]));
+   items.append(empty);
+  }
+  const go=async delta=>{page+=delta;await refresh();tabs.scrollIntoView({block:'start'})};
+  if(page)pager.append(button('Anterior',()=>go(-1)));
+  if(result.mais)pager.append(button('Próxima',()=>go(1)));
+ }
+ for(const [key,name] of Object.entries(choices)){
+  const b=button(name,()=>{filter=key;page=0;return refresh()});b.dataset.filter=key;tabs.append(b);
+ }
+ refresh(preset);
+}
+function publicFeed(){list($('#publico'),'livro')}
+publicFeed();
+
+function box(title){
+ const details=node('details');details.append(node('summary',title));$('#painel').append(details);return details;
+}
+async function privateArea(reopen=false){
+ const panel=$('#painel'),modal=$('#privado');
+ if(!modal.open)modal.showModal();
+ const load=node('p','Conferindo seu acesso…');panel.replaceChildren(load);
+ try{
+  const me=await api('interno',undefined,true);
+  if(!modal.open||!load.isConnected)return;
+  panel.replaceChildren();
+  if(me.admin){
+   const review=box('Revisar publicações · '+(me.pendentes>100?'100+':me.pendentes)+' na fila');
+   const queue=node('div');review.append(queue);
+   review.ontoggle=()=>{if(review.open)list(queue,'revisar')};
+   review.open=me.pendentes>0||reopen===true;
+   const rain=box('Informar a chuva medida no Pontal');
+   const rainForm=node('form');
+   rainForm.innerHTML='<div class="dupla"><label>De (Brasília)<input name="de" type="datetime-local" required></label><label>Até (Brasília)<input name="ate" type="datetime-local" required></label></div><label>Chuva acumulada em mm<input name="mm" type="number" required min="0" step="0.1" max="1500"></label><button class="botao">Publicar leitura do pluviômetro</button>';
+   rain.append(rainForm);
+   rainForm.onsubmit=async e=>{
+    e.preventDefault();const fields=rainForm.elements,b=rainForm.querySelector('button');if(b.disabled)return;b.disabled=true;
+    try{
+     await api('chuva',{inicio:fields.de.value+':00-03:00',fim:fields.ate.value+':00-03:00',mm:Number(fields.mm.value)},true);
+     rainForm.reset();rain.open=false;update();notify('A leitura local foi publicada.');
+    }catch(e){notify(e.message)}finally{b.disabled=false}
+   };
+   const failed=Object.entries(cached).filter(([,v])=>v.pendente).map(([k])=>k);
+   if(failed.length)panel.append(node('p','Atualização pendente de '+failed.join(', ')+'.','aviso'));
+  }
+  if(me.morador){
+   const birthdays=box('Aniversariantes do mês');
+   birthdays.append(node('p',me.festas.map(x=>x.dia+' · '+x.nome).join(' / ')||'Ainda não há aniversários autorizados para este mês.'));
+   birthdays.append(button((me.aniversario?'Retirar autorização':'Autorizar meu nome e dia do aniversário')+' no portal dos moradores',async()=>{
+    await api('aniversario',{aceito:!me.aniversario},true);privateArea();
+   },'link'));
+  }
+  panel.append(node('p','Aqui você vê as lembranças públicas e as reservadas aos moradores. Cada morador pode escolher uma foto por mês para a próxima capa.','pequeno'),button('Enviar lembrança',()=>compose(true),'botao'));
+  const listHost=node('div');panel.append(listHost);list(listHost,'interno',me);
+ }catch(e){
+  if(!modal.open||!load.isConnected)return;
+  const login=node('a','Área do condômino','botao');login.href='../';login.target='_blank';login.rel='noopener';
+  panel.replaceChildren(node('p',e.message),login,button('Já entrei, conferir acesso',privateArea,'link'));
+ }
+}
+$('#privado').onclose=()=>{
+ $('#painel').replaceChildren();
+ if(location.hash==='#moradores')history.replaceState(null,'',location.pathname+location.search);
+};
+for(const b of document.querySelectorAll('.moradores'))b.onclick=()=>privateArea();
+function openLink(){if(location.hash==='#moradores'&&!$('#privado').open)privateArea()}
+window.addEventListener('hashchange',openLink);openLink();
