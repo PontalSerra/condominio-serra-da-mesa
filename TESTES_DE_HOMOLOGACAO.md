@@ -1,3 +1,11 @@
+## 0.3.140 · Melhoria 196 · Recebimento conjunto e saldo credor
+
+- Conferir o total recebido, os meses e a sobra na prévia com e sem parcela solar. Trocar de titular deve limpar a escolha.
+- Conferir no PostgreSQL a instalação repetida, permissão, cota inválida, saldo alterado, ID duplicado, repetição segura, cancelamento integral e proteção contra reversão avulsa.
+- Confirmar que o caixa soma o valor do depósito uma vez. Reemitir o recibo depois do uso de crédito em nova cobrança.
+- Testar os filtros do histórico, saldos e relatórios em tela, planilha, CSV e PDF. Conferir a privacidade do extrato individual e dos resumos coletivos.
+- Simular a baixa conjunta e baixar um recibo único em celular. Conferir 320, 360, 390, 430, 768 e 1280 px.
+
 ## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
 
 Passaram a checagem de sintaxe, os 557 testes automatizados e a compilação. O roteiro scripts/test-mapa-casas.mjs usa a aplicação com contas fictícias. Valida consultas por perfil, Pessoas, casa e poste em lotes agrupados, busca, maquete, passeio, retorno do lago, dia, pôr do sol, noite, botões de rota, cópia e compartilhamento simulado em 320, 360, 390, 430, 768 e 1366 px. O teste do banco local valida a lista exata de campos da consulta comunitária, as permissões, a retirada e a reaplicação do campo de construção. A simulação do morador dispensa dados administrativos. O cenário foi conferido separadamente com a planta privada, sem integrar a planta à distribuição. O passeio permaneceu dentro da via nos pontos amostrados, e os centros e cantos testados das casas ficaram dentro das respectivas parcelas. Os roteiros anteriores do mapa e dos destaques foram repetidos nas seis larguras.

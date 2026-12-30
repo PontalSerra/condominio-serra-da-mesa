@@ -138,6 +138,7 @@ export function queryReport(data,overview,f={}){
   const {mean,section}=averages(base,today);
   sections.push(section);
   metrics.push(['Inadimplência média',mean]);
+  if(credits.length)metrics.push(['Crédito disponível',credits.reduce((n,[,v])=>n+cents(v),0)/100]);
   if(credits.length)sections.push({title:'Créditos atuais dos responsáveis selecionados',sheetName:'Créditos',headers:['Condômino','Crédito (R$)'],moneyColumns:[1],rows:credits,
    notes:['Créditos de hoje, independentemente do período e da situação das faturas.']});
  }else{
@@ -185,13 +186,13 @@ export function mountQuery(data,overview,{h,brl,open,initial}){
   const filters=Object.fromEntries(new FormData(form));
   if(filters.from&&filters.to&&filters.to<filters.from){host.textContent='Ajuste o período. O mês final é anterior ao inicial.';return;}
   const {report,metrics,dates,entryIds}=queryReport(data,overview,filters);
-  const analysis=report.sections.map(section=>`<details><summary>${h(section.title)}</summary><div class="table-wrap"><table><thead><tr>${section.headers.map(v=>'<th>'+h(v)+'</th>').join('')}</tr></thead>
+  const analysis=report.sections.map(section=>`<details${section.sheetName==='Créditos'?' open':''}><summary>${h(section.title)}</summary><div class="table-wrap"><table><thead><tr>${section.headers.map(v=>'<th>'+h(v)+'</th>').join('')}</tr></thead>
   <tbody>${section.rows.map(row=>'<tr>'+row.map((v,i)=>'<td>'+h(section.moneyColumns.includes(i)?brl(v):v)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
   ${(section.notes||[]).map(n=>'<p class="mini">'+h(n)+'</p>').join('')}</details>`).join('');
   const summary=`<div class="finance-metrics">${metrics.map(([label,value])=>`<div class="metric"><small>${label}</small><strong>${typeof value==='number'?brl(value):h(value)}</strong></div>`).join('')}</div>
   ${source==='owners'?'<p class="mini">Média do saldo ainda vencido sobre o cobrado em cada mês de vencimento completo, antes de filtrar situação e atraso. Créditos avulsos aparecem à parte no relatório.</p>':''}
   <div class="cash-analysis">${analysis}</div>`;
-  host.innerHTML=`${initial?`<h2>${h(report.title)}</h2><p class="query-value">${brl(report.totalRow[5])} em aberto</p><p class="mini">${h(report.period)} · ${h(report.notes[0])}</p>`:summary}
+  host.innerHTML=`${initial?`<h2>${h(report.title)}</h2><p class="query-value">${brl(report.totalRow[5])} em aberto</p>${metrics.filter(([k])=>k==='Crédito disponível').map(([label,v])=>`<p class="available-credit">${label} · ${brl(v)}</p>`).join('')}<p class="mini">${h(report.period)} · ${h(report.notes[0])}</p>`:summary}
   <div class="sect"><strong>${report.rows.length} ${report.rows.length===1?'registro':'registros'}</strong><button type="button" data-query-export class="btn outline">Detalhes e exportação</button></div>
   ${report.rows.map((r,i)=>`<div class="balance-row${source==='payable'&&archiveDate(dates[i])?' paper-2025 paper-expense':''}"><span><b>${h(r[0])}</b><small>${h(r[1])} · Venc. ${h(r[2])} · ${h(r[6])}</small><small>Cobrado ${brl(r[3])} · Abatido ${brl(r[4])}</small></span><div class="query-balance"><strong>${brl(r[5])}</strong>${entryIds[i]?`<button type="button" class="btn outline" data-action="finance-entry" data-id="${h(entryIds[i])}" aria-label="Abrir conta ${h(r[0])}">Abrir conta</button>`:''}</div></div>`).join('')||'<p>Nenhum lançamento com esses filtros.</p>'}
   ${initial?`<details class="query-analysis"><summary>Análise do resultado</summary>${summary}</details>`:''}`;

@@ -1,3 +1,9 @@
+## 0.3.140 · Melhoria 196 · Recebimento conjunto e saldo credor
+
+Em recebimento conjunto, a parte solar informada fica limitada ao saldo da cota do mesmo titular e deve ser menor que o depósito. O restante segue o critério de abatimento já escolhido. O excedente ordinário entra no crédito do titular uma única vez. Os lotes de um mesmo titular compartilham a cota. A parte ordinária mais a solar deve coincidir com o depósito antes de eventuais devoluções. O crédito é informação de saldo e não gera outra entrada de caixa.
+
+O recibo discrimina apenas a parcela de cada fatura paga com aquele depósito. A cota somente aparece como quitada quando o saldo correspondente chega a zero. Uma correção integral cancela também a parte solar associada. Pagamentos exclusivamente solares mantêm seu controle próprio.
+
 ## 0.3.137 · Melhoria 191 · Data do Pix e acerto dos pagamentos em atraso
 
 A regra 2 substitui a ordem de abatimento da 0.3.136. Vale a data do crédito efetivo em Brasília. A escolha da data futura só simula o saldo da via impressa ou do Pix. Não prorroga o vencimento e não há índice estimado. Usar a série conhecida na data de pagamento, sem reabrir parcela paga. Manter a multa única de 2%, juros simples de 1% ao mês comercial e a fração mensal do IPCA sobre o principal em atraso, respeitando o início em 21/01/2027.

@@ -230,7 +230,7 @@ export function personFile(g,ctx,ruleDetails){
    ${directory?.paused?'<p>Envios automáticos desligados.</p>':''}
    <p>O contato de cobrança pode aceitar ou cancelar os avisos em Faturas, na própria conta.</p></details>
   <details><summary>Regras de cobrança</summary>
-   <dl>${line('Cadastro financeiro',registryName(o.name))}${line('WhatsApp cadastrado',o.whatsapp||'Não informado')}${line('Taxa mensal',brl(feeDue(o)))}${line('Saldo histórico',brl(balance(o.id)))}</dl>
+   <dl>${line('Cadastro financeiro',registryName(o.name))}${line('WhatsApp cadastrado',o.whatsapp||'Não informado')}${line('Taxa mensal',brl(feeDue(o)))}${line(balance(o.id)<0?'Crédito disponível':'Saldo histórico',brl(Math.abs(balance(o.id))))}</dl>
    ${action('allocationrule','Editar regras de cobrança')}${ruleDetails}</details>
   <details><summary>Lotes e copropriedade</summary>${lots.map(l=>`<p><strong>Lote ${h(l.number)}</strong>${l.independent?' · Casa independente':''}</p><div class="file-buttons">${l.independent?'':action('lotedit','Editar lote',l.id)}${action('lotaccess','Coproprietários',l.id)}${action('financiallink','Casa independente',l.id)}</div>`).join('')||'<p>Sem lote de cobrança.</p>'}</details>
   </div>`;

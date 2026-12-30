@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {paymentNet} from '../saldos.js';
+import {paymentNet,receiptNet,creditBadge,ownerLedger} from '../saldos.js';
 import {archiveOptions} from '../arquivo-lotes.js';
 import {matches,noticeConfirmation} from '../experiencia.js';
 import {inviteSummary,representativeSummary} from '../gestao-acessos.js';
@@ -150,7 +150,7 @@ test('Relatórios mostra o valor líquido na data de pagamento e exclui o recibo
   {payment_id:'inteiro',effective_on:'2027-01-01',amount:1,kind:'refund'},
   {payment_id:'parcial',effective_on:'2026-10-30',amount:40,kind:'refund'},
   {payment_id:'anulado',effective_on:'2026-10-11',amount:100,kind:'cancel'}]};
- const ctx={store,paymentNet,todayISO:()=>'2026-12-15',receiptMonth:'2026-10',brl:String,labelMonth:String,h:String,fmtDate:String};
+ const ctx={store,paymentNet,receiptNet,creditBadge,ownerLedger,todayISO:()=>'2026-12-15',receiptMonth:'2026-10',brl:String,labelMonth:String,h:String,fmtDate:String};
  const html=run('receiptButtons','reportsView',ctx);
  assert.match(html,/2026-10 por data de pagamento/);
  assert.match(html,/data-id="parcial"[^<]+ · 60</);assert.match(html,/data-id="inteiro"[^<]+ · 100</);
