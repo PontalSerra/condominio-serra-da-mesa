@@ -1,4 +1,6 @@
-import {paintDay,data,hora} from './dados.js';
+import {paintDay,data,hora} from './dados.js?v=1.1.0';
+import {iniciarFichas,iniciarGuia} from './guia.js?v=1.1.0';
+import {prepararMidia} from './midia.js?v=1.1.0';
 const $=q=>document.querySelector(q);
 const config=window.PONTAL_CONFIG;
 const server=config.supabaseUrl+'/functions/v1/portal-pontal?acao=';
@@ -85,16 +87,23 @@ async function api(name,body,priv=false){
  return result;
 }
 let cached={},busy=false,last=0;
+const guia=iniciarGuia();
+function mostrarDia(carregando=false){
+ const agora=Date.now();
+ paintDay(cached,agora,carregando);
+ guia(cached,agora,carregando);
+}
 async function update(){
  if(busy)return;
  busy=true;
  const btn=$('#atualizar');btn.disabled=true;btn.textContent='Atualizando…';
  try{cached=await api('hoje')}catch{for(const v of Object.values(cached))v.pendente=true}
- finally{last=Date.now();paintDay(cached);btn.disabled=false;btn.textContent='Atualizar dados';busy=false}
+ finally{last=Date.now();mostrarDia();btn.disabled=false;btn.textContent='Atualizar dados';busy=false}
 }
-paintDay({},Date.now(),true);update();$('#atualizar').onclick=update;
-setInterval(()=>{if(!document.hidden){if(Date.now()-last>900000)update();if(last)paintDay(cached)}},60000);
+mostrarDia(true);update();$('#atualizar').onclick=update;
+setInterval(()=>{if(!document.hidden){if(Date.now()-last>900000)update();if(last)mostrarDia()}},60000);
 document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&last)mostrarDia();
  if(!document.hidden&&Date.now()-last>60000)update();
  if(!document.hidden&&$('#privado').open&&!$('#redigir').open&&!$('#painel form'))privateArea();
 });
@@ -103,46 +112,56 @@ window.onpagehide=()=>{if($('#privado').open)$('#privado').close()};
 const form=$('#envio'),controls=form.elements;
 let asMember=false;
 function allowCover(){
- const enable=controls.publico.value==='todos'&&controls.arquivo.files[0]?.type.startsWith('image/');
+ const enable=controls.publico.value==='todos'&&midia.foto();
  $('#autoriza-capa').hidden=!enable;
  if(!enable)controls.capa.checked=false;
 }
-form.onchange=allowCover;
-function compose(member=false){
- asMember=member;allowCover();$('#redigir').showModal();
+const midia=prepararMidia(form,allowCover);
+const padrao=controls.relato.placeholder;
+controls.publico.onchange=()=>{
+ allowCover();
+ controls.consentimento.checked=false;
+};
+function compose(member=false,especie=''){
+ if(asMember!==member){
+  controls.consentimento.checked=false;controls.capa.checked=false;
+ }
+ asMember=member;
+ if(especie&&!controls.relato.value&&!controls.assinatura.value&&!controls.arquivo.files.length){
+  controls.categoria.value='memoria';
+  controls.relato.placeholder=especie+' no Pontal. Que detalhe chamou sua atenção?';
+ }
+ allowCover();$('#redigir').showModal();
 }
+function dicaCategoria(){
+ controls.relato.placeholder=({receita:'Conte o nome da receita, os ingredientes e como preparar.',memoria:'O que aconteceu nesse dia no Pontal?'})[controls.categoria.value]||padrao;
+}
+controls.categoria.onchange=dicaCategoria;
 $('.escrever').onclick=()=>compose();
-async function reduce(file){
- if(!file?.size)return;
- if(file.type==='video/mp4'&&file.size<=8388608)return file;
- if(!file.type.startsWith('image/')||file.size>25165824)throw Error('Escolha uma foto de até 24 MB ou um vídeo MP4 de até 8 MB.');
- const img=new Image(),src=URL.createObjectURL(file);
- try{
-  img.src=src;await img.decode();
-  const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-  const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.drawImage(img,0,0,canvas.width,canvas.height);
-  const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.87));
-  if(!blob||blob.size>8388608)throw Error();
-  return blob;
- }catch{throw Error('Não consegui preparar essa foto. Tente uma imagem JPEG ou PNG.')}
- finally{URL.revokeObjectURL(src)}
-}
+iniciarFichas(nome=>compose(false,nome));
+const modalEnvio=$('#redigir');
+let enviando=false;
+modalEnvio.oncancel=e=>{if(enviando)e.preventDefault()};
+modalEnvio.onclose=()=>{midia.pausar()};
 form.onsubmit=async e=>{
  e.preventDefault();
  const b=form.querySelector('[type=submit]'),status=form.querySelector('.aviso');
- if(b.disabled)return;b.disabled=true;status.textContent='Preparando o envio…';
+ if(b.disabled||enviando)return;
  const fd=new FormData(form);
+ const travar=estado=>{
+  enviando=estado;
+  for(const c of [...controls,modalEnvio.querySelector('.sair')])c.disabled=estado;
+ };
  try{
-  const file=await reduce(fd.get('arquivo'));fd.delete('arquivo');
+  const file=midia.arquivo();fd.delete('arquivo');
+  travar(true);midia.pausar();
   if(file)fd.append('arquivo',file,file.type==='image/jpeg'?'foto.jpg':'video.mp4');
   status.textContent='Enviando para revisão…';
   const r=await api('enviar',fd,asMember);
   if(!r.recebido)throw Error('O envio ainda não foi confirmado.');
-  form.reset();status.textContent='';$('#redigir').close();
+  form.reset();midia.limpar();dicaCategoria();status.textContent='';modalEnvio.close();
   notify('A administração vai conferir o conteúdo antes de liberá-lo para o público que você escolheu.','Lembrança recebida');
- }catch(e){status.textContent=e.message}finally{b.disabled=false}
+ }catch(e){status.textContent=e.message}finally{travar(false)}
 };
 
 function node(tag,value,cls){

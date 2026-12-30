@@ -2,6 +2,10 @@
 
 Um depósito pode cobrir cobranças ordinárias e parte ou todo o saldo de energia solar. O recibo único reúne o valor recebido, as competências, a cota, os abatimentos e o crédito remanescente. A identificação do crédito fica disponível também nas consultas com filtros e nas exportações financeiras.
 
+## Portal 1.1.0 · Melhoria 198 · 30/12/2026
+
+A página apresenta quatro espécies ilustradas, previsão de hoje e amanhã por horário e aviso sazonal de piracema. O autor pode conferir ou remover o anexo antes do envio. Versão independente do aplicativo.
+
 ## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
 
 O mapa passa a oferecer planta, maquete, passeio pela via e Como chegar. Na maquete, as casinhas e os postes acompanham a indicação de construção de cada lote. A partir da via, é possível olhar em volta, aproximar com dois dedos e ver o lago. O seletor de luz permite ver a paisagem durante o dia, ao entardecer e à noite. A administração vê símbolos ajustados ao formato de cada lote, a situação dos coproprietários e uma indicação textual na lista de Pessoas. A busca também encontra o mapa por termos de navegação. As rotas abrem no Waze, Google Maps e Mapas da Apple, com opções de copiar o destino e compartilhar o acesso.

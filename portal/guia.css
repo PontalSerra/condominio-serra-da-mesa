@@ -1,0 +1,153 @@
+/* Previsão local */
+#pesca{background:#093d42;color:var(--papel)}
+.lago{padding:clamp(2.25rem,5vw,4.5rem) 0;display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.25fr);align-items:center;gap:clamp(1.5rem,6vw,6rem)}
+.luar{min-width:0}
+.luar .etiqueta,.luar summary,.luar summary::marker{color:var(--ouro)}
+.luar .etiqueta{gap:.65rem;letter-spacing:.16em}
+.luar .etiqueta svg{width:1.6rem;height:1.6rem}
+.luar h2{margin:.65rem 0 1.65rem;font-style:italic;font-size:clamp(2.75rem,5vw,5rem)}
+.ceu{display:flex;align-items:center;gap:1.2rem;margin-bottom:1.4rem}
+.disco{width:clamp(64px,6vw,86px);height:auto;filter:drop-shadow(0 0 1em #ffe39d1a)}
+.ceu h3{font-size:1rem;font-weight:700}
+.ceu p,.luar details p{margin-top:.35rem;font-size:.94rem;white-space:pre-line;color:#e2f0e9}
+.luar details{border-block:1px solid #ffffff38}
+.luar details p{margin:.15rem 0 1rem}
+.luar summary{font-size:1rem;padding:.95rem 0}
+.luar #periodo-defeso{display:inline-block;margin-left:.65rem;font-size:.82rem;font-weight:600;line-height:1.6}
+.prever{background:#fffdf7;border-radius:1.15rem;color:var(--folha);padding:clamp(1.2rem,2.2vw,2rem);min-width:0}
+.prever h3{font:400 clamp(1.55rem,2.25vw,2.1rem)/1.12 var(--serif);letter-spacing:-.035em}
+.dias{display:flex;align-items:center;gap:.15rem;border-radius:99px;background:#e6eee5;padding:.2rem;max-width:100%}
+.dias button{min-height:44px;padding:.5rem 1rem;font-size:.86rem;border-radius:99px}
+.dias [aria-pressed="true"]{background:var(--folha);color:white}
+.sol-horas,.de-hora{display:flex;flex-wrap:wrap;gap:.6rem 1.25rem;align-items:center;font-size:.86rem}
+.sol-horas{margin:1.15rem 0 .9rem;padding-bottom:1rem;border-bottom:1px solid var(--fio)}
+.sol-horas span{display:inline-flex;align-items:center;gap:.36rem}
+#dia-lago{font-weight:750;margin-right:auto}
+.sol-horas svg{color:#9d610b;width:1.34rem;height:1.34rem}
+.de-hora{gap:.45rem .7rem}
+#a-partir{width:auto;min-width:6.3rem;padding:.5rem .65rem;font-size:1rem}
+#janela{margin-left:auto;color:var(--calma)}
+#tabela-horas{border-collapse:collapse;width:100%;text-align:right;font-size:.94rem;font-variant-numeric:tabular-nums;margin:.55rem 0 .3rem;line-height:1.4}
+#tabela-horas th,#tabela-horas td{padding:.42rem .22rem}
+#tabela-horas th:first-child{text-align:left;padding-left:.3rem}
+#tabela-horas thead th{font-size:.83rem;color:var(--calma);font-weight:650}
+#tabela-horas tr>*:last-child{padding-right:.3rem}
+#tabela-horas tbody tr:nth-child(odd){background:#edf2ea}
+.origem{font-size:.8rem;color:var(--calma);margin-top:.9rem}
+/* Guia ilustrado */
+.guia{padding:clamp(3.5rem,6vw,6rem) 0 clamp(2rem,4vw,3.5rem);border-bottom:1px solid var(--fio)}
+.especies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2rem clamp(.75rem,2.4vw,2.3rem);align-items:start;margin:2.7rem 0 1.6rem}
+.especies button{text-align:left;min-width:0}
+.prancha{display:block;background:url("img/cerrado.webp") no-repeat;mix-blend-mode:multiply}
+.arara{background-size:207% auto;background-position:left top;aspect-ratio:608/630}
+.ipe{background-size:196% auto;background-position:right top;aspect-ratio:640/630}
+.tucano{background-size:201% auto;background-position:left bottom;aspect-ratio:620/619}
+.pequi{background-size:199% auto;background-position:right bottom;aspect-ratio:632/619}
+.especies .prancha{width:78%;margin:0 auto 1.4rem;aspect-ratio:1;transition:transform .3s}
+.especies .arara{background-size:207% 199%}
+.especies .ipe{background-size:196% 199%}
+.especies .tucano{background-size:201% 202%}
+.especies .pequi{background-size:199% 202%}
+.especies button:hover .prancha{transform:translateY(-4px)}
+.especies button span:last-child{border-block:1px solid #d0dbd1;padding:.85rem .12rem;display:flex;gap:.4rem;align-items:center;justify-content:space-between;font:400 clamp(1.3rem,2vw,1.95rem)/1.18 var(--serif);letter-spacing:-.03em}
+.especies svg{width:1.6rem;height:1.6rem;padding:.1rem;border-radius:50%;stroke-width:1.45;color:var(--mata)}
+.especies button:hover svg{color:white;background:var(--folha)}
+.guia small{display:block}
+#ficha{width:min(820px,94vw)}
+#ficha .cab{padding-bottom:.4rem}
+#ficha .etiqueta{color:var(--mata)}
+.conteudo-ficha{display:grid;grid-template-columns:4fr 5fr;gap:clamp(1rem,3vw,2.5rem);align-items:center;padding:.6rem .5rem}
+#nome-especie{font-size:clamp(1.8rem,3.5vw,2.65rem)}
+#cientifico{margin:.3rem 0 1.15rem;font:italic 1.15rem/1.5 var(--serif)}
+#curiosidade{margin:.65rem 0 .35rem}
+#referencia{font-size:.86rem}
+.fim-ficha{border-top:1px solid var(--fio);padding-top:1rem;margin-top:.9rem;flex-wrap:nowrap}
+#registrar{padding:.71rem 1.1rem}
+.galeria button[data-foto="3"] img{object-position:50% 34%}
+.midia{padding:.9rem;background:#edf2e9;border-radius:.85rem}
+.midia .linha{margin-top:.65rem;gap:.6rem}
+#amostra:empty+.linha{margin:0}
+#amostra>*{width:100%;max-height:min(37svh,340px);object-fit:contain;border-radius:.5rem;display:block}
+#tipo-midia{color:var(--folha);font-weight:600;font-size:.9rem;flex:1 1 10rem}
+input[aria-invalid=true]{border-color:#923b0d}
+form:has([name=arquivo][aria-invalid=true]) #tipo-midia{color:#923b0d}
+@media(min-width:961px){nav{gap:clamp(.8rem,2vw,2rem)}.topo{flex-wrap:wrap;justify-content:center}.topo nav{flex:1 1 auto;flex-wrap:wrap;justify-content:center}}
+@media(max-width:1080px){.lago{gap:2rem;grid-template-columns:minmax(0, .8fr) minmax(0,1.2fr)}.prever h3{font-size:1.57rem}.sol-horas{column-gap:.8rem}.luar #periodo-defeso{display:block;margin:.2rem 0 0 1.35rem}}
+@media(max-width:870px){
+ .lago{grid-template-columns:1fr;gap:1.6rem}
+ .luar h2{margin:.55rem 0 1.25rem}
+ .luar #periodo-defeso{display:inline-block;margin:0 0 0 .6rem}
+ .especies{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.9rem 1.5rem}
+ .especies .prancha{max-width:12rem}
+}
+@media(max-width:680px){
+ .especies{gap:1.6rem 1rem;margin:2rem 0 1.3rem}
+ .especies button span:last-child{font-size:clamp(1.08rem,4.7vw,1.6rem);padding:.75rem 0;gap:.15rem}
+ .especies svg{width:1.2rem;height:1.2rem;padding:0}
+ .especies .prancha{width:90%;margin-bottom:1rem}
+ .conteudo-ficha{grid-template-columns:minmax(0,1fr);padding:0}
+ #retrato{width:min(47vw,190px);margin:auto}
+ #ficha .cab{position:sticky;top:-1px;background:var(--papel);z-index:1}
+ .luar #periodo-defeso{display:block;margin:.25rem 0 0 1.25rem}
+ .prever .linha{gap:1rem}
+ .prever{padding:1rem}
+ .dias{width:100%}.dias>*{flex:1}
+ .sol-horas{gap:.45rem .8rem;font-size:.82rem}
+ .sol-horas span{gap:.2rem}
+ #dia-lago{width:100%}
+ #janela{font-size:.78rem}
+ #tabela-horas{font-size:clamp(.75rem,3.65vw,.93rem)}
+ #tabela-horas thead th{font-size:.8rem}
+ #tabela-horas th,#tabela-horas td{padding:.47rem .12rem}
+ .de-hora label{font-size:.83rem}
+ .fim-ficha{gap:.4rem}
+ #registrar{font-size:.88rem;padding:.64rem .7rem}
+ .origem{font-size:.77rem}
+ .ceu{gap:.85rem}
+}
+@media(max-width:380px){
+ .prever{padding:1rem .75rem}
+ .especies{column-gap:.8rem}
+ .especies button span:last-child{font-size:1rem}
+ #janela{margin:0}
+ .dias button{padding:.5rem}
+ .sol-horas{column-gap:.5rem}
+ .sol-horas svg{width:1rem;height:1rem}
+}
+/* Em telas com fonte ampliada, usar a largura disponível em relação à letra. */
+.prever{container:previsao / inline-size}
+#tabela-horas td,#tabela-horas th{white-space:nowrap}
+@container previsao (max-width:16.5em){
+ #tabela-horas thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #tabela-horas,#tabela-horas tbody{display:block}
+ #tabela-horas tbody tr{display:grid;grid-template-columns:auto 1fr;column-gap:.5rem;padding:.45rem .15rem;align-items:baseline}
+ #tabela-horas tbody th{grid-row:1/4}
+ #tabela-horas tbody td,#tabela-horas tbody th{padding:.1rem;font-size:.78rem}
+ #tabela-horas tbody td{display:flex;justify-content:space-between;gap:.15rem;flex-wrap:wrap}
+ #tabela-horas tbody td:before{color:var(--calma);content:attr(data-rotulo);font-size:.72rem;font-weight:600}
+}
+.guia{container:guia / inline-size}
+@container guia (max-width:14.5em){
+ .especies{grid-template-columns:1fr;gap:0;margin:1rem 0}
+ .especies button{display:flex;align-items:center;gap:.55rem;border-bottom:1px solid var(--fio);padding:.6rem 0}
+ .especies button .prancha{width:28%;margin:0;flex:none}
+ .especies button span:last-child{flex:1;border:none}
+}
+.dia{container:dia / inline-size}
+@container dia (max-width:15.7em){
+ .leituras{grid-template-columns:minmax(0,1fr);row-gap:1rem}
+ .leituras article:nth-child(n){border:0;padding:0 0 0 2rem}
+ .leituras h3{padding:0;min-height:0;font-size:.85rem}
+ .leituras article svg{left:0}
+}
+.abertura{container:capa / inline-size}
+@container capa (max-width:16em){
+ .controle{flex-wrap:wrap}
+ #desc-vista{text-align:left;width:100%}
+ .dourado{padding:.85rem .7rem}
+}
+.escolher{position:relative;overflow:hidden}
+.seletor{border:1px dashed var(--mata);min-height:48px;padding:.8rem;background:#f1f6ef;color:var(--mata);font-size:.95rem;border-radius:.75rem;display:flex;align-items:center;justify-content:center;gap:.55rem}
+.escolher input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.escolher:focus-within .seletor{border-style:solid;box-shadow:inset 0 0 0 2px #d99019}
+.escolher:has([aria-invalid=true]) .seletor{border-color:#923b0d}

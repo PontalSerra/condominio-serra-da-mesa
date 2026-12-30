@@ -4,6 +4,10 @@ A rotina pontal_record_split_payment exige administração autenticada, reutiliz
 
 A instalação usa a migração 20261230134500_recebimento_solar_196.sql antes da troca de versão. Conferir os privilégios, o saldo da cota e a soma de entradas após aplicar. Para retorno da interface, preservar a base e as vinculações. Suspender as baixas conjuntas e reconciliar os vínculos antes de qualquer alteração de esquema. O recibo separa o crédito gerado da posição atual quando já foram emitidas faturas posteriores.
 
+## Portal 1.1.0 · Melhoria 198 · 30/12/2026
+
+Reutilizar a série horária já disponível e respeitar a virada do dia em Goiás. Exibir a referência à temporada de defeso somente no período verificado. Preparar o anexo no dispositivo, renovar o consentimento após a troca de arquivo ou público e manter as permissões e a moderação da função existente.
+
 ## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
 
 O indicador administrativo usa os vínculos, a confirmação da conta e a existência da ficha disponível para a administração. Aprovação documental, instalação e presença são informações independentes. Ausência de informação não equivale a ausência de cadastro. O total do mapa conta titulares distintos. Pessoas também inclui vínculos familiares. A seleção de lotes com o mesmo titular preserva as diferenças entre casa e terreno e cada parte de um lote subdividido mantém seu número.
