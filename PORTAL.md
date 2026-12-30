@@ -4,6 +4,14 @@ Melhorias 197 e 198 · 30 de dezembro de 2026
 
 [Visitar o portal](https://pontalserra.github.io/condominio-serra-da-mesa/portal/) · [Espaço dos moradores](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#moradores) · [Aplicativo](https://pontalserra.github.io/condominio-serra-da-mesa/)
 
+## Ponto de retomada do site público · 30/12/2026
+
+**Versão 1.1.0 publicada e conferida.** O [código publicado](https://github.com/PontalSerra/condominio-serra-da-mesa/commit/2de6688cc9f58e5a29ba7729eb954a8830acdbf5) está em `portal/`. A entrada do aplicativo financeiro fica na raiz. Confira a versão de `portal.js` na página publicada e a última alteração da pasta antes de retomar o desenvolvimento.
+
+- Na página pública, a capa, o passeio 3D, [Hoje no Pontal](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#hoje), [Pesca e Lua](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#pesca), o [Guia do Cerrado](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#cerrado) e o [Livro de visitas](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#livro) estão disponíveis. As consultas ao livro e aos dados regionais responderam. O agendamento de atualização está ativo. A chuva efetivamente medida depende do pluviômetro local.
+- **Próxima verificação** · Fazer o primeiro envio autorizado no Safari de um iPhone físico. Conferir a prévia do anexo, o público escolhido, o recebimento na fila de revisão e a exibição depois da aprovação. Até lá, os ensaios de envio permanecem isolados. Nenhuma publicação de teste foi enviada ao condomínio nesta conferência.
+- **Para depois** · A história depende das entrevistas e das autorizações. A câmera ao vivo depende de instalação e fica reservada aos moradores.
+
 ## Novidades da versão 1.1.0
 
 - Em [Pesca e Lua](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#pesca), escolha **Hoje** ou **Amanhã** e o horário inicial. A tabela mostra até seis horas do mesmo dia. Amanhã começa na hora do nascer do sol se houver previsão. As lacunas aparecem como traços. Os horários solares seguem o dia escolhido. A Lua mantém a identificação de hoje, com a data do evento se cair em outro dia.
@@ -41,7 +49,9 @@ O agendamento `portal-web-atualizar-197` chama a consulta regional no minuto 12 
 
 ### Homologação e retorno
 
-**Versão 1.1.0** · Execute `node --experimental-transform-types --test qa-portal/*.mjs` com Node 24 para as 16 verificações isoladas. Para o teste de integração, rode `node --experimental-transform-types qa-portal/navegador.cjs` com Playwright, Chromium e FFmpeg com libx264 disponíveis no ambiente de teste. A variável opcional `CHROMIUM_PATH` indica o executável. O teste trabalha com sessões, banco e arquivos em memória e a função local do repositório. Inclui restrição ao morador, moderação, consentimento, falha e repetição de envio, JPEG e MP4, troca de horário e dados indisponíveis. O MP4 recebido foi comparado byte a byte com o gerado.
+**Versão 1.1.0** · Execute `node --experimental-transform-types --test qa-portal/*.mjs` com Node 24 para as 16 verificações isoladas. Para o teste de integração, rode `node --experimental-transform-types qa-portal/navegador.cjs` com Playwright e FFmpeg com libx264 disponíveis no ambiente de teste. O padrão é Chromium. Para WebKit, execute `NAVEGADOR=webkit node --experimental-transform-types qa-portal/navegador.cjs`. As variáveis opcionais `CHROMIUM_PATH` e `WEBKIT_PATH` indicam os executáveis respectivos. O teste usa a função do repositório, sessões, banco e arquivos em memória. Um servidor temporário em 127.0.0.1 recebe os anexos do navegador em uma porta livre para conferir o conteúdo do formulário sem depender da captura de dados de rede pelo Playwright. Inclui restrição ao morador, moderação, consentimento, falha e repetição de envio, JPEG e MP4, troca de horário e dados indisponíveis. O MP4 recebido foi comparado byte a byte com o gerado.
+
+Na conferência de 30/12, os 16 testes passaram. A integração passou em WebKit 26.5 e Chromium 133 e 147 com tela móvel simulada. O passeio foi verificado até o primeiro desenho, a caminhada e a volta à vista aérea. No Chromium 133 desta máquina de testes foi necessário usar a configuração de fontes fornecida com o navegador para desenhar texto no cenário. A página publicada abriu nessas duas versões de Chromium. A execução em WebKit usou apenas o ambiente local.
 
 Foram exercitadas as larguras de 320, 360, 390, 430, 768, 1024 e 1390 px com fontes de 16, 20 e 24 px em Chromium 133 e 147. A primeira rodada mostrou quebra de horários e rótulos com fonte ampliada. A versão revista redistribui as colunas e fichas pelo espaço disponível. A primeira submissão com mídia em aparelho físico continua pendente. Para retornar à 1.0.0, reverta somente a alteração da melhoria 198. A função, as tabelas, a configuração de acesso e o cache do aplicativo permanecem iguais.
 
