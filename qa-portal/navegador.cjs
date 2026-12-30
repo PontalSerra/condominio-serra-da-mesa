@@ -1,10 +1,15 @@
 // Node 24, Playwright, Chromium e FFmpeg. Rode da raiz do repositório.
-// A página usa o script da função do portal. Os dados, as sessões, a rede e o
-// armazenamento são simulados. Nunca há um envio à instância real do condomínio.
+// Perfis e armazenamento simulados. A requisição com arquivo percorre o navegador,
+// o servidor local e a função do portal sem entrar na instância do condomínio.
 const assert=require('node:assert/strict');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
+const motor=({webkit,chromium})[process.env.NAVEGADOR||'chromium'];
+assert.ok(motor===webkit||motor===chromium,'Use NAVEGADOR=webkit ou NAVEGADOR=chromium.');
+const executavel=motor===webkit?process.env.WEBKIT_PATH:process.env.CHROMIUM_PATH;
+const {createServer}=require('node:http');
+const {once}=require('node:events');
 const fs=require('node:fs');
-const base='https://local.test/portal/',supabase=fs.readFileSync('config.js','utf8').match(/https:\/\/[a-z]+\.supabase\.co/)[0];
+let base,supabase;
 const pID=crypto.randomUUID();
 let execFuncao;
 global.Deno={env:{get:k=>k==='SUPABASE_URL'?supabase:'local'},serve:f=>{execFuncao=f}};
@@ -54,42 +59,59 @@ global.fetch=async(url,opt)=>{
  }
  throw Error('Rota não prevista '+nome);
 };
-async function test(){
- await import('../supabase/functions/portal-pontal/index.ts');
- const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
+// Uma origem local recebe o formulário completo. A interceptação de rede do
+// WebKit pode omitir os bytes dos anexos enviados por multipart/form-data.
+const mime={js:'application/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',webp:'image/webp',woff2:'font/woff2',png:'image/png'};
+const local=createServer(async(req,res)=>{
  try{
+  const u=new URL(req.url,base);
+  assert.equal(u.origin,supabase);
+  assert.equal(req.headers.host,u.host);
+  if(req.headers.origin&&req.headers.origin!==supabase)return res.writeHead(403).end();
+  const enviar=(tipo,corpo,status=200)=>{res.writeHead(status,{'Content-Type':tipo});res.end(corpo)};
+  const json=(obj,status)=>enviar('application/json',JSON.stringify(obj),status);
+  if(u.pathname==='/config.js')return enviar(mime.js,'window.PONTAL_CONFIG={supabaseUrl:location.origin,supabaseAnonKey:"local"}');
+  if(u.pathname==='/vendor/supabase.js')return enviar(mime.js,'export function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:window.perfil?{access_token:window.perfil}:null}})}}}');
+  if(u.pathname.startsWith('/storage/v1/object/sign/')){
+   const arq=u.pathname.split('/').at(-1);
+   return enviar(arq.endsWith('.jpg')?'image/jpeg':'video/mp4',arquivos.get(arq));
+  }
+  if(u.pathname!=='/functions/v1/portal-pontal'){
+   let path=u.pathname.slice(1);if(path==='portal/')path+='index.html';
+   if(!/^(portal\/(img\/)?[\w-]+\.[a-z0-9]+|assets\/(identidade\/|fonts\/)?[\w-]+\.[a-z0-9]+|mapa-[a-z-]+\.js|temas\.js)$/.test(path)||!fs.existsSync(path))return res.writeHead(404).end();
+   return enviar(mime[path.split('.').at(-1)],fs.readFileSync(path));
+  }
+  const ac=u.searchParams.get('acao');
+  if(ac==='hoje')return json(semDados?{}:dados);
+  const bytes=[];
+  let total=0;
+  for await(const parte of req){
+   total+=parte.length;
+   if(total>8500000)return res.writeHead(413).end();
+   bytes.push(parte);
+  }
+  if(ac==='enviar'){
+   ++tentativas;autorizacoes.push(req.headers.authorization||'');
+   if(falhar)return json({erro:'Falha de teste. Tente novamente.'},503);
+  }
+  const consulta=new Request(u,{body:bytes.length?Buffer.concat(bytes):undefined,headers:req.headers,method:req.method});
+  if(ac==='enviar')enviados.push(await consulta.clone().formData());
+  const out=await execFuncao(consulta);
+  return json(await out.json(),out.status);
+ }catch(e){console.error(e);erros.push(e.message);res.writeHead(500).end()}
+});
+async function test(){
+ const b=await motor.launch({executablePath:executavel||undefined});
+ try{
+ local.listen(0,'127.0.0.1');await once(local,'listening');
+ supabase='http://127.0.0.1:'+local.address().port;base=supabase+'/portal/';
+ await import('../supabase/functions/portal-pontal/index.ts');
  const p=await b.newPage({viewport:{width:390,height:805},isMobile:true,hasTouch:true,timezoneId:'America/Sao_Paulo',locale:'pt-BR',reducedMotion:'reduce'});
  p.setDefaultTimeout(10000);
  await p.clock.setFixedTime(new Date('2026-12-30T15:10:00Z'));
  p.on('pageerror',e=>erros.push(e.message));
  p.on('console',e=>{if(e.type()==='error'&&!/status of 503/.test(e.text()))erros.push(e.text())});
  p.on('dialog',d=>d.accept());
- await p.route('**/*',async r=>{
-  const req=r.request(),url=new URL(req.url());
-  if(url.host==='local.test'){
-   let name=url.pathname.slice(1);if(name.endsWith('/'))name+='index.html';
-   if(name==='vendor/supabase.js')return r.fulfill({contentType:'application/javascript',body:'export function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:window.perfil?{access_token:window.perfil}:null}})}}}'});
-   assert.ok(!name.includes('..'));
-   assert.match(name,/^(portal\/|assets\/|mapa-[a-z-]+\.js$|config\.js$|temas\.js$)/);
-   return r.fulfill({path:name});
-  }
-  assert.equal(url.origin,supabase);
-  const hdrs={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type,apikey','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
-  if(req.method()==='OPTIONS')return r.fulfill({status:204,headers:hdrs});
-  if(url.pathname.startsWith('/storage/v1/object/sign/'))return r.fulfill({body:arquivos.get(url.pathname.split('/').at(-1)),contentType:'image/jpeg',headers:hdrs});
-  const ac=url.searchParams.get('acao');
-  if(ac==='hoje')return r.fulfill({json:semDados?{}:dados,headers:hdrs});
-  if(ac==='enviar'){
-   ++tentativas;autorizacoes.push(req.headers().authorization||'');
-   if(falhar)return r.fulfill({status:503,headers:hdrs,json:{erro:'Falha de teste. Tente novamente.'}});
-  }
-  const body=req.postDataBuffer();
-  const consulta=new Request(supabase+'/functions/v1/portal-pontal'+url.search,{body:body||undefined,headers:req.headers(),method:req.method()});
-  if(ac==='enviar')enviados.push(await consulta.clone().formData());
-  const res=await execFuncao(consulta);const json=await res.json();
-  if(res.status>=400)console.log('resposta',res.status,ac,json);
-  return r.fulfill({status:res.status,json,headers:hdrs});
- });
  const click=s=>p.locator(s).first().click(),val=s=>p.locator(s).inputValue(),aguarda=s=>p.locator(s).first().waitFor({state:'visible'}),foto='#envio input[name=arquivo]',submit='#envio [type=submit]',cons='#envio [name=consentimento]',publico='#envio [name=publico]',capa='#envio [name=capa]';
  const nome='#envio input[name=assinatura]',relato='#envio textarea';
  const anexa=f=>p.setInputFiles(foto,f);
@@ -99,7 +121,18 @@ async function test(){
  };
  await ir('');
  await aguarda('#prever-horas tr');
- await click('#passear');await aguarda('#cenario canvas');await click('#passeio .sair');
+ await click('#passear');await aguarda('#cenario canvas');
+ // Esperar um desenho efetivo antes de testar o caminho de ida e de volta.
+ await p.waitForFunction(()=>{
+  const c=document.querySelector('#cenario canvas');
+  if(!c||c.height<=180)return false;
+  const ctx=c.getContext('2d');
+  return ctx.getImageData(1,1,1,1).data.slice(0,3).some(Boolean);
+ });
+ await p.getByRole('button',{name:'Caminhar',exact:true}).click();
+ await click('#cenario [data-move="1"]');
+ await p.getByRole('button',{name:'Vista aérea',exact:true}).click();
+ await click('#passeio .sair');
  await click('[data-foto="1"]');await click('#foto [data-dir]');assert.equal(await p.innerText('#legenda'),'Noite de luar');await click('#foto .sair');
  await click('footer .moradores');await aguarda('#painel a');assert.equal(await p.locator('#painel form').count(),0);await click('#privado .sair');
  for(let i of [0,1,2,3]){
@@ -134,6 +167,7 @@ async function test(){
  assert.equal(registros[0].publico,'moradores');assert.equal(registros[0].capa,false);
  assert.equal(enviados[0].get('arquivo').type,'image/jpeg');
  const jpeg=arquivos.get(registros[0].arquivo);
+ assert.ok(jpeg?.length,'A foto deve chegar ao armazenamento de teste.');
  assert.equal(jpeg[0],255);assert.equal(jpeg[1],216);assert.ok(!jpeg.includes('Exif'));
  assert.equal(enviados[0].get('arquivo').name,'foto.jpg');
  assert.equal(await val(nome),'');assert.equal(await val(foto),'');
@@ -143,7 +177,7 @@ async function test(){
  await click('#painel > button.botao');await p.fill(nome,'Morador teste');await p.fill(relato,'Outro teste local.');
  await anexa({name:'teste.mp4',mimeType:'video/mp4',buffer:video});await aguarda('#amostra video');assert.equal(await p.isVisible(capa),false);
  await p.check(cons);await click(submit);await aguarda('#mensagem[open]');
- assert.ok(arquivos.get(registros[1].arquivo).equals(video));
+ assert.ok(arquivos.get(registros[1].arquivo)?.equals(video),'O MP4 deve chegar intacto.');
  assert.equal(registros[1].autor_id,pID);assert.equal(autorizacoes[2],'Bearer morador');
  await ir('tecnico');await aguarda('#painel .post');
  assert.equal(await p.locator('#painel .post').count(),2);
@@ -168,7 +202,7 @@ async function test(){
  assert.match(await p.innerText('#graus'),/pendente/);
  assert.ok(!await p.isVisible('.disco'));assert.match(await p.innerText('#janela'),/indisponível/);
  assert.deepEqual(erros,[]);
- console.log('Fluxos de visitante, morador e administração verificados em memória.');
- }finally{await b.close()}
+ console.log(motor.name(),b.version(),'· Fluxos de visitante, morador e administração verificados em memória.');
+ }finally{local.close();local.closeAllConnections();await b.close()}
 }
 test().catch(err=>{console.error(err);process.exitCode=1})
