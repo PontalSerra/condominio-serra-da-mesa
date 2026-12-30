@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; img-src 'self' blob: https://lmgikeanjilyatdfelbx.supabase.co; media-src 'self' blob: https://lmgikeanjilyatdfelbx.supabase.co; connect-src 'self' https://lmgikeanjilyatdfelbx.supabase.co; style-src 'self'; script-src 'self'">
 <title>Pontal da Serra | Lago de Serra da Mesa, Niquelândia, Goiás</title>
-<meta name="description" content="Conheça o Pontal da Serra, em Niquelândia, Goiás. Veja a previsão perto do rancho, o nível do lago de Serra da Mesa, as paisagens e as histórias de quem passa por aqui.">
+<meta name="description" content="Pontal da Serra, em Niquelândia, Goiás. Consulte a previsão e o nível do lago de Serra da Mesa, conheça o Cerrado e deixe uma lembrança no Livro de visitas.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://pontalserra.github.io/condominio-serra-da-mesa/portal/">
 <meta property="og:type" content="website">
@@ -20,9 +20,10 @@
 <link rel="icon" href="../assets/favicon-32-v0399.png">
 <link rel="apple-touch-icon" href="../assets/identidade/lago-180.png">
 <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="portal.css?v=1.1.0">
+<link rel="stylesheet" href="guia.css?v=1.1.0">
 <script src="../config.js" defer></script>
-<script type="module" src="portal.js"></script>
+<script type="module" src="portal.js?v=1.1.0"></script>
 </head>
 <body id="inicio">
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="defs">
@@ -38,12 +39,16 @@
 <symbol id="lapis" viewBox="0 0 24 24"><path d="m3 21 1-5L17 3q1-1 3 1t1 3L8 20zm11-15 4 4M14 20h7"/></symbol>
 <symbol id="cubo" viewBox="0 0 24 24"><path d="M12 2 2 7.5v10L12 23l10-5.5v-10ZM2 7.5l10 5.3 10-5.3M12 13v10"/></symbol>
 <symbol id="comp" viewBox="0 0 24 24"><path d="M12 14V2m-5 5 5-5 5 5M5 10H3v11h18V10h-2"/></symbol>
+<symbol id="peixe" viewBox="0 0 24 24"><path d="M2 12q9-10 16-1l4-4v10l-4-4Q11 22 2 12Zm6-4 2-4 4 4M8 9q3 3 0 6"/><circle cx="5.7" cy="11.7" r=".35"/></symbol>
+<symbol id="nascer" viewBox="0 0 24 24"><path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 7V2m-3 3 3-3 3 3M3 8l2 2m16-2-2 2"/></symbol>
+<symbol id="por" viewBox="0 0 24 24"><path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 2v5M9 4l3 3 3-3M3 8l2 2m16-2-2 2"/></symbol>
+
 </svg>
 <a class="pular" href="#conteudo">Ir ao conteúdo</a>
 <header><div class="limite topo">
  <a class="marca" href="#inicio" aria-label="Pontal da Serra, início"><img src="../assets/identidade/principal.svg" width="2120" height="510" alt="Pontal da Serra"></a>
  <nav id="menu" aria-label="Navegação principal">
-  <a href="#hoje">Hoje no Pontal</a><a href="#paisagens">Paisagens</a><a href="#livro">Livro de visitas</a>
+  <a href="#hoje">Hoje no Pontal</a><a href="#pesca">Pesca e Lua</a><a href="#paisagens">Paisagens</a><a href="#cerrado">Cerrado</a><a href="#livro">Livro de visitas</a>
   <button class="moradores so-movel" type="button">Espaço dos moradores</button>
  </nav>
  <a class="botao area" href="../"><svg><use href="#porta"/></svg>Área do condômino</a>
@@ -75,14 +80,55 @@
   <article><svg><use href="#sol"/></svg><div><h3 id="evento">Pôr do sol</h3><strong id="hora-sol">Calculando…</strong><p id="sol-dia">Horário de Goiás</p></div></article>
   <article><svg><use href="#lua"/></svg><div><h3>Lua</h3><strong id="fase">Consultando…</strong><p id="iluminada"></p></div></article>
  </div>
- <details id="detalhes"><summary>Previsão por hora e fontes dos dados</summary>
-  <div id="horas"></div>
+ <details id="detalhes"><summary>Fontes, última atualização e chuva medida</summary>
   <div class="fontes">
    <div><h3>Tempo perto do rancho</h3><p id="tempo-info"></p><p id="pluvio"></p><p>Previsão e dados da Lua do <a href="https://api.met.no/">MET Norway</a>, com horários e unidades adaptados sob licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>.</p></div>
    <div><h3>Reservatório de Serra da Mesa</h3><p id="lago-info"></p><p>A cota indica o nível da água na referência da usina. A distância da água até a beira do rancho depende do relevo. <a href="https://dados.ons.org.br/dataset/dados-hidrologicos-res">Dados diários do ONS</a>.</p></div>
    <div><h3>Sol e Lua</h3><p id="lua-info"></p><p>Os horários usam o fuso de Brasília. O cálculo do Sol segue a aproximação da <a href="https://gml.noaa.gov/grad/solcalc/">NOAA</a>.</p><button id="atualizar" class="link">Atualizar dados</button></div>
   </div>
  </details>
+</section>
+<section id="pesca" aria-labelledby="titulo-pesca">
+ <div class="limite lago">
+  <div class="luar">
+   <span class="etiqueta"><svg><use href="#peixe"/></svg>Serra da Mesa</span>
+   <h2 id="titulo-pesca">Pesca e Lua</h2>
+   <div class="ceu">
+    <svg class="disco" viewBox="0 0 100 100" aria-hidden="true">
+     <circle cx="50" cy="50" r="45" fill="#184b50" stroke="#95b5ac" stroke-width="1"/>
+     <path id="luz" fill="#ffe8b6" stroke="none"/>
+    </svg>
+    <div><h3 id="lua-titulo">Lua de hoje</h3><p id="lua-horas"></p></div>
+   </div>
+   <details id="defeso">
+    <summary>Pesca e piracema <span id="periodo-defeso" hidden></span></summary>
+    <p id="aviso-defeso" hidden>Na bacia do Tocantins, em Goiás, o defeso desta temporada vai de 1º de novembro de 2026 a 28 de fevereiro de 2027. A exceção estadual para pesca esportiva e conduzida em reservatórios exige pesque e solte imediato, com anzol sem fisga. Não se pode guardar, transportar nem consumir os peixes dessa modalidade.</p>
+    <p>Antes de sair, confira as regras para o trecho, a espécie e a modalidade de pesca. As restrições do reservatório e dos rios que chegam ao lago podem ser diferentes.</p>
+    <p id="norma-go" hidden><a href="https://goias.gov.br/meioambiente/wp-content/uploads/sites/33/2026/06/IN-Cota-Zero.pdf#page=2" target="_blank" rel="noopener noreferrer">Semad de Goiás · IN 17/2026, arts. 8º a 11</a></p>
+    <p><a href="https://www.gov.br/ibama/pt-br/assuntos/biodiversidade/biodiversidade-aquatica/periodos-de-defeso/defesos-continentais" target="_blank" rel="noopener noreferrer">Ibama · Defesos continentais</a> · <a href="https://goias.gov.br/meioambiente/legislacao/" target="_blank" rel="noopener noreferrer">Legislação de Goiás</a></p>
+   </details>
+  </div>
+  <div class="prever">
+   <div class="linha">
+    <h3>Previsão por hora</h3>
+    <div class="dias" role="group" aria-label="Dia da previsão">
+     <button type="button" data-dia="0" aria-pressed="true">Hoje</button><button type="button" data-dia="1" aria-pressed="false">Amanhã</button>
+    </div>
+   </div>
+   <div class="sol-horas">
+    <span id="dia-lago"></span>
+    <span><svg><use href="#nascer"/></svg>Nascer do sol <b id="amanhecer"></b></span>
+    <span><svg><use href="#por"/></svg>Pôr do sol <b id="entardecer"></b></span>
+   </div>
+   <div class="de-hora"><label for="a-partir">A partir das</label><select id="a-partir" disabled aria-controls="tabela-horas"></select><span id="janela" role="status">Consultando…</span></div>
+   <table id="tabela-horas" hidden>
+    <caption class="isc">Horários de Brasília, temperatura, vento e chuva prevista por hora perto do Pontal</caption>
+    <thead><tr><th scope="col">Hora</th><th scope="col">Temp.</th><th scope="col">Vento</th><th scope="col">Chuva</th></tr></thead>
+    <tbody id="prever-horas"></tbody>
+   </table>
+   <p class="origem" id="estimativa"></p>
+  </div>
+ </div>
 </section>
 <section id="paisagens" class="margens"><div class="limite">
  <div class="intro"><div><span class="etiqueta">Norte de Goiás</span><h2>À beira do lago</h2></div>
@@ -94,6 +140,18 @@
  </div>
  <div class="nota-galeria"><span>Ilustrações inspiradas na região de Serra da Mesa.</span><button class="link" data-foto="0">Ver as quatro paisagens <svg><use href="#seta"/></svg></button></div>
 </div></section>
+<section id="cerrado" class="limite guia" aria-labelledby="titulo-guia">
+ <div class="intro"><div><span class="etiqueta">Fauna e flora</span><h2 id="titulo-guia">Guia do Cerrado</h2></div>
+  <p>Já ouviu um tucano que parece mugir? Abra as ilustrações e descubra o que observar nas aves e nas árvores do Cerrado.</p>
+ </div>
+ <div class="especies">
+  <button type="button" data-especie="0"><span class="prancha arara"></span><span>Arara-canindé<svg><use href="#mais"/></svg></span></button>
+  <button type="button" data-especie="1"><span class="prancha ipe"></span><span>Ipê-amarelo<svg><use href="#mais"/></svg></span></button>
+  <button type="button" data-especie="2"><span class="prancha tucano"></span><span>Tucano-toco<svg><use href="#mais"/></svg></span></button>
+  <button type="button" data-especie="3"><span class="prancha pequi"></span><span>Pequizeiro<svg><use href="#mais"/></svg></span></button>
+ </div>
+ <small>As ilustrações mostram espécies do Cerrado. Os registros feitos no Pontal podem ser compartilhados no <a href="#livro">Livro de visitas</a>.</small>
+</section>
 <section id="livro" class="limite livro">
  <div class="linha"><div><span class="etiqueta">Histórias de quem passou por aqui</span><h2>Livro de visitas</h2></div>
  <button class="botao escrever"><svg><use href="#lapis"/></svg>Deixar uma lembrança</button></div>
@@ -103,6 +161,20 @@
 <footer><div class="limite"><div class="rodape"><img src="../assets/identidade/principal-negativa.svg" alt="Pontal da Serra"><div><button class="moradores">Espaço dos moradores</button><button id="partilhar"><svg><use href="#comp"/></svg>Compartilhar</button></div></div>
 <div class="final"><span>Condomínio Pontal da Serra · Niquelândia, GO</span><a href="#inicio">Voltar ao início ↑</a></div></div></footer>
 <dialog id="foto" aria-labelledby="legenda"><button class="sair redondo" aria-label="Fechar"><svg><use href="#fechar"/></svg></button><img id="arte" alt=""><section><div class="linha"><h2 id="legenda"></h2><button data-dir="1" class="redondo" aria-label="Outra paisagem"><svg><use href="#seta"/></svg></button></div><p id="contexto"></p><a id="ref-arte" class="link" target="_blank" rel="noopener noreferrer"></a></section></dialog>
+<dialog id="ficha" aria-labelledby="nome-especie">
+ <div class="cab"><span class="etiqueta" id="numero-ficha">Guia do Cerrado</span><button class="sair redondo" aria-label="Fechar"><svg><use href="#fechar"/></svg></button></div>
+ <div class="conteudo-ficha">
+  <span role="img" class="prancha" id="retrato"></span>
+  <div><h2 id="nome-especie" aria-live="polite"></h2><p id="cientifico"></p>
+   <p id="dica"></p><p id="curiosidade"></p><a id="referencia" class="link" target="_blank" rel="noopener noreferrer"></a>
+  </div>
+ </div>
+ <div class="linha fim-ficha">
+  <button class="redondo" type="button" id="anterior-ficha" aria-label="Espécie anterior"><svg class="volta"><use href="#seta"/></svg></button>
+  <button class="botao" type="button" id="registrar">Contar o que vi</button>
+  <button class="redondo" type="button" id="proxima-ficha" aria-label="Próxima espécie"><svg><use href="#seta"/></svg></button>
+ </div>
+</dialog>
 <dialog id="passeio" aria-labelledby="titulo-passeio">
  <div class="cab"><h2 id="titulo-passeio">Passeio em 3D</h2><button class="sair redondo" aria-label="Fechar"><svg><use href="#fechar"/></svg></button></div>
  <div id="cenario"></div>
@@ -116,9 +188,13 @@
  <input type="hidden" name="site" value="">
  <div class="dupla"><label>O que deseja compartilhar?<select name="categoria"><option value="visita">Recado de visita</option><option value="memoria">Memória do Pontal</option><option value="receita">Receita</option></select></label>
  <label>Quando foi? (opcional)<input name="epoca" placeholder="Ex. Verão de 2025" maxlength="40"></label></div>
- <label>Escreva aqui<textarea name="relato" required minlength="3" maxlength="2500" rows="4" placeholder="O que você mais gostou de fazer por aqui?"></textarea></label>
- <label>Foto ou vídeo (opcional)<input type="file" name="arquivo" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4"></label>
- <small>Uma foto de até 24 MB ou um vídeo MP4 de até 8 MB. Evite mostrar documentos, números de lotes ou a localização do arquivo.</small>
+ <label>Escreva aqui<textarea name="relato" required minlength="3" maxlength="2500" rows="4" placeholder="Do que você mais gostou por aqui?"></textarea></label>
+ <label class="escolher"><span>Foto ou vídeo (opcional)</span><span class="seletor" aria-hidden="true"><svg><use href="#mais"/></svg><span id="escolher-anexo">Escolher foto ou vídeo</span></span><input type="file" name="arquivo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4" aria-describedby="limites tipo-midia"></label>
+ <small id="limites">Uma foto de até 24 MB ou um vídeo MP4 de até 8 MB. Evite mostrar documentos e números de lotes. Remova a localização do vídeo antes de enviar.</small>
+ <div class="midia" hidden>
+  <div id="amostra"></div>
+  <div class="linha"><p id="tipo-midia" role="status"></p><button type="button" class="acao" id="remover">Remover arquivo</button></div>
+ </div>
  <label>Quem poderá ver depois da aprovação?<select name="publico" required><option value="moradores">Só os moradores</option><option value="todos">Qualquer pessoa na internet</option></select></label>
  <label class="check" id="autoriza-capa" hidden><input type="checkbox" name="capa" value="sim">Também autorizo a votação desta foto para a capa pública do próximo mês.</label>
  <label class="check"><input type="checkbox" name="consentimento" value="portal-v1" required>Autorizo o uso da assinatura, do texto e do arquivo para o público escolhido. Tenho permissão das pessoas que aparecem e dos responsáveis por menores.</label>

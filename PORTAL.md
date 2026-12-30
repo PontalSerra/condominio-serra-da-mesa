@@ -1,8 +1,15 @@
-# Portal Pontal da Serra 1.0.0
+# Portal Pontal da Serra 1.1.0
 
-Melhoria 197 · 30 de dezembro de 2026
+Melhorias 197 e 198 · 30 de dezembro de 2026
 
 [Visitar o portal](https://pontalserra.github.io/condominio-serra-da-mesa/portal/) · [Espaço dos moradores](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#moradores) · [Aplicativo](https://pontalserra.github.io/condominio-serra-da-mesa/)
+
+## Novidades da versão 1.1.0
+
+- Em [Pesca e Lua](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#pesca), escolha **Hoje** ou **Amanhã** e o horário inicial. A tabela mostra até seis horas do mesmo dia. Amanhã começa na hora do nascer do sol se houver previsão. As lacunas aparecem como traços. Os horários solares seguem o dia escolhido. A Lua mantém a identificação de hoje, com a data do evento se cair em outro dia.
+- O aviso de piracema em Goiás considera a temporada de 01/11/2026 a 28/02/2027 e sai do destaque automaticamente. As fontes de consulta ficam acessíveis. Antes de renovar a informação, conferir novamente a abrangência e a vigência da [IN Semad 17/2026, arts. 8º a 11](https://goias.gov.br/meioambiente/wp-content/uploads/sites/33/2026/06/IN-Cota-Zero.pdf#page=2), dos [defesos do Ibama](https://www.gov.br/ibama/pt-br/assuntos/biodiversidade/biodiversidade-aquatica/periodos-de-defeso/defesos-continentais) e da [IN Interministerial 13/2011](https://central.to.gov.br/download/42868). A previsão serve para consultar o tempo. Ela não autoriza a pesca.
+- O [Guia do Cerrado](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#cerrado) reúne duas aves e duas árvores em ilustrações originais. Cada ficha indica sua fonte. O botão **Contar o que vi** abre uma memória em branco no Livro de visitas e preserva o texto se a pessoa já começou a escrever.
+- Em [Livro de visitas](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#livro), o autor confere o arquivo no aparelho e pode trocá-lo ou removê-lo. Trocar anexo ou público desmarca o consentimento. O navegador envia a mesma cópia que preparou para a prévia. A reprodução de um vídeo depende do formato de codificação e do aparelho. A verificação de marcas de localização no vídeo é parcial. A revisão continua indispensável.
 
 ## Publicação e uso
 
@@ -34,6 +41,10 @@ O agendamento `portal-web-atualizar-197` chama a consulta regional no minuto 12 
 
 ### Homologação e retorno
 
-Execute `node --experimental-transform-types --test qa-portal/verificar.mjs` com Node 24 para os testes isolados. Foram verificadas seis larguras de tela, de 320 a 1390 px, com três tamanhos de fonte. O navegador exibiu dados reais das fontes, passeio e galeria. A revisão e o envio foram exercitados com dados fictícios em página isolada. O banco foi consultado com os papéis de morador e conta técnica em transações revertidas. As consultas à área interna e à fila sem sessão retornaram 401. Restam a validação em aparelho físico e o primeiro fluxo autenticado completo com mídia real.
+**Versão 1.1.0** · Execute `node --experimental-transform-types --test qa-portal/*.mjs` com Node 24 para as 16 verificações isoladas. Para o teste de integração, rode `node --experimental-transform-types qa-portal/navegador.cjs` com Playwright, Chromium e FFmpeg com libx264 disponíveis no ambiente de teste. A variável opcional `CHROMIUM_PATH` indica o executável. O teste trabalha com sessões, banco e arquivos em memória e a função local do repositório. Inclui restrição ao morador, moderação, consentimento, falha e repetição de envio, JPEG e MP4, troca de horário e dados indisponíveis. O MP4 recebido foi comparado byte a byte com o gerado.
+
+Foram exercitadas as larguras de 320, 360, 390, 430, 768, 1024 e 1390 px com fontes de 16, 20 e 24 px em Chromium 133 e 147. A primeira rodada mostrou quebra de horários e rótulos com fonte ampliada. A versão revista redistribui as colunas e fichas pelo espaço disponível. A primeira submissão com mídia em aparelho físico continua pendente. Para retornar à 1.0.0, reverta somente a alteração da melhoria 198. A função, as tabelas, a configuração de acesso e o cache do aplicativo permanecem iguais.
+
+**Versão 1.0.0** · Melhoria 197. Foram verificadas seis larguras de tela, de 320 a 1390 px, com três tamanhos de fonte. O navegador exibiu dados reais das fontes, passeio e galeria. A revisão e o envio foram exercitados com dados fictícios em página isolada. O banco foi consultado com os papéis de morador e conta técnica em transações revertidas. As consultas à área interna e à fila sem sessão retornaram 401. Restam a validação em aparelho físico e o primeiro fluxo autenticado completo com mídia real.
 
 Para desativação, reverta apenas a integração do portal, suspenda o agendamento identificado acima e desative a função portal-pontal. Mantenha os registros e a pasta de mídia até decidir sua destinação. História oral e câmera ao vivo aguardam material e infraestrutura. A câmera foi reservada para a área dos moradores.

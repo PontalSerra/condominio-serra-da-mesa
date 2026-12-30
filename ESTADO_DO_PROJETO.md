@@ -4,6 +4,10 @@ Em Caixa → Recebimentos → Registrar recebimento, informe o total do depósit
 
 O crédito atual aparece na ficha, no extrato, nas faturas e nos relatórios administrativos. O extrato individual fica restrito à conta consultada. Nos resumos coletivos a informação é agregada. As imagens de cobrança para o grupo continuam sem créditos individuais.
 
+## Portal 1.1.0 · Melhoria 198 · 30/12/2026
+
+O portal público em `/portal/` ganhou o Guia do Cerrado, Pesca e Lua e prévia no Livro de visitas. As entrevistas e a câmera continuam para o futuro. Ver [PORTAL.md](PORTAL.md) para os acessos e a validação pendente em aparelho físico.
+
 ## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
 
 A administração acompanha os cadastros em Pessoas e no Mapa dos lotes. Casa identifica construção e poste identifica terreno sem casa. O desenho de dia, a iluminação à noite e o texto na ficha representam o cadastro no aplicativo. O mapa comunitário usa a consulta de moradores já existente, sem indicadores administrativos.

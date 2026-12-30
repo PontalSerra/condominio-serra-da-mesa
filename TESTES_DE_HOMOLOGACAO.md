@@ -6,6 +6,10 @@
 - Testar os filtros do histórico, saldos e relatórios em tela, planilha, CSV e PDF. Conferir a privacidade do extrato individual e dos resumos coletivos.
 - Simular a baixa conjunta e baixar um recibo único em celular. Conferir 320, 360, 390, 430, 768 e 1280 px.
 
+## Portal 1.1.0 · Melhoria 198 · 30/12/2026
+
+As 16 verificações de lógica e o fluxo simulado de visitante, morador e administração passaram. A interface foi conferida em 21 combinações de largura e tamanho de letra, em Chromium 133 e 147. A aprovação e a separação de públicos usaram arquivos de teste em memória. Falta conferir um envio real pelo celular. Consulte [PORTAL.md](PORTAL.md).
+
 ## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
 
 Passaram a checagem de sintaxe, os 557 testes automatizados e a compilação. O roteiro scripts/test-mapa-casas.mjs usa a aplicação com contas fictícias. Valida consultas por perfil, Pessoas, casa e poste em lotes agrupados, busca, maquete, passeio, retorno do lago, dia, pôr do sol, noite, botões de rota, cópia e compartilhamento simulado em 320, 360, 390, 430, 768 e 1366 px. O teste do banco local valida a lista exata de campos da consulta comunitária, as permissões, a retirada e a reaplicação do campo de construção. A simulação do morador dispensa dados administrativos. O cenário foi conferido separadamente com a planta privada, sem integrar a planta à distribuição. O passeio permaneceu dentro da via nos pontos amostrados, e os centros e cantos testados das casas ficaram dentro das respectivas parcelas. Os roteiros anteriores do mapa e dos destaques foram repetidos nas seis larguras.
