@@ -60,6 +60,7 @@ export function monthlyPhoneHtml(report,{h,exportable=false}){
  const statusIndex=6+shift;
  return `<article class="closing-phone-report" aria-label="Resumo mensal por lotes">
  <p class="closing-phone-meta">${documentMark}${report.rows.length} faturas · Valores em R$ · ${names?'Com nomes dos responsáveis':'Somente números dos lotes'}</p>
+ ${report.creditNote?`<p class="available-credit">${h(report.creditNote)}</p>`:''}
  <div class="closing-phone-table"><table aria-label="Valores por lote"><thead><tr>${report.headers.slice(0,6+shift).map(label=>`<th scope="col">${h(label)}</th>`).join('')}</tr></thead>
  <tbody>${report.rows.map(row=>{
   const status=row[statusIndex],[state,mark]=labels[status]||['neutral','?'];

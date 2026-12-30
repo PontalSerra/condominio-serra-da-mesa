@@ -1,4 +1,4 @@
-import {ownerLedger} from './saldos.js';
+import {ownerLedger,solarPortion,receiptNet} from './saldos.js';
 /* Recebimentos pela data do depósito, independentes da competência da fatura. */
 const cents=v=>Math.round((Number(v||0)+Number.EPSILON)*100);
 // Em caso de cancelamento integral, o razão pode não ter abatimento líquido.
@@ -23,9 +23,10 @@ export function receiptSummary(data,month,asOf='9999-12-31'){
  const events=(data.payment_adjustments||[]).filter(a=>a.effective_on<=asOf&&byId.has(a.payment_id)),rows=[];
  let deposited=0,cancelled=0,refunds=0,priorCorrections=0;
  for(const p of payments.filter(p=>p.paid_at.slice(0,7)===month)){
-  const amount=cents(p.amount),correction=events.filter(a=>a.payment_id===p.id&&a.kind==='cancel').reduce((n,a)=>n+cents(a.amount),0);
+  const allocated=events.find(a=>a.payment_id===p.id&&a.kind==='solar');
+  const amount=cents(p.amount)-cents(allocated?.amount),correction=events.filter(a=>a.payment_id===p.id&&a.kind==='cancel').reduce((n,a)=>n+cents(a.amount),0);
   deposited+=amount;cancelled+=correction;
-  if(amount>correction)rows.push({...p,amount:(amount-correction)/100});
+  if(amount>correction)rows.push({...p,amount:(amount-correction)/100,...(allocated?{solar_amount:Number(allocated.amount)}:{})});
  }
  for(const a of events.filter(a=>a.effective_on.slice(0,7)===month)){
   if(a.kind==='refund'){refunds+=cents(a.amount);rows.push({id:'adjustment:'+a.id,adjustment_id:a.id,owner_id:a.owner_id,paid_at:a.effective_on,amount:-cents(a.amount)/100,method:'Devolução',reference:a.reason+(a.reference?' — '+a.reference:'')});}
@@ -45,7 +46,48 @@ export function paymentAllocationPreview(data,payment,today){
   return {...row,label:debt?.label||row.period,remaining:debt?.remaining};
  });
  const allocated=allocations.reduce((n,row)=>n+cents(row.amount),0);
- return {rows,unallocated:Math.max(0,cents(payment.amount)-allocated)/100,balance:preview.balance};
+ return {rows,unallocated:Math.max(0,cents(payment.amount)-allocated-cents(solarPortion(data,payment,today)?.amount))/100,balance:preview.balance,credit:preview.credit,outstanding:preview.outstanding};
+}
+
+// Na segunda via, separar o crédito gerado de seu uso em cobranças posteriores.
+// Manter os estornos e devoluções conhecidos, inclusive os posteriores à entrada.
+export function receiptLedger(data,p,today){
+ const current=ownerLedger(data,p.owner_id,today);
+ const created=Date.parse(p.created_at);
+ if(!Number.isFinite(created))return current;
+ const invoices=(data.invoices||[]).filter(i=>i.owner_id!==p.owner_id||!(Date.parse(i.issued_at)>created));
+ if(invoices.length===data.invoices?.length)return current;
+ return {...ownerLedger({...data,invoices},p.owner_id,today),currentCredit:current.credit};
+}
+
+// Valores de um único depósito. O saldo da cota é o registrado na baixa.
+export function singleReceipt(context,{brl,fmtDate,labelMonth,address,lots,rows,settlement,reserve,today}){
+ const {data,ledger,payment:p}=context,solar=solarPortion(data,p,today),net=receiptNet(data,p,today);
+ const sums=new Map();
+ for(const a of ledger.allocations.filter(a=>a.payment_id===p.id))sums.set(a.debt_id,(sums.get(a.debt_id)||0)+cents(a.amount));
+ const items=[...sums].map(([id,value])=>{
+  const debt=ledger.rows.find(row=>row.id===id);
+  const paid=rows.some(row=>row.id===id),prior=cents(debt?.paid)-value;
+  return {label:(debt?.period?labelMonth(debt.period):debt?.label||'Saldo anterior')+' · '+(paid?'Quitada':debt?.remaining?'Pagamento parcial':'Abatimento'),
+   detail:paid&&prior>0?'Outros pagamentos e créditos · '+brl(prior/100):'',amount:brl(value/100)};
+ });
+ if(solar){
+  const left=cents(solar.solar_balance_after),prior=cents(solar.solar_quota)-left-cents(solar.amount);
+  items.push({label:'Energia solar · '+(left?'Pagamento parcial':'Cota quitada'),
+   detail:['Cota de '+brl(solar.solar_quota),prior>0?'Já pago '+brl(prior/100):'',left?'Restante '+brl(left/100):''].filter(Boolean).join(' · '),amount:brl(solar.amount)});
+ }
+ const applied=[...sums.values()].reduce((a,b)=>a+b,0)+cents(solar?.amount),free=cents(net)-applied;
+ if(free<0||net<=0)throw Error('Confira o valor do recebimento e seus abatimentos.');
+ const refunded=cents(p.amount)-cents(net);
+ const stamp=settlement&&rows.length===sums.size&&sums.size&&(!solar||Number(solar.solar_balance_after)===0)&&!reserve?settlement:null;
+ return {title:'Recibo único',address,owner:data.owners.find(o=>o.id===p.owner_id)?.name||'Cadastro histórico',
+  lots:lots.length?(lots.length>1?'Lotes ':'Lote ')+lots.join(', '):'',identifier:stamp?'':'Identificador do recebimento: '+p.id,
+  status:'Recebimento registrado',notes:['Recebido em '+fmtDate(p.paid_at)+' · '+(p.method==='pix'?'Pix':p.method||'Pagamento'),...(reserve?[reserve]:[])],
+  received:brl(p.amount),items,totals:[...(refunded?[{label:'Devolvido',amount:brl(refunded)},{label:'Recebimento líquido',amount:brl(net)}]:[]),{label:'Total aplicado',amount:brl(applied/100)}],
+  credit:brl(free/100),settlement:stamp,issuedAt:new Date(),
+  history:[...(free!==cents(ledger.currentCredit??ledger.credit)?['Crédito total disponível na conta em '+fmtDate(today)+' · '+brl(ledger.currentCredit??ledger.credit)]:[]),
+   ...(reserve?[]:['A quitação se limita aos itens indicados como quitados.'])],
+  foot:free?'O crédito gerado neste recebimento pode ser usado nas faturas seguintes do condomínio.':''};
 }
 
 // Consulta somente as tabelas indispensáveis ao recibo, com escopo do titular e RLS.

@@ -196,6 +196,7 @@ export function financialAccountabilityReport(overview){
    ['Entradas do período',fromCents(overview.incoming)],['Saídas do período',fromCents(overview.outgoing)],
    ['Resultado do período',fromCents(overview.result)],['Total a pagar',fromCents(overview.totalPayable)],
    ['Total a receber',fromCents(overview.totalReceivable)],
+   ...(sum(overview.ownerDebts,'credit')?[['Créditos disponíveis dos condôminos em '+dayText(today),fromCents(sum(overview.ownerDebts,'credit'))]]:[]),
   ],
   sections:[
    {title:'Entradas e saídas',sheetName:'Movimentações',
@@ -238,6 +239,8 @@ export function annualCashReport(data,year,today){
  report.sections.unshift({title:'Caixa por mês',sheetName:'Caixa por mês',headers:['Mês','Entradas (R$)','Saídas (R$)','Resultado (R$)'],
   moneyColumns:[1,2,3],rows,totalRow:['TOTAL',...[overview.incoming,overview.outgoing,overview.result].map(fromCents)],
   notes:['Apenas meses com movimentação registrada. As cotas de energia solar aparecem separadamente.']});
+ const credits=overview.ownerDebts.filter(o=>o.credit>0);
+ if(credits.length)report.sections.push({title:'Créditos disponíveis em '+dayText(today),sheetName:'Créditos atuais',headers:['Responsável','Crédito (R$)'],moneyColumns:[1],rows:credits.map(o=>[o.name,fromCents(o.credit)])});
  return {...report,privacy:'Administração · uso interno',kind:'resumo_anual',filenamePeriod:year,title:'Resumo financeiro de '+year+(range.to.endsWith('-12-31')?'':' até '+dayText(range.to))};
 }
 
@@ -432,7 +435,7 @@ export function financialView(data,section,overview,ui){
    <button class="btn outline" data-action="paymentnew">Registrar recebimento</button></div></div></section>`:'');
  }
  const metrics=[['Entradas no período',overview.incoming],['Saídas no período',overview.outgoing],['Resultado do período',overview.result],
-  ['Total a pagar',overview.totalPayable],['Total a receber',overview.totalReceivable]];
+  ['Total a pagar',overview.totalPayable],['Total a receber',overview.totalReceivable],['Créditos dos condôminos',sum(overview.ownerDebts,'credit')]];
  const range=overview.range;
  return tabs+previewCard(data,overview.today,ui)+`<section class="card">
   <div class="sect"><h2>Movimentações do condomínio</h2><button class="btn primary" data-action="finance-paid-expense">Registrar despesa paga</button><button class="btn outline" data-action="nav" data-id="despesaspagas">Despesas pagas</button><button class="btn outline" data-action="finance-report">Balancete financeiro gerencial</button></div>

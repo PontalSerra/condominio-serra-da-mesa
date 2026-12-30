@@ -4,7 +4,7 @@ import {competenceText} from './cobrancas-individuais.js';
 import {receiptSummary} from './recebimentos.js';
 import {paymentMovements,ownerLedger,visibleHistoricalInvoices} from './saldos.js';
 /* Relatórios administrativos com finalidade e período explícitos. */
-import {balance,money,expenseValue,solarBalance,calculate,reserveApplications,closedPeriodProvisions} from './finance.js';
+import {balance,money,financialLots,expenseValue,solarBalance,calculate,reserveApplications,closedPeriodProvisions} from './finance.js';
 import {CHECK_REPORTS,checkReport} from './conferencia-totais.js';
 import {monthlyClosingReport,monthlyPhoneHtml} from './fechamento-celular.js';
 const previousMonth=ym=>{const [y,m]=ym.split('-').map(Number);return (m===1?y-1:y)+'-'+String(m===1?12:m-1).padStart(2,'0');};
@@ -61,7 +61,27 @@ export function reserveRows(data,ym,today){
   });
 }
 
-export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}={}){
+const reais=value=>Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+export function adminReport(data,kind,ym,today,ownerId=null,options={}){
+ const report=buildReport(data,kind,ym,today,ownerId,options);
+ if(report.blocked)return report;
+ const people=(data.owners||[]).filter(o=>kind!=='statement'||o.id===ownerId);
+ const credits=people.map(o=>[o,ownerLedger(data,o.id,today).credit]).filter(([,v])=>v>0);
+ if(!credits.length)return report;
+ const total=sum(credits.map(([,v])=>v));
+ const individual=kind==='statement';
+ const note=(individual?'Crédito disponível no condomínio':'Créditos disponíveis no condomínio')+' em '+today.split('-').reverse().join('/')+' · '+reais(total)+'. Este valor já integra os recebimentos ou o saldo inicial.';
+ report.notes=[note,...report.notes];
+ if(report.mobileClosing)report.creditNote=note;
+ // Relatórios destinados a circular fora da administração mantêm somente o total.
+ if(individual||['debts','collective','worksheetMobile'].includes(kind))return report;
+ const rows=credits.map(([o,v])=>[o.name,financialLots({...data,lots:data.lots||[]},o.id).map(l=>l.number).join(' / '),v]);
+ report.sections=[...(report.sections||[]),{title:'Créditos disponíveis no condomínio',sheetName:'Créditos atuais',
+  headers:['Responsável','Lotes','Crédito disponível (R$)'],moneyColumns:[2],rows,totalRow:['TOTAL','',total],
+  notes:['Posição de '+today.split('-').reverse().join('/')+' por responsável, independente do mês selecionado.']}];
+ return report;
+}
+function buildReport(data,kind,ym,today,ownerId=null,{includeNames=false}={}){
  if(Object.hasOwn(CHECK_REPORTS,kind))return checkReport(data,kind,ym,today);
  const invoices=data.invoices||[],payments=paymentMovements(data).filter(p=>p.paid_at<=today),owners=data.owners||[],period=(data.periods||[]).find(p=>p.id===ym);
  const name=id=>owners.find(o=>o.id===id)?.name||'Cadastro não localizado';
@@ -129,14 +149,14 @@ export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}
   if(pending){base.notes.push('Revise os saldos de abertura antes de divulgar o relatório coletivo.');return base;}
   base.rows=[['Competência',ym],['Situação',historic.length?'Histórico importado':period?.status==='closed'?'Encerrado':'Rascunho — valores ainda não emitidos'],['Cobranças do mês',historic.length||invoices.filter(i=>i.period_id===ym).length],['Valor das cobranças',historic.length?sum(historic.map(i=>i.original_amount)):sum(invoices.filter(i=>i.period_id===ym).map(i=>i.current_amount))],['Recebimentos registrados neste mês',receiptSummary(data,ym,today).received]];
  }else if(kind==='billing'||kind==='overdue'){
-  base.headers=['Responsável','Lotes','Mês emitido','Saldo anterior cadastrado','Pagamentos até a data','Saldo total atual','Parcela vencida estimada','A vencer','Conferência'];
-  base.notes=['Posição em '+today+'. Pagamentos abatem o saldo mais antigo para estimar a parcela vencida; a discriminação dos abatimentos está no relatório Saldos por competência. Créditos são mostrados como saldo negativo.'];
+  base.headers=['Responsável','Lotes','Mês emitido','Saldo anterior cadastrado','Pagamentos até a data','Saldo total atual','Parcela vencida estimada','A vencer','Conferência','Crédito disponível (R$)'];
+  base.notes=['Posição em '+today+'. Pagamentos abatem o saldo mais antigo para estimar a parcela vencida; a discriminação dos abatimentos está no relatório Saldos por competência. O saldo líquido negativo indica crédito. Consulte o crédito disponível na última coluna.'];
   base.rows=owners.filter(o=>o.active!==false||invoices.some(i=>i.owner_id===o.id)).map(o=>{
    const paid=sum(payments.filter(p=>p.owner_id===o.id).map(p=>p.amount)),bal=balance({...data,payments},o.id,null,today);
    const ledger=ownerLedger(data,o.id,today),allInvoices=[...(data.invoices||[]),...(data.historical_invoices||[]).map(i=>({...i,id:'history:'+i.id}))];
    const matured=sum(ledger.rows.filter(r=>r.opening||allInvoices.some(i=>i.id===r.id&&i.due_date<today)).map(r=>r.remaining));
    const overdue=Math.max(0,Math.min(Math.max(0,bal),money(matured-ledger.credit)));
-   return [o.name,lots(o.id),sum(invoices.filter(i=>i.owner_id===o.id&&i.period_id===ym).map(i=>i.current_amount)),Number(o.opening_balance||0),paid,bal,o.opening_balance_reviewed===false?'A conferir':overdue,o.opening_balance_reviewed===false?'A conferir':Math.max(0,money(bal-overdue)),o.opening_balance_reviewed===false?'Saldo inicial pendente':'Conferido'];
+   return [o.name,lots(o.id),sum(invoices.filter(i=>i.owner_id===o.id&&i.period_id===ym).map(i=>i.current_amount)),Number(o.opening_balance||0),paid,bal,o.opening_balance_reviewed===false?'A conferir':overdue,o.opening_balance_reviewed===false?'A conferir':Math.max(0,money(bal-overdue)),o.opening_balance_reviewed===false?'Saldo inicial pendente':'Conferido',ledger.credit];
   }).filter(row=>kind!=='overdue'||row[6]==='A conferir'||Number(row[5])>0);
  }else if(kind==='readings'){
   base.headers=['Responsável','Lotes','Energia anterior','Energia atual','kWh','Água anterior','Água atual','Diferença bruta','Divisor por m³','Consumo (m³)','Água anterior (m³)','Água atual (m³)'];base.notes=['Células vazias indicam leitura ausente. A conversão só é definitiva após a confirmação da unidade dos hidrômetros.'];
@@ -169,6 +189,12 @@ export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}
   base.headers=['Data','Responsável','Meio','Referência','Valor','Identificador'];base.rows=receipts.rows.map(p=>[p.paid_at,name(p.owner_id),p.method,p.reference||'',Number(p.amount),p.id]);
   base.notes=['Mês de recebimento: '+ym+'. Filtrado pela data do pagamento, independente da competência quitada. Posição consultada em '+today+'.','Devoluções efetivas são descontadas na data da saída.'];
 
+  if(receipts.rows.some(p=>p.solar_amount)){
+   base.headers=['Data','Responsável','Meio','Referência','Condomínio','Identificador','Energia solar','Total recebido'];
+   base.rows=base.rows.map((row,i)=>[...row,receipts.rows[i].solar_amount||0,money(row[4]+(receipts.rows[i].solar_amount||0))]);
+   base.moneyColumns=[4,6,7];
+   base.notes.push('O total reúne condomínio e parcela solar do mesmo depósito. A parcela solar já consta do controle do investimento.');
+  }
  }else if(kind==='expenses'){
   base.headers=['Despesa','Natureza','Modalidade','Início','Fim','Critério','Valor nesta competência','Comprovante cadastrado'];base.rows=(data.expenses||[]).filter(e=>e.start_period<=ym&&e.end_period>=ym).map(e=>[e.title,e.kind,e.mode,e.start_period,e.end_period,e.scope,expenseValue(e,ym),e.receipt_name?'Sim':'Não']);base.notes=['Valores previstos para cobrança; não comprovam saída bancária ou quitação da despesa. Os anexos ficam na administração.'];
  }else if(kind==='provisions'){
@@ -176,7 +202,7 @@ export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}
   base.rows=reserveRows(data,ym,today);
   base.notes=['Provisões somente de competências encerradas, até '+ym+'. Baixas vinculadas à competência da reserva, com pagamentos até '+today+'. Reservas gerenciais não são saldo bancário.',...reserveNotes(data,ym,today)];
  }else if(kind==='solar'){
-  base.headers=['Responsável','Cota ajustada','Pagamentos líquidos informados','Saldo ou crédito','Origem / conferência'];base.rows=(data.solar_participants||[]).map(p=>{const ts=(data.solar_transactions||[]).filter(t=>t.paid_at<=today),s=solarBalance(p,ts);return[name(p.owner_id),s.due,s.paid,s.balance,ts.some(t=>t.participant_id===p.id&&t.source_reported)?'Há valores da planilha de origem; conferir banco':'Lançamentos administrativos'];});base.notes=['Razão separada das taxas ordinárias. Posição até '+today+'. Marcações PAGO da planilha não geram pagamentos fictícios.'];
+  base.headers=['Responsável','Cota ajustada','Pagamentos líquidos informados','Saldo da cota','Origem / conferência','Crédito no condomínio (R$)'];base.rows=(data.solar_participants||[]).map(p=>{const ts=(data.solar_transactions||[]).filter(t=>t.paid_at<=today),s=solarBalance(p,ts);return[name(p.owner_id),s.due,s.paid,s.balance,ts.some(t=>t.participant_id===p.id&&t.source_reported)?'Há valores da planilha de origem; conferir banco':'Lançamentos administrativos',ownerLedger(data,p.owner_id,today).credit];});base.notes=['Razão separada das taxas ordinárias. Posição até '+today+'. Marcações PAGO da planilha não geram pagamentos fictícios.'];
  }else if(kind==='statement'){
   const owner=owners.find(o=>o.id===ownerId);base.headers=['Data / competência','Descrição','Débito','Crédito','Saldo acumulado'];
   if(!owner){base.notes=['Selecione um responsável para abrir o extrato.'];return base;}
@@ -184,18 +210,18 @@ export function adminReport(data,kind,ym,today,ownerId=null,{includeNames=false}
   if(data.late_fees?.enabled||(data.historical_invoices||[]).some(i=>i.owner_id===ownerId)){
    const ledger=ownerLedger(data,ownerId,today);base.headers=['Competência','Vencimento / origem',data.late_fees?.enabled?'Cobrado com encargos':'Valor original','Abatimentos reconhecidos','Saldo em aberto','Data da quitação'];base.moneyColumns=[2,3,4];
    base.rows=ledger.rows.map(r=>[r.period||'Anterior ao histórico',r.due_date||r.label,r.charged??r.original,r.paid,r.remaining,r.paid_date||(r.remaining>0||r.original===0?'—':'Não informada')]);
-   base.totalRow=['TOTAL','',ledger.charged??ledger.original,ledger.paid,ledger.outstanding,''];base.notes.push('Os abatimentos do histórico não são novos recebimentos bancários. Data de pagamento ausente permanece não informada. Crédito disponível: '+ledger.credit+'. Saldo líquido: '+ledger.balance+'.');return base;
+   base.totalRow=['TOTAL','',ledger.charged??ledger.original,ledger.paid,ledger.outstanding,''];base.notes.push('Os abatimentos do histórico não são novos recebimentos bancários. Data de pagamento ausente permanece não informada. '+(ledger.balance<0?'Saldo a favor · ':'Saldo a pagar · ')+reais(Math.abs(ledger.balance))+'.');return base;
   }
   let running=Number(owner.opening_balance||0);base.rows=[['Abertura','Saldo anterior cadastrado',Math.max(0,running),Math.max(0,-running),running]];
-  const events=[...invoices.filter(i=>i.owner_id===ownerId&&localDate(i.issued_at)<=today).map(i=>({date:localDate(i.issued_at),label:'Fatura '+i.period_id,debit:Number(i.current_amount),credit:0,key:i.id})),...payments.filter(p=>p.owner_id===ownerId).map(p=>({date:p.paid_at,label:(p.adjustment_id?'Estorno / devolução — ':'Recebimento — ')+(p.reference||p.method),debit:0,credit:Number(p.amount),key:p.id}))].sort((a,b)=>a.date.localeCompare(b.date)||Number(b.debit>0)-Number(a.debit>0)||a.key.localeCompare(b.key));
+  const events=[...invoices.filter(i=>i.owner_id===ownerId&&localDate(i.issued_at)<=today).map(i=>({date:localDate(i.issued_at),label:'Fatura '+i.period_id,debit:Number(i.current_amount),credit:0,key:i.id})),...payments.filter(p=>p.owner_id===ownerId).map(p=>({date:p.paid_at,label:(p.adjustment_id&&p.method==='Energia solar'?'Destinado à cota solar · ':p.adjustment_id?'Estorno / devolução — ':'Recebimento — ')+(p.reference||p.method),debit:0,credit:Number(p.amount),key:p.id}))].sort((a,b)=>a.date.localeCompare(b.date)||Number(b.debit>0)-Number(a.debit>0)||a.key.localeCompare(b.key));
   for(const e of events){running=money(running+e.debit-e.credit);base.rows.push([e.date,e.label,e.debit,e.credit,running]);}
  }
- const totalColumns={billing:[2,3,4,5,6,7],overdue:[2,3,4,5,6,7],receipts:[4],readings:[4,7,9],expenses:[6],solar:[1,2,3],provisions:[1,2,3,4]}[kind];
+ const totalColumns={billing:[2,3,4,5,6,7,9],overdue:[2,3,4,5,6,7,9],receipts:base.moneyColumns||[4],readings:[4,7,9],expenses:[6],solar:[1,2,3,5],provisions:[1,2,3,4]}[kind];
  if(totalColumns&&base.rows.length){base.totalRow=base.headers.map((_,index)=>index===0?'TOTAL':totalColumns.includes(index)?sum(base.rows.map(row=>typeof row[index]==='number'?row[index]:0)):'');if(kind==='provisions'){base.totalRow[5]=base.rows.at(-1)[5];base.totalRow[6]=base.rows.at(-1)[6];}}
  return base;
 }
 function singleReportCSV(report){const escape=value=>{let text=typeof value==='number'?value.toLocaleString('pt-BR',{maximumFractionDigits:10,useGrouping:false}):String(value??'');if(typeof value==='string'&&/^[=+\-@\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};return '\uFEFF'+[[report.title,report.period],[report.privacy],...report.notes.map(n=>[n]),report.headers,...report.rows,...(report.totalRow?[report.totalRow]:[])].map(row=>row.map(escape).join(';')).join('\r\n');}
-function singleReportHtml(report,{h,brl}){const isPaid=row=>typeof row.at(-1)==='string'&&(row.at(-1).startsWith('PG · Quitada')||(report.compact&&row.at(-1)==='Paga'));const format=(value,index)=>value===null?'—':typeof value==='number'?value.toLocaleString('pt-BR',(report.moneyColumns||[]).includes(index)?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:6}):value;return `<article class="admin-report ${report.compact?'report-compact':report.moneyColumns?'report-wide':''}">${documentMark}<p class="eyebrow">Pontal da Serra • ${h(report.privacy)}</p><h2>${h(report.title)}</h2><p>${h(report.periodLabel||'Competência selecionada')}: ${h(report.period)} • Valores monetários em reais (R$).</p>${report.notes.map(n=>`<p class="note">${h(n)}</p>`).join('')}<div class="table-wrap"><table><thead><tr>${report.headers.map(s=>`<th>${h(s)}</th>`).join('')}</tr></thead><tbody>${report.rows.map(row=>`<tr${isPaid(row)?' class="report-paid"':''}>${row.map((v,index)=>`<td>${index===0&&!report.compact&&isPaid(row)?'<span class="report-paid-mark" aria-label="Paga">PG</span> ':''}${h(format(v,index))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${report.headers.length}" class="empty">${report.blocked?'Relatório bloqueado: confira as pendências descritas acima.':'Sem registros neste período.'}</td></tr>`}</tbody>${report.totalRow?`<tfoot><tr>${report.totalRow.map((v,index)=>`<th>${h(format(v,index))}</th>`).join('')}</tr></tfoot>`:''}</table></div>${!report.blocked?'<div class="actions no-print"><button data-action="reportpdf" class="btn primary">Baixar PDF</button><button data-action="print" class="btn light">Imprimir</button><button data-action="reportxlsx" class="btn light">Exportar para Excel (.xlsx)</button><button data-action="reportcsv" class="btn light">Baixar CSV deste relatório</button></div>':''}</article>`;}
+function singleReportHtml(report,{h,brl}){const isPaid=row=>typeof row.at(-1)==='string'&&(row.at(-1).startsWith('PG · Quitada')||(report.compact&&row.at(-1)==='Paga'));const format=(value,index)=>value===null?'—':typeof value==='number'?value.toLocaleString('pt-BR',(report.moneyColumns||[]).includes(index)?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:6}):value;return `<article class="admin-report ${report.compact?'report-compact':report.moneyColumns?'report-wide':''}">${documentMark}<p class="eyebrow">Pontal da Serra • ${h(report.privacy)}</p><h2>${h(report.title)}</h2><p>${h(report.periodLabel||'Competência selecionada')}: ${h(report.period)} • Valores monetários em reais (R$).</p>${report.notes.map(n=>`<p class="${/^Créditos? disponíve/.test(n)?'available-credit':'note'}">${h(n)}</p>`).join('')}<div class="table-wrap"><table><thead><tr>${report.headers.map(s=>`<th>${h(s)}</th>`).join('')}</tr></thead><tbody>${report.rows.map(row=>`<tr${isPaid(row)?' class="report-paid"':''}>${row.map((v,index)=>`<td>${index===0&&!report.compact&&isPaid(row)?'<span class="report-paid-mark" aria-label="Paga">PG</span> ':''}${h(format(v,index))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${report.headers.length}" class="empty">${report.blocked?'Relatório bloqueado: confira as pendências descritas acima.':'Sem registros neste período.'}</td></tr>`}</tbody>${report.totalRow?`<tfoot><tr>${report.totalRow.map((v,index)=>`<th>${h(format(v,index))}</th>`).join('')}</tr></tfoot>`:''}</table></div>${!report.blocked?'<div class="actions no-print"><button data-action="reportpdf" class="btn primary">Baixar PDF</button><button data-action="print" class="btn light">Imprimir</button><button data-action="reportxlsx" class="btn light">Exportar para Excel (.xlsx)</button><button data-action="reportcsv" class="btn light">Baixar CSV deste relatório</button></div>':''}</article>`;}
 
 function singleReportWorkbook(report,XLSX){
  if(report.blocked)throw Error('Este relatório está bloqueado para conferência.');

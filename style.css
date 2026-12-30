@@ -1644,3 +1644,14 @@ body button.registry-jump span{font-size:1.15em;text-decoration:none}
  .plan-key:has(.plan-fit){padding-block:1px;column-gap:6px}
  .plan-key .plan-fit{display:inline-block;min-height:44px;background:none;box-shadow:none;border:0;color:inherit;text-decoration:underline;font:600 14px system-ui;cursor:pointer}
 }
+
+.available-credit{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .75rem;color:#11553e;background:#e3f6ec;border-left:4px solid #21805b;border-radius:.55rem;padding:.6rem .75rem;margin:.45rem 0;font-weight:650;line-height:1.35;white-space:normal}
+.available-credit strong{font-variant-numeric:tabular-nums;font-size:1.1em;white-space:nowrap}
+td .available-credit{font-size:.85em;margin:.2rem 0;padding:.2rem .35rem}
+.receipt-solar:not([hidden]),.receipt-preview{padding:.85rem;border:1px solid #699886;border-radius:14px}
+.receipt-solar [hidden],.receipt-solar[hidden],[data-receipt-preview]:empty{display:none!important}
+.receipt-solar input[type=checkbox]{width:1.35rem;height:1.35rem;vertical-align:middle;accent-color:#16704e}
+.receipt-solar label{cursor:pointer}
+.receipt-solar strong,.receipt-solar small{display:block;margin:.35rem 0}
+.receipt-preview .balance-row{font-variant-numeric:tabular-nums;flex-wrap:wrap;gap:.35rem}
+.receipt-preview b{white-space:nowrap}

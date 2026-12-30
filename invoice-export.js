@@ -192,11 +192,11 @@ function invoicePage(data,{measure=pdfMeasure,matrix}={}){
  ops.unshift({kind:'rect',x:0,y:headerTop,w:INNER,h:y,color:'0.07 0.24 0.29'});
  y+=10;
  if(!data.settlement)block(data.status,{font:'F2',z:10});
- block(data.owner,{font:'F2',z:13});
+ block(data.owner,{font:'F2',z:data.received?15:13});
  block(data.lots);
  block(data.ranch);
  block(data.identifier,{z:8});
- for(const detail of data.notes??[])block(detail,{z:9});
+ for(const detail of data.notes??[])block(detail,{z:data.received?11:9});
  y+=7;
  const amountEnd=INNER-5,amountWidth=112,descriptionWidth=INNER-amountWidth-10;
  const rule=()=>rect(0,y,INNER,0.45,'0.78 0.85 0.85');
@@ -221,30 +221,39 @@ function invoicePage(data,{measure=pdfMeasure,matrix}={}){
   right(data.total,INNER-8,y+21,13);
   y+=37;
  }
+ function receiptBand(label,value){
+  y+=7;
+  rect(0,y,INNER,34,'0.87 0.96 0.91');
+  right(value,INNER-10,y+22,15);
+  y+=9;block(label,{x:10,w:INNER-158,z:12,font:'F2',color:'0.02 0.31 0.23'});y+=17;
+ }
+ if(data.received){receiptBand('Total recebido',data.received);y+=8;}
  if(data.items?.length){label('Descrição');right('Valor',amountEnd,y-2,9);}
  let lastRowStart=y;
  for(const row of data.items??[]){
   rule();
-  y+=3;lastRowStart=y;
-  block(row.label,{w:descriptionWidth,font:'F2',z:9});
-  if(row.detail)block(row.detail,{w:descriptionWidth,z:8});
-  right(row.amount,amountEnd,lastRowStart+9,9);
-  y+=2;
+  const size=data.received?12:9;
+  y+=data.received?9:3;lastRowStart=y;
+  block(row.label,{w:descriptionWidth,font:'F2',z:size});
+  if(row.detail)block(row.detail,{w:descriptionWidth,z:data.received?10:8});
+  right(row.amount,amountEnd,lastRowStart+size,size);
+  y+=data.received?8:2;
  }
  if(data.items?.length)rule();
  for(const row of data.totals??[]){
   y+=2;
-  block(row.label+':',{w:descriptionWidth,font:'F2',z:11});
-  right(row.amount,amountEnd,y-2,11);
+  block(row.label+(data.received?'':':'),{w:descriptionWidth,font:'F2',z:data.received?12:11});
+  right(row.amount,amountEnd,y-2,data.received?12:11);
   y+=2;
   rule();
  }
+ if(data.credit)receiptBand('Saldo credor deste recebimento',data.credit);
  if(data.settlement){
   const center=INNER*0.62,stampHalfWidth=65;
   const anchor=y-42;
   const nearby=ops.filter(o=>o.kind==='text'&&o.y>=anchor-34&&o.y-o.z<=anchor+44);
   const hasGap=nearby.every(o=>o.x>center+stampHalfWidth||o.x+textWidth(o.s,o.z,o.font)<center-stampHalfWidth);
-  const overlay=hasGap&&!!data.items?.length&&y-lastRowStart>=57;
+  const overlay=!data.received&&hasGap&&!!data.items?.length&&y-lastRowStart>=57;
   const stampHeight=data.settlement.signer?70:60;
   if(overlay){
    ops.push({kind:'stamp',x:center,y:anchor,settlement:data.settlement});
@@ -256,8 +265,8 @@ function invoicePage(data,{measure=pdfMeasure,matrix}={}){
  }
  y+=5;
  if(data.settlement?.receiptId)block('Identificador do recebimento: '+data.settlement.receiptId,{z:8});
- for(const line of data.history??[])block(line,{z:8});
- block(data.foot,{z:8});
+ for(const line of data.history??[])block(line,{z:data.received?10:8});
+ block(data.foot,{z:data.received?10:8});
  if(data.pix?.code){
   if(!matrix?.size||typeof matrix.get!=='function')throw Error('Não foi possível montar o QR Code Pix do PDF.');
   y+=8;const boxTop=y, pad=11, qrSize=110, qrX=INNER-qrSize-pad;

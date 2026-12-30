@@ -43,8 +43,8 @@ import {bankDay,reservePreview,checkBankDivision,bankPreview,comparePreview,open
 import {initTheme,themeMenu} from './temas.js';
 import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
-import {matchesReceiptMonth,receiptSummary,proofField,validateProof,saveBankProof,mountBankProof,fetchReceiptContext,paymentAllocationPreview} from './recebimentos.js';
-import {ownerLedger,paymentQuote,ledgerHtml,paymentMovements,paymentNet,invoiceStatus,visibleHistoricalInvoices,invoiceHasPaidStamp,paymentReceiptInvoices} from './saldos.js';
+import {matchesReceiptMonth,receiptSummary,proofField,validateProof,saveBankProof,mountBankProof,fetchReceiptContext,paymentAllocationPreview,singleReceipt,receiptLedger} from './recebimentos.js';
+import {ownerLedger,paymentQuote,ledgerHtml,paymentMovements,paymentNet,receiptNet,solarPortion,creditBadge,invoiceStatus,visibleHistoricalInvoices,invoiceHasPaidStamp,paymentReceiptInvoices} from './saldos.js';
 import {competenceHtml,competenceText,dueParts,selectableDebts,selectedPayment,nextInvoiceDue as due,draftDueDate} from './cobrancas-individuais.js';
 import {comparePeople,compareLots,sortReport} from './ordenacao.js';
 import {addressForm,addressFromForm,addressErrors,bindAddress} from './endereco.js';
@@ -72,7 +72,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.139';
+const VERSION='0.3.140';
 let receiptOwnerFilter='',showReceiptReversals=false,receiptPaidMonth='',receiptBillMonth='';
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -759,7 +759,7 @@ function archivedCompetenceView(){
  return `<section class="card"><h2>Histórico de ${h(labelMonth(archivePeriodId))}</h2><p>O resumo mensal por lote e a planilha completa ficam na aba <strong>Relatórios</strong>. Acesse o resumo para compartilhar somente números dos lotes, ou escolha incluir nomes para conferência administrativa.</p><button class="btn primary" data-action="nav" data-id="relatorios">Abrir Relatórios</button> <button class="btn outline" data-action="nav" data-id="envios">Enviar faturas</button></section>`;
 }
 function renderAdminView(p){if(archivePeriodId&&['dashboard','cobrancas'].includes(active))return (active==='dashboard'?adminInvoiceShortcut():'')+archivedCompetenceView();switch(active){case'estatuto':case'gestao':case'projetos':return renderGovernance();case'dashboard':return dashboard(p);case'cobrancas':return closingView(p);case'leituras':return readingsView(p);case'cadastros':return ownersView();case'pagamentos':financeSection='receipts';return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,periodControl,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'financeiro':return financialView(store,financeSection,currentFinancialOverview(),{h,brl,fmtDate,periodControl,receiptContent:paymentsView,solarContent:()=>solarView(true)});case'mensagens':return announcementsView();case'envios':return invoiceDeliveryView();case'relatorios':return reportsView();case'ajustes':return settingsView();case'solar':return solarView();default:return dashboard(p)}}
-function portalMemberReports(){return '<section class="card"><h2>Relatório mensal por lote</h2><p>O resumo público contém apenas números dos lotes e as rubricas, sem nomes de condôminos. Disponível quando a administração liberar o fechamento.</p><div id="member-reports-mount"></div></section>';}
+function portalMemberReports(){return (currentOwnerId?creditBadge(ownerLedger(store,currentOwnerId,todayISO()).credit,brl):'')+'<section class="card"><h2>Relatório mensal por lote</h2><p>O resumo público contém apenas números dos lotes e as rubricas, sem nomes de condôminos. Disponível quando a administração liberar o fechamento.</p><div id="member-reports-mount"></div></section>';}
  function renderOwnerView(){switch(active){case'estatuto':case'gestao':case'projetos':return renderGovernance();case'inicio':return portalHome();case'carteirinha':return portalMemberCard();case'faturas':return portalInvoices();case'relatorios':return portalMemberReports();case'consumo':return portalConsumption();case'explicacao':return portalExplanation();case'solar':return solarView();case'pagamentos':return portalPayments();case'avisos':return portalNotices();default:return portalHome()}}
 function rowStatus(id){const balance=ownerBalance(id);return `<span class="pill ${balance>0.009?'red':'green'}">${balance>0.009?'Em aberto':'Em dia'}</span>`}
 function technicalArea(){return !workingProfile&&adminAllowed()&&(DEMO||store.isTechnical===true);}
@@ -1453,11 +1453,12 @@ function paymentsView(){return `<div class="sect"><p>Registre pagamentos conferi
  <label class="field">Mês da fatura<input type="month" id="receipt-bill-month" value="${h(receiptBillMonth)}"></label>
  <label class="field"><span>Auditoria</span><span><input type="checkbox" id="receipt-show-reversals" ${showReceiptReversals?'checked':''}> Mostrar estornos e cancelamentos</span></label></div><div id="receipt-filter-results">${paymentHistoryHtml(receiptOwnerFilter||null,true)}</div></section>`;}
 function paymentHistoryHtml(ownerId,admin=false){
- const selectedLedger=admin&&ownerId?ownerLedger(store,ownerId,todayISO()):null;
- const installments=selectedLedger&&!receiptPaidMonth&&!receiptBillMonth?ledgerHtml(selectedLedger,{h,brl,fmtDate},'Parcelas deste condômino'):'';
+ const selectedLedger=ownerId?ownerLedger(store,ownerId,todayISO()):null;
+ const installments=admin&&selectedLedger&&!receiptPaidMonth&&!receiptBillMonth?ledgerHtml(selectedLedger,{h,brl,fmtDate},'Parcelas deste condômino'):creditBadge(selectedLedger?.credit,brl);
  const allocated=new Map();
- const byOwner=selectedLedger?[selectedLedger]:admin&&receiptBillMonth?
+ const byOwner=selectedLedger?[selectedLedger]:admin?
   [...new Set(store.payments.map(p=>p.owner_id))].map(id=>ownerLedger(store,id,todayISO())):[];
+ const credits=new Map(byOwner.map(l=>[l.owner_id,l.credit]));
  for(const item of byOwner.flatMap(v=>v.allocations||[])){
   const list=allocated.get(item.payment_id)||[];list.push(item);allocated.set(item.payment_id,list);
  }
@@ -1468,9 +1469,9 @@ function paymentHistoryHtml(ownerId,admin=false){
  for(const e of adjustments.filter(e=>e.kind==='cancel'))corrections.set(e.payment_id,(corrections.get(e.payment_id)||0)+asMoney(e.amount));
  const audit=admin&&showReceiptReversals?adjustments.filter(e=>(!ownerId||e.owner_id===ownerId)&&e.kind==='cancel'&&original.some(p=>p.id===e.payment_id)).sort((a,b)=>b.effective_on.localeCompare(a.effective_on)):[];
  const archived=audit.length?`<details class="no-print"><summary>Consultar auditoria dos cancelamentos</summary><div class="table-wrap"><table><thead><tr><th>Data</th><th>Responsável</th><th>Valor</th><th>Justificativa</th></tr></thead><tbody>${audit.map(e=>`<tr><td>${fmtDate(e.effective_on)}</td><td>${h(store.owners.find(o=>o.id===e.owner_id)?.name)}</td><td>${brl(e.amount)}</td><td>${h(e.reason)}<small>Registro ${h(e.id)} · ${h(e.created_at)} · ${h(e.created_by)}</small></td></tr>`).join('')}</tbody></table></div></details>`:'';
- return installments+`<div class="table-wrap payment-history"><table><thead><tr><th>Data</th>${admin?'<th>Responsável</th>':''}<th>Descrição / referência</th><th>Valor recebido</th><th>Ações / situação</th></tr></thead><tbody>${original.filter(p=>(admin&&showReceiptReversals)||paymentNet(store,p,today)>0).map(p=>{
- const net=paymentNet(store,p,today),events=adjustments.filter(e=>e.payment_id===p.id&&['refund','cancel'].includes(e.kind)).sort((a,b)=>a.effective_on.localeCompare(b.effective_on)||a.id.localeCompare(b.id));
- return `<tr><td>${fmtDate(p.paid_at)}</td>${admin?`<td>${registryLink(p.owner_id,store.owners.find(o=>o.id===p.owner_id)?.name)}</td>`:''}<td>${h(p.method)}${p.reference?' · '+h(p.reference):''}${(allocated.get(p.id)||[]).map(a=>`<small>Abateu ${a.period?h(labelMonth(a.period)):'saldo anterior'} · ${brl(a.amount)}</small>`).join('')}</td><td class="amount">${brl(net)}${events.some(e=>e.kind==='refund')?`<small>Antes da devolução · ${brl(asMoney(p.amount-(corrections.get(p.id)||0)))}</small>`:''}</td><td><button class="btn sm light no-print" data-action="paymentreceipt" data-id="${h(p.id)}">${admin?(net<=0?'Consultar estorno e anexo':'Recibo e anexo'):'Abrir recibo'}</button> ${admin&&net>0?`<button class="btn sm outline" data-action="paymentadjust" data-id="${h(p.id)}">Cancelar / devolver</button>`:net===0?'Integralmente estornado':'Registrado'}</td></tr>${(admin&&showReceiptReversals?events:[]).map(e=>`<tr><td>${fmtDate(e.effective_on)}</td>${admin?'<td></td>':''}<td>${e.kind==='refund'?'Devolução efetiva':'Cancelamento de registro'}: ${h(e.reason)}${e.reference?' · '+h(e.reference):''}<div class="mini muted">Registro ${h(e.id)} · ${h(e.created_at||'')} · responsável ${h(e.created_by||'')}</div></td><td class="amount">− ${brl(e.amount)}</td><td>Histórico preservado</td></tr>`).join('')}`;
+ return installments+`<div class="table-wrap payment-history"><table><thead><tr><th>Data</th>${admin?'<th>Responsável</th>':''}<th>Descrição / referência</th><th>Valor recebido</th><th>Ações / situação</th></tr></thead><tbody>${original.filter(p=>(admin&&showReceiptReversals)||receiptNet(store,p,today)>0).map(p=>{
+ const net=receiptNet(store,p,today),solar=solarPortion(store,p,today),events=adjustments.filter(e=>e.payment_id===p.id&&['refund','cancel'].includes(e.kind)).sort((a,b)=>a.effective_on.localeCompare(b.effective_on)||a.id.localeCompare(b.id));
+ return `<tr><td>${fmtDate(p.paid_at)}</td>${admin?`<td>${registryLink(p.owner_id,store.owners.find(o=>o.id===p.owner_id)?.name)}${ownerId?'':creditBadge(credits.get(p.owner_id),brl)}</td>`:''}<td>${h(p.method)}${p.reference?' · '+h(p.reference):''}${solar?`<small>Energia solar · ${brl(solar.amount)}${Number(solar.solar_balance_after)===0?' · quitada':''}</small>`:''}${(allocated.get(p.id)||[]).map(a=>`<small>Abateu ${a.period?h(labelMonth(a.period)):'saldo anterior'} · ${brl(a.amount)}</small>`).join('')}</td><td class="amount">${brl(net)}${events.some(e=>e.kind==='refund')?`<small>Antes da devolução · ${brl(asMoney(p.amount-(corrections.get(p.id)||0)))}</small>`:''}</td><td><button class="btn sm light no-print" data-action="paymentreceipt" data-id="${h(p.id)}">${admin?(net<=0?'Consultar estorno e anexo':'Recibo e anexo'):'Abrir recibo'}</button> ${admin&&paymentNet(store,p,today)>0?`<button class="btn sm outline" data-action="paymentadjust" data-id="${h(p.id)}">Cancelar / devolver</button>`:net===0?'Integralmente estornado':'Registrado'}</td></tr>${(admin&&showReceiptReversals?events:[]).map(e=>`<tr><td>${fmtDate(e.effective_on)}</td>${admin?'<td></td>':''}<td>${e.kind==='refund'?'Devolução efetiva':'Cancelamento de registro'}: ${h(e.reason)}${e.reference?' · '+h(e.reference):''}<div class="mini muted">Registro ${h(e.id)} · ${h(e.created_at||'')} · responsável ${h(e.created_by||'')}</div></td><td class="amount">− ${brl(e.amount)}</td><td>Histórico preservado</td></tr>`).join('')}`;
  }).join('')||`<tr><td colspan="${admin?5:4}">Nenhum pagamento.</td></tr>`}</tbody></table></div>`+archived;
 }
 function announcementsView(){
@@ -1562,8 +1563,8 @@ function showDebtPicture(){
 function receiptButtons(){
  const today=todayISO();
  const buttons=store.payments.filter(p=>p.paid_at.slice(0,7)===receiptMonth&&p.paid_at<=today)
-  .map(p=>({p,net:paymentNet(store,p,today)})).filter(item=>item.net>0)
-  .map(({p,net})=>`<button class="btn sm light" data-action="paymentreceipt" data-id="${h(p.id)}">Recibo ${h(store.owners.find(o=>o.id===p.owner_id)?.name||'')} · ${h(fmtDate(p.paid_at))} · ${brl(net)}</button>`).join('');
+  .map(p=>({p,net:receiptNet(store,p,today)})).filter(item=>item.net>0)
+  .map(({p,net})=>`<button class="btn sm light" data-action="paymentreceipt" data-id="${h(p.id)}">Recibo ${h(store.owners.find(o=>o.id===p.owner_id)?.name||'')} · ${h(fmtDate(p.paid_at))} · ${brl(net)}${creditBadge(ownerLedger(store,p.owner_id,today).credit,brl)}</button>`).join('');
  return buttons?`<h3>Recibos de ${h(labelMonth(receiptMonth))} por data de pagamento</h3><div class="actions">${buttons}</div>`:'';
 }
 function reportsView(){
@@ -1803,7 +1804,7 @@ function portalInvoices(){
  const payment=debts.length?`<div class="sect"><h2>Faturas em aberto</h2><span class="pill">Cada fatura é independente</span></div><p>Escolha uma fatura ou selecione várias para pagar juntas por Pix. Faturas antigas continuam em aberto no próprio mês.</p><form id="select-payment-form"><div class="independent-invoices">${debts.map(d=>`<label class="open-invoice"><input type="checkbox" name="debt_id" value="${h(d.id)}" ${debts.length===1?'checked':''}><span><strong class="open-invoice-amount">${brl(d.remaining)}</strong>${competenceHtml(d.period,d.due_date,{h},d.label)}${d.due_date?invoiceStatus(d,{h,fmtDate,today:todayISO()}):''}<small data-due-breakdown>${d.late?'Encargos em aberto · '+brl(d.late.fees_due):''}</small></span></label>`).join('')}</div>${dateChoice()}<output aria-live="polite"></output><p data-unselected></p><button type="submit" class="btn primary" disabled>Gerar Pix</button></form>`
   :ledger.outstanding>0?'<h2>Faturas em retificação</h2>'
   :`<h2 class="invoice-clear"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="11" fill="#19734e"/><path d="m6.5 12 3.5 3.5 7.5-7.5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nenhuma fatura em aberto</span></h2>`;
- return `${DEMO?'':'<details hidden id="wa-preference-card" class="card no-print"><summary style="cursor:pointer;font-weight:700">Avisos pelo WhatsApp</summary><div id="wa-preference"></div></details>'}<section class="card">${payment}${ledger.nextFees?'<p class="note">Ajuste por atraso na próxima fatura · <b>'+brl(ledger.nextFees)+'</b>. Consulte a origem em Saldos por mês.</p>':''}<div class="actions receipt-jump"><button class="btn outline" data-action="nav" data-id="pagamentos">Pagamentos e recibos</button></div>${ledger.credit?`<p>Crédito disponível: <b>${brl(ledger.credit)}</b></p>`:''}</section>
+ return `${DEMO?'':'<details hidden id="wa-preference-card" class="card no-print"><summary style="cursor:pointer;font-weight:700">Avisos pelo WhatsApp</summary><div id="wa-preference"></div></details>'}<section class="card">${payment}${ledger.nextFees?'<p class="note">Ajuste por atraso na próxima fatura · <b>'+brl(ledger.nextFees)+'</b>. Consulte a origem em Saldos por mês.</p>':''}<div class="actions receipt-jump"><button class="btn outline" data-action="nav" data-id="pagamentos">Pagamentos e recibos</button></div>${creditBadge(ledger.credit,brl)}</section>
  <section class="card"><h2>Histórico de faturas</h2><div class="independent-invoices">${allOwnerInvoices(id).map(i=>{const row=ledger.rows.find(r=>r.id===i.id),lots=i.snapshot?.lot_numbers||ownLots(id).map(l=>l.number);return `<article class="history-invoice ${row?.remaining>0?'invoice-open':'invoice-paid'}"><div><strong>${brl(invoiceCardAmount(i,row).amount)}</strong>${competenceHtml(i.period_id,i.due_date,{h})}${invoiceBadge(row,i)}${lots.length?`<small>${lots.length>1?'Lotes':'Lote'} ${h(groupKey(lots))}${i.historical?' · Histórico importado':''}</small>`:i.historical?'<small>Histórico importado</small>':''}</div><div class="actions"><button class="btn outline" data-action="invoice" data-id="${h(i.id)}">Abrir fatura</button>${row?.settlement_payment_id&&invoiceHasPaidStamp(row,!i.historical&&revising(i.period_id))?`<button class="btn light" data-action="paymentreceipt" data-id="${h(row.settlement_payment_id)}">Ver recibo de quitação</button>`:''}</div></article>`;}).join('')|| (DEMO?'<p>Ainda não há faturas.</p>':'')}</div>${DEMO?'':archivePanel()}</section><details class="card"><summary>Saldos por mês</summary>${ledgerHtml(ledger,{h,brl,residentData:store})}</details>`;
 }
 function divisorAgua(month){
@@ -1995,6 +1996,47 @@ function paymentPeriodOptions(ownerId){
  const months=[...new Set(openDebts(ownerId).map(d=>d.period).filter(validMonth))].sort().reverse();
  return '<option value="">Escolha o mês</option>'+months.map(month=>`<option value="${month}">${h(labelMonth(month))}</option>`).join('');
 }
+function receiptDistribution(form,amount,ownerId){
+ const box=form.querySelector('[data-solar-box]'),check=box.querySelector('#include-solar'),input=box.querySelector('#solar-portion');
+ const person=(store.solar_participants||[]).find(p=>p.owner_id===ownerId);
+ const stats=person&&solarBalance(person,store.solar_transactions||[]);
+ if(box.dataset.owner!==ownerId||!stats||stats.balance<=0){
+  check.checked=false;box.dataset.owner=ownerId;input.value='';
+ }
+ box.hidden=!(stats?.balance>0);
+ input.disabled=!check.checked;input.required=check.checked;input.parentElement.hidden=!check.checked;
+ if(box.hidden)return {amount:0};
+ box.querySelector('strong').textContent='Saldo da cota · '+brl(stats.balance);
+ input.max=stats.balance;
+ if(!check.checked){input.value='';return {amount:0};}
+ if(!input.value&&!input.matches(':focus'))input.value=stats.balance.toFixed(2);
+ const part=asMoney(input.value);
+ if(!part||part<0||part>stats.balance||!input.validity.valid)throw Error('Informe uma parcela de até '+brl(stats.balance)+'.');
+ if(part>=amount)throw Error('Reserve parte do depósito para o condomínio. Para um pagamento só de energia solar, use o controle de Energia solar.');
+ return {amount:part,participant:person.id,expected:stats.balance,due:stats.due,left:round(stats.balance-part)};
+}
+function receiptPreview(form){
+ const view=form.querySelector('[data-receipt-preview]'),owner=form.elements.owner_id.value,total=asMoney(form.elements.amount.value);
+ if(!view)return;
+ view.replaceChildren();
+ try{
+  const solar=receiptDistribution(form,total,owner);
+  if(!owner)return;
+  const current=ownerLedger(store,owner,todayISO()).credit;
+  if(!(total>0)){view.innerHTML=creditBadge(current,brl);return;}
+  const request=(store.payment_requests||[]).find(r=>r.id===form.elements.payment_request_id.value);
+  const payment={owner_id:owner,id:form.dataset.entryId||(form.dataset.entryId=uuid()),paid_at:form.elements.paid_at.value||todayISO(),amount:round(total-solar.amount),
+   debt_targets:request?request.debt_targets:[...form.elements.debt_targets.selectedOptions].map(x=>x.value)};
+  const preview=paymentAllocationPreview(store,payment,todayISO());
+  const line=(label,value)=>`<div class="balance-row"><span>${h(label)}</span><b>${brl(value)}</b></div>`;
+  view.innerHTML=`<div class="receipt-preview"><strong>Confira o destino de ${brl(total)}</strong>
+   ${preview.rows.map(r=>line((r.period?labelMonth(r.period):r.label)+(r.remaining?' · parcial':' · saldo zerado'),r.amount)).join('')}
+   ${solar.amount?line('Energia solar · '+(solar.left?'restam '+brl(solar.left):'cota quitada'),solar.amount):''}
+   ${line('Crédito deste recebimento',preview.unallocated)}
+   ${preview.outstanding?line('Faturas ainda em aberto',preview.outstanding):''}
+   ${creditBadge(preview.credit,brl,'Crédito disponível após a baixa')}</div>`;
+ }catch(e){view.textContent=e.message;}
+}
 function updatePaymentReference(form){
  const ownerId=form.elements.owner_id.value;
  const selected=new Set([...form.elements.debt_targets.selectedOptions].map(o=>o.value));
@@ -2017,6 +2059,7 @@ function updatePaymentReference(form){
  const generated=months.length?method+' referente '+(months.length===1?'competência ':'às competências ')+months.map(m=>m.split('-').reverse().join('/')).join(', '):'';
  reference.value=[generated,note].filter(Boolean).join(' · ');
  reference.dataset.generated=generated;
+ receiptPreview(form);
 }
 async function openWaReceipt(wa){
  assertAdmin();await validateProof(wa.file);assertAdmin();
@@ -2034,8 +2077,9 @@ async function openWaReceipt(wa){
 function showPaymentForm(waProof=null){
  const ownerId='';
  assertAdmin();
- showModal('Registrar recebimento',`<form id="payment-form"><div class="form-grid two"><div class="field full"><label for="payment-owner">Titular do recebimento</label><select name="owner_id" id="payment-owner" required><option value="" disabled selected>Escolha o titular</option>${orderedOwners().map(o=>`<option value="${o.id}">${h(o.name)}</option>`).join('')}</select></div>${field('paid_at','Data efetiva do recebimento',todayISO(),'date')}${field('amount','Valor efetivamente recebido (R$)','','number',false,'required min="0.01" step="0.01"')}<div class="field"><label>Forma de pagamento</label><select name="method"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></div>${field('reference','Descrição / referência','')}${!DEMO&&store.late_fees?.version===2?'<label class="field full">ID da transação Pix (se disponível)<input name="bank_id" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"><small>Use o identificador de 32 caracteres do extrato para impedir o registro do mesmo Pix duas vezes.</small></label>':''}<div class="field full"><label for="payment-period">Competência da fatura</label><select id="payment-period">${paymentPeriodOptions(ownerId)}</select></div><div id="payment-request-box" class="field full" hidden><label for="payment-request">Pix escolhido pelo condômino</label><select name="payment_request_id" id="payment-request">${paymentRequestOptions(ownerId)}</select></div><div class="field full"><div id="payment-info" aria-live="polite">Escolha o titular para ver as faturas em aberto.</div>
- <details id="payment-specific" hidden><summary>Escolher faturas específicas</summary><label for="payment-targets">Faturas para a baixa</label><select name="debt_targets" id="payment-targets" multiple size="5">${paymentTargetOptions(ownerId)}</select><small>Ao escolher faturas, só elas recebem o abatimento. Se sobrar valor, ele fica como crédito.</small></details></div>${DEMO?'':proofField()+'<button hidden type="button" id="clear-bank-proof" class="btn light">Retirar arquivo</button>'}</div><button class="btn primary" type="submit">Confirmar recebimento conferido</button></form>`,true);
+ showModal('Registrar recebimento',`<form id="payment-form"><div class="form-grid two"><div class="field full"><label for="payment-owner">Titular do recebimento</label><select name="owner_id" id="payment-owner" required><option value="" disabled selected>Escolha o titular</option>${orderedOwners().map(o=>`<option value="${o.id}">${h(o.name)}</option>`).join('')}</select></div>${field('paid_at','Data efetiva do recebimento',todayISO(),'date')}${field('amount','Valor efetivamente recebido (R$)','','number',false,'required min="0.01" step="0.01"')}<div class="field"><label>Forma de pagamento</label><select name="method"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></div>${field('reference','Descrição / referência','')}${!DEMO&&store.late_fees?.version===2?'<label class="field full">ID da transação Pix (se disponível)<input name="bank_id" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"><small>Use o identificador de 32 caracteres do extrato para impedir o registro do mesmo Pix duas vezes.</small></label>':''}<div class="field full"><label for="payment-period">Competência da fatura</label><select id="payment-period">${paymentPeriodOptions(ownerId)}</select></div><div id="payment-request-box" class="field full" hidden><label for="payment-request">Pix escolhido pelo condômino</label><select name="payment_request_id" id="payment-request">${paymentRequestOptions(ownerId)}</select></div><div class="field full receipt-solar" data-solar-box hidden><label><input type="checkbox" id="include-solar"> Incluir energia solar</label><strong></strong><label hidden>Parcela de energia solar (R$)<input type="number" inputmode="decimal" id="solar-portion" min="0.01" step="0.01" disabled><small>O saldo já vem preenchido. Para pagar só uma parte, altere o valor.</small></label></div><div class="field full"><div id="payment-info" aria-live="polite">Escolha o titular para ver as faturas em aberto.</div>
+ <details id="payment-specific" hidden><summary>Escolher faturas específicas</summary><label for="payment-targets">Faturas para a baixa</label><select name="debt_targets" id="payment-targets" multiple size="5">${paymentTargetOptions(ownerId)}</select><small>Ao escolher faturas, só elas recebem o abatimento. Se sobrar valor, ele fica como crédito.</small></details></div><div class="field full" data-receipt-preview aria-live="polite"></div>${DEMO?'':proofField()+'<button hidden type="button" id="clear-bank-proof" class="btn light">Retirar arquivo</button>'}</div><button class="btn primary" type="submit">Confirmar recebimento conferido</button></form>`,true);
+ $('#payment-form').addEventListener('input',e=>receiptPreview(e.currentTarget));
  const input=$('#payment-form #bank-proof'),clear=$('#clear-bank-proof');
  if(waProof&&input){
   const form=input.form,box=input.closest('.field'),owner=form.elements.owner_id;
@@ -2161,7 +2205,7 @@ function invoiceHtml(i,historical=false,context=null){
  const source=context?.data||store,isRevising=context?.isRevising||revising;
  const o=source.owners.find(x=>x.id===i.owner_id);if(!o)return '<p>Condômino não encontrado.</p>';
  const id=historical?'history:'+i.id:i.id,ledger=context?.ledger||ownerLedger(source,o.id,todayISO()),row=ledger.rows.find(r=>r.id===id),remaining=Math.max(0,row?.remaining??Number(historical?i.remaining_amount:i.current_amount)),original=historical?i.original_amount:i.current_amount;
- return `<div class="bill" id="fatura-impressao"${historical?' data-invoice-historical':''}><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><p class="bill-community-address">${h(PONTAL_ADDRESS)}</p><div>Fatura individual</div>${invoiceBadge(row,{...i,historical},isRevising,context?.day)}</div><div>${competenceHtml(i.period_id,i.due_date,{h})}</div></div><div class="bill-body">${!historical&&isRevising(i.period_id)?'<p class="note alert">Fatura em retificação. Aguarde o novo fechamento para pagar esta competência.</p>':''}
+ return `<div class="bill" id="fatura-impressao"${historical?' data-invoice-historical':''}><div class="bill-head"><div>${documentMark}<small>ASSOCIAÇÃO DOS CONDÔMINOS · SERRA DA MESA</small><p class="bill-community-address">${h(PONTAL_ADDRESS)}</p><div>Fatura individual</div>${invoiceBadge(row,{...i,historical},isRevising,context?.day)}</div><div>${competenceHtml(i.period_id,i.due_date,{h})}</div></div><div class="bill-body">${ledger.credit?`<p class="note available-credit">Crédito disponível no condomínio em ${fmtDate(todayISO())} · ${brl(ledger.credit)}</p>`:''}${!historical&&isRevising(i.period_id)?'<p class="note alert">Fatura em retificação. Aguarde o novo fechamento para pagar esta competência.</p>':''}
  ${i.snapshot?.manual_billing&&!i.snapshot.manual_billing.consolidated_columns?`<p class="note">Valores lançados manualmente por <strong>${h(i.snapshot.manual_billing.author_label||'Administração')}</strong>.${i.snapshot.revised_at?' Fatura retificada em '+h(fmtDate(i.snapshot.revised_at))+'.':''}</p>`:''}<div class="bill-grid"><div><small>Responsável pela cobrança</small><h3>${h(i.snapshot?.owner_name||o.name)}</h3><p>Lote(s): ${h((i.snapshot?.lot_numbers||ownLots(o.id).map(l=>l.number)).join(', '))}</p></div><div><small>Identificação</small><p>${h(id)}</p></div></div>${historical?'<p class="note">Histórico transcrito da planilha consolidada. Os valores não foram recalculados.</p>':''}<div class="table-wrap"><table><thead><tr><th>Descrição</th><th class="right">Valor</th></tr></thead><tbody>${(i.items||[]).filter(x=>num(x.amount)!==0).map(it=>`<tr><td><b>${h(it.label)}</b><small>${h(detalheLeitura(it))}</small>${!DEMO&&['energy','water'].includes(it.code)?`<button class="btn sm outline no-print" data-action="invoice-photo" data-id="${h(id)}" data-kind="${it.code}">Foto do medidor</button>`:''}</td><td class="amount">${brl(it.amount)}</td></tr>`).join('')}</tbody></table></div><div class="balance-row"><span>Valor original desta fatura</span><strong>${brl(original)}</strong></div>${row?.deferred?'<div class="balance-row"><span>Centavos transferidos para a próxima fatura</span><strong>'+brl(-row.deferred)+'</strong></div>':''}${row?.transferred?'<p class="note">Recebimento aplicado ao principal. Encargos separados para faturamento · '+brl(row.late.forwarded)+'. '+(row.unbilled?'A lançar · '+brl(row.unbilled)+'.':'Já considerados em fatura posterior.')+'</p>':''}${row?.late&&(!row.transferred||row.late.total)?chargeLines(row.late).map(([label,value])=>'<div class="balance-row"><span>'+h(label)+'</span><strong>'+brl(value)+'</strong></div>').join('')+'<p class="note">'+h(lateNote(row.late))+'</p>':''}<div class="balance-row"><span>Abatimentos desta fatura</span><strong>${brl(row?.paid||0)}</strong></div><div class="bill-total"><div><small>Saldo desta fatura</small>${competenceHtml(i.period_id,i.due_date,{h})}</div><strong class="big">${brl(remaining)}</strong></div>${!historical&&num(i.previous_balance_at_issue)!==0?`<details><summary>Informação histórica da emissão anterior</summary><p>Na emissão original foi apresentado saldo anterior de ${brl(i.previous_balance_at_issue)}. Esse valor permanece apenas como registro histórico e é consultado nas faturas próprias, sem nova cobrança nesta fatura.</p></details>`:''}<p class="foot">${context?.day&&!row?.paid_date?'Valor para '+h(fmtDate(context.day))+'. Eventual diferença será ajustada pela data e pelo valor recebidos. ':''}Gerar Pix não confirma recebimento. A administração registra o pagamento após conferir o extrato bancário.</p><div data-invoice-pix hidden></div></div></div>`;
 }
 async function openBillPhoto(id,kind,button){
@@ -2650,7 +2694,7 @@ function portalExplanation(){
  const bill=allOwnerInvoices(currentOwnerId).find(i=>i.period_id===chosen);
  return `<section class="card no-print"><h2>Entenda sua fatura</h2><p>Escolha a competência para acompanhar a conta geral, a bomba, o caseiro e os critérios de sua cobrança.</p>${months.length?`<label for="explanation-period">Competência</label><select id="explanation-period" class="btn outline">${months.slice().sort().reverse().map(m=>`<option value="${m}" ${m===chosen?'selected':''}>${h(labelMonth(m))}</option>`).join('')}</select>`:''}</section>${monthlyDocumentsHtml(store.community_items,chosen||periodId,false,{h,fmtDate})}<div data-invoice-explanation>${bill?compareInvoice(bill,bill.historical):''}${report?`<div data-bill-details tabindex="-1">${reportMarkup(report)}</div>`:`${bill?invoiceReadings(bill):''}`+`<div class="note">${h(reportLoadError||'A administração ainda não publicou a explicação deste mês. Ela pode disponibilizar uma prévia antes do fechamento. Após qualquer alteração nos custos, a prévia precisa ser publicada novamente. Suas leituras continuam disponíveis em Consumo.')}</div>`}</div>`;
 }
-function showMonthlyReport(month){const report=reportFor(month);if(!report)throw Error('Não há demonstrativo disponível para esta competência.');const owner=adminAllowed()?$('#report-owner')?.value:currentOwnerId;showModal('Memória de cálculo do mês',reportMarkup(report,owner||null),true);}
+function showMonthlyReport(month){const report=reportFor(month);if(!report)throw Error('Não há demonstrativo disponível para esta competência.');const owner=adminAllowed()?$('#report-owner')?.value:currentOwnerId;showModal('Memória de cálculo do mês',(owner?creditBadge(ownerLedger(store,owner,todayISO()).credit,brl):'')+reportMarkup(report,owner||null),true);}
 function showAdminReport(kind){if(!adminAllowed())throw Error('Acesso administrativo necessário');if(!REPORTS[kind])throw Error('Relatório inválido');const owner=$('#report-owner')?.value;if(kind==='statement'&&!owner)throw Error('Selecione o responsável no campo abaixo dos relatórios.');const built=adminReport(store,kind,kind==='receipts'?receiptMonth:archivePeriodId||periodId,todayISO(),owner,{includeNames:kind==='worksheetMobile'&&reportIncludeNames});openedReport={...(kind==='worksheetMobile'?built:sortedReport(built)),kind};showTableReport(openedReport.title,openedReport,kind==='worksheetMobile'?'':sortControl());}
 
 function currentFinancialOverview(){
@@ -2926,12 +2970,12 @@ function downloadText(name,text,type='text/plain;charset=utf-8'){const u=URL.cre
 // O recibo é um documento único. Não usa o gerador genérico de relatórios.
 async function preparePaymentReceipt(context,authorized){
  const {data,ledger,payment:p,isRevising}=context,owner=data.owners.find(o=>o.id===p.owner_id);
- const net=paymentNet(data,p,todayISO()),lots=ownLots(p.owner_id).map(l=>l.number);
+ const net=receiptNet(data,p,todayISO()),solar=solarPortion(data,p,todayISO()),lots=ownLots(p.owner_id).map(l=>l.number);
  const rows=paymentReceiptInvoices(ledger,p.id,isRevising);
  if(net<=0)return {owner,lots,net,rows,cancelled:true};
  const allocations=ledger.allocations.filter(x=>x.payment_id===p.id),amounts=new Map();
  for(const entry of allocations)amounts.set(entry.debt_id,(amounts.get(entry.debt_id)||0)+Math.round(entry.amount*100));
- const unapplied=Math.max(0,Math.round(net*100)-[...amounts.values()].reduce((sum,v)=>sum+v,0))/100;
+ const unapplied=Math.max(0,Math.round(net*100)-Math.round((solar?.amount||0)*100)-[...amounts.values()].reduce((sum,v)=>sum+v,0))/100;
  const lines=[...amounts].map(([id,cents])=>{
   const row=ledger.rows.find(x=>x.id===id);
   return {label:row?.period?labelMonth(row.period):row?.label||'Saldo anterior',amount:brl(cents/100)};
@@ -2949,9 +2993,14 @@ async function preparePaymentReceipt(context,authorized){
   unsigned||=!pdf.settlement.signer;
   pages.push({data:pdf});
  }
- // Se a baixa quitou faturas, reutiliza integralmente o modelo aprovado. Um único
- // PDF inclui todas as competências e, se necessário, explica a diferença do depósito.
- if(pages.length){
+ // Confirmar cada baixa como antes e só então reunir os itens em um documento.
+ let summary;
+ if(solar||unapplied||amounts.size>1){
+  const first=pages[0]?.data.settlement;
+  const settlement=first&&pages.every(({data})=>data.settlement?.signer===first.signer&&data.settlement?.date===first.date)?first:null;
+  summary=singleReceipt(context,{brl,fmtDate,labelMonth,address:PONTAL_ADDRESS,lots,rows,settlement,reserve,today:todayISO()});
+  pages.splice(0,pages.length,{data:summary});
+ }else if(pages.length){
   const first=pages[0].data;
   if(reserve)first.notes=[...(first.notes||[]),reserve];
   if(rows.length!==1||Math.round(net*100)!==Math.round((rows[0].charged??rows[0].original)*100)||amounts.size!==1||unapplied||Math.round(p.amount*100)!==Math.round(net*100)){
@@ -2971,10 +3020,10 @@ async function preparePaymentReceipt(context,authorized){
    history:adjustments.map(e=>(e.kind==='refund'?'Devolução':'Cancelamento')+' de '+brl(e.amount)+' em '+fmtDate(e.effective_on)),
    issuedAt:new Date(),foot:'Este recibo não declara quitação integral de fatura.'}});
  }
- const only=rows.length===1&&invoiceRecord(rows[0].id,data);
+ const only=!summary&&rows.length===1&&invoiceRecord(rows[0].id,data);
  const filename=only?invoicePdfFilename(only.period_id,only.snapshot?.lot_numbers||lots).replace(/^Fatura/,'Recibo'):
   pdfFilename('Recibo Pontal '+p.paid_at+' '+p.id);
- return {owner,lots,net,rows,unsigned,filename,reserve,bytes:makeInvoiceBundle(pages)};
+ return {owner,lots,net,rows,summary,unsigned,filename,reserve,bytes:makeInvoiceBundle(pages)};
 }
 function receiptShell(justRecorded){
  return showModal('Recibo',`
@@ -3010,7 +3059,7 @@ async function mountPaymentReceipt(host,id,justRecorded,proofFailed){
   if(!authorized()||!adminAllowed()&&context.payment.owner_id!==initialOwner)return;
   if(!DEMO&&store.late_fees)context.data.late_fees=await readLateTerms(sb);
   if(!authorized())return;
-  context.ledger=ownerLedger(context.data,context.payment.owner_id,todayISO());
+  context.ledger=receiptLedger(context.data,context.payment,todayISO());
   const result=await preparePaymentReceipt(context,authorized);
   if(!authorized())return;
   if(justRecorded){
@@ -3020,11 +3069,14 @@ async function mountPaymentReceipt(host,id,justRecorded,proofFailed){
    hideModal();render();host=receiptShell(justRecorded);
    if(!authorized())return;
   }
-  const p=context.payment,competencies=result.rows.map(row=>labelMonth(row.period)).join(' · ');
+  const p=context.payment,available=context.ledger.currentCredit??context.ledger.credit,competencies=result.rows.map(row=>labelMonth(row.period)).join(' · ');
   host.innerHTML=`
    <p><strong>${h(result.owner?.name||'Cadastro histórico')}</strong>${result.lots.length?' · Lote(s) '+h(result.lots.join(', ')):''}</p>
    <p>${result.cancelled?'Recebimento integralmente cancelado ou devolvido.':competencies?'Quitação: '+h(competencies):'Recebimento registrado, sem quitação integral de fatura.'}</p>
    <div class="balance-row"><span>${result.cancelled?'Valor líquido':'Recebido em '+h(fmtDate(p.paid_at))}</span><strong>${brl(result.net)}</strong></div>
+   ${result.summary?`<div class="receipt-preview">${[...result.summary.items,...result.summary.totals].map(item=>`<div class="balance-row"><span>${h(item.label)}</span><b>${h(item.amount)}</b></div>`).join('')}
+    <span class="available-credit">Saldo credor deste recebimento <strong>${h(result.summary.credit)}</strong></span></div>`:''}
+   ${!result.cancelled&&result.summary?.credit!==brl(available)?(available?creditBadge(available,brl):result.summary?'<p>Crédito disponível hoje · '+brl(0)+'</p>':''):''}
    ${result.reserve?'<p class="note">'+h(result.reserve)+'</p>':''}
    ${result.unsigned?'<p class="mini muted">Assinatura não cadastrada para este recebimento.</p>':''}`;
   if(result.bytes)host.append(pdfActions(()=>result.bytes,result.filename,{shareLabel:'Enviar recibo pelo WhatsApp'}));
@@ -3300,18 +3352,27 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
    if(bankId&&(d.method!=='pix'||!/^[a-zA-Z0-9]{32}$/.test(bankId)))throw Error('Confira o ID da transação Pix no extrato. Informe os 32 caracteres.');
    if(!bankId&&store.payments.some(p=>p.owner_id===titular.id&&p.paid_at===d.paid_at&&Number(p.amount)===d.amount&&p.id!==d.id)&&
     !confirm('Já existe um recebimento do mesmo valor para este titular nesta data. Confira o extrato. São dois depósitos diferentes?'))return;
-   const preview=paymentAllocationPreview(store,d,todayISO());
+   const solar=receiptDistribution(form,d.amount,d.owner_id);
+   const preview=paymentAllocationPreview(store,{...d,amount:round(d.amount-solar.amount)},todayISO());
    const lines=preview.rows.map(row=>'- '+(row.period?labelMonth(row.period):row.label)+': '+brl(row.amount)+' de abatimento'+(row.fees?' ('+brl(row.fees)+' de encargos e '+brl(row.principal)+' de principal)':''));
    const forwarded=round(preview.rows.reduce((n,a)=>n+(a.nextFees||0),0));
    if(forwarded)lines.push('Encargos para a próxima fatura · '+brl(forwarded));
+   if(solar.amount)lines.push('Energia solar · '+brl(solar.amount)+(solar.left?' · restam '+brl(solar.left):' · cota quitada'));
    const allocationText=(lines.length?lines.join('\n'):'Nenhuma fatura receberá abatimento com os dados carregados.')+
-     (preview.unallocated>0?'\nValor sem alocação nesta simulação: '+brl(preview.unallocated):'');
+     (preview.unallocated>0?'\nCrédito deste recebimento · '+brl(preview.unallocated):'');
    if(!confirm('Registrar '+brl(d.amount)+' para '+titular.name+'?\nLotes: '+(lots||'sem lote')+' · '+fmtDate(d.paid_at)+
      '\n\nPrevisão de abatimento pelo saldo atual:\n'+allocationText+
-     '\nPosição líquida prevista: '+brl(Math.abs(preview.balance))+(preview.balance<0?' de crédito':preview.balance>0?' em aberto':forwarded?' · principal pago, encargos a faturar':' · em dia')+
+     '\nCrédito disponível após a baixa · '+brl(preview.credit)+'\nPosição líquida prevista: '+brl(Math.abs(preview.balance))+(preview.balance<0?' de crédito':preview.balance>0?' em aberto':forwarded?' · principal pago, encargos a faturar':' · em dia')+
      '\nConfira o titular, o depósito e as competências antes de confirmar.'+
      (wa?'\nO comprovante do WhatsApp será anexado.':proof?'\nAnexar o comprovante bancário selecionado a este recebimento.':'')))return;
-   if(DEMO)await saveRow('payments',d);else{const {error}=await sb.rpc(bankId?'pontal_payment_with_id':wa?'pontal_record_wa_payment':'pontal_record_payment',{...(bankId?{p_bank_id:bankId,p_event:wa?.id||null}:wa?{p_event:wa.id}:{}),p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}
+   if(DEMO){
+    if(solar.amount){
+     const id=uuid();
+     (store.payment_adjustments??=[]).push({id,payment_id:d.id,owner_id:d.owner_id,kind:'solar',amount:solar.amount,effective_on:d.paid_at,solar_balance_after:solar.left,solar_quota:solar.due,reason:'Energia solar'});
+     store.solar_transactions.push({id,participant_id:solar.participant,kind:'payment',source_key:'recebimento:'+d.id,amount:solar.amount,paid_at:d.paid_at});
+    }
+    await saveRow('payments',d);
+   }else{const {error}=await sb.rpc(solar.amount?'pontal_record_split_payment':bankId?'pontal_payment_with_id':wa?'pontal_record_wa_payment':'pontal_record_payment',{...(solar.amount?{p_solar:solar.amount,p_expected:solar.expected,p_participant:solar.participant,p_bank_id:bankId||null,p_event:wa?.id||null}:bankId?{p_bank_id:bankId,p_event:wa?.id||null}:wa?{p_event:wa.id}:{}),p_id:d.id,p_owner:d.owner_id,p_date:d.paid_at,p_amount:d.amount,p_method:d.method,p_reference:d.reference,p_targets:d.debt_targets,p_request:requestId});if(error)throw Error(error.message);}
    // Falha no arquivo não desfaz o crédito e nunca repete a RPC financeira.
    hideModal();
    let proofFailed=false;
@@ -3319,6 +3380,13 @@ async function submitForm(e){const form=e.target;if(!form.getAttribute('id'))ret
     try{assertAdmin();await saveBankProof(sb,d.id,proof);}
     catch{proofFailed=true;}
     if(wa&&!proofFailed)await wa.finish().catch(()=>message('Pagamento e anexo salvos. Confira o atendimento no WhatsApp.'));
+   }
+   if(solar.amount&&!DEMO&&adminAllowed()){
+    try{
+     const {data,error}=await sb.from('solar_transactions').select('*').eq('participant_id',solar.participant);
+     if(!error&&data&&adminAllowed())store.solar_transactions=[...store.solar_transactions.filter(t=>t.participant_id!==solar.participant),...data];
+     else throw Error();
+    }catch{message('Recebimento gravado. Atualize a tela para ver o saldo solar.');}
    }
    showPaymentReceipt(d.id,true,proofFailed);
    break;
@@ -4871,7 +4939,7 @@ function solarView(receiptsOnly=false){
    <p><strong>${s.balance<0?'Crédito · '+brl(-s.balance):s.balance>0?'Falta pagar · '+brl(s.balance):'Cota quitada'}</strong></p>
    <button class="btn outline" data-action="solarstatement" data-id="${h(participants[i].id)}">Conferir meu extrato</button>`).join('')||'<p>Nenhuma cota vinculada a este cadastro.</p>'}
   </section>`:'';
- return `${mine}${solarPhoneButton()}${receiptsOnly?'':`<div class="sect" data-solar-overview-anchor><p>Uma cota por responsável participante, incluindo seus vários lotes. Duas casas independentes de responsáveis diferentes podem ter duas participações no mesmo lote.</p>${adminAllowed()?'<div class="actions"><button class="btn primary" data-action="solarnew">＋ Participante</button><button class="btn light" data-action="solarimport">Importar Excel conferido</button><button class="btn outline" data-action="solar-addendum">Lançar adendo</button></div>':''}</div>`}${store.solar_transactions.some(t=>t.source_reported&&participants.some(p=>p.id===t.participant_id))?'<div class="pending-note" style="margin-bottom:16px">Há valores informados na planilha de origem. Os saldos são calculados pelos lançamentos registrados e estão sujeitos à conferência pela administração.</div>':''}<div class="stats"><div class="metric"><small>Cotas e ajustes</small><div class="num">${brl(sum(stats,x=>x.due))}</div></div><div class="metric green"><small>Recebimentos registrados</small><div class="num">${brl(sum(stats,x=>x.paid))}</div></div><div class="metric gold"><small>Pendente</small><div class="num">${brl(sum(stats,x=>Math.max(0,x.balance)))}</div></div><div class="metric"><small>Créditos</small><div class="num">${brl(sum(stats,x=>Math.max(0,-x.balance)))}</div></div></div><section class="card"><h2>${adminAllowed()?'Participantes do investimento':'Minha participação'}</h2><div class="table-wrap solar-investment"><table><thead><tr><th>Responsável / lotes</th><th class="right">Cota ajustada</th><th class="right">Recebido</th><th class="right">Saldo devedor / crédito (−)</th><th></th></tr></thead><tbody>${participants.map((p,i)=>`<tr><td><b>${h(store.owners.find(o=>o.id===p.owner_id)?.name||'Responsável')}</b><div class="mini muted">${p.lot_ids?.length>1?'Lotes':'Lote'} ${h((p.lot_ids||[]).map(id=>store.lots.find(l=>l.id===id)?.number||'Vínculo histórico').join(' / '))}</div></td><td class="amount">${brl(stats[i].due)}</td><td class="amount">${brl(stats[i].paid)}</td><td class="amount"><strong>${brl(stats[i].balance)}</strong><div><span class="pill ${stats[i].balance>0?'red':'green'}">${stats[i].balance>0?'Em aberto':stats[i].balance<0?'Pago · com crédito':'Pago'}</span></div></td><td><button class="btn sm light" data-action="solarstatement" data-id="${p.id}">Extrato</button>${adminAllowed()?` <button class="btn sm primary" data-action="solarpayment" data-id="${p.id}">${receiptsOnly?'Registrar recebimento':'Lançamento'}</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma participação cadastrada.</td></tr>'}</tbody></table></div></section><div class="note">O investimento tem controle próprio. Seus recebimentos não quitam taxas ordinárias. Para evitar cobrança duplicada, não lance a mesma cota também no campo solar legado do fechamento mensal.</div>${receiptsOnly?'':investmentDocumentsHtml(store.community_items,adminAllowed(),{h,fmtDate})}`;
+ return `${mine}${solarPhoneButton()}${receiptsOnly?'':`<div class="sect" data-solar-overview-anchor><p>Uma cota por responsável participante, incluindo seus vários lotes. Duas casas independentes de responsáveis diferentes podem ter duas participações no mesmo lote.</p>${adminAllowed()?'<div class="actions"><button class="btn primary" data-action="solarnew">＋ Participante</button><button class="btn light" data-action="solarimport">Importar Excel conferido</button><button class="btn outline" data-action="solar-addendum">Lançar adendo</button></div>':''}</div>`}${store.solar_transactions.some(t=>t.source_reported&&participants.some(p=>p.id===t.participant_id))?'<div class="pending-note" style="margin-bottom:16px">Há valores informados na planilha de origem. Os saldos são calculados pelos lançamentos registrados e estão sujeitos à conferência pela administração.</div>':''}<div class="stats"><div class="metric"><small>Cotas e ajustes</small><div class="num">${brl(sum(stats,x=>x.due))}</div></div><div class="metric green"><small>Recebimentos registrados</small><div class="num">${brl(sum(stats,x=>x.paid))}</div></div><div class="metric gold"><small>Pendente</small><div class="num">${brl(sum(stats,x=>Math.max(0,x.balance)))}</div></div><div class="metric"><small>Créditos</small><div class="num">${brl(sum(stats,x=>Math.max(0,-x.balance)))}</div></div></div><section class="card"><h2>${adminAllowed()?'Participantes do investimento':'Minha participação'}</h2><div class="table-wrap solar-investment"><table><thead><tr><th>Responsável / lotes</th><th class="right">Cota ajustada</th><th class="right">Recebido</th><th class="right">Saldo devedor / crédito (−)</th><th></th></tr></thead><tbody>${participants.map((p,i)=>`<tr><td><b>${h(store.owners.find(o=>o.id===p.owner_id)?.name||'Responsável')}</b><div class="mini muted">${p.lot_ids?.length>1?'Lotes':'Lote'} ${h((p.lot_ids||[]).map(id=>store.lots.find(l=>l.id===id)?.number||'Vínculo histórico').join(' / '))}</div>${creditBadge(ownerLedger(store,p.owner_id,todayISO()).credit,brl,'Crédito no condomínio')}</td><td class="amount">${brl(stats[i].due)}</td><td class="amount">${brl(stats[i].paid)}</td><td class="amount"><strong>${brl(stats[i].balance)}</strong><div><span class="pill ${stats[i].balance>0?'red':'green'}">${stats[i].balance>0?'Em aberto':stats[i].balance<0?'Pago · com crédito':'Pago'}</span></div></td><td><button class="btn sm light" data-action="solarstatement" data-id="${p.id}">Extrato</button>${adminAllowed()?` <button class="btn sm primary" data-action="solarpayment" data-id="${p.id}">${receiptsOnly?'Registrar recebimento':'Lançamento'}</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma participação cadastrada.</td></tr>'}</tbody></table></div></section><div class="note">O investimento tem controle próprio. Seus recebimentos não quitam taxas ordinárias. Para evitar cobrança duplicada, não lance a mesma cota também no campo solar legado do fechamento mensal.</div>${receiptsOnly?'':investmentDocumentsHtml(store.community_items,adminAllowed(),{h,fmtDate})}`;
 }
 function solarAddendumParticipants(){
  return store.solar_participants.filter(p=>store.owners.some(o=>o.id===p.owner_id&&o.active!==false)).sort((a,b)=>a.id.localeCompare(b.id));
@@ -4953,7 +5021,7 @@ function showSolarStatement(id){
  const records=store.solar_transactions.filter(t=>t.participant_id===id);
  const audit=adminAllowed()?records.filter(t=>t.kind==='reversal'):[];
  const archived=audit.length?`<details class="no-print"><summary>Consultar auditoria dos cancelamentos</summary>${audit.map(t=>`<p>${fmtDate(t.paid_at)} · ${brl(t.amount)} · ${h(t.reference)}</p>`).join('')}</details>`:'';
- showModal('Extrato individual — Energia solar',`<h3>${h(store.owners.find(o=>o.id===p.owner_id)?.name)}</h3><div class="balance-row"><span>Cota ajustada / recebimentos registrados / saldo</span><b>${brl(stats.due)} / ${brl(stats.paid)} / ${brl(stats.balance)}</b></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Natureza</th><th>Referência</th><th class="right">Valor</th></tr></thead><tbody>${solarVisibleTransactions(records).sort((a,b)=>a.paid_at.localeCompare(b.paid_at)||a.id.localeCompare(b.id)).map(t=>`<tr><td>${fmtDate(t.paid_at)}</td><td>${h(labels[t.kind])}</td><td>${h(t.reference)}${t.source_reported?'<div class="mini muted">Informado na planilha de origem</div>':''}${adminAllowed()?receiptLabel(t):''}${adminAllowed()&&t.kind==='payment'?`<button class="btn sm outline no-print" data-action="solarcancel" data-id="${h(t.id)}">Corrigir lançamento</button>`:''}</td><td class="amount">${brl(t.amount)}</td></tr>`).join('')||'<tr><td colspan="4">Sem lançamentos.</td></tr>'}</tbody></table></div>${archived}<button class="btn light no-print" data-action="print">Imprimir / salvar PDF</button>`,true);
+ showModal('Extrato individual — Energia solar',`<h3>${h(store.owners.find(o=>o.id===p.owner_id)?.name)}</h3>${creditBadge(ownerLedger(store,p.owner_id,todayISO()).credit,brl,'Crédito no condomínio')}<div class="balance-row"><span>Cota ajustada / recebimentos registrados / saldo</span><b>${brl(stats.due)} / ${brl(stats.paid)} / ${brl(stats.balance)}</b></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Natureza</th><th>Referência</th><th class="right">Valor</th></tr></thead><tbody>${solarVisibleTransactions(records).sort((a,b)=>a.paid_at.localeCompare(b.paid_at)||a.id.localeCompare(b.id)).map(t=>`<tr><td>${fmtDate(t.paid_at)}</td><td>${h(labels[t.kind])}</td><td>${h(t.reference)}${t.source_reported?'<div class="mini muted">Informado na planilha de origem</div>':''}${adminAllowed()?receiptLabel(t):''}${t.source_key?.startsWith('recebimento:')?`<button class="btn sm outline no-print" data-action="paymentreceipt" data-id="${h(t.source_key.slice(12))}">Recibo único</button>`:adminAllowed()&&t.kind==='payment'?`<button class="btn sm outline no-print" data-action="solarcancel" data-id="${h(t.id)}">Corrigir lançamento</button>`:''}</td><td class="amount">${brl(t.amount)}</td></tr>`).join('')||'<tr><td colspan="4">Sem lançamentos.</td></tr>'}</tbody></table></div>${archived}<button class="btn light no-print" data-action="print">Imprimir / salvar PDF</button>`,true);
 }
 function importSolar(){
  assertAdmin();const input=document.createElement('input');input.type='file';input.accept='.xlsx';input.addEventListener('change',async()=>{try{
@@ -5033,13 +5101,20 @@ async function removeHomologation(){
 }
 
 function showPaymentAdjustment(id){assertAdmin();const p=store.payments.find(p=>p.id===id);if(!p)throw Error('Pagamento não encontrado');const net=paymentNet(store,p,todayISO());if(net<=0)throw Error('Este pagamento já foi integralmente estornado');
- showModal('Cancelar pagamento / registrar devolução',`<form id="payment-adjust-form" data-payment="${h(id)}" data-entry-id="${uuid()}"><p>Depósito original: ${brl(p.amount)} · valor líquido disponível: ${brl(net)}</p><p class="note">O registro original será mantido. Cancelamento corrige um lançamento. Devolução registra dinheiro efetivamente devolvido; a transferência bancária é feita pelo síndico.</p><div class="field"><label>Operação</label><select name="kind" required><option value="" selected>Selecione a operação</option><option value="cancel">Corrigir erro de lançamento</option><option value="refund">Registrar dinheiro devolvido ao condômino</option></select></div>${field('amount','Valor do estorno / devolução (R$)',net,'number',false,'required min="0.01" step="0.01" max="'+net+'"')}${field('effective_on','Data',todayISO(),'date',false,'required')}<div class="field"><label>Justificativa obrigatória</label><textarea name="reason" required maxlength="4000"></textarea></div>${field('reference','Referência ou comprovante da devolução (obrigatório para devolução)','')}<label><input name="confirmed" type="checkbox" required> Conferi o valor e o efeito nos saldos por mês.</label><button class="btn primary" type="submit">Confirmar registro justificado</button></form>`,true);
+ showModal('Cancelar pagamento / registrar devolução',`<form id="payment-adjust-form" data-payment="${h(id)}" data-entry-id="${uuid()}"><p>Depósito original: ${brl(p.amount)} · valor líquido disponível: ${brl(net)}</p>${solarPortion(store,p,todayISO())?`<p class="note">O cancelamento integral também estorna ${brl(solarPortion(store,p,todayISO()).amount)} da energia solar. A devolução parcial usa apenas o valor do condomínio.</p>`:''}<p class="note">O registro original será mantido. Cancelamento corrige um lançamento. Devolução registra dinheiro efetivamente devolvido; a transferência bancária é feita pelo síndico.</p><div class="field"><label>Operação</label><select name="kind" required><option value="" selected>Selecione a operação</option><option value="cancel">Corrigir erro de lançamento</option><option value="refund">Registrar dinheiro devolvido ao condômino</option></select></div>${field('amount','Valor do estorno / devolução (R$)',net,'number',false,'required min="0.01" step="0.01" max="'+net+'"')}${field('effective_on','Data',todayISO(),'date',false,'required')}<div class="field"><label>Justificativa obrigatória</label><textarea name="reason" required maxlength="4000"></textarea></div>${field('reference','Referência ou comprovante da devolução (obrigatório para devolução)','')}<label><input name="confirmed" type="checkbox" required> Conferi o valor e o efeito nos saldos por mês.</label><button class="btn primary" type="submit">Confirmar registro justificado</button></form>`,true);
 }
 async function submitPaymentAdjustment(form){assertAdmin();const d=getForm(form),p=store.payments.find(p=>p.id===form.dataset.payment),amount=asMoney(d.amount),remaining=p?paymentNet(store,p,todayISO()):0;
  if(!p||!['cancel','refund'].includes(d.kind)||!d.reason.trim()||amount<=0||amount>remaining||!d.effective_on||d.effective_on<p.paid_at||d.effective_on>todayISO())throw Error('Confira pagamento, valor, data e justificativa');
  if(d.kind==='cancel'&&amount!==remaining)throw Error('Cancelamento deve estornar todo o valor líquido. Para devolução parcial, selecione Devolução.');
  if(d.kind==='refund'&&!d.reference.trim())throw Error('Informe a referência da devolução efetiva');
- if(DEMO){store.payment_adjustments??=[];if(!store.payment_adjustments.some(e=>e.id===form.dataset.entryId))store.payment_adjustments.push({id:form.dataset.entryId,payment_id:p.id,owner_id:p.owner_id,kind:d.kind,amount,effective_on:d.effective_on,reason:d.reason.trim(),reference:d.reference.trim(),created_by:'DEMO',created_at:new Date().toISOString()});store.month_explanations=[];saveDemo();}
+ if(DEMO){
+  const solar=solarPortion(store,p,todayISO());
+  if(solar&&d.kind==='cancel'){
+   if(store.payment_adjustments.some(a=>a.payment_id===p.id&&a.kind==='refund'))throw Error('Já houve uma devolução deste depósito.');
+   const row=store.solar_transactions.find(t=>t.id===solar.id);
+   store.solar_transactions.push({id:form.dataset.entryId,participant_id:row.participant_id,paid_at:d.effective_on,amount:row.amount,kind:'reversal',reference:d.reason,source_key:'cancel:'+solar.id});
+  }
+  store.payment_adjustments??=[];if(!store.payment_adjustments.some(e=>e.id===form.dataset.entryId))store.payment_adjustments.push({id:form.dataset.entryId,payment_id:p.id,owner_id:p.owner_id,kind:d.kind,amount,effective_on:d.effective_on,reason:d.reason.trim(),reference:d.reference.trim(),created_by:'DEMO',created_at:new Date().toISOString()});store.month_explanations=[];saveDemo();}
  else {const {error}=await sb.rpc('pontal_adjust_payment',{p_id:form.dataset.entryId,p_payment:p.id,p_kind:d.kind,p_amount:amount,p_date:d.effective_on,p_reason:d.reason,p_reference:d.reference});if(error)throw Error(error.message);}
  hideModal();await refresh();message('Ajuste registrado. Saldos por mês atualizados, com os débitos mais antigos primeiro.');
 }

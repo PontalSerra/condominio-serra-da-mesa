@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {ownerLedger,invoiceHasPaidStamp,paymentReceiptInvoices,paymentNet} from '../saldos.js';
 import {makeInvoiceBundle,invoicePdfFilename} from '../invoice-export.js';
-import {fetchReceiptContext} from '../recebimentos.js';
+import {receiptNet,solarPortion,creditBadge} from '../saldos.js';
+import {singleReceipt,receiptLedger,fetchReceiptContext} from '../recebimentos.js';
 
 const today='2026-12-22';
 const invoice=(id,period,amount=100,owner_id='owner')=>({id,owner_id,period_id:period,current_amount:amount,due_date:period+'-10'});
@@ -61,7 +62,7 @@ function fixture({data=db([invoice('a','2026-11')],[payment('p',100)]),role='adm
  const calls=[],documents=[],host={isConnected:!disconnected,innerHTML:'',children:[],append(el){this.children.push(el)},querySelector(){return this.button??={}}};
  const sb=fakeClient(data,{fail:failTable});
  const ctx={document:{createElement(){return {open:false,innerHTML:'',append(){},addEventListener(){}}}},remoteUser:{id:'actor'},currentOwnerId:actor,collectorScreen:false,registrationGate:null,DEMO:false,role,
-  adminAllowed:()=>role==='admin',store:data,ownerLedger,paymentReceiptInvoices,paymentNet,invoiceHasPaidStamp,todayISO:()=>today,revising:()=>false,navigator:{onLine:true},sb,fetchReceiptContext,
+  adminAllowed:()=>role==='admin',store:data,ownerLedger,receiptNet,solarPortion,creditBadge,singleReceipt,receiptLedger,paymentReceiptInvoices,paymentNet,invoiceHasPaidStamp,todayISO:()=>today,revising:()=>false,navigator:{onLine:true},sb,fetchReceiptContext,
   // Uma consulta geral seria o erro de regressão apresentado no iPhone.
   load:async()=>{throw Error('finance_entries: TypeError: Load failed')},applyReceiptSnapshot:()=>{},hideModal:()=>{},render:()=>{},receiptShell:()=>host,
   invoiceRecord:(id,d)=>id.startsWith('history:')?d.historical_invoices.find(i=>'history:'+i.id===id):d.invoices.find(i=>i.id===id),
@@ -95,10 +96,11 @@ test('pagamento com centavos a mais continua sendo um único documento carimbado
  assert.equal(f.documents.length,1);const pdf=Buffer.from(f.documents[0].content).toString('latin1');
  assert.match(pdf,/\/Count 1/);assert.match(pdf,/<5041474f> Tj/);assert.ok(pdf.includes(Buffer.from('R$ 100.06').toString('hex')));
 });
-test('duas faturas quitadas em uma baixa geram um único PDF de duas páginas',async()=>{
+test('duas faturas quitadas em uma baixa geram um recibo único discriminado em uma página',async()=>{
  const f=fixture({data:db([invoice('a','2026-10'),invoice('b','2026-11')],[payment('p',200)])});await f.run(false);
  assert.equal(f.documents.length,1);const pdf=Buffer.from(f.documents[0].content).toString('latin1');
- assert.match(pdf,/\/Count 2/);assert.equal([...pdf.matchAll(/<5041474f> Tj/g)].length,2);
+ assert.match(pdf,/\/Count 1/);assert.equal([...pdf.matchAll(/<5041474f> Tj/g)].length,1);
+ for(const month of ['2026-10','2026-11'])assert.ok(pdf.includes(Buffer.from(month).toString('hex')));
 });
 test('parcial e crédito geram um único recibo no mesmo modelo, sem carimbo de quitação',async()=>{
  for(const data of [db([invoice('a','2026-11')],[payment('p',50)]),db([],[payment('p',25)])]){

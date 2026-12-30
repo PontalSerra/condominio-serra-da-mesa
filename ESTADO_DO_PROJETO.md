@@ -1,3 +1,9 @@
+## 0.3.140 · Melhoria 196 · Recebimento conjunto e saldo credor
+
+Em Caixa → Recebimentos → Registrar recebimento, informe o total do depósito e confira as faturas. Se houver saldo da cota, a opção “Incluir energia solar” permite quitar a cota ou informar uma parcela. A previsão separa as faturas, o investimento e o crédito. Em Recebimentos, o botão “Recibo e anexo” abre o comprovante unificado. Pagamentos exclusivos de energia solar continuam em Caixa → Controles → Energia solar.
+
+O crédito atual aparece na ficha, no extrato, nas faturas e nos relatórios administrativos. O extrato individual fica restrito à conta consultada. Nos resumos coletivos a informação é agregada. As imagens de cobrança para o grupo continuam sem créditos individuais.
+
 ## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
 
 A administração acompanha os cadastros em Pessoas e no Mapa dos lotes. Casa identifica construção e poste identifica terreno sem casa. O desenho de dia, a iluminação à noite e o texto na ficha representam o cadastro no aplicativo. O mapa comunitário usa a consulta de moradores já existente, sem indicadores administrativos.

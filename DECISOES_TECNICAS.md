@@ -1,3 +1,9 @@
+## 0.3.140 · Melhoria 196 · Recebimento conjunto e saldo credor
+
+A rotina pontal_record_split_payment exige administração autenticada, reutiliza o recebimento existente e registra a parcela solar na mesma transação. Vincula a destinação em payment_adjustments a solar_transactions pelo mesmo identificador. Confere titular, precisão, saldo esperado e repetição. O depósito original permanece íntegro. O cancelamento integral também reverte a parcela solar. Uma devolução anterior exige conferência antes de cancelar. A rotina interna de regularização fica fora do acesso dos clientes.
+
+A instalação usa a migração 20261230134500_recebimento_solar_196.sql antes da troca de versão. Conferir os privilégios, o saldo da cota e a soma de entradas após aplicar. Para retorno da interface, preservar a base e as vinculações. Suspender as baixas conjuntas e reconciliar os vínculos antes de qualquer alteração de esquema. O recibo separa o crédito gerado da posição atual quando já foram emitidas faturas posteriores.
+
 ## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
 
 O indicador administrativo usa os vínculos, a confirmação da conta e a existência da ficha disponível para a administração. Aprovação documental, instalação e presença são informações independentes. Ausência de informação não equivale a ausência de cadastro. O total do mapa conta titulares distintos. Pessoas também inclui vínculos familiares. A seleção de lotes com o mesmo titular preserva as diferenças entre casa e terreno e cada parte de um lote subdividido mantém seu número.
