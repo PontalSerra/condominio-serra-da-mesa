@@ -1,3 +1,7 @@
+import {mapItems,parcelArt,artDefs} from './mapa-simbolos.js';
+import {sign,totals} from './mapa-cadastro.js';
+import {mapBar,bindViews} from './mapa-barra.js';
+export {mapBar};
 const natural = new Intl.Collator('pt-BR', {numeric:true});
 
 const baseKey = value => {
@@ -92,7 +96,7 @@ export function parcelComponents(keys,parcels){
 }
 
 // A planta desenha somente geometria; a identificação vem de uma consulta autorizada.
-export function planView(plan, groups, wide, h) {
+export function planView(plan, groups, wide, h, items=null) {
  const rotate = ([x,y])=>wide?[-y,x]:[x,y];
  const lines = points=>points.map(p=>rotate(p).join(',')).join(' ');
  const vertices = [...Object.values(plan.parcels).flat(),...plan.road].map(rotate);
@@ -103,13 +107,18 @@ export function planView(plan, groups, wide, h) {
   const pieces=parcelComponents(keysOf(group),plan.parcels);
   if(!pieces.length)return '';
   const shapes=pieces.map(({keys,polygon})=>{
+   if(items){
+    const drawings=keys.map(k=>parcelArt(plan.parcels[k].map(rotate),items.get(k),h)).join('');
+    return `<polygon points="${lines(polygon)}"/>${drawings}`;
+   }
    const [cx,cy]=rotate(centroid(polygon));
    return `<polygon points="${lines(polygon)}"/><text x="${cx}" y="${cy}">${h(numberList(keys))}</text>`;
   }).join('');
-  return `<g class="plan-parcel" role="button" tabindex="0" data-map-lot="${h(group.key)}" aria-label="${h(heading(group))}">${shapes}</g>`;
+  const summary=items?keysOf(group).flatMap(key=>items.get(key)||[]).map(i=>'Lote '+i.number+' · '+(i.unknown?'Cadastro sem informação':i.count+' de '+i.total+' com cadastro')).join('. '):'';
+  return `<g class="plan-parcel" role="button" tabindex="0" data-map-lot="${h(group.key)}" aria-label="${h(summary||heading(group))}">${shapes}</g>`;
  }).join('');
  return `<svg class="parcel-drawing" viewBox="${x} ${y} ${w} ${height}" role="group" aria-label="Planta dos lotes e da via interna">
- <defs><pattern id="lot-plan-grid" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#dfe5dd" stroke-width=".16"/></pattern></defs>
+ <defs>${items?artDefs():''}<pattern id="lot-plan-grid" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#dfe5dd" stroke-width=".16"/></pattern></defs>
  <rect x="${x}" y="${y}" width="${w}" height="${height}" fill="url(#lot-plan-grid)"/>
  <polygon class="plan-road" points="${lines(plan.road)}"/>${shapes}
  <polyline class="plan-lakeside" points="${lines(plan.lakeSide)}"/>
@@ -149,15 +158,15 @@ function actionLabel(lotAction,lot){
  }catch{return '';} // Falha na avaliação não concede acesso nem bloqueia a planta comunitária.
 }
 
-export function lotDetails(group, people, photo, h, lotAction) {
+export function lotDetails(group, people, photo, h, lotAction,registry=false) {
  const split=subdivided(group),joined=combined(group);
  const sections=(joined?group.lots.slice(0,1):group.lots).map(lot=>{
   const residents=people(lot), names=new Set();
   const records=residents.map((p,index)=>{
-   const src=photo(p),name=(src?(p.name||p.lotName):(p.lotName||p.name))||'Nome sem cadastro';
-   if(!src&&names.has(name))return '';
+   const src=photo(p),name=(src||registry?(p.name||p.lotName):(p.lotName||p.name))||'Nome sem cadastro';
+   if(!registry&&!src&&names.has(name))return '';
    names.add(name);
-   return `<div class="plan-person">${src?`<button type="button" class="plan-face-button" data-map-photo="${index}" data-photo-lot="${h(lot.number)}" aria-label="Ampliar foto de ${h(name)}"><img alt="" class="plan-face" referrerpolicy="no-referrer" src="${h(src)}"></button>`:'<span class="plan-face-missing" aria-label="Foto ainda não cadastrada">♙</span>'}<strong>${h(name)}</strong></div>`;
+   return `<div class="plan-person">${src?`<button type="button" class="plan-face-button" data-map-photo="${index}" data-photo-lot="${h(lot.number)}" aria-label="Ampliar foto de ${h(name)}"><img alt="" class="plan-face" referrerpolicy="no-referrer" src="${h(src)}"></button>`:'<span class="plan-face-missing" aria-label="Foto ainda não cadastrada">♙</span>'}<strong>${h(name)}${registry?sign(p.registration):''}</strong></div>`;
   }).join('');
   const ranches=[...new Set(residents.map(p=>p.ranch).filter(Boolean))];
   const lots=joined?group.lots:[lot];
@@ -207,7 +216,7 @@ export function findMapGroups(groups,people,query){
  return groups.filter(g=>g.lots.some(l=>people(l).some(p=>[p.ranch,p.lotName,p.name].some(value=>mapText(value).includes(term)))));
 }
 
-export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mine=[],people,renewPhotos,photo,h,showModal,ranchError,ownerGroup,lotAction,openLot}) {
+export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mine=[],people,renewPhotos,photo,h,showModal,ranchError,ownerGroup,lotAction,openLot,registry=false}) {
  const layout=doc?.lot_map_layout, plan=communityPlan||layout?.plan;
  const validDoc=communityPlan!=null || (doc && doc.published===false && doc.document_path && layout?.path===doc.document_path);
  if(!validDoc || !plan ||
@@ -221,6 +230,9 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
   await renewPhotos();
   if(!host.isConnected)return;
   const groups=lotGroups(lots,plan.parcels,ownerGroup);
+  const bar=mapBar(host,showModal);
+  const admin=registry===true&&!!doc&&!communityPlan;
+  const items=mapItems(groups,plan,admin?people:()=>[]);
   const own=groups.filter(g=>g.lots.some(l=>mine.some(n=>lotRef(n)===lotRef(l.number))));
   host.innerHTML=`<div class="map-find">
    <input type="search" aria-label="Buscar lote, rancho ou nome" placeholder="Lote, rancho ou nome" autocomplete="off" data-map-find>
@@ -229,22 +241,37 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
    <div class="plan-controls"><label>Localizar lote<select data-lot-pick><option value="">Nº do lote</option></select></label>
    <div class="plan-zoom" role="group" aria-label="Tamanho da planta"><button type="button" data-zoom="-1" aria-label="Diminuir planta" disabled>−</button><output>100%</output><button type="button" data-zoom="1" aria-label="Ampliar planta">+</button></div></div>
    <p class="plan-hint">Toque em um lote para ver as fotos, os nomes e o rancho.</p>
+   ${admin?`<div class="lot-key"><strong>Cadastro no app</strong>${totals(lots.flatMap(people))}<span class="lot-key-on">Com cadastro</span><span class="lot-key-off">Sem cadastro</span></div>`:''}
+   <div class="lot-scene" hidden>Abrindo a maquete…</div>
    <div class="plan-frame"><div class="plan-scroll" tabindex="0" aria-label="Planta ampliável, com rolagem"><div class="plan-sheet"></div></div>
-   <div class="plan-key"><span><i class="road"></i>Via interna</span><span data-lake-side></span></div></div>
+   <div class="plan-key"><span><i class="road"></i>Via interna</span><span data-lake-side></span>${admin?'<button type="button" class="plan-fit" aria-pressed="false">Ver tudo</button>':''}</div></div>
    <p class="plan-caption">Proporções aproximadas pelas medidas do croqui.</p>
    ${ranchError?'<p role="status">Os nomes dos ranchos estão indisponíveis agora.</p>':''}`;
   const scroll=host.querySelector('.plan-scroll'), sheet=host.querySelector('.plan-sheet'), pick=host.querySelector('[data-lot-pick]');
-  let horizontal=null, selected='', scale=1, pinch=null;
+  const overview=admin?host.querySelector('.plan-fit'):null;
+  let full=false;
+  let views, horizontal=null, selected='', scale=1, pinch=null;
   const steps=[1,1.5,2,3];
   function mark(){
+   views?.mark(selected,host.querySelector('[data-map-find]')?.value||'');
    sheet.querySelectorAll('[data-map-lot]').forEach(el=>el.classList.toggle('selected',el.dataset.mapLot===selected));
   }
   function redraw(){
    const fit=getComputedStyle(host).getPropertyValue('--fit-plan').trim()==='1';
    const wide=fit?scroll.clientWidth>scroll.clientHeight:scroll.clientWidth>=650;
+   if(!scroll.clientWidth&&scroll.nodeType)return;
+   if(admin&&fit){
+    const pts=Object.values(plan.parcels).flat().concat(plan.road);
+    const span=k=>Math.max(...pts.map(p=>p[k]))-Math.min(...pts.map(p=>p[k]));
+    const ratio=(span(wide?1:0)+12)/(span(wide?0:1)+22);
+    const factor=wide?Math.max(1,scroll.clientHeight*ratio/scroll.clientWidth):Math.max(1,scroll.clientWidth/ratio/scroll.clientHeight);
+    sheet.style.setProperty('--full-extent',full?1:Math.min(3.5,factor));
+    sheet.classList.toggle('plan-wide',wide);
+   }
    if(horizontal===wide)return;
    horizontal=wide;
-   sheet.innerHTML=planView(plan,groups,wide,h);
+   sheet.innerHTML=planView(plan,groups,wide,h,admin?items:null);
+   if(admin)sheet.classList.add('plan-illustrated');
    host.querySelector('[data-lake-side]').textContent=wide?'Lado do lago →':'Lado do lago ↑';
    mark();
   }
@@ -259,10 +286,10 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
    if(!group)return;
    const turn=++opening;
    selected=key;mark();pick.value=key;
-   if(locate)sheet.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
+   if(locate)sheet.querySelector('.selected')?.scrollIntoView({block:'center',inline:'center'});
    try{await renewPhotos();}catch{}
    if(turn!==opening||!host.isConnected)return;
-   const panel=showModal(heading(group),lotDetails(group,people,photo,h,typeof openLot==='function'?lotAction:null));
+   const panel=showModal(heading(group),lotDetails(group,people,photo,h,typeof openLot==='function'?lotAction:null,admin));
    if(panel&&typeof openLot==='function'&&typeof lotAction==='function'){
     for(const button of panel.querySelectorAll('[data-map-file]')){
      const lot=group.lots[Number(button.dataset.mapFile)];
@@ -310,15 +337,17 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
     ...results.map(g=>new Option(title(g),g.key)));
    pick.value=selected;
    status.hidden=!filtered;
+   host.querySelector('.plan-controls').classList?.toggle('has-results',filtered&&results.length>1);
    status.textContent=!filtered?'':match?heading(match)+' em destaque. Toque no lote para ver os detalhes.':results.length?'Escolha um dos '+results.length+' resultados abaixo.':'Nenhum lote encontrado. Confira o número ou o nome.';
-   if(match)sheet.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
+   if(match)sheet.querySelector('.selected')?.scrollIntoView({block:'center',inline:'center'});
   }
   search.oninput=()=>locate(findMapGroups(groups,people,search.value),!!search.value.trim());
   search.onkeydown=e=>{if(e.key==='Enter'&&selected){e.preventDefault();open(selected,true);}};
   const myButton=host.querySelector('[data-map-mine]');
   if(myButton)myButton.onclick=()=>{search.value='';locate(own,true);};
+  views=bindViews(host,bar,{plan,items,open:key=>open(key,true),current:()=>selected});
   search.value=target;search.oninput();
-  pick.onchange=()=>{if(pick.value){status.hidden=true;open(pick.value,true);}};
+  pick.onchange=()=>{if(pick.value){status.hidden=true;host.querySelector('.plan-controls').classList?.remove('has-results');open(pick.value,true);}};
 
   function zoomAt(value, anchorX, anchorY, screenX, screenY){
    scale=Math.max(1,Math.min(3,value));
@@ -328,21 +357,32 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
    host.querySelector('[data-zoom="-1"]').disabled=scale<=1;
    host.querySelector('[data-zoom="1"]').disabled=scale>=3;
   }
-  host.captureMap=()=>({selected,query:search.value,scale,left:scroll.scrollLeft,top:scroll.scrollTop,
+  function setFull(value){
+   full=value;overview.textContent=full?'Ver de perto':'Ver tudo';
+   overview.setAttribute('aria-pressed',String(full));
+   redraw();
+   zoomAt(1,0,0,0,0);
+   if(!full)sheet.querySelector('.selected')?.scrollIntoView({block:'center',inline:'center'});
+  }
+  if(overview)overview.onclick=()=>setFull(!full);
+  host.captureMap=()=>({full,scene:views?.capture(),selected,query:search.value,scale,left:scroll.scrollLeft,top:scroll.scrollTop,
    lot:groups.find(g=>g.key===selected)?.lots[0]?.number});
   host.restoreMap=async state=>{
    if(!host.isConnected)return;
+   if(overview&&state.full)setFull(true);
    search.value=state.query;
    search.oninput();
    const group=groups.find(g=>g.lots.some(l=>l.number===state.lot));
    zoomAt(state.scale,0,0,-state.left,-state.top);
    if(group)await open(group.key);
+   if(state.scene)await views?.restore(state.scene);
   };
   host.onclick=e=>{
    const lot=e.target.closest('[data-map-lot]');
    if(lot){open(lot.dataset.mapLot);return;}
    const control=e.target.closest('[data-zoom]');
    if(!control)return;
+   if(full&&control.dataset.zoom==='1'){setFull(false);return;}
    const next=control.dataset.zoom==='1'?steps.find(v=>v>scale):[...steps].reverse().find(v=>v<scale);
    if(next==null)return;
    const cx=scroll.clientWidth/2,cy=scroll.clientHeight/2;

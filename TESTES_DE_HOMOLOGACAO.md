@@ -1,3 +1,9 @@
+## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
+
+Passaram a checagem de sintaxe, os 554 testes automatizados e a compilação. O roteiro scripts/test-mapa-casas.mjs usa a aplicação com contas fictícias. Valida consultas por perfil, Pessoas, casa e poste em lotes agrupados, busca, maquete, passeio, noite, botões de rota, cópia e compartilhamento simulado em 320, 360, 390, 430, 768 e 1366 px. A consulta do morador dispensa dados administrativos. Os roteiros anteriores do mapa e dos destaques foram repetidos nas seis larguras.
+
+No ambiente local o navegador encerrou ao testar a chave de acesso virtual. Os demais cenários de acesso e uso sem rede foram repetidos à parte. Conferir o roteiro completo no CI, a abertura dos navegadores em aparelhos físicos e a correspondência entre o destino e a entrada rural antes de dar a orientação de campo por validada.
+
 ## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
 
 Passaram 547 testes, incluindo 75 de banco, a checagem de sintaxe e a compilação. A simulação local com dados fictícios em scripts/test-correcao-browser.mjs abriu a fila e uma ficha já conferida, cancelou e refez um pedido, enviou três imagens e conferiu a exibição de campos seletivos. Foram exercitadas larguras de 320, 360, 390, 430, 768 e 1280 px com três tamanhos de texto. O teste de banco reaplica a migração e cobre isolamento da conta, aprovação anterior, anexos incompletos, preservação do verso, resposta, renovação da fila e dispensa. A câmera e o reenvio em aparelho físico continuam sujeitos à validação do morador.

@@ -1,3 +1,11 @@
+## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
+
+O indicador administrativo usa os vínculos, a confirmação da conta e a existência da ficha disponível para a administração. Aprovação documental, instalação e presença são informações independentes. Ausência de informação não equivale a ausência de cadastro. O total do mapa conta titulares distintos. Pessoas também inclui vínculos familiares. A seleção de lotes com o mesmo titular preserva as diferenças entre casa e terreno e cada parte de um lote subdividido mantém seu número.
+
+A planta gera os símbolos em SVG. A maquete, carregada sob demanda, projeta a geometria em canvas e calcula um trajeto local dentro do polígono da via. Nenhum croqui privado integra os arquivos de distribuição. O acesso de moradores mantém a consulta limitada existente. As rotas externas recebem o ponto usado pelo atendimento do condomínio, sem origem, identificação individual ou leitura de GPS pelo Pontal.
+
+Sem migração ou mudança de permissões. Para reverter, restaurar a distribuição completa da versão 0.3.138, inclusive o cache do aplicativo, e conferir o mapa após reabrir.
+
 ## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
 
 A fila reconhece pedidos sobre fichas já conferidas sem apagar a aprovação anterior. Uma solicitação por conta usa o filtro de entrada existente. A API valida o perfil, a revisão e os campos solicitados. O formulário salva os dados e as referências aos anexos juntos. Somente imagens novas da conta são aceitas, com uma foto para cada lado solicitado. Um documento originalmente combinado requer os dois lados. A decisão sobre o conteúdo é humana. A resposta a outro motivo é visível na conferência e não modifica permissões.

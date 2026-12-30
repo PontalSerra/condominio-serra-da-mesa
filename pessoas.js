@@ -1,3 +1,4 @@
+import {registryStatus,sign,totals} from './mapa-cadastro.js';
 import {accountIds,inviteStatus} from './gestao-acessos.js';
 import {matchesRecipient} from './experiencia.js';
 
@@ -97,6 +98,7 @@ export function household(o,ctx){
   if(matchesAccount(contact,group.users||[],ids))continue;
   people.push({name:registryName(contact.full_name)||'Contato',owner:contact.relationship==='co_owner',kinship:contact.kinship,pending:true,contactPhone:contact.phone,roles:[]});
  }
+ if(ctx.mapRegistry)for(const p of people)p.registration=registryStatus(p,{overview},ctx);
  const owners=people.filter(p=>p.owner).sort((a,b)=>Number(!!b.primary)-Number(!!a.primary)||a.name.localeCompare(b.name,'pt-BR'));
  const linked=people.filter(p=>!p.owner);
  const numbers=[...new Set(lots.map(l=>l.number))];
@@ -115,19 +117,19 @@ function accessLots({o,lots,peers}){
  return peers.filter(({lot})=>lot.owner_id!==o.id&&!direct.has(lot.id)).map(({lot})=>lot);
 }
 
-export function personList(groups,{h,directory,registryPhoto}){
+export function personList(groups,{h,directory,registryPhoto,mapRegistry}){
  const nodes=groups.map(g=>{
   const {o,people,owners,linked,numbers}=g;
   // Acesso para consulta não transforma o vizinho em titular na busca por lote.
   const access=accessLots(g).map(l=>l.number);
   const fields=[o.name,...numbers.map(n=>'lote '+n),...people.flatMap(p=>[p.name,p.fullName,p.kinship,...p.roles.map(r=>r.title)].filter(Boolean))];
-  const names=owners.map(p=>`<strong>${h(p.name)}</strong>`+
+  const names=owners.map(p=>`<strong>${h(p.name)}</strong>${sign(p.registration)}`+
    p.roles.filter(current).map(r=>`<small class="registry-post">${h(r.title)}</small>`).join('')).join('');
   const photo=registryPhoto?.(o.login_user_id);
   return `<li data-finder="${h(searchable(fields.join(' ')).replace(/\s+/g,' '))}" data-lots="${h(numbers.join('|'))}"><button type="button" class="registry-row" data-action="members" data-id="${h(o.id)}">
     <span class="registry-lot">${numbers.length?(numbers.length>1?'Lotes':'Lote'):access.length?'Acesso':'Sem lote'}<b>${h((numbers.length?numbers:access).join(', '))}</b></span>
     <span class="registry-names">${names}
-    ${linked.map(p=>`<small>${h([p.name,p.kinship||'Pessoa autorizada',...p.roles.filter(current).map(r=>r.title)].join(' · '))}</small>`).join('')}
+    ${linked.map(p=>`<small>${h([p.name,p.kinship||'Pessoa autorizada',...p.roles.filter(current).map(r=>r.title)].join(' · '))}${sign(p.registration)}</small>`).join('')}
     ${access.length&&numbers.length?`<small>Também tem acesso · ${h(access.join(', '))}</small>`:''}
     ${o.active===false?'<small>Inativo</small>':''}</span>${photo||'<span aria-hidden="true">›</span>'}</button></li>`;
  });
@@ -139,6 +141,7 @@ export function personList(groups,{h,directory,registryPhoto}){
   nodes.push(`<li data-finder="${h(searchable([t.name,...roles.map(r=>r.title)].join(' ')))}"><details><summary>${h(registryName(t.name)||'Conta sem vínculo atual')} · ${h(roles.find(current)?.title||'Histórico da gestão')}</summary>${rolesHtml(roles,h)}</details></li>`);
  }
  return `<label class="field">Buscar pessoa, lote ou cargo<input type="search" id="person-search" autocomplete="off" placeholder="Nome, parentesco, lote ou cargo"></label>
+ ${mapRegistry?totals(groups.filter(g=>g.o.active!==false).flatMap(g=>g.people)):""}
  <ul class="registry-list">${nodes.join('')}</ul><p role="status" id="person-empty" ${nodes.length?'hidden':''}>Nenhum cadastro encontrado.</p>`;
 }
 function rolesHtml(roles,h){

@@ -7,7 +7,7 @@ import {paperJpeg} from './papel-2025.js';
 import {archivePanel,mountArchive,lotOptions,archiveOptions,groupKey} from './arquivo-lotes.js';
 import {mountPaid} from './despesas-pagas.js';
 import {solarPicture,mountSolarPicture} from './solar-celular.js';
-import {mountLotMap} from './mapa-lotes.js';
+import {mapBar,mountLotMap} from './mapa-lotes.js';
 import {mapFile,lotFile,accountFile} from './cadastro.js';
 import {cadastroImpacto} from './cadastro-impacto.js';
 import {matchesPerson,registryName,referenceName,household,personFile,personList,searchable,mountPersonFields,personalFields} from './pessoas.js';
@@ -72,7 +72,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.138';
+const VERSION='0.3.139';
 let receiptOwnerFilter='',showReceiptReversals=false,receiptPaidMonth='',receiptBillMonth='';
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -720,6 +720,7 @@ function render(initialQuery=null){
  bindPixSelection($('#select-payment-form'));
  if(adminAllowed()&&active==='ajustes')bindLatePreview($('#simular-encargos'),store.late_fees,{h,brl});
  const mapHost=$('#lot-map-view');
+ if(mapHost)mapBar(mapHost,showModal);
  if(mapHost&&active==='mapalotes')mapHost.mapReady=showCommunityLotMap(mapHost);
  else if(mapHost&&adminAllowed())mapHost.mapReady=showLotMap(mapHost);
  const communityHost=$('#community-services');
@@ -1224,7 +1225,11 @@ async function loadCaretakerCard(profile){
 }
 function peopleContext(){
  const iconStatus=userId=>technicalArea()&&!DEMO?store.appUsage?.accounts?.find(a=>a.user_id===userId)?.used_mobile_app:null;
- return {store,ownerships,accessOverview,portraitProfiles,iconStatus,directory:peopleDirectory,ownLots,h,brl,fmtDate,feeDue,balance:ownerBalance,demo:DEMO,ready:release0316,userPortrait,registryPhoto};
+ const mapRegistry=adminAllowed()&&!DEMO?{
+  ready:!!accessLoadedAt&&!missingFeatures.includes('fotos e cadastro 0.3.12'),
+  profiles:new Set(portraitProfiles.map(p=>p.user_id))
+ }:null;
+ return {store,ownerships,accessOverview,portraitProfiles,iconStatus,mapRegistry,directory:peopleDirectory,ownLots,h,brl,fmtDate,feeDue,balance:ownerBalance,demo:DEMO,ready:release0316,userPortrait,registryPhoto};
 }
 // Ficha por identificador. O mapa público não recebe dados extras.
 function mapRegistry(){
@@ -1380,11 +1385,12 @@ function ownerRegistry(){
  ${allocationRulesView()}</details>`;
 }
 
-async function showLotMap(host){
+async function showLotMap(host,target=''){
  if(!adminAllowed())return;
+ const actor=remoteUser?.id;
  host.textContent='Abrindo o mapa…';
  const {data:ranches,error:ranchError}=await sb.rpc('pontal_admin_map_ranches');
- if(!host.isConnected||!adminAllowed())return;
+ if(!host.isConnected||!adminAllowed()||remoteUser?.id!==actor)return;
  const ranchByUser=new Map((ranches||[]).map(r=>[r.user_id,r.ranch_name]));
  const ctx=peopleContext();
  const groups=new Map(store.owners.map(o=>[o.id,household(o,ctx)]));
@@ -1395,8 +1401,8 @@ async function showLotMap(host){
   const ids=ownerIds(lot);
   const list=new Map();
   for(const id of ids){
-   for(const person of groups.get(id)?.owners||[]){
-    const key=person.id||id+':'+person.name;
+   for(const [i,person] of (groups.get(id)?.owners||[]).entries()){
+    const key=person.id||id+':'+i;
     list.set(key,{...person,key,lotName:registryName(groups.get(id).o.name),ranch:ranchByUser.get(person.id)});
    }
   }
@@ -1404,7 +1410,7 @@ async function showLotMap(host){
  }
  const photoPaths=new Map(portraitProfiles.map(p=>[p.user_id,p.photo_path]));
  for(const group of ownerships)for(const p of group.users||[])if(p.photo_path&&!photoPaths.get(p.user_id))photoPaths.set(p.user_id,p.photo_path);
- return mountLotMap(host,{...mapRegistry(),doc:store.community_items.find(d=>d.lot_map_layout&&d.published===false),lots:store.lots,people,h,showModal,ranchError:!!ranchError,ownerGroup,
+ return mountLotMap(host,{...mapRegistry(),target,registry:true,doc:store.community_items.find(d=>d.lot_map_layout&&d.published===false),lots:store.lots,people,h,showModal,ranchError:!!ranchError,ownerGroup,
   renewPhotos:()=>loadPortraitUrls([...photoPaths.values()]),photo:p=>portraitUrls.get(photoPaths.get(p.id))
  });
 }
@@ -1412,6 +1418,7 @@ async function showLotMap(host){
 async function showCommunityLotMap(host){
  if(DEMO||!remoteUser){host.textContent='O mapa está disponível na conta online do condômino.';return;}
  const target=mapTarget;mapTarget='';
+ if(adminAllowed())return showLotMap(host,target);
  const actor=remoteUser.id,valid=()=>host.isConnected&&remoteUser?.id===actor&&active==='mapalotes';
  host.textContent='Abrindo o mapa…';
  try{

@@ -1,3 +1,7 @@
+## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
+
+O mapa passa a oferecer planta, maquete, passeio pela via e Como chegar. A administração vê símbolos ajustados ao formato de cada lote, a situação dos coproprietários e uma indicação textual na lista de Pessoas. A busca também encontra o mapa por termos de navegação. As rotas abrem no Waze, Google Maps e Mapas da Apple, com opções de copiar o destino e compartilhar o acesso.
+
 ## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
 
 Pedir correção reúne selfie, frente e verso da identidade, nome, nascimento, CPF, telefone, endereço, rancho e outro motivo. O morador recebe uma orientação na entrada e pode enviar a resposta pelo próprio Pontal. As imagens aparecem em prévia. Um pedido de esclarecimento permite tratar divergências sobre vínculos sem dar poderes para transferir lotes.
