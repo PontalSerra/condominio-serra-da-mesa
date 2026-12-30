@@ -232,7 +232,7 @@ export async function mountLotMap(host,{doc,plan:communityPlan,lots,target='',mi
   const groups=lotGroups(lots,plan.parcels,ownerGroup);
   const bar=mapBar(host,showModal);
   const admin=registry===true&&!!doc&&!communityPlan;
-  const items=mapItems(groups,plan,admin?people:()=>[]);
+  const items=mapItems(groups,plan,people,!admin);
   const own=groups.filter(g=>g.lots.some(l=>mine.some(n=>lotRef(n)===lotRef(l.number))));
   host.innerHTML=`<div class="map-find">
    <input type="search" aria-label="Buscar lote, rancho ou nome" placeholder="Lote, rancho ou nome" autocomplete="off" data-map-find>

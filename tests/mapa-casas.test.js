@@ -101,3 +101,40 @@ test('Navegadores recebem só o destino comum e instruções de rota',()=>{
  assert.doesNotMatch(visit,/owner_id|user_id|exemplo|lote/i);
  assert.match(routePanel(),/Radarbot/);assert.match(routePanel(),/noopener noreferrer/);
 });
+
+import {garden,lakeside,season} from '../mapa-paisagem.js';
+import {solarTimes} from '../temas.js';
+
+test('Cenário mantém a curva da planta e deixa livres a via e a água',()=>{
+ const model={...plan,lakeSide:[[0,0],[10,-1],[15,-1],[36,0]]};
+ const before=structuredClone(model);
+ const lake=lakeside(model),{lots:parts}=layoutVillage(model,items);
+ assert.deepEqual(lake.water.slice(0,model.lakeSide.length),model.lakeSide);
+ assert.deepEqual(lake.shore(0),model.lakeSide[0]);
+ assert.ok(within(lake.at(.4,8),lake.water));
+ assert.ok(!within(lake.at(.4,-8),lake.water));
+ const scene=garden(model,parts,lake);
+ assert.ok(scene.trees.length&&scene.plants.length&&scene.pebbles.length);
+ for(const {p} of [...scene.trees,...scene.plants]){
+  assert.ok(!within(p,model.road));assert.ok(!within(p,lake.water));
+ }
+ for(const {p} of scene.pebbles)assert.ok(within(p,model.road));
+ assert.deepEqual(model,before);
+ assert.equal(lakeside(plan),null);
+ assert.equal(lakeside({...model,lakeSide:[[0,0],[0,0]]}),null);
+});
+test('O entardecer automático respeita a luz escolhida e os horários do Pontal',()=>{
+ const {sunset}=solarTimes(Date.UTC(2026,11,30));
+ assert.equal(season('auto','day',sunset-46*60000),'day');
+ assert.equal(season('auto','day',sunset-45*60000),'dusk');
+ assert.equal(season('auto','day',sunset-1,false),'day');
+ assert.equal(season('auto','night',sunset),'night');
+ for(const sky of ['day','night','dusk'])assert.equal(season(sky,'night',sunset),sky);
+});
+test('Cenário do morador só utiliza o tipo de construção, sem ler a situação cadastral',()=>{
+ const data=mapItems(groups,plan,()=>assert.fail('cadastro privado'),true);
+ assert.equal(data.get('4')[0].built,true);assert.equal(data.get('5')[0].built,false);
+ for(const row of Array.from(data.values()).flat()){
+  assert.equal(row.community,true);assert.equal(row.fraction,'');assert.equal(row.status,'unknown');
+ }
+});

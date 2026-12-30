@@ -50,10 +50,10 @@ try{
     sb={rpc:async fn=>{
      window.calls.push(fn);
      if(fn==='pontal_admin_map_ranches')return {data:[]};
-     if(fn==='pontal_resident_lot_map')return {data:{plan,lots:lots.map(l=>({number:l.number,map_group:l.owner_id,people:[{name:'Nome fictício'}]}))}};
+     if(fn==='pontal_resident_lot_map')return {data:{plan,lots:lots.map(l=>({number:l.number,built:l.built,map_group:l.owner_id,people:[{name:'Nome fictício'}]}))}};
      throw Error(fn);
     }};
-    document.querySelector('#app').innerHTML='<div class="shell resident-shell"><main class="main"><section class="card plan-page community-plan-page"><div class="sect"><h2>Mapa dos lotes</h2><button>Voltar</button></div><div id="lot-map-view"></div></section></main></div><div id="modal-root"></div>';
+    document.querySelector('#app').innerHTML='<div class="shell '+(admin?'':'resident-shell')+'"><aside class="sidebar"></aside><main class="main"><section class="card plan-page community-plan-page"><div class="sect"><h2>Mapa dos lotes</h2><button>Voltar</button></div><div id="lot-map-view"></div></section></main></div><div id="modal-root"></div>';
     await showCommunityLotMap(document.querySelector('#lot-map-view'));
    };
    Object.defineProperty(navigator,'share',{value:async d=>{window.shared=d.text;}});
@@ -70,9 +70,9 @@ try{
   const result=await by('.lot-scene canvas').evaluate(c=>{
    const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
    return [c.clientHeight,new Set(new Uint32Array(pixels.buffer)).size,
-    document.documentElement.scrollWidth-innerWidth,c.parentElement.scrollWidth-c.parentElement.clientWidth];
+    document.documentElement.scrollWidth-innerWidth,c.parentElement.scrollWidth-c.parentElement.clientWidth,c.clientWidth];
   });
-  assert.ok(result[0]>=120&&result[1]>12&&result[2]<=2&&result[3]<=2,JSON.stringify(result));
+  assert.ok(result[0]>=120&&result[1]>12&&result[2]<=2&&result[3]<=2&&result[4]>=280,JSON.stringify(result));
  };
  for(const [width,height] of [[320,568],[360,640],[390,844],[430,932],[768,1024],[1366,768]]){
   await page.setViewportSize({width,height});
@@ -86,6 +86,16 @@ try{
   await by('[data-map-find]').fill('4');
   await mode('model');await by('.lot-scene canvas').waitFor();await check();
   assert.equal(await page.evaluate(()=>window.place().view.selected),'4');
+  for(const sky of ['day','dusk','night']){
+   await by('[data-sky]').selectOption(sky);await check();
+   assert.equal(await by('.lot-scene').getAttribute('data-sky-mode'),sky);
+  }
+  await by('[data-sky]').selectOption('auto');
+  const original=await page.evaluate(()=>window.place().view);
+  await by('[data-lake]').click();await check();
+  assert.equal((await page.evaluate(()=>window.place())).view.atLake,true);
+  await by('[data-lake]').click();await check();
+  assert.deepEqual(await page.evaluate(()=>window.place().view),original);
   await mode('walk');await check();
   const start=await page.evaluate(()=>window.place());
   await by('[data-move="1"]').click();await frame();
@@ -93,6 +103,7 @@ try{
   await by('[data-turn="-1"]').click();await frame();
   assert.notEqual((await page.evaluate(()=>window.place())).view.yaw,start.view.yaw);
   await page.evaluate(()=>document.documentElement.dataset.lighting='night');await check();
+  assert.equal(await by('.lot-scene').getAttribute('data-sky-mode'),'night');
   await by('[data-map-find]').fill('Pessoa');await by('[data-lot-pick]').selectOption('6');
   await by('.modal .lot-registration.is-off').waitFor();
   await page.evaluate(()=>window.closePanel());
@@ -107,6 +118,11 @@ try{
   assert.deepEqual(await page.evaluate(()=>window.calls),['pontal_resident_lot_map']);
   assert.equal(await by('.lot-key,.lot-registration,.lot-art,.mh-off,.mh-on').count(),0);
   assert.doesNotMatch(await page.evaluate(()=>window.directoryHTML),/lot-registration/);
+  await mode('model');await by('.lot-scene canvas').waitFor();await check();
+  assert.equal((await page.evaluate(()=>window.place())).view.atLake,true);
+  await by('[data-lake]').click();await check();
+  assert.equal((await page.evaluate(()=>window.place())).view.atLake,false);
+  await mode('flat');
   await by('[data-map-mine]').click();await mode('walk');await by('.lot-scene canvas').waitFor();await check();
   await mode('flat');await by('[data-lot-pick]').selectOption('4');await by('.modal').waitFor();
   assert.equal(await by('.modal .lot-registration').count(),0);

@@ -1604,7 +1604,11 @@ body button.registry-jump span{font-size:1.15em;text-decoration:none}
 .lot-scene{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;background:#153e44;border-radius:12px}
 .lot-scene canvas{width:100%;flex:1 1 auto;min-height:0;height:clamp(320px,56vh,660px);touch-action:none;cursor:grab;display:block}
 .lot-scene canvas:active{cursor:grabbing}
-.lot-tour-info{font:500 13px/1.25 system-ui;position:absolute;top:9px;left:10px;background:#0a2e39e8;color:#fff;padding:6px 10px;border-radius:10px;max-width:calc(100% - 20px);pointer-events:none}
+.lot-tour-info{position:absolute;top:9px;left:10px;right:10px;display:flex;gap:6px;justify-content:space-between;pointer-events:none}
+.lot-scene .lot-tour-info :is(button,select){background:#103d47ed;color:#fff;min-height:44px;max-width:60%;width:auto;font:600 15px/1.2 system-ui;border:1px solid #fbfff88a;border-radius:14px;padding:7px 10px;box-shadow:0 3px 11px #12223226;cursor:pointer;pointer-events:auto}
+.lot-scene .lot-tour-info select{appearance:auto;font-size:16px}
+.lot-tour-hint{max-width:96%;overflow:hidden;text-overflow:ellipsis;position:absolute;bottom:63px;left:50%;transform:translateX(-50%);pointer-events:none;border-radius:16px;background:#0e303ace;color:white;white-space:nowrap;padding:5px 12px;font:500 13px system-ui}
+@media(max-height:640px){.lot-tour-hint{display:none}}
 .lot-tour-tools{display:flex;align-items:stretch;gap:4px;padding:5px;flex:none;background:var(--surface,#fff)}
 .lot-tour-tools button{min-width:44px;padding:5px 4px;background:var(--soft,#edf4f1)}
 @media screen and (max-width:760px),screen and (max-height:540px) and (max-width:1024px){

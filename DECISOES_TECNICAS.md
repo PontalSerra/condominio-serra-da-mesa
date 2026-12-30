@@ -2,9 +2,9 @@
 
 O indicador administrativo usa os vínculos, a confirmação da conta e a existência da ficha disponível para a administração. Aprovação documental, instalação e presença são informações independentes. Ausência de informação não equivale a ausência de cadastro. O total do mapa conta titulares distintos. Pessoas também inclui vínculos familiares. A seleção de lotes com o mesmo titular preserva as diferenças entre casa e terreno e cada parte de um lote subdividido mantém seu número.
 
-A planta gera os símbolos em SVG. A maquete, carregada sob demanda, projeta a geometria em canvas e calcula um trajeto local dentro do polígono da via. Nenhum croqui privado integra os arquivos de distribuição. O acesso de moradores mantém a consulta limitada existente. As rotas externas recebem o ponto usado pelo atendimento do condomínio, sem origem, identificação individual ou leitura de GPS pelo Pontal.
+A planta gera os símbolos em SVG. A maquete, carregada sob demanda, projeta a geometria em canvas e calcula um trajeto local dentro do polígono da via. Nenhum croqui privado integra os arquivos de distribuição. A curva lakeSide define o lado da água. O relevo, os barcos, a extensão do lago e as fachadas são ilustrações. A câmera de passeio fica no caminho calculado. A iluminação automática acompanha o aplicativo, com entardecer nos 45 minutos anteriores ao pôr do sol. A animação respeita a preferência por movimento reduzido. A vista comunitária ignora a situação cadastral. As rotas externas recebem o ponto usado pelo atendimento do condomínio, sem origem, identificação individual ou leitura de GPS pelo Pontal.
 
-Sem migração ou mudança de permissões. Para reverter, restaurar a distribuição completa da versão 0.3.138, inclusive o cache do aplicativo, e conferir o mapa após reabrir.
+Aplicar 20261230060000_maquete_pontal_194.sql antes da distribuição. A função pontal_people.lot_map() devolve também o booleano built, sem mudar permissões ou dados existentes. Para reverter, restaurar a distribuição completa da versão 0.3.138, inclusive o cache do aplicativo, e a definição anterior de pontal_people.lot_map() em 20261221233000_mapa_grupos_titularidade.sql. Conferir a consulta e o mapa após reabrir.
 
 ## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
 

@@ -40,14 +40,14 @@ export function fitSymbol(poly,ratio=1){
  }
  return best;
 }
-export function mapItems(groups,plan,people){
+export function mapItems(groups,plan,people,community=false){
  const byKey=new Map();
  for(const group of groups)for(const key of group.keys||[group.key]){
   const poly=plan.parcels[key];if(!poly)continue;
   const lots=group.lots.filter(l=>String(l.number).replace(/\s*-\s*[a-z]+$/i,'').replace(/^0+(?=\d)/,'')===key);
   const parts=lots.length?lots:[{number:key}];
-  const items=parts.map(lot=>({key,group:group.key,number:String(lot.number),built:lot.built,
-   ...countRegistry(lots.length?people(lot):[])}));
+  const items=parts.map(lot=>({key,group:group.key,number:String(lot.number),built:lot.built,community,
+   ...countRegistry(!community&&lots.length?people(lot):[])}));
   byKey.set(key,items);
  }
  return byKey;

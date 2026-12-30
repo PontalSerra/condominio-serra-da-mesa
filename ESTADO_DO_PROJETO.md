@@ -2,7 +2,9 @@
 
 A administração acompanha os cadastros em Pessoas e no Mapa dos lotes. Casa identifica construção e poste identifica terreno sem casa. O desenho de dia, a iluminação à noite e o texto na ficha representam o cadastro no aplicativo. O mapa comunitário usa a consulta de moradores já existente, sem indicadores administrativos.
 
-No próprio mapa, 3D e Passear exploram uma maquete aproximada da via interna. Como chegar oferece o ponto do condomínio e a rota para visitas. Permanecem para avaliação futura as fotos panorâmicas, a conferência do ponto exato da entrada e qualquer recurso voluntário de presença.
+A vista 3D abre de frente para o lago quando nenhum lote está selecionado. Em Passear, a câmera percorre a via do croqui. A busca leva à frente do lote. A maquete acompanha a luz do aplicativo e permite escolher Dia, Pôr do sol ou Noite. Os moradores com acesso veem as construções e os postes com iluminação uniforme. A migração 20261230060000 acrescenta somente o campo built à consulta do mapa de moradores.
+
+Como chegar oferece o ponto do condomínio e a rota para visitas. Permanecem para avaliação futura as fotos panorâmicas, a conferência do ponto exato da entrada e qualquer recurso voluntário de presença.
 
 ## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
 

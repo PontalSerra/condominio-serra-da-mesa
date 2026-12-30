@@ -1,6 +1,6 @@
 ## 0.3.139 · Melhorias 192, 194 e 195 · Mapa, passeio e acesso ao Pontal
 
-O mapa passa a oferecer planta, maquete, passeio pela via e Como chegar. A administração vê símbolos ajustados ao formato de cada lote, a situação dos coproprietários e uma indicação textual na lista de Pessoas. A busca também encontra o mapa por termos de navegação. As rotas abrem no Waze, Google Maps e Mapas da Apple, com opções de copiar o destino e compartilhar o acesso.
+O mapa passa a oferecer planta, maquete, passeio pela via e Como chegar. Na maquete, as casinhas e os postes acompanham a indicação de construção de cada lote. A partir da via, é possível olhar em volta, aproximar com dois dedos e ver o lago. O seletor de luz permite ver a paisagem durante o dia, ao entardecer e à noite. A administração vê símbolos ajustados ao formato de cada lote, a situação dos coproprietários e uma indicação textual na lista de Pessoas. A busca também encontra o mapa por termos de navegação. As rotas abrem no Waze, Google Maps e Mapas da Apple, com opções de copiar o destino e compartilhar o acesso.
 
 ## 0.3.138 · Melhoria 193 · Devolução da ficha ao morador
 
