@@ -14,6 +14,7 @@ const sections=[
  '\n'+(await fs.readFile('supabase/migrations/20261228110000_encargos_190.sql','utf8')).trim(),
  '\n'+(await fs.readFile('supabase/migrations/20261228140000_encargos_conciliacao_191.sql','utf8')).trim(),
  '\nBEGIN;\n'+(await fs.readFile('supabase/migrations/20261230134500_recebimento_solar_196.sql','utf8')).trim()+'\nCOMMIT;',
+ '\nBEGIN;\n'+(await fs.readFile('supabase/migrations/20261231214000_trilha_navegacao_199.sql','utf8')).trim()+'\nCOMMIT;',
  '\n'+await sql('129_medidores')
 ];
 await fs.writeFile('supabase/INSTALAR_OU_ATUALIZAR.sql',base+sections.join('\n')+'\n');

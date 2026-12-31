@@ -1,3 +1,11 @@
+## 0.3.141 · Melhoria 199 · Trilha GPS e pontos privados de pesca
+
+O GPS usa watchPosition em primeiro plano. Posições com precisão pior que 40 m, leituras antigas ou saltos incompatíveis interrompem o traço. A volta congela a ida e inverte a ordem dos trechos desenhados sem unir lacunas. A grade local não contém batimetria nem calcula rotas. A tela bloqueada pode suspender a coleta. O GPS nunca reinicia sozinho depois de fechar o app.
+
+IndexedDB local por conta e passeio, com pontos gravados em blocos. A consulta do histórico não liga a localização. Somente ao escolher compartilhar é criada uma cópia temporária no servidor. Os lotes enviados contêm apenas data, coordenadas, precisão e número do trecho. As paradas podem ser percebidas no traçado. Os nomes e marcadores de pesca não entram na sincronização. Revogar elimina a cópia e bloqueia o reenvio. Confirmar a volta também a elimina.
+
+A migração 20261231214000_trilha_navegacao_199 usa o dono do plano, a lista já cadastrada de destinatários e o relógio do servidor. Sem acesso administrativo implícito. Prazo máximo de leitura de 24 horas após a previsão e limpeza horária com pg_cron. Aplicar a migração antes da interface. Para recuar, restaurar os arquivos anteriores sem apagar os planos e manter a limpeza das cópias temporárias.
+
 ## 0.3.140 · Melhoria 196 · Recebimento conjunto e saldo credor
 
 A rotina pontal_record_split_payment exige administração autenticada, reutiliza o recebimento existente e registra a parcela solar na mesma transação. Vincula a destinação em payment_adjustments a solar_transactions pelo mesmo identificador. Confere titular, precisão, saldo esperado e repetição. O depósito original permanece íntegro. O cancelamento integral também reverte a parcela solar. Uma devolução anterior exige conferência antes de cancelar. A rotina interna de regularização fica fora do acesso dos clientes.

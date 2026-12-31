@@ -24,6 +24,19 @@ export function navigationForm(contacts,{h,portrait=()=>''}){
  <label class="field">Destino ou direção<input name="destination" minlength="2" maxlength="180" required></label>
  <label class="field">Pessoas a bordo<input name="aboard" type="number" min="1" max="99" value="1" required></label>
  <label class="field">Previsão de volta (hora do Pontal)<input name="expected_at" type="datetime-local" value="${h(expected)}" required></label></div>
+ <fieldset class="gps-choose">
+ <label><input name="gps" type="checkbox"> Gravar trajeto por GPS</label>
+ <p class="mini muted">Opcional. Mantenha o Pontal aberto e a tela acesa. Se bloquear a tela ou trocar de app, pode haver falhas na trilha.</p>
+ <div data-gps-options hidden>
+ <label class="field">Quem pode ver o trajeto?
+ <select name="gpsMode">
+ <option value="private">Somente eu</option>
+ <option value="live">Contatos indicados durante o passeio</option>
+ <option value="late">Contatos indicados só se eu atrasar</option>
+ </select></label>
+ <p class="mini">O histórico e os pontos de pesca ficam neste aparelho. Apagar os dados do app pode removê-los.</p>
+ <p class="mini" data-gps-consent hidden>O trajeto, incluindo as paradas, será enviado ao Pontal desde a saída, mesmo se você escolher “só se eu atrasar”. Os contatos abaixo poderão vê-lo no app no período escolhido, até a confirmação da volta, a revogação ou 24 horas após a previsão. O envio depende de internet. Os nomes e marcadores de pesca ficam privados.</p>
+ </div></fieldset>
  <details class="navigation-contacts"><summary>Quem avisar se eu atrasar</summary>
  <p class="mini muted">Selecione quem combinou acompanhar a sua volta.</p>
  <div class="navigation-contact-list">${contacts.map(p=>`<label><input type="checkbox" name="contact" value="${h(p.id)}"> ${portrait(p)}<span>${h(p.name)}</span></label>`).join('')||'<p class="mini muted">Nenhum outro morador cadastrado.</p>'}</div></details>

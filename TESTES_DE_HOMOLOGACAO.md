@@ -1,3 +1,11 @@
+## 0.3.141 · Melhoria 199 · Trilha GPS e pontos privados de pesca
+
+- Testar uma saída comum sem GPS e outra privada sem destinatários. Conferir a permissão negada, a retomada, a pausa, o bloqueio simulado da tela e as lacunas por sinal ruim.
+- Desligar a internet depois da saída. Guardar um ponto e conferir a volta por trechos em sentido inverso, sem atalhos. O controle “Já voltei” deve informar a pendência até a confirmação do servidor.
+- Reabrir o app, consultar o trajeto e o ponto privado, ligar a posição somente sob comando, alternar contas e excluir os registros. Conferir telas de 320 a 1280 px e iluminação diurna e noturna.
+- Usar contas e posições fictícias para verificar o acesso imediato e por atraso, o relógio do servidor, a revogação, reenvio sem duplicatas, perda de vínculo, validade e limpeza. Testar a recusa de terceiros e de administradores não selecionados.
+- Em campo, com a embarcação parada e em situação controlada, comparar as leituras com uma referência conhecida. Conferir o comportamento no iPhone instalado, interrupções e autonomia. Não usar a trilha como carta náutica.
+
 ## 0.3.140 · Melhoria 196 · Recebimento conjunto e saldo credor
 
 - Conferir o total recebido, os meses e a sobra na prévia com e sem parcela solar. Trocar de titular deve limpar a escolha.

@@ -35,6 +35,7 @@ import {reportFromElement} from './report-pdf.js';
 import {documentBytes,pdfActions,pdfFilename} from './pdf-acoes.js';
 import {mountMemberClosing} from './fechamento-individual.js';
 import {navigationForm,navigationView} from './navegacao.js';
+import {createTrackController} from './trilha.js';
 import {manualForm,collectManualRows,repaintManualTotals,directoryHtml,referralForm} from './operacao-0318.js';
 import {caretakerPhotoUrl,caretakerProfileForm,saveCaretakerProfile} from './caseiro.js';
 import {fundForm,fundOperation} from './caixinhas.js';
@@ -72,7 +73,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.140';
+const VERSION='0.3.141';
 let receiptOwnerFilter='',showReceiptReversals=false,receiptPaidMonth='',receiptBillMonth='';
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -102,6 +103,16 @@ const toInputNum=v=>v===null||v===undefined?'':v;
 const csvLine=arr=>arr.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';');
 const periodColumns=['energy_rate','general_prev','general_curr','general_invoice','pump_prev','pump_curr','pump_invoice','water_divisor','caretaker','solar_per_lot','caretaker_energy_prev','caretaker_energy_curr','caretaker_water_prev','caretaker_water_curr'];
 let sb=null,role='admin',active='dashboard',periodId='',currentOwnerId=null,remoteUser=null,store={},modalOpen=false;
+let trackSessionClosed=false;
+const trackAccount=()=>trackSessionClosed||registrationGate||collectorScreen||workingProfile==='family'?null:DEMO?'demo-local':remoteUser?.id||null;
+let navigationRead=0;
+const track=createTrackController({rpc:navigationRpc,account:trackAccount,h,notify:message,reload:loadNavigation,
+ returnPlan:async id=>{
+  if(!DEMO)return navigationRpc('return',{p_id:id});
+  const plan=store.navigationPlans?.find(p=>p.id===id);
+  if(plan)plan.returned_at=new Date().toISOString();
+  saveDemo();
+ }});
 const appUsage=createUsageTracker(()=>sb,()=>!DEMO&&role==='owner'&&!collectorScreen&&currentOwnerId?remoteUser?.id:null);
 
 let release0316=false, profileEditRequests=[], rondaPermissions=null, preparedRonda=null, collectorScreen=false, residentAfterRonda=false;
@@ -293,9 +304,9 @@ async function load(onEntry){
   if(preparedRonda){collectorScreen=true;hasOwnArea=false;return true;}
  }
  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
- if(!session){registrationGate=null;approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideReturn=false;workingProfile=null;clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(signupCallback||await returningToSignup())resumeLogin();else if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
- if(remoteUser?.id!==session.user.id){approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideStep=0;guideReturn=false;workingProfile=null;individualMode=false;periodId='';archivePeriodId=null;}
- remoteUser=session.user;
+ if(!session){track.reset();registrationGate=null;approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideReturn=false;workingProfile=null;clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(signupCallback||await returningToSignup())resumeLogin();else if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
+ if(remoteUser?.id!==session.user.id){track.reset();approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideStep=0;guideReturn=false;workingProfile=null;individualMode=false;periodId='';archivePeriodId=null;}
+ remoteUser=session.user;trackSessionClosed=false;
  // Uma vez por entrada autenticada, antes dos caminhos específicos de cada perfil.
  onEntry?.();
  if(navigator.onLine){
@@ -654,6 +665,7 @@ async function openPendingRegistration(){
 }
 function alertPanel(editId){return openAlerts({sb,h,today:todayISO(),fmtDate,showModal,technical:technicalArea,editId});}
 function render(initialQuery=null){
+ if(!trackAccount()||profileRequired||identityRequired||ranchRequired)track.reset();
  if(registrationGate){
   if(registrationGate.fields){
    const user=remoteUser.id,gate=registrationGate;
@@ -748,6 +760,8 @@ function render(initialQuery=null){
  if(active==='leituras'&&$('#readings-form'))showReadingTotals($('#readings-form'));
  if(active==='diretorio'&&technicalArea()){const directory=$('pontal-resident-directory details');if(directory)directory.open=true;}
  if(active==='profissionais')loadDirectory().catch(fail);
+ if(active!=='barco'&&trackAccount())$('#app').insertAdjacentHTML('afterbegin','<button type="button" id="gps-indicator" class="btn primary" data-action="nav" data-id="barco" hidden></button>');
+ track.render();
  if(['barco','inicio','dashboard'].includes(active))loadNavigation().catch(console.error);
  const mobileNav=$('.nav.mobile'),selected=mobileNav?.querySelector('.active');if(selected&&matchMedia('(max-width:760px)').matches)mobileNav.scrollLeft=selected.offsetLeft-(mobileNav.clientWidth-selected.offsetWidth)/2;
  const sideNav=$('.sidebar>.nav'),sideSelected=sideNav?.querySelector('.active');
@@ -1713,7 +1727,7 @@ function servicePage(){
   case 'despesaspagas':return DEMO?'<p class="card">Consulta disponível na conta online.</p>':'<div id="paid-history"></div>';
   case 'vida':return serviceGrid(life);
   case 'mapalotes':return '<section class="card plan-page community-plan-page"><div class="sect"><h2>Mapa dos lotes</h2><button type="button" data-pontal-back class="btn outline">Voltar</button></div><div id="lot-map-view"></div></section>';
-  case 'barco':return '<div id="navigation-plans"></div>';
+  case 'barco':return '<div id="navigation-plans"></div><div id="gps-panel"></div>';
   case 'profissionais':return '<div id="professional-directory"></div>';
   case 'documentos':return communityView(store.community_items,adminAllowed(),{h,fmtDate});
   case 'guardados':return '<div class="note vault-note">Só você, na administração técnica, pode abrir estas ferramentas. Consultar uma delas não libera o acesso para outros perfis.</div>'+serviceGrid(reserve);
@@ -3666,9 +3680,8 @@ async function clickHandler(e){const el=e.target.closest('[data-action]');if(!el
  }
  if(action==='navigation-return'){
   if(!confirm('Confirmar que você já voltou do passeio de barco?'))return;
-  if(DEMO){const plan=store.navigationPlans?.find(p=>p.id===id);if(plan)plan.returned_at=new Date().toISOString();saveDemo();}
-  else await navigationRpc('return',{p_id:id});
-  await loadNavigation();message('Volta confirmada.');return;
+  if(!trackAccount()){await navigationRpc('return',{p_id:id});await loadNavigation();message('Volta confirmada.');return;}
+  await track.init();await track.finish(id);return;
  }
  if(action==='manual-billing'){showManualBilling();return;}
  if(action==='manual-reset'){if(confirm('Voltar ao cálculo automático e retirar a planilha manual salva?'))await resetManualBilling();return;}
@@ -3709,7 +3722,7 @@ case 'copy':await copyText(el.dataset.text);break;case 'whatsapp':{
  }
 }
 function authLayout(content,guided=false){$('#app').innerHTML=`<div class="login"><div class="login-art"><div class="login-brand">PONTAL DA SERRA</div><img class="login-lake" src="assets/identidade/pontal-lago.webp" alt="Símbolo do Tucunaré sobre o lago da Serra da Mesa" width="360" height="360"><div><h1>Seu condomínio, em dia.</h1><p>Água, energia, faturas e avisos. Cada responsável consulta seus próprios dados.</p></div><small>Serra da Mesa · Niquelândia / Goiás</small></div><div class="login-form"><div class="login-box"><div class="auth-brand">${documentMark}</div><p class="login-community-address">${h(PONTAL_ADDRESS)}</p>${content}${guided?'':'<p><a href="instalar.html" target="_blank" rel="noopener">Como instalar e criar meu acesso</a></p>'}</div></div></div>`;}
-function renderLogin(error='',email=''){authLayout(`<div class="eyebrow">Acesso reservado</div><h2>Entre na sua conta</h2><p class="muted">Use seu e-mail e sua senha.</p>${error?`<div class="note alert">${h(error)}</div>`:''}<form id="login-form"><div class="field"><label for="login-email">E-mail</label><input id="login-email" type="email" name="email" value="${h(email)}" required autocomplete="username"></div><div class="field"><label for="login-password">Senha</label><input id="login-password" type="password" name="password" required autocomplete="current-password"></div><button class="btn primary" type="submit">Entrar</button></form><p><a href="recuperar-acesso.html">Esqueci minha senha</a></p>${supportsPasskeys()?'<p><button class="btn outline" data-action="passkeylogin">Entrar com digital, Face ID ou PIN</button><small>Se já ativado neste aparelho.</small></p>':''}<p><button class="btn light" data-action="signupview">Primeiro acesso — criar minha conta</button></p><p><button class="btn light" data-action="rondasignup">Sou responsável pelas leituras</button></p>`);}
+function renderLogin(error='',email=''){track.reset();authLayout(`<div class="eyebrow">Acesso reservado</div><h2>Entre na sua conta</h2><p class="muted">Use seu e-mail e sua senha.</p>${error?`<div class="note alert">${h(error)}</div>`:''}<form id="login-form"><div class="field"><label for="login-email">E-mail</label><input id="login-email" type="email" name="email" value="${h(email)}" required autocomplete="username"></div><div class="field"><label for="login-password">Senha</label><input id="login-password" type="password" name="password" required autocomplete="current-password"></div><button class="btn primary" type="submit">Entrar</button></form><p><a href="recuperar-acesso.html">Esqueci minha senha</a></p>${supportsPasskeys()?'<p><button class="btn outline" data-action="passkeylogin">Entrar com digital, Face ID ou PIN</button><small>Se já ativado neste aparelho.</small></p>':''}<p><button class="btn light" data-action="signupview">Primeiro acesso — criar minha conta</button></p><p><button class="btn light" data-action="rondasignup">Sou responsável pelas leituras</button></p>`);}
 function guidePage(html){
  authLayout(`<div class="guided-entry">${html}</div>`,true);
  window.scrollTo(0,0);
@@ -4431,7 +4444,7 @@ async function openCommunityDocument(id){const c=store.community_items.find(c=>c
  if(!current()||!store.community_items.some(item=>item.id===id&&item.document_path===c.document_path&&(adminAllowed()||item.published)))return;
  if(error)throw Error('Não foi possível abrir o documento.');showModal('Abrir documento',`<p>${h(c.document_name)}</p><a class="btn primary" href="${h(data.signedUrl)}" target="_blank" rel="noopener noreferrer">Abrir / baixar documento</a><p class="mini muted">O link é temporário. Se expirar, abra novamente o documento pelo aplicativo.</p>`);}
 async function signOutCurrent(){
- stopActiveCamera();
+ track.reset();stopActiveCamera();
  if(!sb)return;
  invitedHere=false;if(!registrationGate)await appUsage.logout();
  peopleDirectory=null;workingProfile=null;receiptOwnerFilter='';receiptPaidMonth='';receiptBillMonth='';showReceiptReversals=false;invoiceMailSession=null;invoiceMailPlan=null;recentInvoiceMail.clear();revisionPeriods=[];referralsEnabled=false;rememberedPersonalOwner=null;if(remoteUser)await forgetRonda(remoteUser.id).catch(()=>{});const result=await sb.auth.signOut({scope:'local'});if(result.error)throw Error(result.error.message);registrationGate=null;clearSignup();window.dispatchEvent(new Event('pontal-signout'));residentAfterRonda=false;rondaPermissions=null;collectorScreen=false;remoteUser=null;currentOwnerId=null;accessOverview=[];accessLoadedAt='';myProfile={};ownerships=[];memberCard=null;memberCardError='';portraitUrls.clear();portraitUrlExpirations.clear();portraitProfiles=[];profileRequired=false;collectiveReports=[];openedReport=null;reportLoadError='';store={};governance={};councilReviews=[];individualMode=false;accountIsAdmin=false;hasOwnArea=false;hideModal();renderLogin();
@@ -4542,10 +4555,21 @@ watchEdits();
 installNavigation({back:goBack,signOut:signOutCurrent,signedIn:()=>!!remoteUser,confirmLeave:allowLeave});
 async function boot(){try{
  if(!DEMO){const mod=await import('./vendor/supabase.js');sb=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}})}
+ if(!DEMO)sb.auth.onAuthStateChange?.((event,session)=>{
+  if(event==='SIGNED_OUT'||remoteUser&&session?.user?.id!==remoteUser.id){trackSessionClosed=true;track.reset();}
+ });
  const directLink=location.hash&&!signupCallback&&location.hash!=='#ronda';
  const ok=await (directLink?load():loadWithEntry());if(ok!==false){
   render();if(!registrationGate&&location.hash==='#ronda'&&!collectorScreen&&!profileRequired&&rondaPermissions?.manager)await showRonda();else invitePhone();}document.addEventListener('click',clickHandler);document.addEventListener('submit',e=>{if(e.target.id==='login-form'){login(e);return}if(e.target.id==='signup-form'){signup(e);return}if(e.target.id==='ronda-signup-form'){signupCollector(e);return}if(e.target.id==='redeem-invite-form'){e.preventDefault();redeemInvite(e.target).catch(fail);return}submitForm(e)});
  document.addEventListener('change',e=>{
+  if(e.target.form?.id==='navigation-depart-form'){
+   const f=e.target.form,enabled=f.elements.gps.checked;
+   if(!enabled)f.elements.gpsMode.value='private';
+   const sharing=enabled&&f.elements.gpsMode.value!=='private';
+   f.querySelector('[data-gps-options]').hidden=!enabled;
+   f.querySelector('[data-gps-consent]').hidden=!sharing;
+   if(sharing)f.querySelector('.navigation-contacts').open=true;
+  }
   if(e.target.matches?.('[data-pay-on],[name=assist-id]'))updateDatedBill(e.target);
  if(e.target.form?.id==='readings-form'&&e.target.name==='due_date'){
   const date=draftDueDate(activePeriod(),e.target.value);
@@ -4597,7 +4621,7 @@ async function boot(){try{
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!modalOpen)loadNavigation().catch(()=>{});});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&['cadastros','ajustes'].includes(active)&&!modalOpen)reloadAccessData(false).catch(()=>{});});
  watchTucunareReturn(()=>{
-  if(!phoneStandalone()||!remoteUser||location.hash||registrationGate||modalOpen||dirtyForm()||
+  if(track.busy||!phoneStandalone()||!remoteUser||location.hash||registrationGate||modalOpen||dirtyForm()||
      document.querySelector('dialog[open],.ronda-camera-host,form[data-saving],#member-card-viewer'))return;
   void playEntry();
  });
@@ -5345,33 +5369,53 @@ async function readNavigation(contacts=false){
 async function loadNavigation(){
  if(registrationGate)return;
  const plans=$('#navigation-plans'),alert=$('#navigation-alert');
- if((!plans&&!alert))return;
+ if(!plans&&!alert&&!track.activeId)return;
+ const seq=++navigationRead,owner=trackAccount();
+ if(owner){await track.init();track.render();}
  try{
   const result=await readNavigation();
+  if(seq!==navigationRead||owner!==trackAccount())return;
+  if(owner){
+   await track.reconcile(result.plans);
+   if(plans?.isConnected)void track.readShared();
+  }
   if(plans?.isConnected){
    await loadPortraitUrls(result.plans.flatMap(p=>[p.photo_path,...(p.recipients||[]).map(u=>u.photo_path)]));
-   if(!plans.isConnected)return;
+   if(!plans.isConnected||seq!==navigationRead||owner!==trackAccount())return;
    const markup=navigationView(result,{h,demo:DEMO,portrait:p=>personPortrait(p,true)});
    if(plans.navigationMarkup!==markup){plans.innerHTML=markup;plans.navigationMarkup=markup;}
   }
   if(alert?.isConnected){
    const mine=result.plans.find(p=>p.mine&&!p.returned_at);
    alert.innerHTML=mine?`<div class="card"><b>Saída de barco</b><p>Volta prevista · ${h(adminTime(mine.expected_at))}</p><button class="btn primary" data-action="navigation-return" data-id="${h(mine.id)}">Já voltei</button></div>`:'';
+   if(mine&&track.activeId===mine.id&&!track.busy)alert.innerHTML+='<button class="btn outline" data-action="nav" data-id="barco">Abrir minha trilha</button>';
    if(result.plans.some(p=>p.late&&!p.mine))alert.innerHTML+='<div class="note alert"><strong>Há uma volta de barco sem confirmação.</strong> <button class="btn sm outline" data-action="nav" data-id="barco">Ver plano</button></div>';
   }
 
  }catch(error){
-  if(plans?.isConnected)plans.textContent='Plano de navegação indisponível nesta consulta.';
+  if(plans?.isConnected&&!plans.navigationMarkup){
+   plans.innerHTML='<section class="card"><p>Sem acesso ao plano neste momento.</p>'+(track.activeId?`<button class="btn primary" data-action="navigation-return" data-id="${h(track.activeId)}">Já voltei</button>`:'')+'</section>';
+  }
   throw error;
  }
 }
 async function saveNavigation(form){
  const d=getForm(form),expected=d.expected_at+'-03:00',contacts=new FormData(form).getAll('contact');
  if(!Number.isFinite(Date.parse(expected))||Date.parse(expected)<=Date.now())throw Error('Confira a previsão de volta.');
+ const gps=form.elements.gps.checked,mode=gps?d.gpsMode:'private',owner=trackAccount();
+ if(gps&&!owner)throw Error('Use seu próprio perfil para gravar a trilha.');
+ if(mode!=='private'&&!contacts.length){form.querySelector('.navigation-contacts').open=true;throw Error('Escolha quem avisar ou selecione “Somente eu”.');}
+ let id;
+ if(gps)await track.init();
  if(DEMO){
   if((store.navigationPlans||[]).some(p=>p.mine&&!p.returned_at))throw Error('Confirme a volta anterior.');
-  (store.navigationPlans||=[]).unshift({id:uuid(),mine:true,vessel:d.vessel.trim(),destination:d.destination.trim(),aboard:Number(d.aboard),departed_at:new Date().toISOString(),expected_at:expected});
+  id=uuid();
+  (store.navigationPlans||=[]).unshift({id,mine:true,vessel:d.vessel.trim(),destination:d.destination.trim(),aboard:Number(d.aboard),departed_at:new Date().toISOString(),expected_at:expected});
   saveDemo();
- }else await navigationRpc('depart',{p_vessel:d.vessel,p_destination:d.destination,p_aboard:Number(d.aboard),p_expected_at:expected,p_contacts:contacts});
- hideModal();await loadNavigation();message('Saída registrada.');
+ }else id=await navigationRpc('depart',{p_vessel:d.vessel,p_destination:d.destination,p_aboard:Number(d.aboard),p_expected_at:expected,p_contacts:contacts});
+ navigationRead++;
+ hideModal();
+ if(gps&&owner===trackAccount())await track.start({id,destination:d.destination,expected_at:expected},mode);
+ message('Saída registrada.');
+ await loadNavigation().catch(()=>message('Saída registrada. Aguarde a atualização do plano.'));
 }
