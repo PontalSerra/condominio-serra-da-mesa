@@ -1,3 +1,11 @@
+## 0.3.141 · Melhoria 199 · Trilha GPS e pontos privados de pesca
+
+Vida no Pontal → Navegação de barco → Registrar saída. A opção “Gravar trajeto por GPS” começa desligada. “Somente eu” permite gravar sem indicar contatos. “Marcar ponto de pesca” guarda o nome e o local. “Voltar pela trilha” mostra o caminho de ida ao contrário. “Já voltei” encerra o passeio.
+
+No caderno de pesca, abra “Meus trajetos” ou “Meus pontos de pesca” e use “Ver ponto e caminho”. Ative “Ver minha posição” se quiser se localizar em uma nova visita. O histórico é privado na conta e na instalação usada. Limpar os dados do aparelho pode apagá-lo. O plano de saída exige internet. A gravação local pode continuar sem rede com o app aberto. Confira a confirmação de volta depois de reconectar.
+
+O compartilhamento opcional é consultado na mesma tela pelos contatos selecionados. A gravação em campo no lago e a precisão do aparelho continuam sujeitas a validação prática.
+
 ## 0.3.140 · Melhoria 196 · Recebimento conjunto e saldo credor
 
 Em Caixa → Recebimentos → Registrar recebimento, informe o total do depósito e confira as faturas. Se houver saldo da cota, a opção “Incluir energia solar” permite quitar a cota ou informar uma parcela. A previsão separa as faturas, o investimento e o crédito. Em Recebimentos, o botão “Recibo e anexo” abre o comprovante unificado. Pagamentos exclusivos de energia solar continuam em Caixa → Controles → Energia solar.

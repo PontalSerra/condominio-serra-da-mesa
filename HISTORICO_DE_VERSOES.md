@@ -1,3 +1,7 @@
+## 0.3.141 · Melhoria 199 · Trilha GPS e pontos privados de pesca
+
+O Plano de Navegação ganhou uma trilha opcional para a volta e um caderno de pesca no aparelho. É possível salvar o passeio sem compartilhá-lo, marcar locais com nome, consultar o caminho até o ponto em outro dia e excluir os registros. Quem optar por compartilhar escolhe os contatos do plano e quando eles terão acesso. A última posição vem acompanhada de horário e precisão.
+
 ## 0.3.140 · Melhoria 196 · Recebimento conjunto e saldo credor
 
 Um depósito pode cobrir cobranças ordinárias e parte ou todo o saldo de energia solar. O recibo único reúne o valor recebido, as competências, a cota, os abatimentos e o crédito remanescente. A identificação do crédito fica disponível também nas consultas com filtros e nas exportações financeiras.

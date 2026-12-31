@@ -343,3 +343,4 @@ try{
  console.log('188 · Agendamento, reinício, período em Brasília, seis larguras, três tamanhos e histórico OK');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 execFileSync(process.execPath,[fileURLToPath(new URL('../tests/vida-pontal-browser.cjs',import.meta.url))],{stdio:'inherit',timeout:120000});
+await import('./test-trilha-browser.mjs');
