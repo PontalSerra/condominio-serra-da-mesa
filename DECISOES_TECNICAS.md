@@ -1,3 +1,7 @@
+## Portal 1.2.2 · Melhoria 200 · Navegação no celular · 01/01/2027
+
+O portal carrega dois blocos independentes no próprio HTML. Um inicia as condições do dia e o outro ativa os controles públicos. Os dois usam hashes exatos na política de conteúdo. A área dos moradores carrega a configuração e o cliente de autenticação sob demanda, com a mesma origem do serviço do portal. O limite de dez segundos para leitura inclui a sessão e a resposta completa do Livro de visitas. Operações de escrita não são repetidas automaticamente.
+
 ## Portal 1.2.1 · Condições do dia · 01/01/2027
 
 O painel público usa o mesmo cálculo solar e as mesmas rotinas do guia, compilados com a página. A política de conteúdo autoriza o trecho exato por hash. A consulta de hoje usa apenas o serviço público, sem credenciais. Leituras em memória são sinalizadas como pendentes se uma atualização falhar. A notificação de nova leitura de chuva ocorre somente após a confirmação do envio autenticado. Ver PORTAL.md para recompilar e verificar.

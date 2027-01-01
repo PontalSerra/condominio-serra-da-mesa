@@ -1,8 +1,15 @@
-# Portal Pontal da Serra 1.2.1
+# Portal Pontal da Serra 1.2.2
 
 1º de janeiro de 2027
 
 [Visitar o portal](https://pontalserra.github.io/condominio-serra-da-mesa/portal/) · [Espaço dos moradores](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#moradores) · [Aplicativo](https://pontalserra.github.io/condominio-serra-da-mesa/)
+
+## Navegação no celular · 1.2.2 · 01/01/2027
+
+**Melhoria 200**. A página já contém o código necessário para o menu, as seis fotos, o passeio em cenário fictício, as fichas do Cerrado e o Livro de visitas. Somente o Espaço dos moradores solicita os scripts de autenticação. As fotos e os dados remotos ainda precisam de conexão. Se o Livro de visitas ficar sem resposta por dez segundos, use **Tentar novamente**. Os envios continuam sujeitos à revisão.
+
+- Após editar os módulos do portal ou o motor do passeio, execute `node qa-portal/embutir-hoje.cjs` com esbuild 0.25.8. A rotina atualiza os dois blocos e os respectivos hashes de segurança. Confira com `node qa-portal/embutir-hoje.cjs --verificar` e rode os testes abaixo. Publique as fontes e o HTML juntos.
+- Em um navegador com a página anterior em memória, abra [a versão 1.2.2](https://pontalserra.github.io/condominio-serra-da-mesa/portal/?v=1.2.2). Para desfazer esta mudança, reverta apenas o commit da 1.2.2. A base anterior é caa202810411d32447e5e93acae2bb7ee43f1edb.
 
 ## Condições do dia · 1.2.1 · 01/01/2027
 

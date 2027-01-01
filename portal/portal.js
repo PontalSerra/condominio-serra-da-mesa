@@ -2,8 +2,8 @@ import {data,hora} from './dados.js?v=1.1.0';
 import {iniciarFichas} from './guia.js?v=1.1.0';
 import {prepararMidia} from './midia.js?v=1.1.0';
 const $=q=>document.querySelector(q);
-const config=window.PONTAL_CONFIG;
-const server=(config?.supabaseUrl||$('#hoje').dataset.origem)+'/functions/v1/portal-pontal?acao=';
+const origem=$('#hoje').dataset.origem;
+const server=origem+'/functions/v1/portal-pontal?acao=';
 const url='https://pontalserra.github.io/condominio-serra-da-mesa/portal/';
 const ilustracoes=[
  ['Amanhecer no lago','Névoa entre as serras e reflexo dourado do sol na água','O lago de Serra da Mesa recebe, entre outras, as águas dos rios Tocantins, das Almas e Maranhão. Na ilustração, o sol mal passou da serra e a névoa ainda cobre a margem.'],
@@ -80,31 +80,51 @@ $('#passear').onclick=async()=>{
  }catch{scene.textContent='Não foi possível abrir o passeio. Feche e tente novamente.'}
 };
 $('#passeio').onclose=()=>cam?.pause();
-let authClient;
+// Apenas a área reservada depende dos dois arquivos do aplicativo.
+let cliente;
+async function conectar(){
+ const [{createClient}]=await Promise.all([import('../vendor/supabase.js'),import('../config.js')]);
+ const config=window.PONTAL_CONFIG;
+ if(config?.supabaseUrl!==origem||!config.supabaseAnonKey)throw Error('Configuração indisponível.');
+ const client=createClient(origem,config.supabaseAnonKey,{auth:{detectSessionInUrl:false,autoRefreshToken:false}});
+ client.auth.onAuthStateChange(ev=>{
+  if(['SIGNED_OUT','USER_DELETED'].includes(ev)&&$('#privado').open)$('#privado').close();
+ });
+ return client;
+}
 async function token(){
- if(!config?.supabaseUrl||!config.supabaseAnonKey)throw Error('A conexão com o aplicativo não foi iniciada. Abra o portal novamente.');
- if(!authClient){
-  const {createClient}=await import('../vendor/supabase.js');
-  authClient=createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{detectSessionInUrl:false,autoRefreshToken:false}});
-  authClient.auth.onAuthStateChange(ev=>{
-   if(['SIGNED_OUT','USER_DELETED'].includes(ev)&&$('#privado').open)$('#privado').close();
-  });
- }
- const {data:{session},error}=await authClient.auth.getSession();
+ if(!cliente)cliente=conectar().catch(()=>{
+  cliente=undefined;
+  throw Error('Não foi possível abrir a área dos moradores. Confira a conexão e reabra a página.');
+ });
+ const {data:{session},error}=await (await cliente).auth.getSession();
  if(error||!session?.access_token)throw Object.assign(Error('Entre no aplicativo e depois volte a esta página.'),{status:401});
  return session.access_token;
 }
 async function api(name,body,priv=false){
- const headers={};
- if(priv)headers.Authorization='Bearer '+await token();
  const isForm=body instanceof FormData;
- if(body&&!isForm)headers['Content-Type']='application/json';
- let r;
- try{r=await fetch(server+name,{headers,method:body?'POST':'GET',body:body&&!isForm?JSON.stringify(body):body,cache:'no-store',signal:AbortSignal.timeout(isForm?90000:37000)})}
- catch{throw Error('Não foi possível confirmar a operação. Confira a conexão e tente novamente.')}
- const result=await r.json().catch(()=>({erro:'Serviço indisponível.'}));
- if(!r.ok)throw Object.assign(Error(result.erro||'Não foi possível concluir. Tente novamente.'),{status:r.status});
- return result;
+ const controle=new AbortController();
+ const falha=body?'Não foi possível confirmar a operação. Confira a conexão antes de repetir.':'Não foi possível carregar os dados. Confira a conexão e tente novamente.';
+ const executar=async()=>{
+  const headers={};
+  if(priv)headers.Authorization='Bearer '+await token();
+  if(controle.signal.aborted)throw Error(falha);
+  if(body&&!isForm)headers['Content-Type']='application/json';
+  let r,result;
+  try{
+   r=await fetch(server+name,{headers,method:body?'POST':'GET',body:body&&!isForm?JSON.stringify(body):body,cache:'no-store',signal:controle.signal});
+   result=await r.json();
+  }catch{throw Error(falha)}
+  if(!r.ok)throw Object.assign(Error(result?.erro||falha),{status:r.status});
+  if(!result||result.erro||(!body&&!Array.isArray(result.itens)))throw Error(falha);
+  return result;
+ };
+ // O prazo cobre a obtenção da sessão e a leitura completa da resposta.
+ let timer;
+ const limite=new Promise((_,reject)=>{
+  timer=setTimeout(()=>{controle.abort();reject(Error(falha))},isForm?90000:body?37000:10000);
+ });
+ try{return await Promise.race([executar(),limite])}finally{clearTimeout(timer)}
 }
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&$('#privado').open&&!$('#redigir').open&&!$('#painel form'))privateArea();

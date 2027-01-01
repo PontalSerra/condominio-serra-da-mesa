@@ -17,7 +17,7 @@ async function teste(){
  p.setDefaultTimeout(5000);
  const erros=[],bloqueados=new Set();
  p.on('pageerror',e=>erros.push(e.message));
- let modo='ok',chamadas=0;
+ let modo='ok',chamadas=0,livro='ok';
  await p.clock.setFixedTime(new Date('2027-01-01T14:17:00Z'));
  await p.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
@@ -32,7 +32,13 @@ async function teste(){
    if(modo==='invalido')return route.fulfill({json:{tempo:{valor:{horas:'erro'}}}});
    return route.fulfill({json:dados});
   }
+  if(u.pathname==='/functions/v1/portal-pontal'&&u.searchParams.get('acao')==='livro'){
+   assert.equal(req.method(),'GET');assert.ok(!req.headers().authorization);
+   if(livro==='lento')return;
+   return route.fulfill({json:livro==='ok'?{itens:[]}:{erro:'Resposta inválida'}});
+  }
   if(u.pathname.endsWith('.js'))bloqueados.add(u.pathname);
+  if(/^\/portal\/img\/[\w-]+\.webp$/.test(u.pathname))return route.fulfill({path:u.pathname.slice(1)});
   if(/^\/portal\/(portal|guia)\.css$/.test(u.pathname)||u.pathname==='/assets/fonts/manrope-latin.woff2')return route.fulfill({path:u.pathname.slice(1)});
   return route.abort();
  });
@@ -49,7 +55,23 @@ async function teste(){
  };
  await ir();await previsao();
  assert.equal(chamadas,1);
- assert.ok(bloqueados.has('/config.js')&&bloqueados.has('/portal/portal.js'));
+ // Nenhum script externo é necessário para usar o site público, nem no passeio.
+ await p.tap('#abre-menu');assert.equal(await p.getAttribute('#abre-menu','aria-expanded'),'true');
+ await p.tap('#menu a[href="#paisagens"]');assert.equal(await p.getAttribute('#abre-menu','aria-expanded'),'false');
+ await p.tap('.capa [data-dir="1"]');assert.equal(await p.innerText('#contador'),'02 / 06');
+ await p.tap('[data-paisagem]');await p.tap('#foto [data-dir="1"]');
+ assert.equal(await p.innerText('#legenda'),'Serra azul');await p.tap('#foto .sair');
+ await p.tap('#passear');await p.locator('#cenario canvas').waitFor();await p.tap('#passeio .sair');
+ await p.tap('[data-especie="0"]');await p.tap('#registrar');
+ await p.locator('#redigir[open]').waitFor();await p.tap('#redigir .sair');
+ await p.locator('#publico .vazio').waitFor();assert.equal(bloqueados.size,0);
+ await p.tap('footer .moradores');await p.locator('#painel a').waitFor();
+ assert.ok(bloqueados.has('/config.js')&&bloqueados.has('/vendor/supabase.js'));
+ await p.tap('#privado .sair');await p.tap('.capa [data-dir="-1"]');
+ assert.equal(await p.innerText('#contador'),'01 / 06');
+ const repetir=p.getByRole('button',{name:'Tentar novamente',exact:true}).and(p.locator('#publico button'));
+ livro='invalido';await p.tap('#publico [data-filter="visita"]');await repetir.waitFor();
+ livro='ok';await repetir.click();await p.locator('#publico .vazio').waitFor();
  async function medir(estado){
   for(const width of [320,360,390,430,768,1024,1390]){
    await p.setViewportSize({width,height:932});
@@ -76,11 +98,13 @@ async function teste(){
  assert.equal(await p.innerText('#hora-sol'),'18:44');assert.match(await p.innerText('#janela'),/indisponível/);
  await medir('falha');
  modo='uma-falha';const antes=chamadas;await ir();await previsao();assert.equal(chamadas-antes,2);
- modo='lento';await ir();assert.equal(await p.innerText('#hora-sol'),'18:44');
+ modo='lento';livro='lento';await ir();assert.equal(await p.innerText('#hora-sol'),'18:44');
+ await p.tap('.capa [data-dir="1"]');assert.equal(await p.innerText('#contador'),'02 / 06');
  await p.locator('#repetir-horas').waitFor({timeout:11000});
  assert.doesNotMatch(await p.innerText('#pesca'),/Consultando|Calculando/);
  assert.doesNotMatch(await p.innerText('#hoje'),/Consultando|Calculando/);
  modo='ok';await p.click('#repetir-horas');await previsao();
+ await repetir.waitFor();livro='ok';await repetir.click();await p.locator('#publico .vazio').waitFor();
  assert.deepEqual(erros,[]);
  console.log(engine.name(),b.version(),'· scripts ausentes, leituras, falha, espera limitada, retomada e 42 combinações de tela passaram.');
  }finally{await b.close()}
