@@ -1,3 +1,7 @@
+## Portal 1.2.2 · Melhoria 200 · Navegação no celular · 01/01/2027
+
+A versão 1.2.2 estende a recuperação da 1.2.1 a toda a navegação pública. O Livro de visitas oferece nova tentativa se a consulta demorar ou falhar. O endereço continua o mesmo. Não houve mudança nas permissões ou nas tabelas.
+
 ## Portal 1.2.1 · Condições do dia · 01/01/2027
 
 O portal público recebeu a galeria de seis paisagens na versão 1.2.0. A correção 1.2.1 separa o carregamento das condições do dia dos demais arquivos. Mantém o endereço, a galeria, a área privada e os dados existentes.

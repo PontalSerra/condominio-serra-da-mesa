@@ -1,3 +1,7 @@
+## Portal 1.2.2 · Melhoria 200 · Navegação no celular · 01/01/2027
+
+Em WebKit, bloquear o módulo de mídia, de temas ou de navegação na 1.2.1 impediu o uso do menu e da galeria. Na 1.2.2, os 16 testes de lógica e a integração em WebKit 26.5 e Chromium 133 passaram. Com scripts externos bloqueados, verificamos o menu por toque, a troca de foto, a ampliação, o passeio, as fichas, o formulário e a recuperação da consulta do livro. O painel foi exercitado em sete larguras e três tamanhos de texto, com sucesso e falha de rede. Visitante, morador e conta técnica usaram registros fictícios. A página candidata também consultou as leituras e o livro públicos e confirmou as seis fotos com dados reais. A falha exata no aparelho de origem não pôde ser inspecionada.
+
 ## Portal 1.2.1 · Condições do dia · 01/01/2027
 
 A 1.2.0 manteve os campos iniciais com a configuração, o módulo de mídia ou o script principal bloqueados separadamente em WebKit. A falha específica do telefone permanece desconhecida. Na 1.2.1 passaram 16 testes de lógica e as verificações em WebKit 26.5 e Chromium 147. Os ensaios isolados cobriram scripts ausentes, navegação hoje e amanhã, falha de rede, dados inválidos, timeout, nova tentativa e recuperação manual, com sete larguras e três tamanhos de texto em sucesso e falha. Os fluxos de visitante, morador e conta técnica usaram dados fictícios. Pendente a validação no aparelho físico.

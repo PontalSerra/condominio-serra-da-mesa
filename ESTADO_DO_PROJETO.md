@@ -1,3 +1,7 @@
+## Portal 1.2.2 · Melhoria 200 · Navegação no celular · 01/01/2027
+
+O menu, a galeria, o passeio 3D, as fichas e o formulário de lembranças abrem mesmo quando falha a transferência de scripts externos. Para conferir a versão, procure a meta pontal-versao em portal/index.html. O aplicativo segue na versão 0.3.141. A validação no iPhone físico ainda está pendente.
+
 ## Portal 1.2.1 · Condições do dia · 01/01/2027
 
 Hoje no Pontal e Pesca e Lua iniciam na própria página, mesmo se a configuração do aplicativo ou outros scripts não abrirem. A consulta tem prazo de oito segundos por tentativa, uma nova tentativa automática em caso de falha e o botão Tentar novamente. O aplicativo continua em 0.3.141. Ainda é preciso validar no iPhone físico em que a falha apareceu.
