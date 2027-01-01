@@ -15,15 +15,15 @@
 <meta property="og:title" content="Pontal da Serra · Nosso cantinho na Serra da Mesa">
 <meta property="og:description" content="Entre o céu, a serra e o lago. Um passeio pelo Pontal, em Niquelândia, Goiás.">
 <meta property="og:url" content="https://pontalserra.github.io/condominio-serra-da-mesa/portal/">
-<meta property="og:image" content="https://pontalserra.github.io/condominio-serra-da-mesa/portal/img/pontal-0.webp">
-<meta property="og:image:alt" content="Ilustração do sol refletido no lago entre as serras">
+<meta property="og:image" content="https://pontalserra.github.io/condominio-serra-da-mesa/portal/img/mesa-poente.webp">
+<meta property="og:image:alt" content="O sol se põe atrás da serra e deixa uma faixa dourada no lago">
 <link rel="icon" href="../assets/favicon-32-v0399.png">
 <link rel="apple-touch-icon" href="../assets/identidade/lago-180.png">
 <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="portal.css?v=1.1.0">
+<link rel="stylesheet" href="portal.css?v=1.2.0">
 <link rel="stylesheet" href="guia.css?v=1.1.0">
 <script src="../config.js" defer></script>
-<script type="module" src="portal.js?v=1.1.0"></script>
+<script type="module" src="portal.js?v=1.2.0"></script>
 </head>
 <body id="inicio">
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="defs">
@@ -56,7 +56,7 @@
 </div></header>
 <main id="conteudo">
 <section class="capa" aria-label="Paisagens do Pontal">
- <img id="vista" src="img/pontal-0.webp" width="764" height="508" alt="Ilustração do sol sobre o lago, com névoa entre as serras" fetchpriority="high">
+ <img id="vista" src="img/mesa-poente.webp" width="1600" height="1200" alt="O sol se põe atrás da serra e deixa uma faixa dourada no lago" fetchpriority="high">
  <div class="limite abertura">
   <div class="chamada">
    <span class="etiqueta"><svg><use href="#pino"/></svg>Niquelândia · Goiás</span>
@@ -66,9 +66,9 @@
   </div>
   <div class="controle">
    <div class="indicadores"><button data-dir="-1" class="redondo" aria-label="Paisagem anterior"><svg class="volta"><use href="#seta"/></svg></button>
-    <span id="contador">01 <small>/ 04</small></span>
+    <span id="contador">01 <small>/ 06</small></span>
     <button data-dir="1" class="redondo" aria-label="Próxima paisagem"><svg><use href="#seta"/></svg></button></div>
-   <span id="desc-vista" aria-live="polite">Amanhecer no lago · Ilustração</span>
+   <span id="desc-vista" aria-live="polite">Sol na serra</span>
   </div>
  </div>
 </section>
@@ -134,11 +134,14 @@
  <div class="intro"><div><span class="etiqueta">Norte de Goiás</span><h2>À beira do lago</h2></div>
  <p>O Pontal da Serra fica em Niquelândia, nas margens de Serra da Mesa. Por aqui, o dia pode começar com uma canoa na água e terminar na varanda, esperando a Lua aparecer.</p></div>
  <div class="galeria">
-  <button data-foto="1"><img loading="lazy" src="img/pontal-1.webp" alt="Canoa de madeira à sombra de uma árvore"><span>A hora da pescaria<svg><use href="#mais"/></svg></span></button>
-  <button data-foto="3"><img loading="lazy" src="img/pontal-3.webp" alt="Arara-canindé entre as flores de um ipê-amarelo"><span>Cores do Cerrado<svg><use href="#mais"/></svg></span></button>
-  <button data-foto="2"><img loading="lazy" src="img/pontal-2.webp" alt="Barco à luz da lua e céu estrelado"><span>Noite de luar<svg><use href="#mais"/></svg></span></button>
+  <button data-paisagem="Novembro de 2025. A última luz do dia atravessa as nuvens e chega até a água." aria-haspopup="dialog"><img loading="lazy" src="img/mesa-poente.webp" width="1600" height="1200" alt="O sol se põe atrás da serra e deixa uma faixa dourada no lago"><span>Sol na serra<svg aria-hidden="true"><use href="#mais"/></svg></span></button>
+  <button data-paisagem="Janeiro de 2025. Do meio do lago, dá para seguir com os olhos cada curva da serra." aria-haspopup="dialog"><img loading="lazy" src="img/mesa-serra.webp" width="1600" height="1200" alt="Morros verdes recortam o céu azul na margem oposta"><span>Serra azul<svg aria-hidden="true"><use href="#mais"/></svg></span></button>
+  <button data-paisagem="Junho de 2025. A água rasa deixa ver as pedras do fundo. Foto editada para retirar pessoas e a identificação da lancha." aria-haspopup="dialog"><img loading="lazy" src="img/mesa-lancha.webp" width="1087" height="1447" alt="Lancha azul e branca junto às árvores da margem de seixos"><span>Na margem<svg aria-hidden="true"><use href="#mais"/></svg></span></button>
+  <button data-paisagem="Outubro de 2025. Só a espuma do barco quebra o reflexo do céu." aria-haspopup="dialog"><img loading="lazy" src="img/mesa-rastro.webp" width="1200" height="1600" alt="Rastro de espuma sobre a água lisa, com a serra ao fundo"><span>Águas calmas<svg aria-hidden="true"><use href="#mais"/></svg></span></button>
+  <button data-paisagem="Junho de 2026. Atrás do barco, os troncos desenham uma segunda margem. Foto editada para retirar pessoas e a identificação da embarcação." aria-haspopup="dialog"><img loading="lazy" src="img/mesa-canoa.webp" width="1448" height="1086" alt="Barco verde ancorado diante de uma fileira de troncos no lago"><span>Barco verde<svg aria-hidden="true"><use href="#mais"/></svg></span></button>
+  <button data-paisagem="Março de 2026. A serra já está na sombra, mas ainda há luz na borda das nuvens." aria-haspopup="dialog"><img loading="lazy" src="img/mesa-galhos.webp" width="1600" height="1200" alt="Galhos em silhueta acima da água sob uma nuvem de bordas douradas"><span>Depois do sol<svg aria-hidden="true"><use href="#mais"/></svg></span></button>
  </div>
- <div class="nota-galeria"><span>Ilustrações inspiradas na região de Serra da Mesa.</span><button class="link" data-foto="0">Ver as quatro paisagens <svg><use href="#seta"/></svg></button></div>
+ <div class="nota-galeria"><span>Fotografias de Serra da Mesa · Toque para ampliar.</span><button class="link" data-foto="1" aria-haspopup="dialog">Ver as quatro ilustrações <svg><use href="#seta"/></svg></button></div>
 </div></section>
 <section id="cerrado" class="limite guia" aria-labelledby="titulo-guia">
  <div class="intro"><div><span class="etiqueta">Fauna e flora</span><h2 id="titulo-guia">Guia do Cerrado</h2></div>
@@ -160,7 +163,7 @@
 </main>
 <footer><div class="limite"><div class="rodape"><img src="../assets/identidade/principal-negativa.svg" alt="Pontal da Serra"><div><button class="moradores">Espaço dos moradores</button><button id="partilhar"><svg><use href="#comp"/></svg>Compartilhar</button></div></div>
 <div class="final"><span>Condomínio Pontal da Serra · Niquelândia, GO</span><a href="#inicio">Voltar ao início ↑</a></div></div></footer>
-<dialog id="foto" aria-labelledby="legenda"><button class="sair redondo" aria-label="Fechar"><svg><use href="#fechar"/></svg></button><img id="arte" alt=""><section><div class="linha"><h2 id="legenda"></h2><button data-dir="1" class="redondo" aria-label="Outra paisagem"><svg><use href="#seta"/></svg></button></div><p id="contexto"></p><a id="ref-arte" class="link" target="_blank" rel="noopener noreferrer"></a></section></dialog>
+<dialog id="foto" aria-labelledby="legenda"><button class="sair redondo" aria-label="Fechar"><svg><use href="#fechar"/></svg></button><img id="arte" alt=""><section><div class="linha"><h2 id="legenda" aria-live="polite"></h2><div class="indicadores"><button data-dir="-1" class="redondo" aria-label="Imagem anterior"><svg class="volta"><use href="#seta"/></svg></button><span id="ordem"></span><button data-dir="1" class="redondo" aria-label="Próxima imagem"><svg><use href="#seta"/></svg></button></div></div><p id="contexto"></p><a id="ref-arte" class="link" target="_blank" rel="noopener noreferrer"></a></section></dialog>
 <dialog id="ficha" aria-labelledby="nome-especie">
  <div class="cab"><span class="etiqueta" id="numero-ficha">Guia do Cerrado</span><button class="sair redondo" aria-label="Fechar"><svg><use href="#fechar"/></svg></button></div>
  <div class="conteudo-ficha">

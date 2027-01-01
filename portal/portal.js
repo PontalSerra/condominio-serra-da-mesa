@@ -5,13 +5,19 @@ const $=q=>document.querySelector(q);
 const config=window.PONTAL_CONFIG;
 const server=config.supabaseUrl+'/functions/v1/portal-pontal?acao=';
 const url='https://pontalserra.github.io/condominio-serra-da-mesa/portal/';
-const album=[
+const ilustracoes=[
  ['Amanhecer no lago','Névoa entre as serras e reflexo dourado do sol na água','O lago de Serra da Mesa recebe, entre outras, as águas dos rios Tocantins, das Almas e Maranhão. Na ilustração, o sol mal passou da serra e a névoa ainda cobre a margem.'],
  ['A hora da pescaria','Canoa à sombra de uma árvore junto à água azul','O tucunaré atrai muitos pescadores a Serra da Mesa. Ele também está na marca do Pontal. Na beira do lago, a conversa sobre aquele peixe que escapou costuma durar mais que a pescaria.'],
  ['Noite de luar','Céu estrelado sobre uma canoa ao luar','Tem noite em que a Lua abre um caminho de luz sobre a água. Consulte a fase e os horários da Lua em Hoje no Pontal para planejar a próxima noite na varanda.'],
  ['Cores do Cerrado','Arara-canindé em um ipê-amarelo','O azul das costas e o amarelo do peito ajudam a reconhecer a arara-canindé. Nesta ilustração ela está entre as flores de um ipê-amarelo, outra cor marcante do Cerrado.']
 ];
-let slide=0,zoom=0;
+const cards=[...document.querySelectorAll('[data-paisagem]')];
+const paisagens=cards.map(b=>{
+ const img=b.querySelector('img');
+ return [b.querySelector('span').textContent,img.alt,b.dataset.paisagem,img.getAttribute('src')];
+});
+const album=paisagens.slice();
+let slide=0,zoom=0,colecao=paisagens;
 const menu=$('#menu'),hamb=$('#abre-menu');
 function toggle(show){menu.classList.toggle('aberto',show);hamb.setAttribute('aria-expanded',String(show))}
 hamb.onclick=()=>toggle(!menu.classList.contains('aberto'));
@@ -31,26 +37,39 @@ $('#partilhar').onclick=async()=>{
   await navigator.clipboard.writeText(url);notify('O endereço do portal foi copiado.');
  }catch(e){if(e.name!=='AbortError')notify(url,'Endereço do portal')}
 };
+function contar(){
+ const n=v=>String(v).padStart(2,'0');
+ $('#contador').textContent=n(slide+1)+' / '+n(album.length);
+}
 function cover(i){
  slide=(i+album.length)%album.length;
- const a=album[slide],img=$('#vista');
- img.onerror=a[3]?()=>{img.onerror=null;cover(0)}:null;
- img.src=a[3]||'img/pontal-'+slide+'.webp';img.alt=(a[3]?'Foto de ':'Ilustração · ')+a[1];
- $('#desc-vista').textContent=a[0]+(a[3]?' · '+a[1]:' · Ilustração');
- $('#contador').textContent='0'+(slide+1)+' / 0'+album.length;
+ const [titulo,alt,,src]=album[slide],img=$('#vista');
+ const mensal=slide===paisagens.length;
+ img.onerror=slide===0?null:()=>cover(0);
+ img.src=src;img.alt=mensal?'Foto de '+alt:alt;
+ $('#desc-vista').textContent=mensal?titulo+' · '+alt:titulo;
+ contar();
 }
-function openArt(i){
- zoom=(i+4)%4;
- const [title,alt,desc]=album[zoom];
- $('#arte').src='img/pontal-'+zoom+'.webp';$('#arte').alt=alt;
+function openArt(i,grupo=colecao){
+ colecao=grupo;
+ zoom=(i+grupo.length)%grupo.length;
+ const [title,alt,desc,src]=grupo[zoom];
+ $('#arte').src=src||'img/pontal-'+zoom+'.webp';$('#arte').alt=alt;
+ $('#ordem').textContent=(zoom+1)+' / '+grupo.length;
  $('#legenda').textContent=title;$('#contexto').textContent=desc;
- const a=$('#ref-arte');a.hidden=zoom===2;
- a.href=zoom===3?'https://zoo.df.gov.br/arara-caninde-ara-ararauna':'https://goias.gov.br/turismo/conheca-goias/';
- a.textContent=zoom===3?'Conheça a arara-canindé · Zoo de Brasília':'Leia sobre o lago · Goiás Turismo';
+ const a=$('#ref-arte');a.hidden=grupo!==ilustracoes||zoom===2;
+ if(!a.hidden){
+  a.href=zoom===3?'https://zoo.df.gov.br/arara-caninde-ara-ararauna':'https://goias.gov.br/turismo/conheca-goias/';
+  a.textContent=zoom===3?'Conheça a arara-canindé · Zoo de Brasília':'Leia sobre o lago · Goiás Turismo';
+ }
  if(!$('#foto').open)$('#foto').showModal();
 }
-for(const b of document.querySelectorAll('[data-foto]'))b.onclick=()=>openArt(+b.dataset.foto);
-for(const b of document.querySelectorAll('[data-dir]'))b.onclick=()=>$('#foto').open?openArt(zoom+1):cover(slide+Number(b.dataset.dir));
+cards.forEach((b,i)=>b.onclick=()=>openArt(i,paisagens));
+for(const b of document.querySelectorAll('[data-foto]'))b.onclick=()=>openArt(+b.dataset.foto,ilustracoes);
+for(const b of document.querySelectorAll('[data-dir]'))b.onclick=()=>{
+ const delta=Number(b.dataset.dir);
+ if($('#foto').open)openArt(zoom+delta);else cover(slide+delta);
+};
 let cam;
 $('#passear').onclick=async()=>{
  const scene=$('#cenario');
@@ -242,11 +261,12 @@ function list(host,mode,preset){
   }
   if(id!==seq||!host.isConnected)return;
   if(pub&&!page){
+   const n=paisagens.length;
    if(result.destaque?.url){
-    const first=album.length===4;
-    album[4]=['Foto do mês',result.destaque.assinatura,'',result.destaque.url];
-    if(slide===4||(first&&slide===0))cover(4);
-   }else if(album.length>4){album.length=4;cover(slide%4)}
+    const first=album.length===n;
+    album[n]=['Foto do mês',result.destaque.assinatura,'',result.destaque.url];
+    if(slide===n||(first&&slide===0))cover(n);else contar();
+   }else if(album.length>n){album.length=n;cover(slide%n)}
   }
   items.replaceChildren();
   if(result.itens.length){

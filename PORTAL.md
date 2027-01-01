@@ -1,10 +1,18 @@
-# Portal Pontal da Serra 1.1.0
+# Portal Pontal da Serra 1.2.0
 
-Melhorias 197 e 198 · 30 de dezembro de 2026
+1º de janeiro de 2027
 
 [Visitar o portal](https://pontalserra.github.io/condominio-serra-da-mesa/portal/) · [Espaço dos moradores](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#moradores) · [Aplicativo](https://pontalserra.github.io/condominio-serra-da-mesa/)
 
-## Ponto de retomada do site público · 30/12/2026
+## Ponto de retomada · Paisagens · 01/01/2027
+
+A [galeria de Serra da Mesa](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#paisagens) reúne seis fotografias sem pessoas. A capa inicial é Sol na serra. A votação mensal continua valendo. O link das ilustrações abre outra sequência.
+
+- A seleção está em `portal/index.html` e `portal/img/mesa-*.webp`. As duas fotos de embarcações receberam edição para remover pessoas e identificações. Apenas as cópias sem metadados fazem parte do site.
+- Para trocar uma foto fixa, atualizar o cartão, o texto alternativo e a legenda. Se for a primeira, atualizar também a capa e a prévia de compartilhamento. As contribuições do Livro de visitas seguem a revisão pelo portal.
+- Conferir a galeria, a navegação e os fluxos simulados com `qa-portal/navegador.cjs`. Preservar o aplicativo e a área privada.
+
+## Versão anterior · 30/12/2026
 
 **Versão 1.1.0 publicada e conferida.** O [código publicado](https://github.com/PontalSerra/condominio-serra-da-mesa/commit/2de6688cc9f58e5a29ba7729eb954a8830acdbf5) está em `portal/`. A entrada do aplicativo financeiro fica na raiz. Confira a versão de `portal.js` na página publicada e a última alteração da pasta antes de retomar o desenvolvimento.
 
