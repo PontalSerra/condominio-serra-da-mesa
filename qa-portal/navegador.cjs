@@ -133,7 +133,19 @@ async function test(){
  await click('#cenario [data-move="1"]');
  await p.getByRole('button',{name:'Vista aérea',exact:true}).click();
  await click('#passeio .sair');
- await click('[data-foto="1"]');await click('#foto [data-dir]');assert.equal(await p.innerText('#legenda'),'Noite de luar');await click('#foto .sair');
+ const fotos=p.locator('[data-paisagem] img');
+ assert.equal(await fotos.count(),6);
+ for(let i=0;i<6;i++){
+  await fotos.nth(i).scrollIntoViewIfNeeded();
+  await fotos.nth(i).evaluate(img=>img.decode());
+  assert.equal(await p.getAttribute('#vista','src'),await fotos.nth(i).getAttribute('src'));
+  await click('.capa [data-dir="1"]');
+ }
+ await click('[data-paisagem]');await click('#foto [data-dir="-1"]');
+ assert.equal(await p.innerText('#legenda'),'Depois do sol');
+ await p.keyboard.press('ArrowRight');assert.equal(await p.innerText('#legenda'),'Sol na serra');
+ await click('#foto .sair');
+ await click('[data-foto="1"]');await click('#foto [data-dir="1"]');assert.equal(await p.innerText('#legenda'),'Noite de luar');await click('#foto .sair');
  await click('footer .moradores');await aguarda('#painel a');assert.equal(await p.locator('#painel form').count(),0);await click('#privado .sair');
  for(let i of [0,1,2,3]){
   await click('[data-especie="'+i+'"]');
