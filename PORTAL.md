@@ -1,10 +1,18 @@
-# Portal Pontal da Serra 1.2.0
+# Portal Pontal da Serra 1.2.1
 
 1º de janeiro de 2027
 
 [Visitar o portal](https://pontalserra.github.io/condominio-serra-da-mesa/portal/) · [Espaço dos moradores](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#moradores) · [Aplicativo](https://pontalserra.github.io/condominio-serra-da-mesa/)
 
-## Ponto de retomada · Paisagens · 01/01/2027
+## Condições do dia · 1.2.1 · 01/01/2027
+
+O painel [Hoje no Pontal](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#hoje) inicia antes dos módulos gerais do portal. A falta de um deles impedia inclusive o cálculo local do Sol em 1.2.0. O painel mantém os horários solares disponíveis se o serviço externo atrasar. Após oito segundos a consulta termina, oferece nova tentativa e pode repetir uma vez automaticamente. A atualização não exige login e não armazena dados em disco.
+
+- A fonte do painel é `portal/hoje.js`, com as funções já existentes em `portal/dados.js`, `portal/guia.js` e `temas.js`. Para alterações nessas funções, usar esbuild 0.25.8 como dependência de desenvolvimento e executar `node qa-portal/embutir-hoje.cjs`. A rotina atualiza o HTML e o hash autorizado na política de conteúdo. Para conferir, acrescentar `--verificar`. O navegador não instala dependências.
+- Rodar `node --experimental-transform-types --test qa-portal/*.mjs`, `node qa-portal/condicoes.cjs` e `node --experimental-transform-types qa-portal/navegador.cjs`. Repetir os dois últimos com `NAVEGADOR=webkit`. Os navegadores usam dados simulados e as variáveis de executáveis descritas abaixo.
+- Para voltar à versão anterior, reverter somente o commit do portal 1.2.1. A referência anterior é `8a8f1143c5318c17aee509b89536fcf86a138b9e`. Não há alteração de banco, aplicativo ou permissões.
+
+## Paisagens · 1.2.0 · 01/01/2027
 
 A [galeria de Serra da Mesa](https://pontalserra.github.io/condominio-serra-da-mesa/portal/#paisagens) reúne seis fotografias sem pessoas. A capa inicial é Sol na serra. A votação mensal continua valendo. O link das ilustrações abre outra sequência.
 

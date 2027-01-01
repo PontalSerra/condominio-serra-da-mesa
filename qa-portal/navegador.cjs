@@ -79,6 +79,8 @@ const local=createServer(async(req,res)=>{
   if(u.pathname!=='/functions/v1/portal-pontal'){
    let path=u.pathname.slice(1);if(path==='portal/')path+='index.html';
    if(!/^(portal\/(img\/)?[\w-]+\.[a-z0-9]+|assets\/(identidade\/|fonts\/)?[\w-]+\.[a-z0-9]+|mapa-[a-z-]+\.js|temas\.js)$/.test(path)||!fs.existsSync(path))return res.writeHead(404).end();
+   // As leituras públicas também devem permanecer no servidor simulado.
+   if(path==='portal/index.html')return enviar(mime.html,fs.readFileSync(path,'utf8').replace(/data-origem="[^"]+"/,'data-origem="'+supabase+'"'));
    return enviar(mime[path.split('.').at(-1)],fs.readFileSync(path));
   }
   const ac=u.searchParams.get('acao');

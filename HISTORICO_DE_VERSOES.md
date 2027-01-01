@@ -1,3 +1,7 @@
+## Portal 1.2.1 · Condições do dia · 01/01/2027
+
+O portal público recebeu a galeria de seis paisagens na versão 1.2.0. A correção 1.2.1 separa o carregamento das condições do dia dos demais arquivos. Mantém o endereço, a galeria, a área privada e os dados existentes.
+
 ## 0.3.141 · Melhoria 199 · Trilha GPS e pontos privados de pesca
 
 O Plano de Navegação ganhou uma trilha opcional para a volta e um caderno de pesca no aparelho. É possível salvar o passeio sem compartilhá-lo, marcar locais com nome, consultar o caminho até o ponto em outro dia e excluir os registros. Quem optar por compartilhar escolhe os contatos do plano e quando eles terão acesso. A última posição vem acompanhada de horário e precisão.

@@ -1,3 +1,7 @@
+## Portal 1.2.1 · Condições do dia · 01/01/2027
+
+Hoje no Pontal e Pesca e Lua iniciam na própria página, mesmo se a configuração do aplicativo ou outros scripts não abrirem. A consulta tem prazo de oito segundos por tentativa, uma nova tentativa automática em caso de falha e o botão Tentar novamente. O aplicativo continua em 0.3.141. Ainda é preciso validar no iPhone físico em que a falha apareceu.
+
 ## 0.3.141 · Melhoria 199 · Trilha GPS e pontos privados de pesca
 
 Vida no Pontal → Navegação de barco → Registrar saída. A opção “Gravar trajeto por GPS” começa desligada. “Somente eu” permite gravar sem indicar contatos. “Marcar ponto de pesca” guarda o nome e o local. “Voltar pela trilha” mostra o caminho de ida ao contrário. “Já voltei” encerra o passeio.
