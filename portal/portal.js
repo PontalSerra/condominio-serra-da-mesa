@@ -1,9 +1,9 @@
-import {paintDay,data,hora} from './dados.js?v=1.1.0';
-import {iniciarFichas,iniciarGuia} from './guia.js?v=1.1.0';
+import {data,hora} from './dados.js?v=1.1.0';
+import {iniciarFichas} from './guia.js?v=1.1.0';
 import {prepararMidia} from './midia.js?v=1.1.0';
 const $=q=>document.querySelector(q);
 const config=window.PONTAL_CONFIG;
-const server=config.supabaseUrl+'/functions/v1/portal-pontal?acao=';
+const server=(config?.supabaseUrl||$('#hoje').dataset.origem)+'/functions/v1/portal-pontal?acao=';
 const url='https://pontalserra.github.io/condominio-serra-da-mesa/portal/';
 const ilustracoes=[
  ['Amanhecer no lago','Névoa entre as serras e reflexo dourado do sol na água','O lago de Serra da Mesa recebe, entre outras, as águas dos rios Tocantins, das Almas e Maranhão. Na ilustração, o sol mal passou da serra e a névoa ainda cobre a margem.'],
@@ -82,6 +82,7 @@ $('#passear').onclick=async()=>{
 $('#passeio').onclose=()=>cam?.pause();
 let authClient;
 async function token(){
+ if(!config?.supabaseUrl||!config.supabaseAnonKey)throw Error('A conexão com o aplicativo não foi iniciada. Abra o portal novamente.');
  if(!authClient){
   const {createClient}=await import('../vendor/supabase.js');
   authClient=createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{detectSessionInUrl:false,autoRefreshToken:false}});
@@ -105,25 +106,7 @@ async function api(name,body,priv=false){
  if(!r.ok)throw Object.assign(Error(result.erro||'Não foi possível concluir. Tente novamente.'),{status:r.status});
  return result;
 }
-let cached={},busy=false,last=0;
-const guia=iniciarGuia();
-function mostrarDia(carregando=false){
- const agora=Date.now();
- paintDay(cached,agora,carregando);
- guia(cached,agora,carregando);
-}
-async function update(){
- if(busy)return;
- busy=true;
- const btn=$('#atualizar');btn.disabled=true;btn.textContent='Atualizando…';
- try{cached=await api('hoje')}catch{for(const v of Object.values(cached))v.pendente=true}
- finally{last=Date.now();mostrarDia();btn.disabled=false;btn.textContent='Atualizar dados';busy=false}
-}
-mostrarDia(true);update();$('#atualizar').onclick=update;
-setInterval(()=>{if(!document.hidden){if(Date.now()-last>900000)update();if(last)mostrarDia()}},60000);
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&last)mostrarDia();
- if(!document.hidden&&Date.now()-last>60000)update();
  if(!document.hidden&&$('#privado').open&&!$('#redigir').open&&!$('#painel form'))privateArea();
 });
 window.onpagehide=()=>{if($('#privado').open)$('#privado').close()};
@@ -316,11 +299,11 @@ async function privateArea(reopen=false){
     e.preventDefault();const fields=rainForm.elements,b=rainForm.querySelector('button');if(b.disabled)return;b.disabled=true;
     try{
      await api('chuva',{inicio:fields.de.value+':00-03:00',fim:fields.ate.value+':00-03:00',mm:Number(fields.mm.value)},true);
-     rainForm.reset();rain.open=false;update();notify('A leitura local foi publicada.');
+     rainForm.reset();rain.open=false;document.dispatchEvent(new Event('pontal:chuva'));notify('A leitura local foi publicada.');
     }catch(e){notify(e.message)}finally{b.disabled=false}
    };
-   const failed=Object.entries(cached).filter(([,v])=>v.pendente).map(([k])=>k);
-   if(failed.length)panel.append(node('p','Atualização pendente de '+failed.join(', ')+'.','aviso'));
+   const failed=$('#hoje').dataset.pendentes;
+   if(failed)panel.append(node('p','Atualização pendente de '+failed+'.','aviso'));
   }
   if(me.morador){
    const birthdays=box('Aniversariantes do mês');

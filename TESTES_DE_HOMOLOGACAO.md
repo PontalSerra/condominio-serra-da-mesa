@@ -1,3 +1,7 @@
+## Portal 1.2.1 · Condições do dia · 01/01/2027
+
+A 1.2.0 manteve os campos iniciais com a configuração, o módulo de mídia ou o script principal bloqueados separadamente em WebKit. A falha específica do telefone permanece desconhecida. Na 1.2.1 passaram 16 testes de lógica e as verificações em WebKit 26.5 e Chromium 147. Os ensaios isolados cobriram scripts ausentes, navegação hoje e amanhã, falha de rede, dados inválidos, timeout, nova tentativa e recuperação manual, com sete larguras e três tamanhos de texto em sucesso e falha. Os fluxos de visitante, morador e conta técnica usaram dados fictícios. Pendente a validação no aparelho físico.
+
 ## 0.3.141 · Melhoria 199 · Trilha GPS e pontos privados de pesca
 
 - Testar uma saída comum sem GPS e outra privada sem destinatários. Conferir a permissão negada, a retomada, a pausa, o bloqueio simulado da tela e as lacunas por sinal ruim.

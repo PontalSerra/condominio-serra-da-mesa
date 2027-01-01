@@ -1,3 +1,7 @@
+## Portal 1.2.1 · Condições do dia · 01/01/2027
+
+O painel público usa o mesmo cálculo solar e as mesmas rotinas do guia, compilados com a página. A política de conteúdo autoriza o trecho exato por hash. A consulta de hoje usa apenas o serviço público, sem credenciais. Leituras em memória são sinalizadas como pendentes se uma atualização falhar. A notificação de nova leitura de chuva ocorre somente após a confirmação do envio autenticado. Ver PORTAL.md para recompilar e verificar.
+
 ## 0.3.141 · Melhoria 199 · Trilha GPS e pontos privados de pesca
 
 O GPS usa watchPosition em primeiro plano. Posições com precisão pior que 40 m, leituras antigas ou saltos incompatíveis interrompem o traço. A volta congela a ida e inverte a ordem dos trechos desenhados sem unir lacunas. A grade local não contém batimetria nem calcula rotas. A tela bloqueada pode suspender a coleta. O GPS nunca reinicia sozinho depois de fechar o app.
