@@ -31,6 +31,7 @@ test('201 · abertura parcial, dois aparelhos, autorização, reenvio e fechamen
    finally{await db.exec('RELEASE passo');}
   };
   const period='2030-10',open=actor=>run(actor,'field_open($1)',[period]),feed=actor=>run(actor,'field_feed()');
+  await db.query("INSERT INTO public.lots(id,number,owner_id,built) VALUES(gen_random_uuid(),'3',$1,false)",[ownerB]);
   await db.query("INSERT INTO public.periods(id,due_date) VALUES($1,'2030-11-20')",[period]);
   await db.query('INSERT INTO pontal_ronda.caretaker_accounts(user_id,assigned_by) VALUES($1,$2)',[userA,admin]);
   await assert.rejects(()=>open(userA),/administração/);
@@ -44,12 +45,19 @@ test('201 · abertura parcial, dois aparelhos, autorização, reenvio e fechamen
   assert.equal(a.targets.length,8);
   assert.equal(a.targets.filter(x=>x.pending_slot).length,3);
   assert.ok(!/owner_id|lot_id|captured_by|previous|Exemplo/.test(JSON.stringify(a)));
-  const water=a.targets.find(t=>t.kind==='water'&&t.lot_number==='2');
+  const water=a.targets.find(t=>t.kind==='water'&&t.lot_number==='2/3');
+  assert.equal(a.targets.filter(t=>t.lot_number==='2/3').length,2);
+  assert.equal(a.targets.some(t=>['2','3'].includes(t.lot_number)),false);
   assert.ok(b.targets.some(t=>t.meter_id===water.meter_id));
   const id='40000000-0000-4000-8000-000000000021',other='40000000-0000-4000-8000-000000000022';
   const submit=(actor,t,photo)=>run(actor,'field_record($1,$2,$3,$4,$5,$6)',[period,t.meter_id,photo,photo?new Date().toISOString():null,photo?-180:null,!photo]);
   await assert.rejects(()=>submit(userB,water,id),/autorizado/);
   await assert.rejects(()=>submit(userA,a.targets.find(t=>t.kind==='general'),id),/fora da ronda/);
+  await assert.rejects(()=>run(admin,'manage($1,$2)',['meter',{kind:'water',lot_id:'20000000-0000-4000-8000-000000000002',owner_id:ownerB,label:'Cadastro avulso',code:'EXTRA2',status:'active'}]),/já está na ronda/);
+  await db.exec('SAVEPOINT troca');
+  await db.query("UPDATE public.lots SET owner_id=$1 WHERE number='3'",[ownerA]);
+  await assert.rejects(()=>submit(userA,water,id),/vínculos/);
+  await db.exec('ROLLBACK TO troca');
   const first=await submit(userA,water,id);
   assert.equal(first.received,false);
   assert.equal((await submit(userA,water,id)).path,first.path);

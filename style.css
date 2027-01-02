@@ -1694,3 +1694,15 @@ td .available-credit{font-size:.85em;margin:.2rem 0;padding:.2rem .35rem}
 #gps-indicator[hidden]{display:none!important}
 #gps-indicator:not([hidden]){position:fixed;z-index:40;right:14px;bottom:calc(82px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 28px);min-height:44px;box-shadow:0 3px 14px #06253742}
 @media print{#gps-indicator{display:none!important}}
+/* Ronda por local em tela pequena */
+.round-picker,.round-picker .field,.round-picker .round-choice{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.round-picker{gap:14px}
+.round-picker .field>span{font-weight:700;color:var(--ink)}
+.round-picker select{width:100%;font-size:1.05em;font-weight:700;min-height:52px;padding-inline:10px}
+.round-picker .btn.light{min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.round-picker details .btn{width:100%;margin:0 0 8px}
+.round-picker .round-choice+.round-choice{border-top:1px solid var(--line);padding-top:12px}
+.ronda-admin .note .btn,.ronda-admin .sect .btn,.round-identify button,.ronda-camera-host .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.round-identify [data-plate-check]:empty{display:none}
+.ronda-camera-host .actions{display:grid;gap:8px}
+.ronda-camera-host .ronda-shot{width:100%}

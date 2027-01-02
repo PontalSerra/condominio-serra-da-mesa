@@ -25,7 +25,26 @@ const capturedTime=photo=>{
 const button=(name,label,id='',className='outline')=>`<button type="button" class="btn ${className}" data-ronda="${name}" data-id="${h(id)}">${label}</button>`;
 const field=(label,input)=>`<label class="field"><span>${label}</span>${input}</label>`;
 const submit=label=>`<button type="submit" class="btn primary">${label}</button>`;
-const sortTargets=arr=>[...arr].sort((a,b)=>a.lot_number&&b.lot_number?compareLots(a.lot_number,b.lot_number)||a.label.localeCompare(b.label,'pt-BR'):a.lot_number?-1:b.lot_number?1:a.label.localeCompare(b.label,'pt-BR'));
+const fieldPlace=t=>t.lot_number?'Lote '+t.lot_number:t.kind.startsWith('caretaker_')?'Casa do caseiro':t.label;
+const fieldType=t=>t.kind.endsWith('water')?'água':t.kind.endsWith('energy')?'energia':'visor';
+const groupOrder=t=>t.kind.startsWith('caretaker_')?0:t.lot_number?1:2;
+export const sortTargets=arr=>[...arr].sort((a,b)=>groupOrder(a)-groupOrder(b)||
+ (a.lot_number&&b.lot_number?compareLots(a.lot_number,b.lot_number):0)||
+ Number(b.kind.endsWith('water'))-Number(a.kind.endsWith('water'))||a.label.localeCompare(b.label,'pt-BR'));
+export function fieldPicker(todo,selected){
+ const places=[...new Set(todo.map(fieldPlace))];
+ const location=places.includes(selected)?selected:places[0];
+ const items=todo.filter(t=>fieldPlace(t)===location);
+ return `<div class="round-picker">${field('Onde você está?',`<select data-field-place>${places.map(p=>
+  `<option ${p===location?'selected':''} value="${h(p)}">${h(p)}</option>`).join('')}</select>`)}
+  ${items.map(t=>{
+   const type=fieldType(t),suffix=items.filter(o=>o.kind===t.kind).length>1?' · '+h(t.label):'';
+   return `<div class="round-choice">${button('shoot','📷 Fotografar '+type+suffix,t.meter_id,'primary')}
+    ${t.pending_slot?button('absent','Não há medidor de '+type,t.meter_id,'light'):''}</div>`;
+  }).join('')}
+  <small>Confira o local e a foto antes de salvar. Use “Não há medidor” só se tiver certeza.</small>
+  <details><summary>Outras formas de identificar</summary>${button('camera','Usar etiqueta QR')}${button('unidentified','Fotografar visor e série')}</details></div>`;
+}
 const safeFile=value=>String(value).replace(/[^\p{L}\p{N}_. -]/gu,'_').replace(/^\.+/,'').slice(0,110)||'medidor';
 
 export function missingSpeech(targets){
@@ -91,11 +110,11 @@ function roundPeriod(period){
  return month[0].toUpperCase()+month.slice(1)+' de '+match[1];
 }
 
-export function collectorHome({route,ready,todo=[],queued=[],unknown=queued.filter(q=>q.unknown),error='',onBack=false,onLogout=false,voiceReady=true,online=navigator.onLine,demo=false}){
+export function collectorHome({route,ready,todo=[],selected='',queued=[],unknown=queued.filter(q=>q.unknown),error='',onBack=false,onLogout=false,voiceReady=true,online=navigator.onLine,demo=false}){
  const series=queued.filter(q=>q.learnOnly);
  const next=todo[0], waiting=queued.length-unknown.length-series.length;
  const received=route?.targets.filter(t=>t.photo?.received_at).length||0;
- const count=todo.length===1?'Falta 1 medidor':'Faltam '+todo.length+' medidores';
+  const count=route?.field?todo.length+(todo.length===1?' ponto a conferir':' pontos a conferir'):todo.length===1?'Falta 1 medidor':'Faltam '+todo.length+' medidores';
  const status=unknown.length?'Confira as fotos pendentes':next?count:waiting?'Envio pendente':series.length?'Série pendente':received?'Ronda enviada':'Nenhum medidor pendente';
  const hint=waiting
   ?(!online?'Suas fotos estão salvas. O envio será tentado quando a internet voltar.':error?'Tente enviar de novo. Não precisa repetir a foto.':'Aguarde a confirmação do envio. Não precisa repetir a foto.')
@@ -111,7 +130,7 @@ export function collectorHome({route,ready,todo=[],queued=[],unknown=queued.filt
     <h2 aria-live="polite">${status}</h2>
     ${unknown.length?`<p>${unknown.length===1?'Uma foto precisa de confirmação.':'Há '+unknown.length+' fotos para confirmar.'} Confira o medidor antes de fotografá-lo de novo.</p>
      ${unknown.map((q,i)=>button('identify',unknown.length===1?'Identificar foto':'Identificar foto '+(i+1),q.id,i?'outline':'primary')).join('')}` : ''}
-    ${next?`<div class="round-next"><span>${unknown.length?'Próximo a conferir':'Próximo medidor'}</span>
+    ${next&&route.field?fieldPicker(todo,selected):next?`<div class="round-next"><span>${unknown.length?'Próximo a conferir':'Próximo medidor'}</span>
       <strong>${h(next.label)}</strong>${next.spoken_name?`<span>${h(next.spoken_name)}</span>`:''}</div>
      ${individualMeter(next)&&typeof next.serial_number==='string'
       ?button('unidentified','Fotografar visor e série','',unknown.length?'outline':'primary')+button('camera','Usar etiqueta QR','','light')
@@ -134,12 +153,15 @@ export function collectorHome({route,ready,todo=[],queued=[],unknown=queued.filt
    <details class="round-settings"><summary>Letras, som e tema</summary>${preferenciaDeLetras()}${preferenciasDeToque()}${themeMenu()}</details>
    <div class="round-actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
 }
-export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,demo=false}){
- let reader='';
+export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,expectedPeriod=null,demo=false}){
+ let reader='',selected='',rerun=false;
  let route=offline||await offlineRoute(user), queued=[], current, cameraStop, syncing=false, screen='main';
+ const field=!!(access?.manager||access?.caretaker||offline?.field);
+ const fieldFeed=()=>rpc(sb,'field_feed');
  const loadIds=async(period,targets)=>{
-  try{return joinMeterIds(targets,await rpc(sb,'meter_ids',{p_period:period}));}
-  catch{return joinMeterIds(targets,[]);} // O cadastro opcional não impede a coleta pela etiqueta.
+  let ids=[];
+  try{ids=await rpc(sb,'meter_ids',{p_period:period});}catch{ /* Uma foto identificada pelo local pode aguardar a série. */ }
+  return joinMeterIds(targets,[...ids,...targets.filter(t=>t.pending_slot).map(t=>({meter_id:t.meter_id,serial_number:''}))]);
  };
  const learn=async q=>{
   const result=await rpc(sb,'learn_meter',{p_period:q.period,p_meter:q.meter,p_photo:q.id,p_serial:q.learnSeries});
@@ -162,7 +184,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     }
     try{
      const params={p_id:q.id,p_period:q.period,p_meter:q.meter,p_captured:q.captured,p_offset:q.offset};
-     let entry=await rpc(sb,'receive',{...params,p_confirm:false});
+     let entry=q.pendingSlot?await rpc(sb,'field_record',{...params,p_absent:false}):await rpc(sb,'receive',{...params,p_confirm:false});
      if(!entry.received){
       const {error}=await sb.storage.from(bucket).upload(entry.path,q.blob,{contentType:'image/jpeg',upsert:false});
       try{entry=await rpc(sb,'receive',{...params,p_confirm:true});}catch(confirmError){throw error||confirmError;}
@@ -180,14 +202,16 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
      }
     }catch(error){failure=error.message;}
    }
-   const feed=await rpc(sb,'feed',{p_period:route.period});
-   if(feed.round){route.targets=await loadIds(route.period,feed.targets);await routeSave(route);}
+   const feed=route.field?await fieldFeed():await rpc(sb,'feed',{p_period:route.period});
+   if(route.field?feed.period===route.period:feed.round){
+    route.targets=await loadIds(route.period,feed.targets);await routeSave(route);
+   }else if(route.field)failure='Esta ronda já não está aberta. Atualize a ronda antes de continuar.';
    await loadQueue();
    if(host.isConnected&&screen==='main'){
     if(waiting.some(q=>!q.unknown)&&!queued.length&&!remaining().length)speakRonda('Ronda enviada.');
     paint(failure);
    }
-  }finally{syncing=false;}
+  }finally{syncing=false;if(rerun){rerun=false;reconnect();}}
  };
  const loadQueue=async()=>{queued=route?await queueGet(user,route.period):[];};
  const collected=item=>!!item.photo?.received_at||queued.some(row=>row.meter===item.meter_id);
@@ -205,7 +229,8 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     {meter_id:'b',lot_number:'4',kind:'energy',label:'Lote 4 · Energia',spoken_name:'do Fábio',code:'EXEMPLO-4-ENERGIA'},
     {meter_id:'c',kind:'general',label:'Relógio geral',code:'EXEMPLO-GERAL'}],expires:null};
   }else{
-   const feed=await rpc(sb,'collection_feed');
+   const feed=field?await fieldFeed():await rpc(sb,'collection_feed');
+   if(expectedPeriod&&feed.period!==expectedPeriod)throw Error('A ronda aberta não corresponde ao mês escolhido. Confira a competência.');
    // Se a competência mudou, não deixe uma falha de cadastro reter uma rota encerrada.
    if(route&&route.period!==feed.period){
     const previous=await queueGet(user,route.period);
@@ -223,13 +248,14 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    }
    if(route&&route.period!==feed.period&&(await queueGet(user,route.period)).length)
     throw Error('Esta conta ainda tem fotos locais de '+route.period+'. Envie ou peça a conferência administrativa antes de trocar de competência.');
-   route={user,period:feed.period,expires:access?.expires_at||null,targets:await loadIds(feed.period,feed.targets)};
+   route={user,period:feed.period,field,expires:access?.expires_at||route?.expires||null,targets:await loadIds(feed.period,feed.targets)};
   }
   await routeSave(route);
   if(!demo)localStorage.setItem(offlineAccountKey,user);
   await loadQueue();return true;
  };
  if(navigator.onLine&&!offline)await reload();
+ if(expectedPeriod&&route?.period!==expectedPeriod)throw Error('Prepare a ronda deste mês com internet.');
  if(route)await loadQueue();
 
  function paint(error=''){
@@ -238,7 +264,14 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   const todo=remaining(), unknown=queued.filter(q=>q.unknown);
   const ready=route&&(!route.expires||Date.parse(route.expires)>Date.now());
   const panels=['.round-list','.round-settings'].filter(selector=>host.querySelector(selector)?.open);
-  host.innerHTML=collectorHome({route,ready,todo,queued,unknown,error,onBack,onLogout,voiceReady:offlineVoiceReady(),demo});
+  if(route?.field&&todo.length&&!todo.some(t=>fieldPlace(t)===selected)){
+   const places=[...new Set(sortTargets(route.targets).map(fieldPlace))];
+   const next=todo.find(t=>places.indexOf(fieldPlace(t))>places.indexOf(selected))||todo[0];
+   selected=fieldPlace(next);
+  }
+  host.innerHTML=collectorHome({route,ready,todo,queued,unknown,error,selected,onBack,onLogout,voiceReady:offlineVoiceReady(),demo});
+  const picker=host.querySelector('[data-field-place]');
+  if(picker)picker.onchange=()=>{selected=picker.value;paint();};
   for(const selector of panels){const panel=host.querySelector(selector);if(panel)panel.open=true;}
   showReader();
  }
@@ -258,7 +291,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   try{reader=await (await import('./ronda-reconhecer.js')).prepararLeitor()?'ready':'failed';}catch{reader='failed';}
   if(host.isConnected)showReader();
  }
- const reconnect=()=>{if(host.isConnected)sync().catch(error=>{if(screen==='main')paint(error.message);});};
+ const reconnect=()=>{if(syncing){rerun=true;return;}if(host.isConnected)sync().catch(error=>{if(screen==='main')paint(error.message);});};
  // Atualize o aviso de conexão sem interromper a câmera ou o formulário de identificação.
  const networkChanged=()=>{
   if(!host.isConnected)return;
@@ -301,7 +334,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   const fail=error=>{if(alive())notice.textContent=error.message;};
   let busy=false;
   async function saveConfirmed(target,learnSeries){
-   await queueSave({...row,meter:target.meter_id,unknown:false,learnSeries});
+   await queueSave({...row,meter:target.meter_id,unknown:false,learnSeries,pendingSlot:!!target.pending_slot});
    await loadQueue();
    speakRonda('Foto salva no aparelho. Aguardando envio.');
    paint();reconnect();
@@ -419,6 +452,48 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     finally{busy=false;controls.forEach(b=>b.disabled=false);}
    };
   }
+  // O local escolhido acompanha o JPEG no aparelho, inclusive após fechar a tela.
+  // A leitura da placa nunca desloca a foto para um lote diferente.
+  if(row.chosen){
+   const t=remaining().find(item=>item.meter_id===row.chosen);
+   if(!t){panel.textContent='Este ponto já foi atendido ou saiu da ronda. Confira antes de descartar a foto.';return;}
+   const mayLearn=individualMeter(t)&&t.serial_number==='';
+   panel.innerHTML=`<strong>${h(t.label)}</strong>
+    ${t.serial_number?`<p>Série cadastrada · ${h(t.serial_number)}</p>`:''}
+    <form data-ronda-form>
+     ${mayLearn?field('Série da placa (opcional)','<input name="serial" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Pode deixar em branco">')+
+       '<small>Use a série fixa da placa. O consumo será conferido pela foto.</small>':''}
+     <p data-plate-check role="status"></p>
+     ${submit(t.pending_slot?'Cadastrar medidor e salvar foto':'Salvar foto')}
+    </form>`;
+   const form=panel.querySelector('form'),save=form.querySelector('button'),status=form.querySelector('[data-plate-check]');
+   let suggested='';
+   if(individualMeter(t)){
+    save.disabled=true;status.textContent='Conferindo a série na imagem…';
+    readPlate(row.blob,route.targets).then(codes=>{
+     if(!alive())return;
+     const match=matchMeter(withPending(),remaining(),codes,t.meter_id);
+     if(match.blocked){status.textContent=match.blocked;return;}
+     suggested=match.suggestion||'';
+     status.textContent=suggested?'Série sugerida: '+suggested+'. Confira na placa antes de preencher.':'Confira se o lote e o visor estão corretos.';
+     save.disabled=false;
+    }).catch(fail);
+   }else status.textContent='Confira o local e os números do visor.';
+   form.onsubmit=async e=>{
+    e.preventDefault();e.stopPropagation();if(busy||save.disabled||!alive())return;
+    busy=true;save.disabled=true;
+    try{
+     checkAccess();
+     const fresh=remaining().find(item=>item.meter_id===row.chosen);
+     if(!fresh||fresh.kind!==t.kind||fresh.lot_number!==t.lot_number||fresh.serial_number!==t.serial_number)
+      throw Error('O medidor mudou. Confira o local novamente.');
+     const raw=form.elements.serial?.value.trim(),serial=raw?validateNewSerial(raw,fresh,withPending()):'';
+     if(serial&&suggested&&serial!==suggested)throw Error('Série diferente da foto. Confira a placa ou salve sem a série.');
+     await saveConfirmed(fresh,serial);
+    }catch(error){fail(error);}finally{busy=false;save.disabled=false;}
+   };
+   return;
+  }
   readPlate(row.blob,route.targets).then(codes=>preview(codes)).catch(fail);
  }
  mount(host,async(action,id,el)=>{
@@ -431,17 +506,37 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   if(action==='sync'){await sync();return;}
   if(action==='pending'){speakRonda(report());return;}
   if(action==='back'||action==='logout'){if(queued.length&&!confirm(queued.some(q=>!q.learnOnly)?'Ainda há fotos neste aparelho. Deseja sair da ronda?':'Ainda há uma série sem confirmação. Deseja sair da ronda?'))return;cameraStop?.();stopNetwork();await (action==='back'?onBack:onLogout)?.();return;}
-  if(action==='camera'||action==='unidentified'){
+  if(action==='absent'){
+   checkAccess();
+   const target=remaining().find(t=>t.meter_id===id&&t.pending_slot);
+   if(!route.field||!target)throw Error('Confira o local novamente.');
+   if(!navigator.onLine)throw Error('Continue fotografando. Confirme a ausência quando houver internet.');
+   if(queued.some(q=>q.unknown&&q.chosen===id))throw Error('Há uma foto deste local aguardando confirmação.');
+   if(!confirm('Confirma que não há medidor de '+fieldType(target)+' no '+fieldPlace(target)+'? Se não teve acesso, cancele e deixe pendente.'))return;
+   screen='saving';
+   try{
+    if((await sb.auth.getUser()).data?.user?.id!==user)throw Error('Entre na conta que preparou a ronda.');
+    await rpc(sb,'field_record',{p_period:route.period,p_meter:id,p_id:null,p_captured:null,p_offset:null,p_absent:true});
+    route.targets=route.targets.filter(t=>t.meter_id!==id);
+    await routeSave(route);paint();reconnect();
+   }catch(error){paint(error.message);}
+   return;
+  }
+  if(action==='camera'||action==='unidentified'||action==='shoot'){
+   const chosen=action==='shoot'&&route.field?remaining().find(t=>t.meter_id===id):null;
+   if(action==='shoot'&&!chosen)throw Error('Confira a lista de medidores pendentes.');
+   const waiting=chosen&&queued.find(q=>q.unknown&&q.chosen===id);
+   if(waiting){reviewPhoto(waiting);return;}
    if(route.expires&&Date.parse(route.expires)<=Date.now())throw Error('A sua autorização para a ronda expirou.');
    screen='camera';
-   host.innerHTML='<section class="ronda-shell"><button type="button" class="btn light" data-ronda="cancel">Voltar à ronda</button><p class="ronda-error" data-ronda-error role="status"></p><div class="ronda-camera-host"></div></section>';
+   host.innerHTML='<section class="ronda-shell"><button type="button" class="btn light" data-ronda="cancel">Voltar à ronda</button>'+(chosen?'<h2>'+h(chosen.label)+'</h2>':'')+'<p class="ronda-error" data-ronda-error role="status"></p><div class="ronda-camera-host"></div></section>';
    try{cameraStop=await runCamera(host.querySelector('.ronda-camera-host'),{
     findMeter:targetByCode,label:t=>place(t)+kinds[t.kind]+'. '+(individualMeter(t)?'Fotografe o visor e a série da placa.':'Fotografe o visor.'),
-    unidentified:action==='unidentified',
+    unidentified:action==='unidentified'||!!chosen,
     async capture(t,blob,date){
      checkAccess();
      const inspect=!t||individualMeter(t);
-     const row={id:crypto.randomUUID(),user,period:route.period,meter:inspect?null:t.meter_id,unknown:inspect,
+     const row={id:crypto.randomUUID(),user,period:route.period,chosen:chosen?.meter_id,meter:inspect?null:t.meter_id,unknown:inspect,
       tagId:inspect?t?.meter_id:null,captured:date.toISOString(),offset:-date.getTimezoneOffset(),blob};
      // Preservar a foto antes da identificação, inclusive se o aplicativo for fechado.
      await queueSave(row);await loadQueue();
@@ -585,16 +680,22 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
    const count=feed.targets.filter(t=>key==='all'||roundPhotoState(t)===key).length;
    return button('filter',label+' ('+count+')',key,key===photoFilter?'primary':'outline');
   }).join('');
-  const setup=!r&&missing.length?`<section class="meter-setup"><h3>Preparar a primeira ronda</h3>
+  const pendingLots=missing.filter(p=>p.lot);
+  const commonMissing=missing.filter(p=>!p.lot);
+  const nextSetup=commonMissing[0]||missing[0];
+  const start=!r&&feed.period&&!commonMissing.length?`<section class="note">
+   <p>Escolha o local e salve a foto. O cadastro de cada novo medidor é feito durante a coleta.</p>
+   ${button('field-open','📷 Iniciar ronda por lote','','primary')}</section>`:'';
+  const setup=!r&&missing.length?`<section class="meter-setup"><h3>Cadastro manual de medidores</h3>
    <p>${total-missing.length} de ${total} posições conferidas. Indique onde há medidor, inclusive nos lotes vazios. A série pode ser confirmada na primeira foto.</p>
-   <p>Próximo cadastro · <strong>${h(missing[0].label)}</strong></p>
+   <p>Próximo cadastro · <strong>${h(nextSetup.label)}</strong></p>
    ${button('setup',missing.length===total?'Começar cadastro':'Continuar cadastro','','primary')}</section>`:'';
   const lotConfig=feed.lots.map(lot=>{
    const meters=feed.meters.filter(m=>m.lot_id===lot.id&&m.status!=='retired');
    return `<li><strong>Lote ${h(lot.number)}</strong> · ${h(lot.owners?.map(o=>o.name).join(' / '))}
     <small>${['water','energy'].map(k=>h(kinds[k])+': '+(meters.some(m=>m.kind===k&&m.status==='active')?'cadastrado':meters.some(m=>m.kind===k&&m.status==='absent')?'sem medidor':'pendente')).join(' · ')}</small></li>`;
   }).join('');
-  host.innerHTML=`<section class="card ronda-admin"><div class="sect"><div><h2>Ronda de leituras por foto</h2><p>${feed.period?'Competência '+h(feed.period):'Nenhuma competência selecionada.'}</p></div>${button('collect','📷 Fazer leituras')}</div>
+  host.innerHTML=`<section class="card ronda-admin"><div class="sect"><div><h2>Ronda de leituras por foto</h2><p>${feed.period?'Competência '+h(roundPeriod(feed.period)):'Nenhuma competência selecionada.'}</p></div>${r&&!r.applied_at?button('collect','📷 Fazer leituras','','primary'):''}</div>
    <nav class="actions" aria-label="Gestão da ronda">${[['review','Conferência'],['meters','Medidores'],['access','Responsáveis pela ronda']].map(([key,label])=>button('pane',label,key,key===pane?'primary':'outline')).join('')}</nav>
    <p class="ronda-error" data-ronda-error role="status"></p><div data-ronda-content>
    ${pane==='meters'?`${setup}${button('meter','Cadastrar medidor / ausência','',setup?'outline':'primary')}
@@ -604,9 +705,11 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
    :pane==='access'?`<p>Atribua a ronda à conta individual da pessoa. O acesso pode ser temporário, permanente ou revogado a qualquer momento.</p>${button('delegate','Autorizar pessoa','','primary')}
     <ul class="ronda-items">${feed.delegations.map(d=>`<li><strong>${h(d.label)}</strong><small>${d.revoked_at?'Revogado em '+h(datestr(d.revoked_at)):d.ends_at?(Date.parse(d.ends_at)<=Date.now()?'Venceu em ':'Até ')+h(datestr(d.ends_at))+' (Brasília)':'Permanente'}</small>
     ${!d.revoked_at&&(!d.ends_at||Date.parse(d.ends_at)>Date.now())?button('revoke','Revogar acesso',d.id):''}</li>`).join('')||'<li>Nenhuma pessoa autorizada.</li>'}</ul>`
-   :!r?setup||`<p>Cadastro preparado. Abra a ronda quando a competência estiver em preparação.</p>${button('open','Abrir ronda desta competência','','primary')}`
+   :!r?start||setup||'<p>Selecione o mês em rascunho para iniciar a ronda.</p>'
    :`<p><strong>${received} de ${active.length}</strong> fotos recebidas · <strong>${reviewed}</strong> conferidas</p>
-    ${r.applied_at?`<p>Leituras aplicadas em ${h(datestr(r.applied_at))}.</p>`:button('preview','Conferir e aplicar ao fechamento','','primary')}
+    ${r.applied_at?`<p>Leituras aplicadas em ${h(datestr(r.applied_at))}.</p>`:pendingLots.length?
+      `<p class="note">Ainda há ${pendingLots.length} ponto(s) para cadastrar ou confirmar sem medidor. Toque em Fazer leituras.</p>`:
+      button('preview','Conferir e aplicar ao fechamento','','primary')}
     ${r.applied_at&&!r.published_at?button('publish','Publicar fotos aos moradores','','primary'):''}
     ${expiry?`<p class="note ${expiry-Date.now()<604800000?'alert':''}">${expiry>Date.now()?'Fotos disponíveis até '+h(datestr(expiry))+' (Brasília). Baixe o backup antes do prazo.':'Prazo das fotos encerrado. O histórico numérico permanece disponível.'}</p>`:''}
     ${button('backup','Baixar backup do mês')}${button('refresh','Atualizar ronda')}
@@ -649,7 +752,11 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
   if(action==='cancel'){render();}
   if(action==='refresh'){await refresh();}
   if(action==='collect'){await onCollect();return;}
-  if(action==='open'){if(confirm('Abrir a ronda usando o cadastro atual de medidores?')){await manage('open',{});await refresh();}}
+  if(action==='field-open'&&!feed.round&&feed.period){
+   if(!confirm('Iniciar a ronda de '+roundPeriod(feed.period)+' para os aparelhos autorizados?'))return;
+   await rpc(sb,'field_open',{p_period:feed.period});
+   await onCollect();return;
+  }
   if(action==='delegate'){
    form('Autorizar responsável pela ronda',
     field('Nome de identificação','<input name="label" required maxlength="100">')+
@@ -659,7 +766,7 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
   }
   if(action==='revoke'&&confirm('Revogar esta autorização de coleta?')){await manage('revoke',{id});await refresh();}
   if(action==='setup'){
-   const next=meterSetup(feed).missing[0];
+   const {missing}=meterSetup(feed),next=missing.find(p=>!p.lot)||missing[0];
    if(!next||feed.round)return;
    const owners=next.lot?.owners||[],id=crypto.randomUUID();
    const code='PONTAL-'+id.slice(0,18).toUpperCase();
