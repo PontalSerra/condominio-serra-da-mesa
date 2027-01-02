@@ -7,7 +7,7 @@ import {preferenciasDeToque,preferenciaDeLetras} from './botoes.js';
 import {leituraAgua, metrosCubicos, volumeAgua} from './agua.js';
 import {compareLots} from './ordenacao.js';
 import {runCamera,speakRonda,offlineVoiceReady} from './ronda-camera.js';
-import {routeGet,routeSave,routeForget,queueGet,queueSave,queueRemove} from './ronda-local.js';
+import {routeGet,routeSave,routeForget,queueGet,queueSave,queueRemove,replaceDraft} from './ronda-local.js';
 import {photoZip} from './ronda-arquivo.js';
 
 const bucket='ronda-medidores';
@@ -406,8 +406,10 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   host.innerHTML=`<section class="ronda-shell round-identify">
     <h2>Conferir medidor</h2>
     <img class="ronda-photo" alt="Foto do medidor a identificar">
+    ${row.warning?'<p data-photo-advice>Se os números estão legíveis, pode usar esta foto.</p>':''}
     <div data-match role="status">Procurando a série na foto…</div>
     <p data-ronda-error class="ronda-error" role="alert"></p>
+    ${button('retake','Tirar outra foto',row.id)}
     <div class="round-actions">${button('cancel','Identificar depois')}${button('discardphoto','Descartar esta foto',row.id)}</div>
   </section>`;
   const panel=host.querySelector('[data-match]'),img=host.querySelector('img'),notice=host.querySelector('[data-ronda-error]');
@@ -417,7 +419,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   const fail=error=>{if(alive())notice.textContent=error.message;};
   let busy=false;
   async function saveConfirmed(target,learnSeries){
-   await queueSave({...row,meter:target.meter_id,unknown:false,learnSeries,pendingSlot:!!target.pending_slot});
+   await replaceDraft({...row,meter:target.meter_id,unknown:false,learnSeries,pendingSlot:!!target.pending_slot},row);
    await loadQueue();
    speakRonda('Foto salva no aparelho. Aguardando envio.');
    paint();reconnect();
@@ -564,7 +566,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    }else status.textContent='Confira o local e os números do visor.';
    form.onsubmit=async e=>{
     e.preventDefault();e.stopPropagation();if(busy||save.disabled||!alive())return;
-    busy=true;save.disabled=true;
+    busy=true;const controls=host.querySelectorAll('button');controls.forEach(b=>b.disabled=true);
     try{
      checkAccess();
      const fresh=remaining().find(item=>item.meter_id===row.chosen);
@@ -573,10 +575,11 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
      const raw=form.elements.serial?.value.trim(),serial=raw?validateNewSerial(raw,fresh,withPending()):'';
      if(serial&&suggested&&serial!==suggested)throw Error('Série diferente da foto. Confira a placa ou salve sem a série.');
      await saveConfirmed(fresh,serial);
-    }catch(error){fail(error);}finally{busy=false;save.disabled=false;}
+    }catch(error){fail(error);}finally{busy=false;controls.forEach(b=>b.disabled=false);}
    };
    return;
   }
+  if(row.tagId&&!individualMeter(route.targets.find(t=>t.meter_id===row.tagId))){preview([]);return;}
   readPlate(row.blob,route.targets).then(codes=>preview(codes)).catch(fail);
  }
  mount(host,async(action,id,el)=>{
@@ -587,7 +590,10 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    await loadQueue();paint();return;
   }
   if(action==='sync'){await sync();return;}
-  if(action==='pending'){speakRonda(report());return;}
+  if(action==='pending'){
+   const status=host.querySelector('[data-ronda-error]');
+   speakRonda(report(),message=>{if(message&&status)status.textContent=message;});return;
+  }
   if(action==='back'||action==='logout'){if(queued.length&&!confirm(queued.some(q=>!q.learnOnly)?'Ainda há fotos neste aparelho. Deseja sair da ronda?':'Ainda há uma série sem confirmação. Deseja sair da ronda?'))return;cameraStop?.();stopNetwork();await (action==='back'?onBack:onLogout)?.();return;}
   if(action==='undo-absence'){
    checkAccess();
@@ -608,26 +614,34 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    }catch(error){paint(error.message);}
    return;
   }
+  const retry=action==='retake'&&queued.find(q=>q.id===id&&q.unknown&&q.user===user&&q.period===route.period);
+  if(action==='retake'){
+   if(!retry)throw Error('Confira a lista de fotos pendentes.');
+   action=retry.chosen?'shoot':retry.tagId?'camera':'unidentified';id=retry.chosen;
+  }
   if(action==='camera'||action==='unidentified'||action==='shoot'){
    checkAccess();
    const chosen=action==='shoot'&&route.field?remaining().find(t=>t.meter_id===id):null;
    if(action==='shoot'&&!chosen)throw Error('Confira a lista de medidores pendentes.');
    const waiting=chosen&&queued.find(q=>q.unknown&&q.chosen===id);
-   if(waiting){reviewPhoto(waiting);return;}
+   if(waiting&&waiting.id!==retry?.id){reviewPhoto(waiting);return;}
    screen='camera';
    host.innerHTML='<section class="ronda-shell"><button type="button" class="btn light" data-ronda="cancel">Voltar à ronda</button>'+(chosen?'<h2>'+h(chosen.label)+'</h2>':'')+'<p class="ronda-error" data-ronda-error role="status"></p><div class="ronda-camera-host"></div></section>';
    try{cameraStop=await runCamera(host.querySelector('.ronda-camera-host'),{
-    findMeter:targetByCode,label:t=>place(t)+kinds[t.kind]+'. '+(individualMeter(t)?'Fotografe o visor e a série da placa.':'Fotografe o visor.'),
+    findMeter:code=>{const t=targetByCode(code);return !retry?.tagId||t?.meter_id===retry.tagId?t:null;},
+    label:t=>place(t)+kinds[t.kind]+'. '+(individualMeter(t)?'Fotografe o visor e a série da placa.':'Fotografe o visor.'),
+    instruction:chosen?chosen.label+'. Enquadre os números e toque em Fotografar visor.':null,
     unidentified:action==='unidentified'||!!chosen,
-    async capture(t,blob,date){
+    async capture(t,blob,date,warning){
      checkAccess();
-     const inspect=!t||individualMeter(t);
-     const row={id:crypto.randomUUID(),user,period:route.period,chosen:chosen?.meter_id,meter:inspect?null:t.meter_id,unknown:inspect,
+     const inspect=!!warning||!t||individualMeter(t);
+     const row={id:retry?.id||crypto.randomUUID(),user,period:route.period,warning:!!warning,chosen:chosen?.meter_id,meter:inspect?null:t.meter_id,unknown:inspect,
       tagId:inspect?t?.meter_id:null,captured:date.toISOString(),offset:-date.getTimezoneOffset(),blob};
      // Preservar a foto antes da identificação, inclusive se o aplicativo for fechado.
-     await queueSave(row);await loadQueue();
+     if(retry)await replaceDraft(row,retry);else await queueSave(row);
+     await loadQueue();
      if(screen!=='camera'||!host.isConnected)return;
-     if(inspect){reviewPhoto(row);return;}
+     if(inspect){reviewPhoto(row);speakRonda('Foto tirada. Confira o medidor e os números.');return;}
      const phrase='Foto salva no aparelho. Aguardando envio.';
      if(remaining().length)speakRonda(phrase);else speakRonda(phrase+' '+report());
      paint();reconnect();

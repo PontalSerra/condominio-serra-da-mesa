@@ -1,3 +1,7 @@
+## 0.3.143 · Melhorias 202 e 203 · Foto e voz na ronda · 02/01/2027
+
+A avaliação de luz, reflexo e foco passou a ser informativa. A captura leva à conferência. Ao repetir, a foto anterior permanece no aparelho até a gravação da nova. A câmera solicita voz em português no primeiro toque e avisa quando a reprodução falha.
+
 ## 0.3.142 · Melhoria 201 · Ronda por lote e reabertura sem internet · 02/01/2027
 
 A gestão e o caseiro escolhem um local e fotografam água ou energia mesmo com o cadastro incompleto. A primeira foto admite série opcional. A tela confere o pacote e a lista salvos neste aparelho. O aplicativo abre a coleta também sem conexão pelo ícone habitual. A gestão pode continuar a usar o cadastro manual e as etiquetas existentes.
