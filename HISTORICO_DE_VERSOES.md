@@ -1,3 +1,7 @@
+## 0.3.144 · Melhoria 204 · Relógio da bomba entre os lotes 1 e 2 · 02/01/2027
+
+O relógio da bomba passou para o trecho entre os lotes 1 e 2 no seletor de local, no avanço automático, na lista de conferência e na leitura em voz alta das pendências. A sequência funciona também sem internet.
+
 ## 0.3.143 · Melhorias 202 e 203 · Foto e voz na ronda · 02/01/2027
 
 A avaliação de luz, reflexo e foco passou a ser informativa. A captura leva à conferência. Ao repetir, a foto anterior permanece no aparelho até a gravação da nova. A câmera solicita voz em português no primeiro toque e avisa quando a reprodução falha.

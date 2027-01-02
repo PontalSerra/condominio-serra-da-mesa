@@ -55,6 +55,9 @@ try{
   const period='2030-02';
   const targets=[
    {kind:'caretaker_water',meter_id:'c',label:'Água da casa do caseiro',code:'A1'},
+   {kind:'energy',meter_id:'two',lot_number:'2',label:'Lote 2 · Energia'},
+   {kind:'pump',meter_id:'pump',label:'Relógio da bomba'},
+   {kind:'water',meter_id:'one',lot_number:'1',label:'Lote 1 · Água',pending_slot:true},
    {kind:'energy',meter_id:'e',lot_number:'10/11',label:'Lotes 10/11 · Energia',pending_slot:true},
    {kind:'water',meter_id:'w',lot_number:'10/11',label:'Lotes 10/11 · Água',pending_slot:true},
    {kind:'water',meter_id:'b',lot_number:'18-B',label:'Lote 18-B · Água',code:'B1'}
@@ -117,6 +120,14 @@ try{
  await p.close();
  await newPage('index.html?origem=icone#ronda');await ready();
  await p.getByText('Sem internet',{exact:true}).waitFor();
+ const places=p.locator('[data-field-place]');
+ assert.deepEqual(await places.locator('option').allTextContents(),['Casa do caseiro','Lote 1','Relógio da bomba','Lote 2','Lotes 10/11','Lote 18-B']);
+ await places.selectOption('Lote 1');
+ await p.locator('[data-ronda=absent][data-id=one]').click();
+ await p.locator('[data-ronda=shoot][data-id=pump]').waitFor();
+ assert.equal(await places.inputValue(),'Relógio da bomba');
+ await p.locator('[data-ronda=undo-absence]').click();
+ await p.locator('[data-ronda=undo-absence]').waitFor({state:'detached'});
  await p.locator('[data-field-place]').selectOption('Lotes 10/11');
  for(const width of [320,360,390,430,768,1366]){
   await p.setViewportSize({width,height:844});
@@ -156,13 +167,21 @@ try{
   await p.getByRole('button',{name:'Cadastrar medidor e salvar foto'}).click();
   await p.locator('[data-field-place]').waitFor();
   assert.equal((await queue()).find(t=>t[0]==='w')[2],'image/jpeg');
+  await places.selectOption('Relógio da bomba');
+  await p.locator('[data-ronda=shoot][data-id=pump]').click();
+  await p.waitForFunction(()=>document.querySelector('video')?.videoWidth>0);
+  await p.locator('.ronda-shot:not([disabled])').click();
+  await p.getByRole('button',{name:'Salvar foto',exact:true}).click();
+  await p.locator('[data-ronda=shoot][data-id=two]').waitFor();
+  assert.equal(await places.inputValue(),'Lote 2');
+  assert.equal((await queue()).find(t=>t[0]==='pump')[2],'image/jpeg');
  }
  await p.close();await newPage();await ready();
- assert.equal((await queue()).length,useWebkit?1:2);
+ assert.equal((await queue()).length,useWebkit?1:3);
  console.log('Três reaberturas sem rede, fila e 18 combinações de tela conferidas.');
  disconnected=false;await p.evaluate(()=>window.noNetwork=false);if(!useWebkit)await ctx.setOffline(false);await p.evaluate(()=>window.dispatchEvent(new Event('online')));
  await p.waitForFunction(async()=>{const r=await (await import('./ronda.js')).currentOfflineRoute();return !(await (await import('./ronda-local.js')).queueGet(r.user,r.period)).length;});
- assert.equal(await p.evaluate(()=>window.uploads||0),useWebkit?0:1);
+ assert.equal(await p.evaluate(()=>window.uploads||0),useWebkit?0:2);
  await p.evaluate(()=>{const v=JSON.parse(localStorage.getItem(authKey));v.user.id='outra-conta';localStorage.setItem(authKey,JSON.stringify(v));});
  await p.close();disconnected=true;if(!useWebkit)await ctx.setOffline(true);
  await newPage();
