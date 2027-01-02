@@ -73,7 +73,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.144';
+const VERSION='0.3.145';
 let receiptOwnerFilter='',showReceiptReversals=false,receiptPaidMonth='',receiptBillMonth='';
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -788,6 +788,12 @@ function render(initialQuery=null){
  if(active==='profissionais')loadDirectory().catch(fail);
  if(active!=='barco'&&trackAccount())$('#app').insertAdjacentHTML('afterbegin','<button type="button" id="gps-indicator" class="btn primary" data-action="nav" data-id="barco" hidden></button>');
  track.render();
+ if(active==='barco'&&trackAccount()){
+  const proa=document.querySelector('pontal-proa');
+  if(proa&&!proa.view)import('./proa.js').then(()=>track.render()).catch(()=>{
+   if(proa.isConnected)proa.textContent='Vista da proa indisponível. Reabra o Pontal com internet.';
+  });
+ }
  if(['barco','inicio','dashboard'].includes(active))loadNavigation().catch(console.error);
  const mobileNav=$('.nav.mobile'),selected=mobileNav?.querySelector('.active');if(selected&&matchMedia('(max-width:760px)').matches)mobileNav.scrollLeft=selected.offsetLeft-(mobileNav.clientWidth-selected.offsetWidth)/2;
  const sideNav=$('.sidebar>.nav'),sideSelected=sideNav?.querySelector('.active');
@@ -1753,7 +1759,7 @@ function servicePage(){
   case 'despesaspagas':return DEMO?'<p class="card">Consulta disponível na conta online.</p>':'<div id="paid-history"></div>';
   case 'vida':return serviceGrid(life);
   case 'mapalotes':return '<section class="card plan-page community-plan-page"><div class="sect"><h2>Mapa dos lotes</h2><button type="button" data-pontal-back class="btn outline">Voltar</button></div><div id="lot-map-view"></div></section>';
-  case 'barco':return '<div id="navigation-plans"></div><div id="gps-panel"></div>';
+  case 'barco':return (trackAccount()?'<pontal-proa></pontal-proa>':'')+'<div id="navigation-plans"></div><div id="gps-panel"></div>';
   case 'profissionais':return '<div id="professional-directory"></div>';
   case 'documentos':return communityView(store.community_items,adminAllowed(),{h,fmtDate});
   case 'guardados':return '<div class="note vault-note">Só você, na administração técnica, pode abrir estas ferramentas. Consultar uma delas não libera o acesso para outros perfis.</div>'+serviceGrid(reserve);

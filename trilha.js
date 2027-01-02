@@ -15,7 +15,7 @@ export function createTrackController({rpc,returnPlan,reload,notify,h,account}){
  let user=null,trips=[],active=null,plan=null,ready=Promise.resolve(),generation=0,watchId=null,watchVersion=0;
  let running=false,locating=false,interrupted=true,fix=null,speed=null,gpsError='',diskError='',syncError='',viewError='';
  let wake=null,returning=false,uploading=false,fetching=false,remote=[],ownerMode=null,zoom=1,chosen=null;
- let frame=0,readVersion=0;
+ let frame=0,readVersion=0,movement=null;
  const valid=()=>!!user&&user===account();
  const btn=(action,label,attrs='',style='outline')=>`<button type="button" data-trilha="${action}" ${attrs} class="btn ${style}">${label}</button>`;
  const note=s=>s?`<p class="gps-note" role="status">${h(s)}</p>`:'';
@@ -27,6 +27,12 @@ export function createTrackController({rpc,returnPlan,reload,notify,h,account}){
    indicator.textContent=active?.pending?'Volta pendente · Abrir plano':fresh(fix)?'GPS gravando · Abrir trilha':'Buscando GPS · Abrir trilha';
   }
   if(!host||!valid())return;
+  // A vista recebe apenas a posição da própria conta. Nenhum campo novo
+  // é anexado à trilha salva, sincronizada ou lida por outros moradores.
+  document.querySelector('pontal-proa')?.view?.sync({
+   watching:running||locating,running,fix,course:movement,error:gpsError,
+   points:active?.points||[],turn:active?.turn||0
+  });
   const focused=host.contains(document.activeElement)?document.activeElement:null;
   const open=[...host.querySelectorAll('details[open]')].map(d=>d.id);
   const html=renderCurrent()+renderContacts()+renderTrips();
@@ -56,13 +62,14 @@ export function createTrackController({rpc,returnPlan,reload,notify,h,account}){
  function unwatch(){
   watchVersion++;
   if(watchId!==null)navigator.geolocation?.clearWatch(watchId);
-  watchId=null;interrupted=true;fix=null;speed=null;
+  watchId=null;interrupted=true;fix=null;speed=null;movement=null;
   if(wake){wake.release().catch(()=>{});wake=null;}
  }
  function pause(){
   unwatch();running=locating=false;gpsError='';schedule();
  }
  function reset(){
+  document.querySelector('pontal-proa')?.view?.reset();
   generation++;readVersion++;pause();
   user=null;active=plan=chosen=ownerMode=null;trips=[];remote=[];zoom=1;
   diskError=syncError=viewError='';uploading=returning=fetching=false;
@@ -92,6 +99,7 @@ export function createTrackController({rpc,returnPlan,reload,notify,h,account}){
     if(result.error){interrupted=true;gpsError=result.error;fix=null;speed=null;schedule();return;}
     if(!result.point&&!result.fix)return;
     gpsError='';fix=result.point||result.fix;
+    movement={speed:position.coords.speed,heading:position.coords.heading};
     if(t&&result.point){
      t.points.push(result.point);t.metres+=result.delta;t.last=result.point[0];speed=result.speed;
      interrupted=false;void persist(t);

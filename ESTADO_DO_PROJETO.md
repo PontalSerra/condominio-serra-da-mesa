@@ -1,3 +1,7 @@
+## 0.3.145 · Melhoria 205 · Vista da proa no lago de Serra da Mesa · 02/01/2027
+
+Em Mais → Vida no Pontal → Navegação de barco, toque em Vista da proa. A simulação permite girar a vista e comparar quatro posições. Usar GPS mostra a posição do aparelho na imagem de satélite em um trecho de 7 × 5,4 km. Sobre a água mapeada, a visão acompanha o deslocamento ou a bússola opcional e permite ajuste manual. A vista é uma referência visual aproximada, sem indicação de profundidade, obstáculos ou rota segura. A comparação com o horizonte no lago ainda depende de teste em campo.
+
 ## 0.3.144 · Melhoria 204 · Relógio da bomba entre os lotes 1 e 2 · 02/01/2027
 
 A ronda começa na casa do caseiro. Depois de água e energia do lote 1, o próximo ponto é o relógio da bomba, seguido pelo lote 2 e pelos demais lotes. A lista pula os medidores já fotografados e permite escolher outro local.
