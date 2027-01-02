@@ -1,3 +1,7 @@
+## 0.3.143 · Melhorias 202 e 203 · Foto e voz na ronda · 02/01/2027
+
+Com a versão nova, o toque em Fotografar água ou Fotografar energia já pede a primeira orientação ao celular. Use “Ouvir de novo” para repetir. Toque em “Fotografar visor” mesmo com um aviso de foco. Confira o lote e os números e salve ou toque em “Tirar outra foto”.
+
 ## 0.3.142 · Melhoria 201 · Ronda por lote e reabertura sem internet · 02/01/2027
 
 Em Leituras ou no fechamento em rascunho, abra Fotografar medidores. A gestão inicia a ronda por lote e toca em Fazer leituras. A conta do caseiro vai direto à coleta. Em cada aparelho, use o ícone habitual e aguarde “Ronda pronta sem internet” antes de sair da área com sinal. A casa do caseiro vem antes dos lotes. Com a conexão de volta, mantenha a coleta aberta e confira a fila de fotos, séries e ausências.

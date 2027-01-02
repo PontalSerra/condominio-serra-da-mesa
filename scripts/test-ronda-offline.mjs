@@ -48,6 +48,7 @@ try{
   await p.goto(url+path,{waitUntil:'domcontentloaded'});
  };
  await ctx.addInitScript(()=>{
+  Object.defineProperty(navigator,"connection",{configurable:true,value:{saveData:true}}); // Pula o vídeo de entrada durante a coleta.
   const fake={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',email:'teste@example.invalid',user_metadata:{},app_metadata:{},aud:'authenticated',role:'authenticated'};
   const original=window.fetch.bind(window);
   const json=data=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
@@ -87,12 +88,20 @@ try{
    }
    return json([]);
   };
+  window.voicesPlayed=[];
+  Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text;}}});
+  Object.defineProperty(window,'speechSynthesis',{value:{
+   getVoices:()=>[],cancel(){},speak(u){
+    window.voicesPlayed.push([u.lang,u.volume,u.text,!!window.openingCamera]);
+    if(window.failVoice)u.onerror();else{u.onstart();u.onend();}
+   }
+  }});
   if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{
+   window.openingCamera=true;
    const canvas=document.createElement('canvas');canvas.width=720;canvas.height=540;
    const g=canvas.getContext('2d');
    const draw=()=>{
-    g.fillStyle='#ddd';g.fillRect(0,0,720,540);g.fillStyle='#111';g.font='bold 76px monospace';g.fillText('000000 kWh',100,290);
-    for(let x=130;x<580;x+=13)g.fillRect(x,200,4,21);
+    g.fillStyle='#ddd';g.fillRect(0,0,720,540);g.fillStyle='#666';g.font='bold 35px monospace';g.fillText('012345 m³',240,280);
    };
    draw();setInterval(draw,90);return canvas.captureStream(12);
   };
@@ -126,9 +135,24 @@ try{
  await p.locator('[data-ronda=absent][data-id=e]').click();
  await p.locator('[data-ronda=undo-absence]').waitFor();
  assert.equal((await queue()).length,1);
+ await p.locator('[data-ronda=pending]').click();
+ assert.equal(await p.evaluate(()=>window.voicesPlayed.length),1);
  if(!useWebkit){
   await p.locator('[data-ronda=shoot][data-id=w]').click();
+  await p.waitForFunction(()=>document.querySelector('video')?.videoWidth>0);
+  assert.deepEqual(await p.evaluate(()=>window.voicesPlayed.at(-1)),['pt-BR',1,'Lotes 10/11 · Água. Enquadre os números e toque em Fotografar visor.',false]);
+  await p.evaluate(()=>window.failVoice=true);
+  await p.locator('.ronda-repeat').click();
+  await p.getByText(/A voz não iniciou/).waitFor();
+  await p.evaluate(()=>window.failVoice=false);
+  await p.locator('.ronda-repeat').click();
+  await p.locator('[data-voice-status]').waitFor({state:'hidden'});
   await p.locator('.ronda-shot:not([disabled])').click();
+  await p.locator('[data-photo-advice]').waitFor();
+  await p.locator('[data-ronda=retake]').click();
+  await p.locator('.ronda-exit').click();
+  await p.locator('[data-ronda=identify]').click();
+  await p.locator('[data-photo-advice]').waitFor();
   await p.getByRole('button',{name:'Cadastrar medidor e salvar foto'}).click();
   await p.locator('[data-field-place]').waitFor();
   assert.equal((await queue()).find(t=>t[0]==='w')[2],'image/jpeg');

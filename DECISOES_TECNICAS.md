@@ -1,3 +1,7 @@
+## 0.3.143 · Melhorias 202 e 203 · Foto e voz na ronda · 02/01/2027
+
+O JPEG permanece sujeito aos limites de tamanho. A indicação de qualidade pede conferência e mantém as verificações de identificação. A troca de foto e a confirmação revalidam o rascunho na mesma transação do IndexedDB. A voz é solicitada durante o toque antes das esperas da câmera, inclusive quando a lista de vozes ainda está vazia. Falhas de voz mantêm o texto e a captura disponíveis. O pacote v03143 também verifica o arquivo de armazenamento local. Em caso de reversão, preservar a fila em cada aparelho.
+
 ## 0.3.142 · Melhoria 201 · Ronda por lote e reabertura sem internet · 02/01/2027
 
 Aplique a migração incremental `supabase/migrations/20270102123000_ronda_por_lote_201.sql` antes de liberar a interface. As posições da coleta têm UUID por mês, local e tipo. O servidor valida o vínculo, a função do usuário e o estado da competência. A mesma confirmação pode ser reenviada. Se houver conflito entre aparelhos, a foto já recebida permanece. Identificação de série e aplicação ao rascunho continuam separadas.

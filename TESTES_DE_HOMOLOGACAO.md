@@ -1,3 +1,7 @@
+## 0.3.143 · Melhorias 202 e 203 · Foto e voz na ronda · 02/01/2027
+
+Em ambiente isolado, usar scripts/test-placa-browser.mjs e scripts/test-ronda-offline.mjs. Conferir o avanço com contraste baixo, nova captura sem duplicar, cancelamento com recuperação da foto e envio único após voltar a rede. Simular a lista de vozes vazia, a primeira fala antes da permissão da câmera, falha e repetição. No celular físico, verificar o áudio e a leitura do visor antes de sair da área com sinal.
+
 ## 0.3.142 · Melhoria 201 · Ronda por lote e reabertura sem internet · 02/01/2027
 
 Em ambiente isolado, `scripts/test-ronda-offline.mjs` usa HTTPS local, arquivos do pacote, sessão e dados fictícios. No Chromium e no WebKit, foram verificadas a preparação, a reabertura com o servidor desligado por atalho e raiz, a falha de internet mesmo com indicação de conexão, a confirmação de ausência com opção de desfazer, a fila após fechar a página, o retorno da rede e o bloqueio de outra conta. Foram avaliadas seis larguras de 320 a 1366 px e três tamanhos de texto. O teste do Chromium inclui câmera sintética, confirmação de foto sem série e um único envio JPEG. Na execução com WebKit a indisponibilidade é simulada no servidor e na página.

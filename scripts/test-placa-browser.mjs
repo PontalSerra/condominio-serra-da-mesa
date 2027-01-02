@@ -99,8 +99,7 @@ try{
   const canvas=window.desenharPlaca(label,reading);
   const ctx=canvas.getContext('2d');
 
-   // Duas densidades na mesma placa. A miniatura parece boa em ambas,
-   // mas a captura na primeira ainda não atende ao teste de nitidez.
+   // A primeira placa, legível com pouco contraste, antes impedia a captura.
    window.nitidez=height=>{
     ctx.fillStyle='#151b1b';
     for(let x=212;x<680;x+=11)ctx.fillRect(x,181,4,height);
@@ -124,9 +123,12 @@ try{
   await page.waitForFunction(()=>document.querySelector('video')?.videoWidth>0);
   if(first){
    await page.locator('.ronda-shot:not([disabled])').click();
-   await page.getByText(/Não deu para ver bem/).waitFor();
-   await page.waitForTimeout(1750);
-   assert.doesNotMatch(await page.locator('.ronda-instruction').innerText(),/Pode fotografar agora/);
+   await page.locator('[data-photo-advice]').waitFor();
+   const pending=await page.evaluate(async()=>(await window.fila()).map(q=>[q.unknown,q.blob.type,q.blob.size>0]));
+   assert.deepEqual(pending,[[true,'image/jpeg',true]]);
+   await page.getByRole('button',{name:'Tirar outra foto'}).click();
+   await page.waitForFunction(()=>document.querySelector('video')?.videoWidth>0);
+   assert.equal(await page.evaluate(async()=>(await window.fila()).length),1);
    await page.evaluate(()=>window.nitidez(33));
   }
   await page.getByText('Pode fotografar agora.',{exact:true}).waitFor();
@@ -136,6 +138,7 @@ try{
  await disparar(true);
  const first=page.locator('[data-first-meter]');
  assert.equal(await first.locator('[name=serial]').inputValue(),'58273649');
+ assert.deepEqual(await page.evaluate(async()=>(await window.fila()).map(q=>q.warning)),[false]);
  await first.locator('[name=meter]').selectOption('correto');
  await first.getByRole('button').click();
  await page.locator('.round-home').waitFor();
