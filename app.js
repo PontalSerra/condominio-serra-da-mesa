@@ -73,7 +73,7 @@ import {clearSignup,confirmedInvite,returningToSignup,signupHtml,claimHtml,creat
 import {allocationPanel,ruleForm,parseRuleForm,groupSummary} from './admin-config.js';
 import {CATEGORIES,effectiveRule,ruleErrors,allocationDetail} from './rateios.js';
 const CONFIG=window.PONTAL_CONFIG||{};
-const VERSION='0.3.141';
+const VERSION='0.3.142';
 let receiptOwnerFilter='',showReceiptReversals=false,receiptPaidMonth='',receiptBillMonth='';
 let conectaPilot=false;
 const showConecta=()=>technicalArea()&&conectaPilot&&!DEMO&&!collectorScreen;
@@ -1133,7 +1133,7 @@ function closingView(p){if(!p)return `<div class="card"><h2>Comece criando um m�
  return closingGuide(p,calc,{h,brl,fmtDate,previous:store.periods.find(r=>r.id===prevYm(p.id)),expenses:activeExpenses(p.id),reviews:councilReviews,approved:r=>approvedInvoices.get(r.owner.id)===approvalKey(r),demo:DEMO,step:guideMonth===p.id?guideStep:0})+`<div class="sect"><div><h2>${h(labelMonth(p.id))}</h2><small class="invoice-due">Vence em ${h(fmtDate(p.due_date))}</small></div><div class="actions"><span class="pill ${closed?'green':'yellow'}">${closed?'Mês fechado':'Rascunho'}</span><button class="btn light" data-action="newmonth">＋ Novo mês</button></div></div>
  ${!closed?`<div class="actions"><button class="btn ${p.revision_open?'primary':'outline'}" data-action="manual-billing">${p.manual_billing?'Editar valores manuais':'Lançar valores manualmente'}</button></div>`:''}
  ${p.revision_open?'<p class="note">Mês em retificação. Os pagamentos já registrados serão abatidos da fatura revisada.</p>':''}
- <div class="actions"><button class="btn outline" data-action="nav" data-id="leituras">Conferir leituras</button><button class="btn outline" data-action="registry-section" data-id="caretaker">Cadastro do caseiro</button></div>
+ <div class="actions"><button class="btn outline" data-action="nav" data-id="leituras">Conferir leituras</button>${!closed&&rondaPermissions?.manager?'<button class="btn primary" data-action="rondacenter">📷 Fotografar medidores</button>':''}<button class="btn outline" data-action="registry-section" data-id="caretaker">Cadastro do caseiro</button></div>
  <div class="layout two" style="margin:18px 0">${extrasCard(p)}${reserveCard(p,calc)}</div>
  ${consolidated?'':`<div class="stats" style="margin-top:18px"><div class="metric"><small>Tarifa utilizada</small><div class="num">${brl(calc.rate)}<span class="mini muted">/kWh</span></div></div><div class="metric"><small>Custo da bomba</small><div class="num">${brl(calc.pumpCost)}</div></div><div class="metric"><small>Iluminação pública (diferença)</small><div class="num">${nf(calc.lightingKwh)} <span class="mini muted">kWh</span></div><div class="hint">${brl(calc.lightingCost)} • ${calc.bCount} participante(s)</div></div></div>
  ${allocationGroupSummary(calc)}`}
@@ -1154,7 +1154,7 @@ function readingsView(p){
  const input=(key,value,label,owner)=>`<input ${owner?`data-owner="${h(owner)}" data-col="${key}"`:`name="${key}"`} data-meter-reading aria-label="${h(label)}" type="number" min="0" step="0.001" value="${h(toInputNum(value))}" ${closed?'disabled':''}>${key.includes('water')?'<small data-water-volume></small>':''}`;
  const pair=(keys,values,label,owner)=>`<td>${input(keys[0],values[0],label+' anterior',owner)}</td><td>${input(keys[1],values[1],label+' atual',owner)}</td><td><output data-meter-total>—</output></td>`;
  const checked=(name,label,value)=>`<label><input type="checkbox" name="${name}" ${value?'checked':''} ${closed?'disabled':''}> ${h(label)}</label>`;
- return `<section class="card"><div class="sect"><h2>Leituras de ${h(labelMonth(p.id))}</h2><div class="actions"><button class="btn outline" data-action="rondacenter">Abrir ronda de leituras</button><button class="btn outline" data-action="importxlsx">Importar planilha</button></div></div>
+ return `<section class="card"><div class="sect"><h2>Leituras de ${h(labelMonth(p.id))}</h2><div class="actions"><button class="btn primary" data-action="rondacenter">${closed?'Consultar ronda de leituras':'📷 Fotografar medidores'}</button><button class="btn outline" data-action="importxlsx">Importar planilha</button></div></div>
  <form id="readings-form" data-period="${h(p.id)}">
  <div class="form-grid four">
  ${field('due_date','Data de vencimento',p.due_date,'date',closed,'required')}
@@ -4651,17 +4651,17 @@ async function showRonda(){
   showModal('Ronda de leituras','<div id="ronda-admin" aria-live="polite">Carregando a ronda…</div>',true);
   try{
    await mountRondaAdmin($('#ronda-admin'),{sb,period:adminAllowed()?periodId:null,divisorAgua,
-    onCollect:()=>openCollector(),onApplied:async()=>{await refresh();message('Leituras aplicadas ao rascunho.');}});
+    onCollect:()=>openCollector({expectedPeriod:adminAllowed()?periodId:null}),onApplied:async()=>{await refresh();message('Leituras aplicadas ao rascunho.');}});
   }catch(error){const host=$('#ronda-admin');if(host)host.textContent=error.message;}
  }else if(rondaPermissions.collector){await openCollector();}
 }
-async function openCollector({offline,standalone=false}={}){
+async function openCollector({offline,standalone=false,expectedPeriod=null}={}){
  if(standalone)$('#app').innerHTML='<div id="ronda-collector">Preparando ronda…</div>';
  else showModal('Coleta em campo','<div id="ronda-collector">Preparando ronda…</div>',true);
  const host=$('#ronda-collector');
  if(standalone&&!offline)scheduleEntryAlerts();
  try{
-  await mountCollector(host,{sb,user:offline?.user||remoteUser?.id||'demo-pontal',access:rondaPermissions,offline,demo:DEMO,
+  await mountCollector(host,{sb,user:offline?.user||remoteUser?.id||'demo-pontal',access:rondaPermissions,offline,expectedPeriod,demo:DEMO,
    onBack:workingProfile==='caretaker'?exitWorkingProfile:!standalone?()=>hideModal():hasOwnArea&&!offline?async()=>{residentAfterRonda=true;await refresh();}:null,
    onLogout:standalone&&!DEMO?async()=>{await forgetRonda(offline?.user||remoteUser.id).catch(()=>{});const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error;collectorScreen=false;remoteUser=null;residentAfterRonda=false;renderLogin();void showTucunare('saida');}:null});
  }catch(error){if(workingProfile==='caretaker')throw error;host.textContent=error.message;}
