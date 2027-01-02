@@ -21,7 +21,12 @@ test('201 · abertura parcial, dois aparelhos, autorização, reenvio e fechamen
   await db.exec(sql);await db.exec(sql);
   const run=async(actor,query,args=[])=>{
    await db.exec('SAVEPOINT passo');
-   try{return (await asUser(actor,()=>db.query('SELECT public.pontal_ronda_'+query+' AS value',args))).rows[0].value;}
+   try{
+    await db.exec('SET LOCAL ROLE authenticated');
+    await db.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[actor]);
+    const result=(await db.query('SELECT public.pontal_ronda_'+query+' AS value',args)).rows[0].value;
+    await db.exec('RESET ROLE');return result;
+   }
    catch(e){await db.exec('ROLLBACK TO passo');throw e;}
    finally{await db.exec('RELEASE passo');}
   };
