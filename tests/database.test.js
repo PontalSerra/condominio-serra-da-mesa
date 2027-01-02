@@ -13,6 +13,75 @@ test.before(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROL
  await db.query('INSERT INTO public.lots(id,number,owner_id,built)VALUES($1,$2,$3,true),($4,$5,$6,false)',['20000000-0000-4000-8000-000000000001','1',ownerA,'20000000-0000-4000-8000-000000000002','2',ownerB]);
 });
 test.after(async()=>{await db.close();});
+
+test('201 · abertura parcial, dois aparelhos, autorização, reenvio e fechamento completo',async()=>{
+ const sql=await fs.readFile(new URL('../supabase/migrations/20270102123000_ronda_por_lote_201.sql',import.meta.url),'utf8');
+ await db.exec('BEGIN');
+ try{
+  await db.exec(sql);await db.exec(sql);
+  const run=async(actor,query,args=[])=>{
+   await db.exec('SAVEPOINT passo');
+   try{
+    await db.exec('SET LOCAL ROLE authenticated');
+    await db.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[actor]);
+    const result=(await db.query('SELECT public.pontal_ronda_'+query+' AS value',args)).rows[0].value;
+    await db.exec('RESET ROLE');return result;
+   }
+   catch(e){await db.exec('ROLLBACK TO passo');throw e;}
+   finally{await db.exec('RELEASE passo');}
+  };
+  const period='2030-10',open=actor=>run(actor,'field_open($1)',[period]),feed=actor=>run(actor,'field_feed()');
+  await db.query("INSERT INTO public.lots(id,number,owner_id,built) VALUES(gen_random_uuid(),'3',$1,false)",[ownerB]);
+  await db.query("INSERT INTO public.periods(id,due_date) VALUES($1,'2030-11-20')",[period]);
+  await db.query('INSERT INTO pontal_ronda.caretaker_accounts(user_id,assigned_by) VALUES($1,$2)',[userA,admin]);
+  await assert.rejects(()=>open(userA),/administração/);
+  await assert.rejects(()=>feed(userB),/indisponível/);
+  await assert.rejects(()=>open(admin),/comuns/);
+  for(const kind of ['general','pump','caretaker_water','caretaker_energy'])
+   await run(admin,'manage($1,$2)',['meter',{kind,label:kind,code:'TEST-'+kind,status:'active'}]);
+  await run(admin,'manage($1,$2)',['meter',{kind:'energy',lot_id:'20000000-0000-4000-8000-000000000001',owner_id:ownerA,label:'Anterior',code:'TEST1',status:'active'}]);
+  assert.deepEqual(await open(admin),{period});await open(admin);
+  const a=await feed(userA),b=await feed(admin);
+  assert.equal(a.targets.length,8);
+  assert.equal(a.targets.filter(x=>x.pending_slot).length,3);
+  assert.ok(!/owner_id|lot_id|captured_by|previous|Exemplo/.test(JSON.stringify(a)));
+  const water=a.targets.find(t=>t.kind==='water'&&t.lot_number==='2/3');
+  assert.equal(a.targets.filter(t=>t.lot_number==='2/3').length,2);
+  assert.equal(a.targets.some(t=>['2','3'].includes(t.lot_number)),false);
+  assert.ok(b.targets.some(t=>t.meter_id===water.meter_id));
+  const id='40000000-0000-4000-8000-000000000021',other='40000000-0000-4000-8000-000000000022';
+  const submit=(actor,t,photo)=>run(actor,'field_record($1,$2,$3,$4,$5,$6)',[period,t.meter_id,photo,photo?new Date().toISOString():null,photo?-180:null,!photo]);
+  await assert.rejects(()=>submit(userB,water,id),/autorizado/);
+  await assert.rejects(()=>submit(userA,a.targets.find(t=>t.kind==='general'),id),/fora da ronda/);
+  await assert.rejects(()=>run(admin,'manage($1,$2)',['meter',{kind:'water',lot_id:'20000000-0000-4000-8000-000000000002',owner_id:ownerB,label:'Cadastro avulso',code:'EXTRA2',status:'active'}]),/já está na ronda/);
+  await db.exec('SAVEPOINT troca');
+  await db.query("UPDATE public.lots SET owner_id=$1 WHERE number='3'",[ownerA]);
+  await assert.rejects(()=>submit(userA,water,id),/vínculos/);
+  await db.exec('ROLLBACK TO troca');
+  const first=await submit(userA,water,id);
+  assert.equal(first.received,false);
+  assert.equal((await submit(userA,water,id)).path,first.path);
+  await assert.rejects(()=>submit(admin,water,other),/pendente/);
+  await assert.rejects(()=>submit(admin,water,null),/cadastro mudou/);
+  await db.query("INSERT INTO storage.objects(bucket_id,name) VALUES('ronda-medidores',$1)",[first.path]);
+  await run(userA,'receive($1,$2,$3,now(),-180,true)',[id,period,water.meter_id]);
+  assert.equal((await submit(admin,water,other)).other,true);
+  assert.equal((await feed(admin)).targets.filter(t=>t.meter_id===water.meter_id&&t.photo?.received_at).length,1);
+  assert.equal((await db.query('SELECT owner_id FROM pontal_ronda.meters WHERE id=$1',[water.meter_id])).rows[0].owner_id,ownerB);
+  await db.exec('SAVEPOINT nao_encerrar');
+  await assert.rejects(()=>db.query('UPDATE pontal_ronda.rounds SET applied_at=now() WHERE period_id=$1',[period]),/posições/);
+  await db.exec('ROLLBACK TO nao_encerrar');
+  for(const target of (await feed(admin)).targets.filter(t=>t.pending_slot)){
+   assert.equal((await submit(admin,target,null)).absent,true);
+   assert.equal((await submit(userA,target,null)).absent,true);
+   await assert.rejects(()=>submit(userA,target,other),/cadastro mudou/);
+  }
+  assert.equal((await feed(userA)).targets.length,6);
+  assert.equal((await db.query('SELECT * FROM public.meter_readings WHERE period_id=$1',[period])).rows.length,0);
+  await db.query('UPDATE pontal_ronda.rounds SET applied_at=now() WHERE period_id=$1',[period]);
+  await assert.rejects(()=>submit(userA,water,id),/encerrada/);
+ }finally{await db.exec('ROLLBACK');}
+});
 test('migração reaplicada sem perda de cadastros',async()=>{for(const file of ['migracao_v0_3_1.sql','migracao_v0_3_2.sql','migracao_v0_3_4.sql','migracao_v0_3_5.sql','migracao_v0_3_6.sql','migracao_v0_3_7.sql','migracao_v0_3_8.sql','migracao_v0_3_9.sql','migracao_v0_3_10.sql','migracao_v0_3_12.sql','migracao_v0_3_12_mandatos.sql','migracao_v0_3_12_perfis.sql','migracao_v0_3_13.sql','migracao_v0_3_14.sql','migracao_v0_3_14_perfis.sql','migracao_v0_3_14_historico.sql','migracao_v0_3_15.sql','migracao_v0_3_16.sql','migracao_v0_3_17.sql','migracao_v0_3_18.sql','migracao_v0_3_19.sql','migracao_v0_3_20.sql','migracao_v0_3_21.sql','migracao_v0_3_22.sql','migracao_v0_3_23.sql','migracao_v0_3_39_agua.sql','migracao_v0_3_39_painel.sql','migracao_v0_3_39_diagnostico.sql','migracao_v0_3_41_ronda.sql','migracao_v0_3_42_comunidade.sql','migracao_v0_3_42_destaques.sql','migracao_v0_3_66.sql'])await db.exec(await fs.readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.owners')).rows[0].n,2);});
 test('convite vincula somente o cadastro autorizado e não eleva permissão',async()=>{const token='a'.repeat(64),hash=createHash('sha256').update(token).digest('hex');await asUser(admin,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerA,hash]));const result=await asUser(userA,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(result.rows[0].result.ok,true);const visible=await asUser(userA,()=>db.query('SELECT id FROM public.owners'));assert.deepEqual(visible.rows.map(r=>r.id),[ownerA]);const admins=await asUser(userA,()=>db.query('SELECT * FROM public.app_admins'));assert.equal(admins.rows.length,0);const replay=await asUser(userB,()=>db.query('SELECT public.pontal_redeem_invite($1) AS result',[token]));assert.equal(replay.rows[0].result.ok,false);const other=await asUser(userB,()=>db.query('SELECT id FROM public.owners'));assert.equal(other.rows.length,0);const pix=await asUser(userB,()=>db.query('SELECT * FROM public.payment_config'));assert.equal(pix.rows.length,0);const notices=await asUser(userB,()=>db.query('SELECT * FROM public.announcements'));assert.equal(notices.rows.length,0);});
 test('condômino não acessa fatura alheia nem regras administrativas',async()=>{const result=await asUser(userA,()=>db.query('SELECT * FROM public.allocation_rules'));assert.equal(result.rows.length,0);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_issue_invite($1,$2)',[ownerB,'b'.repeat(64)])),/administrativo/);await assert.rejects(()=>asUser(userA,()=>db.query('INSERT INTO public.owners(name)VALUES($1)',['Intrusão'])),/row-level security/);await assert.rejects(()=>asUser(userA,()=>db.query('SELECT public.pontal_source_snapshot()')),/administrativo/);});

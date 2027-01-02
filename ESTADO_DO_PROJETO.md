@@ -1,3 +1,7 @@
+## 0.3.142 · Melhoria 201 · Ronda por lote e reabertura sem internet · 02/01/2027
+
+Em Leituras ou no fechamento em rascunho, abra Fotografar medidores. A gestão inicia a ronda por lote e toca em Fazer leituras. A conta do caseiro vai direto à coleta. Em cada aparelho, use o ícone habitual e aguarde “Ronda pronta sem internet” antes de sair da área com sinal. A casa do caseiro vem antes dos lotes. Com a conexão de volta, mantenha a coleta aberta e confira a fila de fotos, séries e ausências.
+
 ## Portal 1.2.2 · Melhoria 200 · Navegação no celular · 01/01/2027
 
 O menu, a galeria, o passeio 3D, as fichas e o formulário de lembranças abrem mesmo quando falha a transferência de scripts externos. Para conferir a versão, procure a meta pontal-versao em portal/index.html. O aplicativo segue na versão 0.3.141. A validação no iPhone físico ainda está pendente.

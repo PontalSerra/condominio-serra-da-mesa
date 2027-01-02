@@ -93,6 +93,9 @@ try{
    const {routeSave,queueSave}=await import('/ronda-local.js');
    const user='coleta-132',period='2027-02';
    const target={meter_id:'agua',kind:'water',code:'teste',lot_number:'999',label:'Água · Lote 999'};
+   // O marcador da ronda por si só não autoriza a retomada. Simular também
+   // a sessão que o cliente mantém para esta conta na origem example.invalid.
+   localStorage.setItem('sb-example-auth-token',JSON.stringify({user:{id:user}}));
    localStorage.setItem('pontal_ronda_offline_account',user);
    await routeSave({user,period,targets:[target]});
    const canvas=document.createElement('canvas');
@@ -101,9 +104,13 @@ try{
   });
   await setup.close();
   await cold.addInitScript(()=>{
+   // Em alguns Chromiums novos a janela nasce com onLine=true mesmo quando
+   // o contexto já corta a rede. Use o sinal controlado e teste a rede à parte.
+   window.semRede=true;
+   Object.defineProperty(navigator,'onLine',{get:()=>!window.semRede,configurable:true});
    window.transfers={uploads:0,confirms:0};
    window.__offlineRonda={
-    auth:{getUser:async()=>({data:{user:{id:'coleta-132'}}}),onAuthStateChange:()=>({})},
+    auth:{getSession:async()=>({data:{session:JSON.parse(localStorage.getItem('sb-example-auth-token'))}}),getUser:async()=>({data:{user:{id:'coleta-132'}}}),onAuthStateChange:()=>({})},
     rpc:async(name,params)=>{
      if(!navigator.onLine)throw Error('Sem internet');
      if(name==='pontal_ronda_receive'){
@@ -121,18 +128,26 @@ try{
     }})}
    };
   });
-  await cold.setOffline(true);
   const revisit=await cold.newPage();
+  await cold.setOffline(true);
   revisit.setDefaultTimeout(10000);
   revisit.on('pageerror',e=>console.error('Retorno da ronda',e.message));
-  await revisit.goto(origin+'/',{waitUntil:'domcontentloaded'});
+  await revisit.goto(origin+'/?atalho=leituras#ronda',{waitUntil:'domcontentloaded'});
   await revisit.getByText('Envio pendente',{exact:true}).waitFor();
   assert.equal(await revisit.evaluate(()=>navigator.onLine),false);
+  await revisit.locator('[data-offline-state="ready"]').waitFor();
   assert.deepEqual(await revisit.evaluate(()=>window.transfers),{uploads:0,confirms:0});
+  assert.equal(await revisit.evaluate(()=>fetch('/convite.html',{method:'HEAD',cache:'no-store'}).then(()=>true,()=>false)),false);
   await cold.setOffline(false);
+  await revisit.evaluate(()=>{window.semRede=false;window.dispatchEvent(new Event('online'));});
   await revisit.getByText('Ronda enviada',{exact:true}).waitFor();
   assert.equal(await revisit.evaluate(async()=> (await (await import('/ronda-local.js')).queueGet('coleta-132','2027-02')).length),0);
   assert.deepEqual(await revisit.evaluate(()=>window.transfers),{uploads:1,confirms:1});
+  await revisit.evaluate(()=>localStorage.removeItem('sb-example-auth-token'));
+  await cold.setOffline(true);
+  await revisit.reload({waitUntil:'domcontentloaded'});
+  await revisit.locator('#retry-app,#login-form').first().waitFor();
+  assert.equal(await revisit.locator('#ronda-collector').count(),0);
   console.log('24.5 · PWA reaberto sem rede após fechar a página, uma foto confirmada e fila vazia após reconexão.');
  }finally{await cold.close();}
  const page=await context.newPage(),errors=[];
