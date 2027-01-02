@@ -1,3 +1,7 @@
+## 0.3.144 · Melhoria 204 · Relógio da bomba entre os lotes 1 e 2 · 02/01/2027
+
+Em tests/ronda-por-lote.test.js, conferir a ordem da casa do caseiro, água e energia do lote 1, bomba, lote 2, lotes agrupados e relógio geral. Conferir também quando o lote 1 já estiver completo. Em scripts/test-ronda-offline.mjs, simular a saída do lote 1 sem rede e, no Chromium, salvar a foto da bomba, conferir o avanço para o lote 2 e reconectar.
+
 ## 0.3.143 · Melhorias 202 e 203 · Foto e voz na ronda · 02/01/2027
 
 Em ambiente isolado, usar scripts/test-placa-browser.mjs e scripts/test-ronda-offline.mjs. Conferir o avanço com contraste baixo, nova captura sem duplicar, cancelamento com recuperação da foto e envio único após voltar a rede. Simular a lista de vozes vazia, a primeira fala antes da permissão da câmera, falha e repetição. No celular físico, verificar o áudio e a leitura do visor antes de sair da área com sinal.

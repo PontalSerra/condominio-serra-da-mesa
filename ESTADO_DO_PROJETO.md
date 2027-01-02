@@ -1,3 +1,7 @@
+## 0.3.144 · Melhoria 204 · Relógio da bomba entre os lotes 1 e 2 · 02/01/2027
+
+A ronda começa na casa do caseiro. Depois de água e energia do lote 1, o próximo ponto é o relógio da bomba, seguido pelo lote 2 e pelos demais lotes. A lista pula os medidores já fotografados e permite escolher outro local.
+
 ## 0.3.143 · Melhorias 202 e 203 · Foto e voz na ronda · 02/01/2027
 
 Com a versão nova, o toque em Fotografar água ou Fotografar energia já pede a primeira orientação ao celular. Use “Ouvir de novo” para repetir. Toque em “Fotografar visor” mesmo com um aviso de foco. Confira o lote e os números e salve ou toque em “Tirar outra foto”.

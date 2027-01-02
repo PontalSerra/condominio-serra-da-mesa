@@ -28,7 +28,13 @@ const submit=label=>`<button type="submit" class="btn primary">${label}</button>
 const lotTitle=number=>(String(number).includes('/')?'Lotes ':'Lote ')+number;
 const fieldPlace=t=>t.lot_number?lotTitle(t.lot_number):t.kind.startsWith('caretaker_')?'Casa do caseiro':t.label;
 const fieldType=t=>t.kind.endsWith('water')?'água':t.kind.endsWith('energy')?'energia':'visor';
-const groupOrder=t=>t.kind.startsWith('caretaker_')?0:t.lot_number?1:2;
+// A bomba fica no caminho entre o lote 1 e o lote 2, mesmo sem uma das duas paradas.
+function groupOrder(t){
+ if(t.kind.startsWith('caretaker_'))return 0;
+ if(t.kind==='pump')return 2;
+ if(!t.lot_number)return 4;
+ return /^0*1(?:$|[-/])/.test(t.lot_number)?1:3;
+}
 export const sortTargets=arr=>[...arr].sort((a,b)=>groupOrder(a)-groupOrder(b)||
  (a.lot_number&&b.lot_number?compareLots(a.lot_number.split('/')[0],b.lot_number.split('/')[0]):0)||
  Number(b.kind.endsWith('water'))-Number(a.kind.endsWith('water'))||a.label.localeCompare(b.label,'pt-BR'));
@@ -49,17 +55,21 @@ export function fieldPicker(todo,selected){
 const safeFile=value=>String(value).replace(/[^\p{L}\p{N}_. -]/gu,'_').replace(/^\.+/,'').slice(0,110)||'medidor';
 
 export function missingSpeech(targets){
- const lots=new Map(),common=[];
+ const stops=[],lots=new Map();
  for(const item of sortTargets(targets)){
-  if(!item.lot_number){common.push('Falta '+item.label+'.');continue;}
-  if(!lots.has(item.lot_number))lots.set(item.lot_number,{name:item.spoken_name,kinds:new Set(),count:0});
+  if(!item.lot_number){stops.push({label:item.label});continue;}
+  if(!lots.has(item.lot_number)){
+   const stop={number:item.lot_number,name:item.spoken_name,kinds:new Set(),count:0};
+   lots.set(item.lot_number,stop);stops.push(stop);
+  }
   const lot=lots.get(item.lot_number);lot.kinds.add(item.kind);lot.count++;
  }
- return [...lots].map(([number,{name,kinds:types,count}])=>{
+ return stops.map(({number,name,kinds:types,count,label:common})=>{
+  if(!number)return 'Falta '+common+'.';
   const label=lotTitle(number)+(name?', '+name:'')+'. ';
   if(count>types.size)return label+'Faltam '+count+' fotos de medidores.';
   return label+(types.size===2?'Faltam água e energia.':types.has('water')?'Falta o hidrômetro.':'Falta o relógio de energia.');
- }).concat(common).join(' ');
+ }).join(' ');
 }
 
 async function rpc(sb,name,args={}){

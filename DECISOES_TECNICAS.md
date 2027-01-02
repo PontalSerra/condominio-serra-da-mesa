@@ -1,3 +1,7 @@
+## 0.3.144 · Melhoria 204 · Relógio da bomba entre os lotes 1 e 2 · 02/01/2027
+
+A sequência da coleta usa o tipo do medidor e o primeiro número do grupo de lotes. O resumo por voz agrupa os medidores de cada lote e mantém os pontos comuns na posição do percurso. O pacote v03144 preserva a fila local e os vínculos das fotos. Não há migração de banco. Para reverter a ordem, restaurar o pacote anterior sem apagar a fila.
+
 ## 0.3.143 · Melhorias 202 e 203 · Foto e voz na ronda · 02/01/2027
 
 O JPEG permanece sujeito aos limites de tamanho. A indicação de qualidade pede conferência e mantém as verificações de identificação. A troca de foto e a confirmação revalidam o rascunho na mesma transação do IndexedDB. A voz é solicitada durante o toque antes das esperas da câmera, inclusive quando a lista de vozes ainda está vazia. Falhas de voz mantêm o texto e a captura disponíveis. O pacote v03143 também verifica o arquivo de armazenamento local. Em caso de reversão, preservar a fila em cada aparelho.
