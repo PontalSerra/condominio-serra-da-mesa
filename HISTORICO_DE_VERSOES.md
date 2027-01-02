@@ -1,3 +1,7 @@
+## 0.3.145 · Melhoria 205 · Vista da proa no lago de Serra da Mesa · 02/01/2027
+
+O painel da embarcação ganhou quatro panoramas com controles de direção, um mapa de satélite e relevo calculado no aparelho para a posição do GPS. A posição consultada só na vista não é gravada nem enviada. A trilha continua obedecendo à opção de privacidade definida no plano. A tela distingue simulação, direção de movimento, bússola e olhar livre. A consulta avisa quando a posição está fora do mapa, em terra na imagem ou sem sinal recente.
+
 ## 0.3.144 · Melhoria 204 · Relógio da bomba entre os lotes 1 e 2 · 02/01/2027
 
 O relógio da bomba passou para o trecho entre os lotes 1 e 2 no seletor de local, no avanço automático, na lista de conferência e na leitura em voz alta das pendências. A sequência funciona também sem internet.

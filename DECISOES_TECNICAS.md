@@ -1,3 +1,13 @@
+## 0.3.145 · Melhoria 205 · Vista da proa no lago de Serra da Mesa · 02/01/2027
+
+A tela carrega o componente de proa sob demanda no mesmo acesso do GPS. Ele reaproveita as leituras da própria trilha, sem acessar as trilhas de terceiros. A consulta avulsa pede localização somente ao toque, sem persistir nem enviar as coordenadas. Fechar a vista interrompe os sensores da consulta e preserva uma gravação em curso. O desenho considera leituras de até 20 segundos com precisão informada de até 40 m. A bússola é auxiliar, com correção local aproximada de −22° para janeiro de 2027 (WMM2025). A direção do deslocamento pode diferir da proa.
+
+A imagem Sentinel-2B 22LGK de 01/01/2027 e o modelo de superfície GLO-30 foram projetados na zona UTM 22S. A máscara de água usa as bandas verde e infravermelha e a classe de água da cena. A margem emersa foi interpolada com a cota de referência de 441,17 m na barragem (ONS). O recorte visível não acompanha mudanças no nível da água. O cálculo de perspectiva usa uma altura de observação de 1,63 m e campo horizontal de 80°. Os panoramas A a D ficam separados do relevo que o aparelho calcula para o GPS. Os dados de superfície em relevo.webp são codificados sem perdas. Não recomprimir. A malha local de 10 m é interpolada e a resolução original do relevo é de cerca de 30 m. O horizonte distante usa máximos em células de 100 m. O céu, a água, a vegetação e a proa são ilustrativos. Céu de Greg Zaal e Jarod Guest, Kloofendal 48d Partly Cloudy (Pure Sky), Poly Haven, CC0.
+
+Contains modified Copernicus Sentinel data 2027. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+O pacote v03145 verifica código e recursos estáticos. Sem alteração de tabelas, permissões ou formato da trilha. Para reverter, restaurar o pacote 0.3.144 do commit 20f4126 e conferir o cache sem apagar o armazenamento do aparelho.
+
 ## 0.3.144 · Melhoria 204 · Relógio da bomba entre os lotes 1 e 2 · 02/01/2027
 
 A sequência da coleta usa o tipo do medidor e o primeiro número do grupo de lotes. O resumo por voz agrupa os medidores de cada lote e mantém os pontos comuns na posição do percurso. O pacote v03144 preserva a fila local e os vínculos das fotos. Não há migração de banco. Para reverter a ordem, restaurar o pacote anterior sem apagar a fila.

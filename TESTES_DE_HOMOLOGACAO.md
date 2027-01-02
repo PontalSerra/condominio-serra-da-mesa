@@ -1,3 +1,7 @@
+## 0.3.145 · Melhoria 205 · Vista da proa no lago de Serra da Mesa · 02/01/2027
+
+Passaram a verificação de sintaxe e os 572 testes automatizados, incluindo a projeção dos quatro pontos, cobertura, orientação e rejeição de leituras inadequadas. No Chromium e no WebKit, scripts/test-proa-browser.mjs verificou em demonstração local o painel de morador, o giro, os quatro panoramas, as larguras 320, 360, 390, 430, 768 e 1280, as leituras simuladas, a recusa de acesso, a pausa e a volta. scripts/test-trilha-browser.mjs conferiu o histórico privado, a retomada e o compartilhamento fictício no Chromium. Verificado também o carregamento do cache v03145 e a abertura da simulação e do relevo com GPS fictício depois do corte da conexão no ambiente local. Não foram usadas contas reais nos ensaios. Ainda é preciso comparar o perfil dos morros e a orientação em aparelho físico, em local seguro no lago.
+
 ## 0.3.144 · Melhoria 204 · Relógio da bomba entre os lotes 1 e 2 · 02/01/2027
 
 Em tests/ronda-por-lote.test.js, conferir a ordem da casa do caseiro, água e energia do lote 1, bomba, lote 2, lotes agrupados e relógio geral. Conferir também quando o lote 1 já estiver completo. Em scripts/test-ronda-offline.mjs, simular a saída do lote 1 sem rede e, no Chromium, salvar a foto da bomba, conferir o avanço para o lote 2 e reconectar.
