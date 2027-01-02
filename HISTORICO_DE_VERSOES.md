@@ -1,3 +1,7 @@
+## 0.3.142 · Melhoria 201 · Ronda por lote e reabertura sem internet · 02/01/2027
+
+A gestão e o caseiro escolhem um local e fotografam água ou energia mesmo com o cadastro incompleto. A primeira foto admite série opcional. A tela confere o pacote e a lista salvos neste aparelho. O aplicativo abre a coleta também sem conexão pelo ícone habitual. A gestão pode continuar a usar o cadastro manual e as etiquetas existentes.
+
 ## Portal 1.2.2 · Melhoria 200 · Navegação no celular · 01/01/2027
 
 A versão 1.2.2 estende a recuperação da 1.2.1 a toda a navegação pública. O Livro de visitas oferece nova tentativa se a consulta demorar ou falhar. O endereço continua o mesmo. Não houve mudança nas permissões ou nas tabelas.

@@ -1,3 +1,9 @@
+## 0.3.142 · Melhoria 201 · Ronda por lote e reabertura sem internet · 02/01/2027
+
+Em ambiente isolado, `scripts/test-ronda-offline.mjs` usa HTTPS local, arquivos do pacote, sessão e dados fictícios. No Chromium e no WebKit, foram verificadas a preparação, a reabertura com o servidor desligado por atalho e raiz, a falha de internet mesmo com indicação de conexão, a confirmação de ausência com opção de desfazer, a fila após fechar a página, o retorno da rede e o bloqueio de outra conta. Foram avaliadas seis larguras de 320 a 1366 px e três tamanhos de texto. O teste do Chromium inclui câmera sintética, confirmação de foto sem série e um único envio JPEG. Na execução com WebKit a indisponibilidade é simulada no servidor e na página.
+
+O teste de etiqueta detectou colisão do nome da função de formulário, corrigida na coleta por local. O cadastro manual cobre os quatro medidores comuns antes dos individuais. O teste de banco isolado exercita gestão, caseiro, conta sem permissão, dois clientes, mudança de vínculos e bloqueio de aplicação incompleta. Permanecem para conferência no local as câmeras físicas e o armazenamento de cada aparelho.
+
 ## Portal 1.2.2 · Melhoria 200 · Navegação no celular · 01/01/2027
 
 Em WebKit, bloquear o módulo de mídia, de temas ou de navegação na 1.2.1 impediu o uso do menu e da galeria. Na 1.2.2, os 16 testes de lógica e a integração em WebKit 26.5 e Chromium 133 passaram. Com scripts externos bloqueados, verificamos o menu por toque, a troca de foto, a ampliação, o passeio, as fichas, o formulário e a recuperação da consulta do livro. O painel foi exercitado em sete larguras e três tamanhos de texto, com sucesso e falha de rede. Visitante, morador e conta técnica usaram registros fictícios. A página candidata também consultou as leituras e o livro públicos e confirmou as seis fotos com dados reais. A falha exata no aparelho de origem não pôde ser inspecionada.

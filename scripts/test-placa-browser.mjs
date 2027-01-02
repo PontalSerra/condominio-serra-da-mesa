@@ -43,14 +43,23 @@ try{
   await mountRondaAdmin(document.body,{sb,period:feed.period});
  });
  const choice=page.locator('[name="status"]');
+ // A lista de coleta precisa dos quatro comuns, independentemente dos lotes.
+ for(const kind of ['general','pump','caretaker_water','caretaker_energy']){
+  await page.locator('[data-ronda="setup"]').click();
+  await choice.selectOption('active');
+  await page.locator('[data-ronda-form] button[type="submit"]').click();
+  await page.waitForFunction(k=>window.testFeed.meters.at(-1)?.kind===k,kind);
+ }
+ await page.locator('[data-ronda="field-open"]').waitFor();
+ await page.locator('[data-ronda="pane"][data-id="meters"]').click();
  for(const status of ['active','absent']){
   await page.locator('[data-ronda="setup"]').click();
   assert.equal(await choice.inputValue(),'');
   await choice.selectOption(status);
   await page.locator('[data-ronda-form] button[type="submit"]').click();
  }
- await page.locator('.meter-setup').waitFor();
- const [a,b]=await page.evaluate(()=>window.testFeed.meters);
+ await page.locator('.meter-setup').waitFor({state:'detached'});
+ const [a,b]=await page.evaluate(()=>window.testFeed.meters.slice(4));
  assert.equal(a.lot_id,'a');assert.equal(a.owner_id,'b');assert.equal(a.kind,'water');assert.match(a.code,/^PONTAL-/);
  assert.equal(b.kind,'energy');assert.equal(b.owner_id,null);assert.equal(b.code,'');assert.equal(b.status,'absent');
  assert.ok(await page.evaluate(async()=>{

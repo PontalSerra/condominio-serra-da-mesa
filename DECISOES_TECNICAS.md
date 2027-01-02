@@ -1,3 +1,9 @@
+## 0.3.142 · Melhoria 201 · Ronda por lote e reabertura sem internet · 02/01/2027
+
+Aplique a migração incremental `supabase/migrations/20270102123000_ronda_por_lote_201.sql` antes de liberar a interface. As posições da coleta têm UUID por mês, local e tipo. O servidor valida o vínculo, a função do usuário e o estado da competência. A mesma confirmação pode ser reenviada. Se houver conflito entre aparelhos, a foto já recebida permanece. Identificação de série e aplicação ao rascunho continuam separadas.
+
+O pacote v03142 guarda somente arquivos estáticos e confirma sua presença via MessageChannel. A lista mínima e a fila ficam em IndexedDB, por conta e competência. A retomada exige a mesma sessão local. A consulta de pendências cadastrais e as permissões continuam obrigatórias com rede. O retorno à versão 0.3.141 exige suspender a coleta por local e preservar as filas, a migração, os vínculos e a conferência no servidor. Nunca apagar os dados do navegador com envios pendentes.
+
 ## Portal 1.2.2 · Melhoria 200 · Navegação no celular · 01/01/2027
 
 O portal carrega dois blocos independentes no próprio HTML. Um inicia as condições do dia e o outro ativa os controles públicos. Os dois usam hashes exatos na política de conteúdo. A área dos moradores carrega a configuração e o cliente de autenticação sob demanda, com a mesma origem do serviço do portal. O limite de dez segundos para leitura inclui a sessão e a resposta completa do Livro de visitas. Operações de escrita não são repetidas automaticamente.

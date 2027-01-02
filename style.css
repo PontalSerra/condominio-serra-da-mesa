@@ -1706,3 +1706,11 @@ td .available-credit{font-size:.85em;margin:.2rem 0;padding:.2rem .35rem}
 .round-identify [data-plate-check]:empty{display:none}
 .ronda-camera-host .actions{display:grid;gap:8px}
 .ronda-camera-host .ronda-shot{width:100%}
+.round-home .round-ready{font-size:.94em;font-weight:700;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.round-home .round-ready[data-offline-state=ready]{background:var(--paid-bg);color:var(--paid-ink)}
+.round-home .round-ready[data-offline-state=unavailable]{background:#fff0cd;color:#674316}
+
+/* A seta de navegação do aplicativo fica fora do modal da administração. */
+#app>#ronda-collector>.ronda-shell{padding-top:calc(max(2px,env(safe-area-inset-top)) + 48px)}
+#app>#ronda-collector>.round-home{padding-top:calc(env(safe-area-inset-top) + 12px)}
+#app>#ronda-collector .round-heading h1{padding-left:calc(36px + env(safe-area-inset-left));min-height:36px}

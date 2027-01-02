@@ -42,7 +42,7 @@ import {fundForm,fundOperation} from './caixinhas.js';
 import {bankDay,reservePreview,checkBankDivision,bankPreview,comparePreview,openingValues,openingForm,latestOpening,startDate,annualCashReport,financialOverview,financialSections,financialView,validFinancialRange,financialAccountabilityReport,financialReportRange,
  paidExpenseForm,paidExpenseMatches,paidExpenseReview,financialEntries,financialEntryForm,financialEntryDetails,financialSettlementForm,financialSupplierForm} from './financeiro-admin.js';
 import {initTheme,themeMenu} from './temas.js';
-import {rondaAccess,offlineRoute,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
+import {rondaAccess,currentOfflineRoute,clearOfflineAccount,forgetRonda,mountCollector,mountRondaAdmin,mountResidentPhotos,showInvoicePhotos} from './ronda.js';
 import {PONTAL_ADDRESS} from './endereco-pontal.js';
 import {matchesReceiptMonth,receiptSummary,proofField,validateProof,saveBankProof,mountBankProof,fetchReceiptContext,paymentAllocationPreview,singleReceipt,receiptLedger} from './recebimentos.js';
 import {ownerLedger,paymentQuote,ledgerHtml,paymentMovements,paymentNet,receiptNet,solarPortion,creditBadge,invoiceStatus,visibleHistoricalInvoices,invoiceHasPaidStamp,paymentReceiptInvoices} from './saldos.js';
@@ -277,9 +277,17 @@ function syncSelectedCompetence(){
  periodId=draft?.id??periods[0]?.id??monthToday();
 }
 let registrationGate=null;
+// Um atalho offline pertence à última conta autenticada neste mesmo navegador.
+function savedAccount(){
+ try{return JSON.parse(localStorage.getItem('sb-'+new URL(CONFIG.supabaseUrl).hostname.split('.')[0]+'-auth-token'))?.user?.id||null;}
+ catch{return null;}
+}
+const networkFailure=error=>error?.networkFailure===true||error?.name==='AuthRetryableFetchError'||
+ /failed to fetch|networkerror|load failed|network request failed|internet connection appears to be offline/i.test(error?.message||'');
 async function readGate(){
- const {data,error}=await sb.rpc('pontal_pendencia_cadastro');
- if(error)throw Error('Não foi possível verificar o cadastro. Atualize o aplicativo e tente novamente.');
+ const {data,error,status}=await sb.rpc('pontal_pendencia_cadastro');
+ if(error)throw Object.assign(Error('Não foi possível verificar o cadastro. Atualize o aplicativo e tente novamente.'),
+  {networkFailure:status===0||networkFailure(error)});
  return data;
 }
 async function checkRegistrationStatus(){
@@ -299,18 +307,40 @@ async function load(onEntry){
  const requestedDay=todayISO();
  if(DEMO){try{store=JSON.parse(localStorage.getItem(LS))||freshDemo()}catch{store=freshDemo()}for(const t of TABLES)store[t]??=[];currentOwnerId??=store.owners[0]?.id||null;governance=store.governance||={available:true};release0316=store.roundMonthlyInvoices=true;if(role==='admin'){syncSelectedCompetence();await syncNoteResults();}return true}
  revisionPeriods=[];referralsEnabled=false;conectaPilot=false;
- if(!navigator.onLine){
-  preparedRonda=await currentOfflineRoute();
-  if(preparedRonda){collectorScreen=true;hasOwnArea=false;return true;}
- }
- const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
+ const saved=savedAccount();
+ const local=saved?await currentOfflineRoute().catch(()=>null):null;
+ const canResume=local&&local.user===saved&&!registrationGate&&!signupCallback&&(!location.hash||location.hash==='#ronda');
+ const resume=()=>{
+  if(!canResume||savedAccount()!==saved)throw Error('Conecte-se à internet e prepare a ronda neste aparelho.');
+  preparedRonda=local;collectorScreen=true;hasOwnArea=false;accountIsAdmin=false;individualMode=false;
+  workingProfile=null;role='caretaker';store={};rondaPermissions=null;remoteUser=null;
+  return true;
+ };
+ // O telefone pode estar conectado a um Wi-Fi sem saída para a internet.
+ // A espera é limitada apenas para quem já guardou a própria ronda.
+ const check=async request=>{
+  if(!canResume)return request;
+  let timer;
+  try{return await Promise.race([request,new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Object.assign(Error('Sem resposta da rede.'),{networkFailure:true})),5500);
+  })]);}finally{clearTimeout(timer);}
+ };
+ if(!navigator.onLine&&canResume)return resume();
+ let session;
+ try{
+  const result=await check(sb.auth.getSession());
+  if(result.error)throw result.error;
+  session=result.data.session;
+ }catch(error){if(canResume&&networkFailure(error))return resume();throw error;}
  if(!session){track.reset();registrationGate=null;approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideReturn=false;workingProfile=null;clearOfflineAccount();remoteUser=null;collectorScreen=false;rondaPermissions=null;individualMode=false;accountIsAdmin=false;hasOwnArea=false;if(signupCallback||await returningToSignup())resumeLogin();else if(location.hash==='#primeiro-acesso')renderSignup();else if(location.hash==='#cadastro-leituras')renderRondaSignup();else renderLogin();return false}
+ if(local&&local.user!==session.user.id)clearOfflineAccount();
  if(remoteUser?.id!==session.user.id){track.reset();approvedInvoices.clear();lastPage=null;pageTrail.length=0;councilAudits.clear();guideMonth='';guideStep=0;guideReturn=false;workingProfile=null;individualMode=false;periodId='';archivePeriodId=null;}
  remoteUser=session.user;trackSessionClosed=false;
  // Uma vez por entrada autenticada, antes dos caminhos específicos de cada perfil.
  onEntry?.();
  if(navigator.onLine){
-  registrationGate=await readGate();
+  try{registrationGate=await check(readGate());}
+  catch(error){if(canResume&&session.user.id===saved&&networkFailure(error))return resume();throw error;}
   if(registrationGate){
    collectorScreen=false;preparedRonda=null;workingProfile=null;individualMode=false;role='owner';
    accountIsAdmin=false;hasOwnArea=false;currentOwnerId=null;myProfile={};myRanch=null;store={};
@@ -321,16 +351,12 @@ async function load(onEntry){
  }
  collectorScreen=false;
  preparedRonda=null;
- if(!navigator.onLine){
-  preparedRonda=await offlineRoute(remoteUser.id);
-  if(preparedRonda){collectorScreen=true;return true;}
- }
- try{rondaPermissions=await rondaAccess(sb);}
+ try{rondaPermissions=await check(rondaAccess(sb));}
  catch(error){
-  preparedRonda=await offlineRoute(remoteUser.id);
-  if(!preparedRonda)throw error;
-  collectorScreen=true;return true;
+  if(canResume&&session.user.id===saved&&networkFailure(error))return resume();
+  throw error;
  }
+ if(!rondaPermissions?.manager&&!rondaPermissions?.caretaker&&(!rondaPermissions?.collector||local?.field))clearOfflineAccount();
  if(rondaPermissions?.caretaker){
   store={};role='caretaker';collectorScreen=true;hasOwnArea=false;return true;
  }
@@ -4554,9 +4580,10 @@ setInterval(()=>{
 watchEdits();
 installNavigation({back:goBack,signOut:signOutCurrent,signedIn:()=>!!remoteUser,confirmLeave:allowLeave});
 async function boot(){try{
+ void updates.start();
  if(!DEMO){const mod=await import('./vendor/supabase.js');sb=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}})}
  if(!DEMO)sb.auth.onAuthStateChange?.((event,session)=>{
-  if(event==='SIGNED_OUT'||remoteUser&&session?.user?.id!==remoteUser.id){trackSessionClosed=true;track.reset();}
+  if(event==='SIGNED_OUT'||remoteUser&&session?.user?.id!==remoteUser.id){trackSessionClosed=true;track.reset();clearOfflineAccount();}
  });
  const directLink=location.hash&&!signupCallback&&location.hash!=='#ronda';
  const ok=await (directLink?load():loadWithEntry());if(ok!==false){
@@ -4625,8 +4652,7 @@ async function boot(){try{
      document.querySelector('dialog[open],.ronda-camera-host,form[data-saving],#member-card-viewer'))return;
   void playEntry();
  });
- await updates.start();
- }catch(err){console.error(err);$('#app').innerHTML=`<div class="login-form" style="min-height:100vh"><div class="card"><h2>Não foi possível abrir o aplicativo</h2><p>${h(err.message)}</p><p>Confira sua conexão e as configurações do banco de dados.</p></div></div>`}}
+ }catch(err){console.error(err);$('#app').innerHTML=`<div class="login-form" style="min-height:100vh"><div class="card"><h2>Não foi possível abrir o aplicativo</h2><p>${h(err.message)}</p><p>Se for fazer leituras, abra o Pontal com internet neste mesmo ícone e aguarde a confirmação da ronda.</p><button class="btn primary" id="retry-app">Tentar novamente</button></div></div>`;$('#retry-app').onclick=()=>location.reload();}}
 async function switchMyArea(){
  if(!accountIsAdmin||!hasOwnArea)throw Error('Conta individual sem vínculo.');
  const previous={individualMode,active,currentOwnerId};
@@ -4661,8 +4687,8 @@ async function openCollector({offline,standalone=false,expectedPeriod=null}={}){
  const host=$('#ronda-collector');
  if(standalone&&!offline)scheduleEntryAlerts();
  try{
-  await mountCollector(host,{sb,user:offline?.user||remoteUser?.id||'demo-pontal',access:rondaPermissions,offline,expectedPeriod,demo:DEMO,
-   onBack:workingProfile==='caretaker'?exitWorkingProfile:!standalone?()=>hideModal():hasOwnArea&&!offline?async()=>{residentAfterRonda=true;await refresh();}:null,
+  await mountCollector(host,{sb,user:offline?.user||remoteUser?.id||'demo-pontal',access:rondaPermissions,offline,expectedPeriod,demo:DEMO,appVersion:VERSION,account:savedAccount,
+   onBack:offline?()=>location.reload():workingProfile==='caretaker'?exitWorkingProfile:!standalone?()=>hideModal():hasOwnArea&&!offline?async()=>{residentAfterRonda=true;await refresh();}:null,
    onLogout:standalone&&!DEMO?async()=>{await forgetRonda(offline?.user||remoteUser.id).catch(()=>{});const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error;collectorScreen=false;remoteUser=null;residentAfterRonda=false;renderLogin();void showTucunare('saida');}:null});
  }catch(error){if(workingProfile==='caretaker')throw error;host.textContent=error.message;}
 }

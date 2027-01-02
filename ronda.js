@@ -25,11 +25,12 @@ const capturedTime=photo=>{
 const button=(name,label,id='',className='outline')=>`<button type="button" class="btn ${className}" data-ronda="${name}" data-id="${h(id)}">${label}</button>`;
 const field=(label,input)=>`<label class="field"><span>${label}</span>${input}</label>`;
 const submit=label=>`<button type="submit" class="btn primary">${label}</button>`;
-const fieldPlace=t=>t.lot_number?'Lote '+t.lot_number:t.kind.startsWith('caretaker_')?'Casa do caseiro':t.label;
+const lotTitle=number=>(String(number).includes('/')?'Lotes ':'Lote ')+number;
+const fieldPlace=t=>t.lot_number?lotTitle(t.lot_number):t.kind.startsWith('caretaker_')?'Casa do caseiro':t.label;
 const fieldType=t=>t.kind.endsWith('water')?'água':t.kind.endsWith('energy')?'energia':'visor';
 const groupOrder=t=>t.kind.startsWith('caretaker_')?0:t.lot_number?1:2;
 export const sortTargets=arr=>[...arr].sort((a,b)=>groupOrder(a)-groupOrder(b)||
- (a.lot_number&&b.lot_number?compareLots(a.lot_number,b.lot_number):0)||
+ (a.lot_number&&b.lot_number?compareLots(a.lot_number.split('/')[0],b.lot_number.split('/')[0]):0)||
  Number(b.kind.endsWith('water'))-Number(a.kind.endsWith('water'))||a.label.localeCompare(b.label,'pt-BR'));
 export function fieldPicker(todo,selected){
  const places=[...new Set(todo.map(fieldPlace))];
@@ -55,7 +56,7 @@ export function missingSpeech(targets){
   const lot=lots.get(item.lot_number);lot.kinds.add(item.kind);lot.count++;
  }
  return [...lots].map(([number,{name,kinds:types,count}])=>{
-  const label='Lote '+number+(name?', '+name:'')+'. ';
+  const label=lotTitle(number)+(name?', '+name:'')+'. ';
   if(count>types.size)return label+'Faltam '+count+' fotos de medidores.';
   return label+(types.size===2?'Faltam água e energia.':types.has('water')?'Falta o hidrômetro.':'Falta o relógio de energia.');
  }).concat(common).join(' ');
@@ -67,17 +68,17 @@ async function rpc(sb,name,args={}){
  return data;
 }
 export async function rondaAccess(sb){
- const {data,error}=await sb.rpc('pontal_ronda_access');
+ const {data,error,status}=await sb.rpc('pontal_ronda_access');
  if(error){
   if(['42883','PGRST202'].includes(error.code))return null;
-  throw Error(error.message);
+  throw Object.assign(Error(error.message),{networkFailure:status===0});
  }
  return data;
 }
 export async function offlineRoute(user){
  if(!user||!globalThis.indexedDB)return null;
  const route=await routeGet(user);
- if(!route||(route.expires&&Date.parse(route.expires)<=Date.now()))return null;
+ if(!route||route.user!==user||!route.period||!Array.isArray(route.targets)||(route.expires&&!(Date.parse(route.expires)>Date.now())))return null;
  return route;
 }
 export async function currentOfflineRoute(){
@@ -92,6 +93,21 @@ export async function forgetRonda(user){
  await routeForget(user);
 }
 
+// A conta e a lista são privadas no IndexedDB. O controlador apenas comprova
+// a presença da interface pública completa, sem receber a conta nem as fotos.
+async function cachedInterface(version){
+ const worker=navigator.serviceWorker?.controller;
+ if(!worker||!globalThis.MessageChannel)return false;
+ const {port1,port2}=new MessageChannel();
+ let timer;
+ try{
+  return await new Promise(resolve=>{
+   timer=setTimeout(()=>resolve(false),3500);
+   port1.onmessage=({data})=>resolve(data?.ready===true&&data.version==='pontal-serra-app-v'+version.replaceAll('.',''));
+   worker.postMessage({type:'RONDA_READY'},[port2]);
+  });
+ }finally{clearTimeout(timer);port1.close();}
+}
 function mount(host,act){
  host.onclick=async e=>{
   const el=e.target.closest('[data-ronda]');
@@ -110,21 +126,22 @@ function roundPeriod(period){
  return month[0].toUpperCase()+month.slice(1)+' de '+match[1];
 }
 
-export function collectorHome({route,ready,todo=[],selected='',queued=[],unknown=queued.filter(q=>q.unknown),error='',onBack=false,onLogout=false,voiceReady=true,online=navigator.onLine,demo=false}){
- const series=queued.filter(q=>q.learnOnly);
+export function collectorHome({route,ready,todo=[],selected='',queued=[],unknown=queued.filter(q=>q.unknown),error='',onBack=false,onLogout=false,voiceReady=true,online=navigator.onLine,retry=false,demo=false}){
+ const series=queued.filter(q=>q.learnOnly),absences=queued.filter(q=>q.absent);
  const next=todo[0], waiting=queued.length-unknown.length-series.length;
  const received=route?.targets.filter(t=>t.photo?.received_at).length||0;
-  const count=route?.field?todo.length+(todo.length===1?' ponto a conferir':' pontos a conferir'):todo.length===1?'Falta 1 medidor':'Faltam '+todo.length+' medidores';
+ const count=route?.field?todo.length+(todo.length===1?' ponto a conferir':' pontos a conferir'):todo.length===1?'Falta 1 medidor':'Faltam '+todo.length+' medidores';
  const status=unknown.length?'Confira as fotos pendentes':next?count:waiting?'Envio pendente':series.length?'Série pendente':received?'Ronda enviada':'Nenhum medidor pendente';
- const hint=waiting
+ const hint=absences.length?'As confirmações sem medidor ficam no aparelho até o envio. Revise antes de reconectar.':waiting
   ?(!online?'Suas fotos estão salvas. O envio será tentado quando a internet voltar.':error?'Tente enviar de novo. Não precisa repetir a foto.':'Aguarde a confirmação do envio. Não precisa repetir a foto.')
   :!online&&next?'Pode fotografar sem internet. As fotos ficam salvas neste aparelho.':'';
  const voice=online||voiceReady;
- const prepare=online||demo?button('prepare',ready?'Atualizar ronda':'Preparar ronda','',ready?'outline':'primary'):'';
+ const prepare=online||retry||demo?button('prepare',ready?'Atualizar ronda':'Preparar ronda','',ready?'outline':'primary'):'';
  return `<section class="ronda-shell round-home"><header class="round-heading">
    <h1>Fazer leituras</h1>
    <p>${route?roundPeriod(route.period):'Pontal da Serra'}</p>
    <span class="round-network${online?'':' offline'}" role="status">${online?'Com internet':'Sem internet'}</span></header>
+   ${ready&&!demo?'<p class="round-ready" data-offline-state role="status">Conferindo a preparação deste celular…</p>':''}
    <p class="ronda-error note alert" data-ronda-error role="status">${h(error)}</p>
    ${ready?`<section class="round-task">
     <h2 aria-live="polite">${status}</h2>
@@ -138,11 +155,12 @@ export function collectorHome({route,ready,todo=[],selected='',queued=[],unknown
     ${!next&&!unknown.length&&!waiting&&!series.length&&received?'<p>A administração recebeu as fotos desta ronda.</p>':''}
    </section>
    <section class="round-status" aria-label="Situação das fotos">
-    <dl><div><dt>No celular</dt><dd>${queued.length-series.length}</dd></div><div><dt>Recebidas pela administração</dt><dd>${received}</dd></div></dl>
+    <dl><div><dt>No celular</dt><dd>${queued.length-series.length-absences.length}</dd></div><div><dt>Recebidas pela administração</dt><dd>${received}</dd></div></dl>
+    ${absences.length?`<p>Sem medidor · aguardando envio</p>${absences.map(q=>button('undo-absence','Desfazer · '+h(q.label),q.id,'light')).join('')}`:''}
     ${series.length?`<p role="status">Foto recebida. Falta salvar ${series.length===1?'a série':'as séries'} de ${series.map(q=>h(route.targets.find(t=>t.meter_id===q.meter)?.label||'medidor')).join(', ')}. Não repita a foto.</p>
       ${online&&!waiting?button('sync','Tentar salvar a série'):''}${button('skipseries','Continuar sem salvar a série')}`:''}
     ${hint?`<p>${hint}</p>`:''}
-    ${waiting&&online&&!demo?button('sync',error?'Tentar enviar de novo':'Enviar fotos','',!next&&!unknown.length?'primary':'outline'):''}
+    ${waiting&&online&&!demo?button('sync',error?'Tentar enviar de novo':absences.length?'Enviar pendências':'Enviar fotos','',!next&&!unknown.length?'primary':'outline'):''}
    </section>
    ${todo.length?`<details class="round-list"><summary>Ver medidores pendentes (${todo.length})</summary>
      <ul class="ronda-items">${todo.map(t=>`<li>${icon(t.kind)} <strong>${h(t.label)}</strong> ${h(t.spoken_name)}</li>`).join('')}</ul></details>`:''}
@@ -153,10 +171,37 @@ export function collectorHome({route,ready,todo=[],selected='',queued=[],unknown
    <details class="round-settings"><summary>Letras, som e tema</summary>${preferenciaDeLetras()}${preferenciasDeToque()}${themeMenu()}</details>
    <div class="round-actions">${onBack?button('back','Voltar ao aplicativo'):''}${onLogout?button('logout','Sair da conta'):''}</div></section>`;
 }
-export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,expectedPeriod=null,demo=false}){
- let reader='',selected='',rerun=false;
+export async function mountCollector(host,{sb,user,access,offline,onBack,onLogout,expectedPeriod=null,demo=false,appVersion='',account=null}){
+ let noSignal=!!offline&&!!account;
+ let reader='',selected='',rerun=false,offlineState='checking',checking=false,checkNumber=0;
+ const checkOffline=async()=>{
+  if(demo||!route||!host.isConnected||checking)return;
+  checking=true;
+  const run=++checkNumber;
+  try{
+   const saved=await currentOfflineRoute();
+   const own=saved?.user===user&&saved?.period===route.period&&(!account||account()===user);
+   const valid=own&&!!appVersion&&await cachedInterface(appVersion);
+   if(run===checkNumber)offlineState=valid?'ready':'unavailable';
+  }catch{offlineState='unavailable';}
+  finally{checking=false;showOffline();}
+ };
+ function showOffline(){
+  const note=host.querySelector('[data-offline-state]');
+  if(!note)return;
+  note.dataset.offlineState=offlineState;
+  note.textContent=offlineState==='ready'?'✓ Ronda pronta sem internet':
+   offlineState==='checking'?'Preparando a ronda neste celular…':
+   'Ainda não é seguro fechar o aplicativo. Com internet, toque em Atualizar ronda e aguarde a confirmação.';
+ }
+ function verifyLater(){
+  if(!host.isConnected){stopNetwork();return;}
+  offlineState='checking';showOffline();void checkOffline();
+ }
+
  let route=offline||await offlineRoute(user), queued=[], current, cameraStop, syncing=false, screen='main';
- const field=!!(access?.manager||access?.caretaker||offline?.field);
+ const byPlace=!!(access?.manager||access?.caretaker||offline?.field);
+ if(!offline&&route?.field&&!byPlace)route=null;
  const fieldFeed=()=>rpc(sb,'field_feed');
  const loadIds=async(period,targets)=>{
   let ids=[];
@@ -174,9 +219,24 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   let failure='';
   try{
    const {data,error}=await sb.auth.getUser();
+   if(error&&(error.name==='AuthRetryableFetchError'||/failed to fetch|networkerror|load failed|network request failed/i.test(error.message||''))){
+    noSignal=true;
+    throw Error('Sem resposta da rede. Continue a ronda e atualize quando voltar o sinal.');
+   }
    if(error||data?.user?.id!==user)throw Error('Entre com a mesma conta que preparou a ronda para enviar as fotos.');
+   noSignal=false;
    const waiting=await queueGet(user,route.period);
    for(const q of waiting){
+    if(!host.isConnected||!navigator.onLine||account&&account()!==user)break;
+    if(q.absent){
+     try{
+      const result=await rpc(sb,'field_record',{p_period:q.period,p_meter:q.meter,p_id:null,p_captured:null,p_offset:null,p_absent:true});
+      if(!result?.absent)throw Error('Ausência não confirmada. Atualize a ronda.');
+      route.targets=route.targets.filter(t=>t.meter_id!==q.meter);
+      await routeSave(route);await queueRemove(q.id);
+     }catch(error){failure=q.label+' · '+error.message;}
+     continue;
+    }
     if(q.unknown)continue;
     if(q.learnOnly){
      try{await learn(q);}catch{failure='A série ainda não foi confirmada. Confira o cadastro com a administração.';}
@@ -190,6 +250,8 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
       try{entry=await rpc(sb,'receive',{...params,p_confirm:true});}catch(confirmError){throw error||confirmError;}
      }
      if(entry.received){
+      const item=route.targets.find(t=>t.meter_id===q.meter);
+      if(item){item.photo={received_at:true};item.pending_slot=false;await routeSave(route);}
       if(q.learnSeries&&!entry.other){
        // Não há mais foto para enviar. Mesmo se a rede cair, repetir apenas a gravação da série.
        const pending={id:q.id,user:q.user,period:q.period,meter:q.meter,learnSeries:q.learnSeries,learnOnly:true};
@@ -202,13 +264,19 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
      }
     }catch(error){failure=error.message;}
    }
+   await loadQueue();
+   if(account&&account()!==user)return;
    const feed=route.field?await fieldFeed():await rpc(sb,'feed',{p_period:route.period});
    if(route.field?feed.period===route.period:feed.round){
     route.targets=await loadIds(route.period,feed.targets);await routeSave(route);
-   }else if(route.field)failure='Esta ronda já não está aberta. Atualize a ronda antes de continuar.';
+   }else if(route.field){
+    failure='Esta ronda já não está aberta. Atualize a ronda antes de continuar.';
+    if(localStorage.getItem(offlineAccountKey)===user)clearOfflineAccount();
+    route=null;offlineState='unavailable';
+   }
    await loadQueue();
    if(host.isConnected&&screen==='main'){
-    if(waiting.some(q=>!q.unknown)&&!queued.length&&!remaining().length)speakRonda('Ronda enviada.');
+    if(route&&waiting.some(q=>!q.unknown)&&!queued.length&&!remaining().length)speakRonda('Ronda enviada.');
     paint(failure);
    }
   }finally{syncing=false;if(rerun){rerun=false;reconnect();}}
@@ -218,7 +286,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
  const remaining=()=>sortTargets(route?.targets||[]).filter(item=>!item.absence_reason&&!collected(item));
  const report=()=>{
   const pending=remaining();
-  const progress=queued.some(q=>q.unknown)?'Há fotos aguardando identificação.':queued.some(q=>q.learnOnly)?'Foto recebida. Falta salvar a série.':queued.length?'Há fotos no celular aguardando envio.':'';
+  const progress=queued.some(q=>q.absent)?'Há confirmações sem medidor aguardando envio.':queued.some(q=>q.unknown)?'Há fotos aguardando identificação.':queued.some(q=>q.learnOnly)?'Foto recebida. Falta salvar a série.':queued.length?'Há fotos no celular aguardando envio.':'';
   if(pending.length)return [progress,missingSpeech(pending)].filter(Boolean).join(' ');
   return progress||(route?.targets.some(t=>t.photo?.received_at)?'Ronda enviada.':'Nenhum medidor pendente.');
  };
@@ -229,7 +297,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     {meter_id:'b',lot_number:'4',kind:'energy',label:'Lote 4 · Energia',spoken_name:'do Fábio',code:'EXEMPLO-4-ENERGIA'},
     {meter_id:'c',kind:'general',label:'Relógio geral',code:'EXEMPLO-GERAL'}],expires:null};
   }else{
-   const feed=field?await fieldFeed():await rpc(sb,'collection_feed');
+   const feed=byPlace?await fieldFeed():await rpc(sb,'collection_feed');
    if(expectedPeriod&&feed.period!==expectedPeriod)throw Error('A ronda aberta não corresponde ao mês escolhido. Confira a competência.');
    // Se a competência mudou, não deixe uma falha de cadastro reter uma rota encerrada.
    if(route&&route.period!==feed.period){
@@ -241,6 +309,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    }
    if(!feed.period){
     if(!route||(await queueGet(user,route.period)).length===0){
+     if(localStorage.getItem(offlineAccountKey)===user)clearOfflineAccount();
      if(route)await routeForget(user);
      route=null;queued=[];
     }
@@ -248,13 +317,20 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    }
    if(route&&route.period!==feed.period&&(await queueGet(user,route.period)).length)
     throw Error('Esta conta ainda tem fotos locais de '+route.period+'. Envie ou peça a conferência administrativa antes de trocar de competência.');
-   route={user,period:feed.period,field,expires:access?.expires_at||route?.expires||null,targets:await loadIds(feed.period,feed.targets)};
+   route={user,period:feed.period,field:byPlace,expires:byPlace?null:access?.expires_at??route?.expires??null,targets:await loadIds(feed.period,feed.targets)};
   }
   await routeSave(route);
-  if(!demo)localStorage.setItem(offlineAccountKey,user);
+  if(!demo&&(!account||account()===user))localStorage.setItem(offlineAccountKey,user);
   await loadQueue();return true;
  };
- if(navigator.onLine&&!offline)await reload();
+ let firstError='';
+ if(navigator.onLine&&!offline){
+  try{await reload();}
+  catch(error){
+   if(!route||route.user!==user||route.field!==byPlace||!(/failed to fetch|networkerror|load failed|network request failed/i.test(error.message)))throw error;
+   noSignal=true;firstError='Sem resposta da rede. Usando a lista salva neste celular.';
+  }
+ }
  if(expectedPeriod&&route?.period!==expectedPeriod)throw Error('Prepare a ronda deste mês com internet.');
  if(route)await loadQueue();
 
@@ -269,20 +345,20 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    const next=todo.find(t=>places.indexOf(fieldPlace(t))>places.indexOf(selected))||todo[0];
    selected=fieldPlace(next);
   }
-  host.innerHTML=collectorHome({route,ready,todo,queued,unknown,error,selected,onBack,onLogout,voiceReady:offlineVoiceReady(),demo});
+  host.innerHTML=collectorHome({route,ready,todo,queued,unknown,error,selected,online:navigator.onLine&&!noSignal,retry:navigator.onLine&&noSignal,onBack:onBack&&(!offline||navigator.onLine&&!noSignal),onLogout,voiceReady:offlineVoiceReady(),demo});
   const picker=host.querySelector('[data-field-place]');
   if(picker)picker.onchange=()=>{selected=picker.value;paint();};
   for(const selector of panels){const panel=host.querySelector(selector);if(panel)panel.open=true;}
-  showReader();
+  showReader();showOffline();
  }
  function showReader(){
   const status=host.querySelector('.round-status');
   if(!status||demo||screen!=='main'||!remaining().some(individualMeter))return;
   const info=status.querySelector('[data-plate]')||document.createElement('p');
   info.dataset.plate='';info.setAttribute('role','status');
-  const fallback=canEnterSerial(remaining(),[],null)?'Use a etiqueta ou digite a série já cadastrada após a foto.':'Use a etiqueta ou atualize a ronda com internet.';
+  const fallback=route.field?'Confira o local na lista. A foto pode ser salva sem a série.':canEnterSerial(remaining(),[],null)?'Use a etiqueta ou digite a série já cadastrada após a foto.':'Use a etiqueta ou atualize a ronda com internet.';
   info.textContent=reader==='ready'?'Leitor de séries preparado para uso sem internet.':
-   reader==='failed'?'Leitor automático indisponível. '+fallback:'Preparando o leitor de séries. Aguarde antes de sair da área com sinal.';
+   reader==='failed'?'Leitor automático indisponível. '+fallback:route.field?'Preparando o leitor opcional de séries.':'Preparando o leitor de séries. Aguarde antes de sair da área com sinal.';
   if(!info.parentNode)status.append(info);
  }
  async function prepareReader(){
@@ -297,20 +373,27 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   if(!host.isConnected)return;
   if(screen==='main')paint(host.querySelector('[data-ronda-error]')?.textContent);
   if(navigator.onLine){void prepareReader();reconnect();}
+  verifyLater();
  };
  const stopNetwork=()=>{
+  navigator.serviceWorker?.removeEventListener('controllerchange',verifyLater);
   window.removeEventListener('online',networkChanged);
   window.removeEventListener('offline',networkChanged);
  };
+ navigator.serviceWorker?.addEventListener('controllerchange',verifyLater);
  window.addEventListener('online',networkChanged);
  window.addEventListener('offline',networkChanged);
  document.addEventListener('visibilitychange',function visibility(){
   if(!host.isConnected){document.removeEventListener('visibilitychange',visibility);stopNetwork();return;}
-  if(!document.hidden)reconnect();
+  if(!document.hidden){verifyLater();reconnect();}
  });
  const targetByCode=code=>remaining().find(t=>t.code===String(code).trim());
- const place=t=>t.lot_number?'Lote '+t.lot_number+(t.spoken_name?', '+t.spoken_name:'')+'. ':t.label+'. ';
+ const place=t=>t.lot_number?lotTitle(t.lot_number)+(t.spoken_name?', '+t.spoken_name:'')+'. ':t.label+'. ';
+ const checkAccount=()=>{
+  if(!demo&&account&&account()!==user)throw Error('Entre na mesma conta que preparou a ronda.');
+ };
  const checkAccess=()=>{
+  checkAccount();
   if(!route||route.user!==user||route.expires&&!(Date.parse(route.expires)>Date.now()))throw Error('A sua autorização para a ronda expirou.');
  };
  const withPending=()=>route.targets.map(t=>{
@@ -417,7 +500,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
     return;
    }
    if(!t){manualPreview(detected);return;}
-   const title=t.lot_number?'Lote '+t.lot_number+' · '+kinds[t.kind]:t.label;
+   const title=t.lot_number?lotTitle(t.lot_number)+' · '+kinds[t.kind]:t.label;
    const commonLabel='Lote '+t.lot_number+' · '+(t.kind==='water'?'Água':'Energia');
    panel.innerHTML=`<strong>${h(title)}</strong>
     ${individualMeter(t)&&t.label!==title&&t.label!==commonLabel?`<p>${h(t.label)}</p>`:''}
@@ -497,7 +580,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   readPlate(row.blob,route.targets).then(codes=>preview(codes)).catch(fail);
  }
  mount(host,async(action,id,el)=>{
-  if(action==='prepare'){if(syncing)throw Error('Aguarde a conferência das fotos e tente novamente.');await reload();paint();void prepareReader();reconnect();return;}
+  if(action==='prepare'){if(syncing)throw Error('Aguarde a conferência das fotos e tente novamente.');checkAccount();await reload();noSignal=false;paint();verifyLater();void prepareReader();reconnect();return;}
   if(action==='skipseries'){
    if(syncing||!confirm('Continuar usando a etiqueta para essas fotos? As fotos recebidas serão mantidas.'))return;
    for(const q of queued.filter(q=>q.learnOnly))await queueRemove(q.id);
@@ -506,28 +589,31 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
   if(action==='sync'){await sync();return;}
   if(action==='pending'){speakRonda(report());return;}
   if(action==='back'||action==='logout'){if(queued.length&&!confirm(queued.some(q=>!q.learnOnly)?'Ainda há fotos neste aparelho. Deseja sair da ronda?':'Ainda há uma série sem confirmação. Deseja sair da ronda?'))return;cameraStop?.();stopNetwork();await (action==='back'?onBack:onLogout)?.();return;}
+  if(action==='undo-absence'){
+   checkAccess();
+   if(syncing)throw Error('Espere a confirmação de envio e atualize a ronda.');
+   if(!queued.some(q=>q.id===id&&q.absent))return;
+   await queueRemove(id);await loadQueue();paint();return;
+  }
   if(action==='absent'){
    checkAccess();
    const target=remaining().find(t=>t.meter_id===id&&t.pending_slot);
    if(!route.field||!target)throw Error('Confira o local novamente.');
-   if(!navigator.onLine)throw Error('Continue fotografando. Confirme a ausência quando houver internet.');
    if(queued.some(q=>q.unknown&&q.chosen===id))throw Error('Há uma foto deste local aguardando confirmação.');
-   if(!confirm('Confirma que não há medidor de '+fieldType(target)+' no '+fieldPlace(target)+'? Se não teve acesso, cancele e deixe pendente.'))return;
+   if(!confirm(fieldPlace(target)+' · Confirma que não há medidor de '+fieldType(target)+'? Se não teve acesso, cancele e deixe pendente.'))return;
    screen='saving';
    try{
-    if((await sb.auth.getUser()).data?.user?.id!==user)throw Error('Entre na conta que preparou a ronda.');
-    await rpc(sb,'field_record',{p_period:route.period,p_meter:id,p_id:null,p_captured:null,p_offset:null,p_absent:true});
-    route.targets=route.targets.filter(t=>t.meter_id!==id);
-    await routeSave(route);paint();reconnect();
+    await queueSave({id:crypto.randomUUID(),user,period:route.period,meter:id,absent:true,label:target.label});
+    await loadQueue();paint();reconnect();
    }catch(error){paint(error.message);}
    return;
   }
   if(action==='camera'||action==='unidentified'||action==='shoot'){
+   checkAccess();
    const chosen=action==='shoot'&&route.field?remaining().find(t=>t.meter_id===id):null;
    if(action==='shoot'&&!chosen)throw Error('Confira a lista de medidores pendentes.');
    const waiting=chosen&&queued.find(q=>q.unknown&&q.chosen===id);
    if(waiting){reviewPhoto(waiting);return;}
-   if(route.expires&&Date.parse(route.expires)<=Date.now())throw Error('A sua autorização para a ronda expirou.');
    screen='camera';
    host.innerHTML='<section class="ronda-shell"><button type="button" class="btn light" data-ronda="cancel">Voltar à ronda</button>'+(chosen?'<h2>'+h(chosen.label)+'</h2>':'')+'<p class="ronda-error" data-ronda-error role="status"></p><div class="ronda-camera-host"></div></section>';
    try{cameraStop=await runCamera(host.querySelector('.ronda-camera-host'),{
@@ -558,7 +644,7 @@ export async function mountCollector(host,{sb,user,access,offline,onBack,onLogou
    }
   }
  });
- paint();void prepareReader();reconnect();
+ paint(firstError);void checkOffline();void prepareReader();reconnect();
 }
 
 async function photoBlob(sb,path){
@@ -625,13 +711,24 @@ export function rondaApplicationPreview(snapshot,period,divisor){
 }
 
 // Um lote vazio também pode ter medidor. A existência exige decisão da administração.
+export function collectionLots(lots){
+ const groups=new Map();
+ for(const lot of [...lots].sort((a,b)=>compareLots(a.number,b.number))){
+  const owner=lot.owners?.length===1&&lot.owners[0].id;
+  const key=owner?'owner-'+owner:'lot-'+lot.id;
+  const group=groups.get(key);
+  if(group){group.ids.push(lot.id);group.number+='/'+lot.number;}
+  else groups.set(key,{...lot,ids:[lot.id]});
+ }
+ return [...groups.values()];
+}
 export function meterSetup(feed){
  const positions=[];
- for(const lot of [...feed.lots].sort((a,b)=>compareLots(a.number,b.number))){
-  for(const kind of ['water','energy'])positions.push({kind,lot,label:'Lote '+lot.number+' · '+kinds[kind]});
+ for(const lot of collectionLots(feed.lots)){
+  for(const kind of ['water','energy'])positions.push({kind,lot,label:lotTitle(lot.number)+' · '+kinds[kind]});
  }
  for(const kind of ['general','pump','caretaker_water','caretaker_energy'])positions.push({kind,label:kinds[kind]});
- const missing=positions.filter(p=>!feed.meters.some(m=>m.kind===p.kind&&(m.lot_id||null)===(p.lot?.id||null)&&
+ const missing=positions.filter(p=>!feed.meters.some(m=>m.kind===p.kind&&(p.lot?p.lot.ids.includes(m.lot_id):!m.lot_id)&&
   (m.status==='active'||(p.kind!=='general'&&m.status==='absent'))));
  return {total:positions.length,missing};
 }
@@ -690,9 +787,9 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
    <p>${total-missing.length} de ${total} posições conferidas. Indique onde há medidor, inclusive nos lotes vazios. A série pode ser confirmada na primeira foto.</p>
    <p>Próximo cadastro · <strong>${h(nextSetup.label)}</strong></p>
    ${button('setup',missing.length===total?'Começar cadastro':'Continuar cadastro','','primary')}</section>`:'';
-  const lotConfig=feed.lots.map(lot=>{
-   const meters=feed.meters.filter(m=>m.lot_id===lot.id&&m.status!=='retired');
-   return `<li><strong>Lote ${h(lot.number)}</strong> · ${h(lot.owners?.map(o=>o.name).join(' / '))}
+  const lotConfig=collectionLots(feed.lots).map(lot=>{
+   const meters=feed.meters.filter(m=>lot.ids.includes(m.lot_id)&&m.status!=='retired');
+   return `<li><strong>${h(lotTitle(lot.number))}</strong> · ${h(lot.owners?.map(o=>o.name).join(' / '))}
     <small>${['water','energy'].map(k=>h(kinds[k])+': '+(meters.some(m=>m.kind===k&&m.status==='active')?'cadastrado':meters.some(m=>m.kind===k&&m.status==='absent')?'sem medidor':'pendente')).join(' · ')}</small></li>`;
   }).join('');
   host.innerHTML=`<section class="card ronda-admin"><div class="sect"><div><h2>Ronda de leituras por foto</h2><p>${feed.period?'Competência '+h(roundPeriod(feed.period)):'Nenhuma competência selecionada.'}</p></div>${r&&!r.applied_at?button('collect','📷 Fazer leituras','','primary'):''}</div>
@@ -718,7 +815,7 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
     <div class="table-wrap report-scroll"><table><thead><tr><th>Medidor</th><th>Foto e captura</th><th>Leituras</th><th>Conferência</th></tr></thead><tbody>
     ${sortTargets(visibleTargets).map(t=>{
      const f=t.photo,retained=f?.received_at&&!f.deleted_at&&(!expiry||expiry>Date.now());
-     return `<tr><td><strong>${h(t.label)}</strong><small>${h(t.lot_number?'Lote '+t.lot_number:kinds[t.kind])}</small></td>
+     return `<tr><td><strong>${h(t.label)}</strong><small>${h(t.lot_number?lotTitle(t.lot_number):kinds[t.kind])}</small></td>
       <td>${retained?button('photo','Ampliar foto',t.meter_id,'sm outline'):t.absence_reason?'Ausência justificada':f?.received_at?'Prazo encerrado':f?'Envio pendente':'Aguardando foto'}${f?`<small>Captura ${h(capturedTime(f))} · ${h(f.captured_name||f.captured_by)}</small>`:''}</td>
       <td>${f?.reviewed_at?`${h(readingText(t.kind,f.previous_value,divisorAgua(feed.period)))} → ${h(readingText(t.kind,f.approved_value,divisorAgua(feed.period)))}`:t.previous!=null?'Anterior '+h(readingText(t.kind,t.previous,divisorAgua(feed.period))):'—'}</td><td>
        ${f?.reviewed_at?`<small>Conferida em ${h(datestr(f.reviewed_at))}${f.reviewer?' · '+h(f.reviewer):''}</small>`:''}
@@ -792,7 +889,10 @@ export async function mountRondaAdmin(host,{sb,period,onCollect,onApplied,diviso
    f.onchange();f.elements.status.focus();return;
   }
   if(action==='meter'){
-   const lotOptions=feed.lots.slice().sort((a,b)=>compareLots(a.number,b.number)).map(l=>`<option value="${h(l.id)}" ${l.id===meter?.lot_id?'selected':''}>Lote ${h(l.number)}</option>`).join('');
+   const lotOptions=collectionLots(feed.lots).map(l=>{
+    const selected=l.ids.includes(meter?.lot_id);
+    return `<option value="${h(selected?meter.lot_id:l.id)}" ${selected?'selected':''}>${h(lotTitle(l.number))}</option>`;
+   }).join('');
    const f=form(meter?'Editar cadastro do medidor':'Cadastrar medidor físico',
     field('Tipo de medidor',`<select name="kind" ${meter?'disabled':''}>${Object.entries(kinds).map(([v,l])=>`<option value="${v}" ${v===meter?.kind?'selected':''}>${h(l)}</option>`).join('')}</select>`)+
     field('Lote',`<select name="lot_id" ${meter?'disabled':''}><option value="">Medidor comum</option>${lotOptions}</select>`)+

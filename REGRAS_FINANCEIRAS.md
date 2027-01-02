@@ -1,3 +1,7 @@
+## 0.3.142 · Melhoria 201 · Ronda por lote e reabertura sem internet · 02/01/2027
+
+Abertura, cadastro de aparelho, fotos e ausência de medidor não alteram leituras de consumo nem faturas. A ausência só pode ser declarada para uma posição ainda sem cadastro. Falta de acesso ao local deve ficar pendente. Vários lotes com o mesmo responsável único aparecem juntos na lista de coleta, preservados os medidores físicos cadastrados. A aplicação ao rascunho requer a resolução de cada posição, a conferência das fotos ou a justificativa das ausências e a confirmação da prévia pela gestão.
+
 ## 0.3.140 · Melhoria 196 · Recebimento conjunto e saldo credor
 
 Em recebimento conjunto, a parte solar informada fica limitada ao saldo da cota do mesmo titular e deve ser menor que o depósito. O restante segue o critério de abatimento já escolhido. O excedente ordinário entra no crédito do titular uma única vez. Os lotes de um mesmo titular compartilham a cota. A parte ordinária mais a solar deve coincidir com o depósito antes de eventuais devoluções. O crédito é informação de saldo e não gera outra entrada de caixa.
